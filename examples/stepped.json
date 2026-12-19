@@ -2,6 +2,7 @@
   "name": "Stepped bushing",
   "operations": [
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -18,6 +19,7 @@
       "id": "op.Face",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Face",
       "peck": 0.0,
       "profile": "Face",
@@ -33,6 +35,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -49,6 +52,7 @@
       "id": "op.Outside",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Outside",
       "peck": 0.0,
       "profile": "Outside",
@@ -64,6 +68,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -76,6 +81,7 @@
       "id": "op.Pilot",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Pilot",
       "peck": 5.0,
       "profile": "Pilot",
@@ -91,6 +97,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -107,6 +114,7 @@
       "id": "op.Through",
       "internal": true,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Through",
       "peck": 0.0,
       "profile": "Through",
@@ -122,6 +130,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -138,6 +147,7 @@
       "id": "op.Counterbore",
       "internal": true,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Counterbore",
       "peck": 0.0,
       "profile": "Counterbore",
@@ -153,6 +163,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -169,6 +180,7 @@
       "id": "op.OD lip",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "OD lip",
       "peck": 0.0,
       "profile": "OD lip",
@@ -180,6 +192,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -196,6 +209,7 @@
       "id": "op.ID lip",
       "internal": true,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "ID lip",
       "peck": 0.0,
       "profile": "ID lip",
@@ -207,6 +221,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -223,6 +238,7 @@
       "id": "op.ID groove",
       "internal": true,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "ID groove",
       "peck": 0.0,
       "profile": "ID groove",
@@ -234,6 +250,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -250,6 +267,7 @@
       "id": "op.OD groove",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "OD groove",
       "peck": 0.0,
       "profile": "OD groove",
@@ -261,6 +279,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -277,6 +296,7 @@
       "id": "op.Relief",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Relief",
       "peck": 0.0,
       "profile": "Relief",
@@ -288,6 +308,7 @@
       "zones": null
     },
     {
+      "block": null,
       "cleanup": true,
       "count": null,
       "doc": 0.6,
@@ -304,6 +325,7 @@
       "id": "op.Kerf",
       "internal": false,
       "leave_dia": 0.254,
+      "moves": [],
       "name": "Kerf",
       "peck": 0.0,
       "profile": "Kerf",

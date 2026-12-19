@@ -22,11 +22,13 @@ from PySide6.QtWidgets import (
 )
 
 from ..domain import (
+    Block,
     Cutting,
     Division,
     Family,
     FormType,
     Kind,
+    Motion,
     Point,
     Role,
     Strategy,
@@ -331,9 +333,65 @@ class Editor(QDialog):
                     mode,
                 )
             page("Thread", th)
+            from PySide6.QtWidgets import QPlainTextEdit
+
+            manual = QVBoxLayout()
+            original = o.block
+            code = QPlainTextEdit(original.text if original else "")
+            manual.addWidget(
+                QLabel(
+                    f"Original units · {original.units.value if original else u.value}. Freeform text ends verified motion."
+                )
+            )
+            manual.addWidget(code)
+            restore = Form(u)
+            restore.add(
+                "current",
+                "Confirmed rewritten for current units",
+                not original or original.units == u,
+            )
+            restore.add(
+                "confirm",
+                "Confirm modes, pose and conservative blank after block",
+                bool(original and original.modes_confirmed),
+            )
+            pose = original.restored_pose if original else None
+            restore.add("x", "Restored X Ø", 2 * pose.r if pose else 0)
+            restore.add("z", "Restored Z", pose.z if pose else 0)
+            manual.addLayout(restore)
+            page("Custom block", manual)
+
+            def coords(pt):
+                return (u.display(2 * pt.r), u.display(pt.z)) if pt else ("", "")
+
+            moves, get_moves = table(
+                ["Mode", "X Ø", "Z", "Center X Ø", "Center Z"],
+                [
+                    [
+                        "Start"
+                        if i == 0
+                        else "G0"
+                        if move.rapid
+                        else ("G2" if move.clockwise else "G3")
+                        if move.center
+                        else "G1",
+                        *coords(move.end),
+                        *coords(move.center),
+                    ]
+                    for i, move in enumerate(o.moves)
+                ],
+            )
+            moves.insertWidget(
+                0,
+                QLabel(
+                    "Control points. First row Start. Then G0, G1, G2 or G3 with absolute centers."
+                ),
+            )
+            page("Quick Moves", moves)
 
             def toggle():
-                tabs.setTabVisible(tabs.count() - 1, f.readers["family"]() == Family.THREAD)
+                for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
+                    tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
             f.controls["family"].currentIndexChanged.connect(toggle)
             toggle()
@@ -349,6 +407,44 @@ class Editor(QDialog):
                     from ..threading import contour
 
                     contour(d["thread"], d["internal"])
+                d["block"] = None
+                d["moves"] = ()
+                if d["family"] == Family.BLOCK:
+                    a = restore.values()
+                    pose = Point(a["z"], a["x"] / 2) if a["confirm"] else None
+                    stock = (
+                        (
+                            original.restored_stock
+                            if original and original.restored_stock
+                            else job.stock
+                        )
+                        if pose
+                        else None
+                    )
+                    d["block"] = Block(
+                        code.toPlainText(),
+                        u if a["current"] or not original else original.units,
+                        pose,
+                        stock,
+                        a["confirm"],
+                    )
+                if d["family"] == Family.QUICK:
+                    path = []
+                    for i, (mode, x, zz, cx, cz) in enumerate(get_moves()):
+                        if mode not in (("G0", "G1", "G2", "G3") if i else ("Start",)):
+                            raise ValueError("Invalid Quick Move")
+                        center = (
+                            Point.display(float(cx), float(cz), u) if mode in ("G2", "G3") else None
+                        )
+                        path.append(
+                            Motion(
+                                Point.display(float(x), float(zz), u),
+                                mode == "G0",
+                                center,
+                                mode == "G2",
+                            )
+                        )
+                    d["moves"] = tuple(path)
                 sel = z.values()
                 d["zones"] = None if sel.pop("all") else tuple(k for k, v in sel.items() if v)
                 return replace(job, operations=splice(job.operations, index, replace(o, **d)))

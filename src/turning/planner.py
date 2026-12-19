@@ -118,6 +118,7 @@ class Result:
     stock: StockState
     strokes: tuple[Stroke, ...]
     residuals: tuple[tuple[str, k.Shape], ...]
+    events: tuple[tuple[int, str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -187,12 +188,21 @@ class Builder:
         self.strokes = []
         self.residuals = []
         self.clearance = clearance
+        self.events = []
+        self.pose = None
+        self.barrier = False
 
     def commit(self, key, settings, commands, optional=False):
         begin = len(self.state.history)
         prior = self.strokes[-1] if self.strokes else None
+        if self.barrier and (
+            self.pose is None
+            or abs(self.pose - commands[0].path.a - commands[0].tool.control) > k.EPS
+        ):
+            raise Rejected("Restored controlled pose must match next entry")
         if (
-            prior
+            not self.barrier
+            and prior
             and prior.settings.tool == settings.tool
             and abs(self.state.history[-1].command.path.b - commands[0].path.a) > k.EPS
         ):
@@ -201,6 +211,8 @@ class Builder:
         if optional and not any(k.faces(r.removed) for r in candidate.history[begin:]):
             return
         self.state = candidate
+        self.barrier = False
+        self.pose = None
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history)))
 
     def outside(self, op: Operation, p):
@@ -423,7 +435,16 @@ def generate(job: Job, clearance=Clearance()):
     b = Builder(job, clearance)
     profiles = {p.id: p for p in job.profiles}
     for op in job.operations:
-        from . import cycles
+        from . import cycles, manual
+
+        if op.family == Family.BLOCK:
+            manual.block(b, op)
+            continue
+        if b.state.shape is None:
+            raise Rejected("Restore stock, position and modes after custom block")
+        if op.family == Family.QUICK:
+            manual.quick(b, op, profiles[op.profile])
+            continue
 
         if op.family == Family.THREAD:
             from .threading import plan as thread_plan
@@ -452,4 +473,4 @@ def generate(job: Job, clearance=Clearance()):
             from .longitudinal import plan
 
             plan(b, op, profiles[op.profile])
-    return Result(job, b.state, tuple(b.strokes), tuple(b.residuals))
+    return Result(job, b.state, tuple(b.strokes), tuple(b.residuals), tuple(b.events))

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from .controller import signature
 from .domain import Units
 from .kernel import Curve
 from .planner import Result
@@ -34,7 +35,15 @@ def draft(result: Result):
     ]
     previous = None
     mapping = []
-    for stroke in result.strokes:
+
+    def notes(i):
+        for pos, _, status, text in result.events:
+            if pos == i:
+                lines.append("; BLOCK " + status)
+                lines.extend("; | " + part for part in text.splitlines())
+
+    for i, stroke in enumerate(result.strokes):
+        notes(i)
         setting = stroke.settings
         t = tools[setting.tool]
         if t.number != previous:
@@ -42,7 +51,7 @@ def draft(result: Result):
             lines.extend(
                 [
                     "M5",
-                    f"(TC_TOOL T{t.number} Q{t.q} R{fmt(t.nose)})",
+                    f"(TC_TOOL T{t.number} Q{t.q} R{fmt(t.nose)} SIG{signature(t)})",
                     f"T{t.number} M6",
                     "G43",
                     f"(ASSUME {coords(c.path.a + c.tool.control)})",
@@ -69,6 +78,7 @@ def draft(result: Result):
             else:
                 lines.append(f"{word} {coords(path.b)}{center}{feed}")
             mapping.append(len(lines))
+    notes(len(result.strokes))
     lines.extend(["M5", "M2"])
     output = Listing("\n".join(lines) + "\n", tuple(mapping))
     verify(result, output)
@@ -86,6 +96,8 @@ def decode(text):
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
     p = tool = speed = None
     for n, line in enumerate(lines[3:-2], 4):
+        if line.startswith("; "):
+            continue
         if line.startswith("(TC_TOOL ") and line.endswith(")"):
             continue
         if line in ("M5", "G43"):

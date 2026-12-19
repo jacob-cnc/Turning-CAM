@@ -136,6 +136,8 @@ class Family(StrEnum):
     RELIEF = "relief"
     PART = "part"
     THREAD = "thread"
+    QUICK = "quick move"
+    BLOCK = "custom block"
 
 
 class FormType(StrEnum):
@@ -180,6 +182,23 @@ class Cutting:
 
 
 @dataclass(frozen=True, slots=True)
+class Motion:
+    end: Point
+    rapid: bool = False
+    center: Point | None = None
+    clockwise: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Block:
+    text: str
+    units: Units
+    restored_pose: Point | None = None
+    restored_stock: Stock | None = None
+    modes_confirmed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Operation:
     name: str
     profile: str
@@ -201,6 +220,8 @@ class Operation:
     peck: float = 0
     step: float = 0
     thread: Thread | None = None
+    moves: tuple[Motion, ...] = ()
+    block: Block | None = None
     id: str = field(default_factory=uid)
 
 
@@ -321,6 +342,20 @@ def issues(job: Job) -> tuple[Finding, ...]:
             pairs.add(pair)
     for o in job.operations:
         register(o.id)
+        require(
+            (o.family == Family.QUICK) == bool(o.moves),
+            "QUICK",
+            o.id,
+            "Quick Move requires a starting point and moves",
+        )
+        require(
+            (o.family == Family.BLOCK) == bool(o.block),
+            "BLOCK",
+            o.id,
+            "Provide block text only for custom blocks",
+        )
+        if o.block:
+            require(bool(o.block.text.strip()), "BLOCK", o.id, "Enter block text")
         require(
             (o.family == Family.THREAD) == (o.thread is not None),
             "THREAD",

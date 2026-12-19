@@ -59,6 +59,8 @@ def setup(r):
             rows.append(
                 f"{t.form.value}   {t.starts} starts   lead {u.display(t.pitch * t.starts):g} {u.value}/rev   synchronization unqualified"
             )
+    for _, key, status, _ in r.events:
+        rows.append(f"Block {key} · {status}")
     for step in r.strokes:
         c = step.settings
         rows.append(
@@ -128,6 +130,8 @@ class Window(QMainWindow):
 
         action("Templates", self.templates)
         action("Open", self.open_file, "Ctrl+O")
+        action("Append", self.append)
+        action("Check NGC", self.check_file)
         action("Save as", self.save_file, "Ctrl+Shift+S")
         action("Undo", self.undo, "Ctrl+Z")
         action("Redo", self.redo, "Ctrl+Y")
@@ -395,6 +399,36 @@ class Window(QMainWindow):
                 if choice == "Twin start"
                 else bushing()
             )
+
+    def append(self):
+        from ..manual import append_job
+
+        name, _ = QFileDialog.getOpenFileName(self, "Append project", "", "Turning-CAM (*.json)")
+        if not name:
+            return
+        try:
+            self.revise(append_job(self.job, loads(Path(name).read_text(encoding="utf-8"))))
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Cannot append", str(exc))
+
+    def check_file(self):
+        from ..controller import review
+
+        name, _ = QFileDialog.getOpenFileName(
+            self, "Check against project units and tools", "", "G-code (*.ngc *.nc *.txt)"
+        )
+        if not name:
+            return
+        try:
+            notes = review(Path(name).read_text(encoding="utf-8"), self.job.units, self.job.tools)
+            QMessageBox.information(
+                self,
+                "Advisory scan",
+                "\n".join(notes)
+                or "No conflicting unit or tool metadata found. Motion has not been checked.",
+            )
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, "Cannot read", str(exc))
 
     def open_file(self):
         name, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Turning-CAM (*.json)")
