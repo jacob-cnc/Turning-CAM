@@ -111,3 +111,14 @@ def test_chamfer_to_tangent_journal_preserves_native_motion():
         listing = draft(r)
         assert listing.text.count("G3 ") >= 2
         assert replay(r, listing).difference_mm2 == 0
+
+
+def test_open_tangent_does_not_invent_a_closing_support():
+    p = section([(0, 1), (0, 5), (-2, 8)])
+    with pytest.raises(ValueError, match="existing segment"):
+        tangent_solutions(p, 0, open_wire=True)
+    assert [name for name, _ in tangent_solutions(p, 2, open_wire=True)] == ["Previous"]
+    assert [
+        name
+        for name, _ in tangent_solutions(replace(p, vertices=p.vertices[::-1]), 1, open_wire=True)
+    ] == ["Next"]

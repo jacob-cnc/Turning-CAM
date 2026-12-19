@@ -146,6 +146,11 @@ last.</p>
 
 <h2>Check the profile</h2>
 
+<p>Start in the blank row. The next row appears as you type. Close Wire removes
+the empty input row and connects the final vertex to the first using row 1’s incoming
+role. Open Wire resumes entry. Ctrl+Z undoes a profile edit. Ctrl+Y or Ctrl+Shift+Z
+redoes it. Accepting the editor commits the changes together as one project edit.</p>
+
 <p>Click a vertex or its label in the drawing to select its table row. The highlighted line or
 arc ends at that point. Hide Stock or Vertex IDs to reduce clutter. For a division, select Pick
 division and click two vertices. Zoom in if they overlap. A valid connection appears under
@@ -158,7 +163,9 @@ and choose Tangent arc. Previous and Next refer to the adjoining edges. Both mea
 fits both sides. For example, use a radial face ending at X10 Z0, a line to X16 Z−2 and a
 cylinder toward −Z in mm. R3.25 stays within the endpoints and touches the face tangentially.
 Select the theoretical intersection and choose Radius blend or Chamfer. The Break column
-shows R for radius or C for equal distance along each edge. Double-click the value to edit
+shows R for radius or C for equal distance along each edge. Chamfer → Max uses the
+shorter remaining edge after adjacent breaks. It keeps at least 0.00001 in or 0.0001 mm
+of both edges. Check divisions after closing an open wire. Double-click the value to edit
 or select Clear break. The original coordinates stay editable. Divisions attach at the start
 or end of a break. Show problem locates invalid geometry. Row 1 closes the wire, so omit
 a repeated last point.</p>

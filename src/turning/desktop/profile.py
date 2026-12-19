@@ -122,7 +122,7 @@ class ProfilePreview(QWidget):
         layout.addLayout(actions)
         self.merge = QPushButton("Merge duplicate closing row · use its incoming edge on row 1")
         self.merge.setAutoDefault(False)
-        self.merge.clicked.connect(self.merge_closure)
+        self.merge.clicked.connect(lambda: self.editor.history.run(self.merge_closure))
         layout.addWidget(self.merge)
         self.message = QLabel()
         self.message.setWordWrap(True)
@@ -228,11 +228,12 @@ class ProfilePreview(QWidget):
         try:
             self.base = self.read_profile()
             self.owner = owners(self.base)
-            if len(self.base.vertices) < 3:
-                raise ValueError("Enter at least three distinct vertices.")
-            if not any(v.role == Role.CONTOUR for v in self.base.vertices):
-                raise ValueError("Choose at least one contour edge.")
-            self.region = resolve(self.base)
+            if not self.grid.open_wire:
+                if len(self.base.vertices) < 3:
+                    raise ValueError("Enter at least three distinct vertices.")
+                if not any(v.role == Role.CONTOUR for v in self.base.vertices):
+                    raise ValueError("Choose at least one contour edge.")
+                self.region = resolve(self.base)
         except (ValueError, RuntimeError, OverflowError) as exc:
             if self.base:
                 self.issue = explain(self.base, exc)
@@ -240,11 +241,15 @@ class ProfilePreview(QWidget):
                 self.issue = Issue(str(exc), (exc.row,))
             else:
                 self.issue = Issue(str(exc))
-        for i in range(self.grid.rowCount()):
+        for i in range(self.grid.vertex_count()):
             try:
                 v = self.read_vertex(i)
                 if v.point.r >= 0:
                     self.rows[i] = v
+                elif not self.issue.vertices:
+                    self.issue = Issue(
+                        f"Row {i + 1} ({v.id}) needs a nonnegative X diameter.", (i,)
+                    )
             except (ValueError, RuntimeError, OverflowError) as exc:
                 if not self.issue.vertices:
                     key = self.grid.item(i, 0).text()
@@ -254,7 +259,7 @@ class ProfilePreview(QWidget):
             bool(self.issue.vertices or self.issue.edges or self.issue.divisions)
         )
         if self.base:
-            for i in range(len(self.base.vertices)):
+            for i in range(int(self.grid.open_wire), len(self.base.vertices)):
                 try:
                     self.curves[i] = incoming(self.base, i)
                 except (ValueError, RuntimeError, OverflowError):
@@ -361,8 +366,9 @@ class ProfilePreview(QWidget):
             (key if len(key) <= 10 else f"Row {i + 1}") if active else "Pick vertex"
         )
         self.clear_break.setVisible(active and bool(self.grid.item(i, 7).text()))
-        self.radius.setEnabled(active)
-        self.chamfer.setEnabled(active)
+        adjacent = not self.grid.open_wire or 0 < i < self.grid.vertex_count() - 1
+        self.radius.setEnabled(active and adjacent)
+        self.chamfer.setEnabled(active and adjacent)
         self.from_here.setEnabled(active and self.divide.isEnabled())
         self.view.origin = view.points.get(self.pending)
         if self.divide.isChecked():
@@ -371,6 +377,10 @@ class ProfilePreview(QWidget):
                 if self.pending is None
                 else f"From {self.rows[self.pending].id}. Pick the other vertex."
             )
+        elif self.grid.open_wire and not self.error:
+            text = f"Open wire   ·   {len(self.rows)} vertices. Enter the next point or choose Close Wire."
+            if self.divisions.rowCount():
+                text += " Red divisions are provisional."
         elif self.region:
             text = f"{len(self.rows)} vertices   ·   Zones {len(self.region.zones)}"
             i = self.grid.currentRow()
@@ -386,6 +396,9 @@ class ProfilePreview(QWidget):
         self.message.setText(text)
 
     def pick(self, row):
+        self.editor.history.run(self.select_point, row)
+
+    def select_point(self, row):
         if row not in self.rows or self.timer.isActive():
             return
         if not self.divide.isChecked():

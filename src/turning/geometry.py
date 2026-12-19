@@ -291,20 +291,27 @@ def with_arc(p, i, arc):
     return out
 
 
-def tangent_solutions(p, i):
+def tangent_solutions(p, i, *, open_wire=False):
     """Fixed endpoints, tangent to either adjoining edge, no automatic trims."""
+    if open_wire and not 0 < i < len(p.vertices):
+        raise k.GeometryError("Choose an existing segment of the open wire.")
     a, b = p.vertices[i - 1].point.zx, p.vertices[i].point.zx
-    previous = incoming(p, (i - 1) % len(p.vertices))
-    following = incoming(p, (i + 1) % len(p.vertices))
+    previous = None if open_wire and i == 1 else incoming(p, (i - 1) % len(p.vertices))
+    following = (
+        None if open_wire and i == len(p.vertices) - 1 else incoming(p, (i + 1) % len(p.vertices))
+    )
     choices = []
     errors = []
     for title, build in (
         ("Previous", lambda: k.tangent_arc(a, b, previous.tangent(1))),
         ("Next", lambda: k.tangent_arc(b, a, -following.tangent(0)).reversed()),
     ):
+        if (title == "Previous" and not previous) or (title == "Next" and not following):
+            continue
         try:
             arc = build()
-            with_arc(p, i, arc)
+            if not open_wire:
+                with_arc(p, i, arc)
         except (ValueError, RuntimeError) as exc:
             errors.append(f"{title} edge · {exc}")
             continue

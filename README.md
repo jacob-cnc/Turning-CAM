@@ -30,7 +30,7 @@ Run `turning-check --desktop` to check generation, replay and offscreen renderin
 
 Start in inch mode and press **New** or **Ctrl+N**. Enter a .375 diameter blank with rear Z−2 and front Z.015. Leave the pilot diameter at zero. Use **+ Tool** to add the OD turning example. Check all example values before using them in a project.
 
-Choose **+ Profile**. Add five rows to the initial four. X is diameter. Each row describes the edge ending at that vertex. Double-click **Incoming** to select the edge role. V1 closes from V9, so enter each vertex only once.
+Choose **+ Profile**. Enter each point in the trailing blank row. The next row appears automatically. X is diameter. Each row describes the edge ending at that vertex. Double-click **Incoming** to select the edge role. V1 closes from V9, so enter each vertex only once.
 
 |ID|X diameter|Z|Incoming|
 |---|---:|---:|---|
@@ -43,6 +43,8 @@ Choose **+ Profile**. Add five rows to the initial four. X is diameter. Each row
 |V7|.375|-.250|boundary|
 |V8|.375|0|boundary|
 |V9|.375|.015|boundary|
+
+Choose **Close Wire** below the row controls. It removes the empty input row and connects V9 back to V1 using the incoming role in row 1. **Open Wire** resumes construction. Ctrl+Z undoes a profile edit and Ctrl+Y or Ctrl+Shift+Z redoes it.
 
 In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank for automatic assignment. Confirm the profile. Choose **+ Op**, select **Profile**, T1 and **OD + face**. Review both stages and press **F5** after accepting the operation. The offline example produces 33 moves.
 
@@ -184,7 +186,7 @@ Click the gold straight edge to edit its measured primary length or the teal edg
 
 ### Choose cutting arcs on a round insert
 
-Open **Templates → Bushing section** and edit T1. Click the ring or use the checkboxes. +Z points right and +X points up. The two gold arcs below can cut toward the chuck. The two gray arcs still occupy space and must clear remaining material. Use the same axes for a boring button. Q locates the controlled point independently.
+Open **Templates → Bushing section** and edit T1. Click the ring or use the checkboxes. +Z points right and +X points down. The two gold arcs below can cut toward the chuck. The two gray arcs still occupy space and must clear remaining material. Use the same axes for a boring button. Q locates the controlled point independently.
 
 ![Two selected cutting quadrants on a button tool](examples/button.png)
 
@@ -314,7 +316,7 @@ Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed
 
 ![Previous and next edge tangent choices](examples/tangency.png)
 
-Click the theoretical corner and choose **Radius blend…** or **Chamfer…**. The **Break** column keeps R or C on the original row. Double-click that value to edit or use **Clear break** to remove it. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Choose which end of the break takes the division. Editing a neighboring point rebuilds the trimmed wire. Previously saved explicit edges stay explicit.
+Click the theoretical corner and choose **Radius blend…** or **Chamfer…**. The **Break** column keeps R or C on the original row. Double-click that value to edit or use **Clear break** to remove it. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. **Max** uses the remaining length after adjacent breaks and leaves at least 0.00001 in or 0.0001 mm on each edge to preserve both vertex references. Review the proposed size before accepting it. Choose which end of the break takes the division. Editing a neighboring point rebuilds the trimmed wire. Previously saved explicit edges stay explicit.
 
 ### Check face-groove entry
 

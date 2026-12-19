@@ -1264,9 +1264,7 @@ def test_blank_to_journal(desktop, monkeypatch):
     def accept(d):
         if hasattr(d, "grid"):
             grid = d.grid
-            assert grid.rowCount() == 4
-            for _ in range(5):
-                add_row(grid)
+            assert grid.rowCount() == 1
             for i, (x, z) in enumerate(
                 [
                     (0, 0.015),
@@ -1285,6 +1283,9 @@ def test_blank_to_journal(desktop, monkeypatch):
                 grid.item(i, 2).setText(str(z))
                 if i not in (2, 3, 4, 5):
                     grid.item(i, 3).setText("boundary")
+            assert grid.rowCount() == 10
+            d.close_wire.click()
+            assert grid.rowCount() == 9 and d.section.region
             for i, (a, b) in enumerate([("V3", "V8"), ("V4", "V7")]):
                 add_row(d.divisions)
                 d.divisions.item(i, 1).setText(a)
@@ -2597,6 +2598,14 @@ def test_edit_intersection(desktop, monkeypatch, rounded):
     arc.close()
     monkeypatch.setattr(app.QInputDialog, "getDouble", lambda *args: (0.01, True))
     monkeypatch.setattr(app.QInputDialog, "getItem", lambda *args: (args[3][1], True))
+    from turning.desktop.chamfer import Chamfer
+
+    def choose_size(dialog):
+        dialog.value.setText(".01")
+        dialog.accept()
+        return dialog.result()
+
+    monkeypatch.setattr(Chamfer, "exec", choose_size)
     (s.radius if rounded else s.chamfer).click()
     assert e.grid.rowCount() == 5 and view.points[1] == p.vertices[1].point.zx
     assert e.grid.item(1, 7).text() == ("R 0.01" if rounded else "C 0.01")
@@ -2767,4 +2776,156 @@ def test_add_tool_ccgt_from_popup(desktop, monkeypatch, unit):
     assert insert.name.startswith("CCGT 09 T3 08")
     assert (insert.included, insert.ic, insert.nose) == (80, 9.525, 0.7938)
     w.undo()
+    w.close()
+
+
+def test_open_wire_entry_local_history_and_partial_close(desktop, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.arcs import Quarter
+    from turning.domain import Profile
+
+    app, instance = desktop
+    w = app.Window()
+    j = replace(w.job, profiles=(Profile("New", ()),), operations=())
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    t = e.grid
+
+    def undo():
+        t.setFocus()
+        QTest.keyClick(t, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        instance.processEvents()
+
+    def redo():
+        t.setFocus()
+        QTest.keyClick(t, Qt.Key.Key_Y, Qt.KeyboardModifier.ControlModifier)
+        instance.processEvents()
+
+    def input_point(i, x, z):
+        t.item(i, 1).setText(x)
+        t.item(i, 2).setText(z)
+        assert t.rowCount() == i + 2
+
+    input_point(0, "1", "0")
+    input_point(1, "1", "-.5")
+    input_point(2, ".5", "-.5")
+    e.section.refresh()
+    assert t.open_wire and not e.section.error and not e.section.region
+    assert set(e.section.curves) == {1, 2}
+    t.item(3, 1).setText(".5")
+    e.close_wire.click()
+    assert t.open_wire and "Row 4" in e.section.error and t.item(3, 1).text() == ".5"
+    undo()
+    assert t.rowCount() == 4 and t.item(3, 1).text() == ""
+    redo()
+    assert t.rowCount() == 5 and t.item(3, 1).text() == ".5"
+    t.item(3, 2).setText("0")
+    e.close_wire.click()
+    assert t.rowCount() == 4 and not t.open_wire and e.section.region
+    undo()
+    assert t.open_wire and t.rowCount() == 5 and 0 not in e.section.curves
+    redo()
+    assert not t.open_wire and t.rowCount() == 4 and 0 in e.section.curves
+    e.section.divide.click()
+    e.section.pick(0)
+    e.section.pick(2)
+    assert len(e.section.region.zones) == 2
+    undo()
+    assert not e.divisions.rowCount() and len(e.section.region.zones) == 1
+    redo()
+    assert len(e.section.region.zones) == 2
+    undo()
+    e.close_wire.click()
+    assert t.open_wire and t.currentRow() == 4
+
+    def select(d):
+        d.radius.setText(".02")
+        d.select((-1, -1))
+        return 1
+
+    monkeypatch.setattr(Quarter, "exec", select)
+    from PySide6.QtWidgets import QPushButton
+
+    next(b for b in e.findChildren(QPushButton) if "quadrant" in b.text()).click()
+    assert t.rowCount() == 6 and t.item(4, 6).text()
+    undo()
+    assert t.rowCount() == 5 and all(not t.item(4, j).text() for j in (1, 2, 4, 5, 6))
+    t.item(4, 1).setText(".45")
+    assert not e.history.redo.isEnabled()
+    assert not w.undo_stack
+    e.reject()
+    w.close()
+
+
+@pytest.mark.parametrize("inch", [False, True])
+def test_max_chamfer_accounts_for_adjacent_break_and_undo(desktop, inch, monkeypatch):
+    from turning.desktop.chamfer import Chamfer
+    from turning.domain import Point, Profile, Units, Vertex
+
+    app, instance = desktop
+    w = app.Window()
+    u = Units.IN if inch else Units.MM
+    p = Profile(
+        "Box",
+        tuple(
+            Vertex(Point(z, r), id=str(i))
+            for i, (z, r) in enumerate(((0, 1), (0, 6), (-9, 6), (-9, 1)))
+        ),
+    )
+    j = replace(w.job, units=u, profiles=(p,), operations=())
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+
+    def choose(d):
+        if d.row == 0:
+            d.value.setText(str(u.display(1.25)))
+        else:
+            assert d.limit == pytest.approx(3.75)
+            d.maximum.click()
+            assert u.mm(float(d.value.text())) == pytest.approx(
+                3.75 - u.mm(d.step), abs=u.mm(d.step) * 1.001
+            )
+        d.accept()
+        return d.result()
+
+    monkeypatch.setattr(Chamfer, "exec", choose)
+    for i in (0, 1):
+        e.section.pick(i)
+        e.section.chamfer.click()
+        assert e.section.region and e.grid.rowCount() == 4
+    result = e.build()
+    assert len(result.profiles[0].vertices) == 6
+    e.history.undo.click()
+    assert not e.grid.item(1, 7).text() and e.grid.item(0, 7).text()
+    e.history.redo.click()
+    assert e.build() == result
+    e.reject()
+    w.close()
+
+
+@pytest.mark.parametrize("divided", [False, True])
+def test_max_chamfer_stops_at_nonadjacent_corner(desktop, divided):
+    from turning.desktop.chamfer import Chamfer
+    from turning.domain import Division, Point, Profile, Units, Vertex
+
+    app, _ = desktop
+    w = app.Window()
+    points = ((0, 1), (0, 11), (10, 11), (10, 10), (1, 10), (1, 1))
+    wire = Profile(
+        "L",
+        tuple(Vertex(Point(z, r), id=str(i)) for i, (z, r) in enumerate(points)),
+        divisions=(Division("1", "4"),) if divided else (),
+    )
+    dlg = Chamfer(w, wire, 1, {}, "break", Units.MM, False)
+    assert dlg.limit == 10
+    dlg.maximum.click()
+    assert dlg.value.text() == "1.9999"
+    with pytest.raises(ValueError):
+        dlg.candidate(2)
+    dlg.accept()
+    assert dlg.result_entry[1].size == 1.9999
     w.close()
