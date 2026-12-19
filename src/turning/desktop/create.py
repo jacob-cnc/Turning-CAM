@@ -25,8 +25,9 @@ def commit_editor(w, candidate, group, index, title):
         return
     result = editor.result_job
     if group == "stock":
-        result = machine.choose(w, result)
-    w.revise(result)
+        w.new_document(machine.choose(w, result))
+    else:
+        w.revise(result)
     root = w.tree.topLevelItem(("stock", "tools", "profiles", "operations").index(group))
     root.setExpanded(True)
     w.tree.setCurrentItem(root.child(index))

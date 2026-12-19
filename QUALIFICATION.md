@@ -451,3 +451,11 @@ Windows Python 3.13.18 installed wheel 3f0595de2af480f8bb231d369e0fd17cd10961161
 ## Cooperative cancellation
 
 Windows Python 3.13.18 installed wheel 85ff5c3b96ff3f2c487bdf87d495c2ba60de45d8b7100fbb8a6938c5e19fd60d passed 85 checks covering desktop, environment, cancellation, review and axial depth. A deterministic worker barrier held the first Boolean before execution. Direct cancellation, edit followed by undo, close and declined unsaved-close each stopped the worker before that call completed. No partial result, export or diagnostic survived. The next generate succeeded. Separate tests interrupted posting and replay, verified that a different thread continued and checked that a fresh replay still matched. No wall-time guarantee applies to a single running native call.
+
+## Hosted verification of pocket entrances and rear exits
+
+[Run 50531643411](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50531643411) on 2a0db94 passed 591 checks with three native skips on both Debian 12 Python 3.11.18 and Debian 13 Python 3.13.18. Headless passed 531 with 63 skips. All three Linux environments matched Windows module digest 6f65afb0bf4d091ba236e3eb4a45822857013781b13f0bfa67059df0456231d6.
+
+## Save destination and recovery
+
+Windows Python 3.13.18 installed wheel 27656ceff1a76c9262415fda9694acb1350805eb12a16d720a6733688094609f passed 98 desktop, environment, catalog, geometry and review checks. Ctrl+S action tests covered first save, editing and saving a generated project, switching to a template, undo and redo across the switch, Save as followed by redo, external replacement and relocation of a command-line project, and recovery to a separate copy. The loaded UTF-8 BOM file was fingerprinted using its original bytes. Tested conflicts left no temporary project file.

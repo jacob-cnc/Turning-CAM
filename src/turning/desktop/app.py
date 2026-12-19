@@ -2,7 +2,7 @@
 
 from argparse import ArgumentParser
 from concurrent.futures import CancelledError
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 
 from ..advisory import chuck_approaches
 from ..cancellation import cancellable, checkpoint
-from ..domain import Family, Operation, uid
+from ..domain import Family, Job, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
@@ -47,6 +47,21 @@ from . import machine as defaults
 from .edit import Editor, change_profile
 from .inspection import Inspection
 from .scene import Preview
+
+
+@dataclass
+class Document:
+    """File binding shared only by revisions of the same project."""
+
+    saved: Job | None = None
+    path: Path | None = None
+    digest: str | None = None
+
+    @classmethod
+    def read(cls, path):
+        source = path.resolve(strict=True)
+        raw = source.read_bytes()
+        return cls(loads(raw.decode("utf-8-sig")), source, sha256(raw).hexdigest())
 
 
 class Worker(QThread):
@@ -86,7 +101,7 @@ class Worker(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self, job=None):
+    def __init__(self, job=None, *, document=None):
         super().__init__()
         self.resize(1180, 750)
         self.setStyleSheet("""
@@ -113,7 +128,8 @@ class Window(QMainWindow):
         QStatusBar {padding:5px;color:#7cdecb;}
         """)
         self.closing_after_cancel = False
-        self.job = self.saved = job if job is not None else journal()
+        self.job = job if job is not None else journal()
+        self.document = document or Document(self.job)
         self.snapshot = None
         self.machine = None
         self.worker = None
@@ -140,7 +156,13 @@ class Window(QMainWindow):
         action("Append", self.append)
         self.export_action = action("Report", self.export)
         action("Check NGC", self.check_file)
-        action("Save as", self.save_file, "Ctrl+Shift+S")
+        self.save_action = QAction("Save", self)
+        self.save_action.setShortcut("Ctrl+S")
+        self.save_action.triggered.connect(self.save_current)
+        self.addAction(self.save_action)
+        action("Save as", self.save_file, "Ctrl+Shift+S").setToolTip(
+            "Save as (Ctrl+Shift+S) · Save current project (Ctrl+S)"
+        )
         action("Undo", self.undo, "Ctrl+Z")
         action("Redo", self.redo, "Ctrl+Y")
         toolbar.addSeparator()
@@ -272,14 +294,22 @@ class Window(QMainWindow):
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
 
-    def refresh(self):
-        if self.worker:
-            self.worker.cancel()
+    @property
+    def saved(self):
+        return self.document.saved
+
+    def update_title(self):
         self.setWindowTitle(
             f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
             + (f"    ·    {self.job.target}" if self.job.target != "offline" else "")
+            + (f"    ·    {self.document.path.name}" if self.document.path else "")
             + (" *" if self.job != self.saved else "")
         )
+
+    def refresh(self):
+        if self.worker:
+            self.worker.cancel()
+        self.update_title()
         self.clear_review()
         self.active_operation = None
         self.preview.highlight = None
@@ -389,27 +419,29 @@ class Window(QMainWindow):
                 )
             self.redraw()
 
-    def revise(self, j):
-        if j == self.job:
+    def revise(self, j, *, document=None):
+        if j == self.job and document is None:
             return
         dumps(j)
         for p in j.profiles:
             resolve(p)
-        self.undo_stack.append(self.job)
+        self.undo_stack.append((self.job, self.document))
+        if document is not None:
+            self.document = document
         self.redo_stack.clear()
         self.job = j
         self.refresh()
 
     def undo(self):
         if self.undo_stack:
-            self.redo_stack.append(self.job)
-            self.job = self.undo_stack.pop()
+            self.redo_stack.append((self.job, self.document))
+            self.job, self.document = self.undo_stack.pop()
             self.refresh()
 
     def redo(self):
         if self.redo_stack:
-            self.undo_stack.append(self.job)
-            self.job = self.redo_stack.pop()
+            self.undo_stack.append((self.job, self.document))
+            self.job, self.document = self.redo_stack.pop()
             self.refresh()
 
     def context_menu(self, pos):
@@ -736,7 +768,7 @@ class Window(QMainWindow):
     def templates(self):
         job = templates.choose(self, self.template_choices())
         if job is not None:
-            self.revise(defaults.choose(self, job))
+            self.new_document(defaults.choose(self, job))
 
     def export(self):
 
@@ -818,36 +850,46 @@ class Window(QMainWindow):
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, "Cannot read", str(exc))
 
+    def new_document(self, job):
+        self.revise(job, document=Document())
+
     def open_file(self):
         name, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Turning-CAM (*.json)")
         if not name:
             return
         try:
-            j = loads(Path(name).read_text(encoding="utf-8"))
-            self.revise(j)
-            self.saved = j
-            self.refresh()
+            document = Document.read(Path(name))
+            self.revise(document.saved, document=document)
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             QMessageBox.warning(self, "Open failed", str(exc))
+
+    def save_current(self):
+        if not self.document.path:
+            self.save_file()
+        else:
+            self.write_project(self.document.path)
 
     def save_file(self):
         name, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Turning-CAM (*.json)")
         if name:
-            try:
-                path = Path(name)
-                if self.machine and path.resolve() == self.machine[0].resolve():
-                    raise ValueError(
-                        "Choose a project file separate from the loaded machine defaults."
-                    )
-                if self.snapshot and path.resolve() == self.snapshot[0].resolve():
-                    raise ValueError(
-                        "Choose a project file separate from the loaded tool snapshot."
-                    )
-                save(path, self.job)
-                self.saved = self.job
-                self.setWindowTitle(self.windowTitle().removesuffix(" *"))
-            except (ValueError, RuntimeError, OSError, TypeError) as exc:
-                QMessageBox.warning(self, "Save failed", str(exc))
+            self.write_project(Path(name))
+
+    def write_project(self, path):
+        try:
+            path = path.absolute()
+            if self.machine and path.resolve() == self.machine[0].resolve():
+                raise ValueError("Choose a project file separate from the loaded machine defaults.")
+            if self.snapshot and path.resolve() == self.snapshot[0].resolve():
+                raise ValueError("Choose a project file separate from the loaded tool snapshot.")
+            expected = self.document.digest if path == self.document.path else None
+            digest = save(path, self.job, expected=expected)
+            self.document.saved = self.job
+            self.document.path = path
+            self.document.digest = digest
+            self.update_title()
+            self.statusBar().showMessage(f"Saved {path}", 5000)
+        except (ValueError, RuntimeError, OSError, TypeError) as exc:
+            QMessageBox.warning(self, "Save failed", str(exc))
 
     def plan(self):
         if self.worker:
@@ -983,7 +1025,7 @@ class Window(QMainWindow):
         super().closeEvent(event)
 
 
-def startup(argv=None):
+def startup(argv=None, *, with_document=False):
     parser = ArgumentParser(
         prog="turning-cam", description="Open a project for offline review. No machine connection."
     )
@@ -996,18 +1038,21 @@ def startup(argv=None):
     job = None
     if options.project:
         try:
-            job = loads(options.project.read_text(encoding="utf-8-sig"))
+            document = Document.read(options.project)
+            job = document.saved
             for profile in job.profiles:
                 resolve(profile)
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             parser.error(f"Cannot open {options.project} · {exc}")
+    if with_document:
+        return document if options.project else None, options.catalog, options.machine
     return job, options.catalog, options.machine
 
 
 def main(argv=None):
-    job, snapshot, machine_path = startup(argv)
+    document, snapshot, machine_path = startup(argv, with_document=True)
     app = QApplication([])
-    w = Window(job)
+    w = Window(document.saved if document else None, document=document)
     if snapshot:
         w.attach_snapshot(snapshot)
     if machine_path:

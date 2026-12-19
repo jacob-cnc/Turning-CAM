@@ -2041,3 +2041,77 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
         instance.processEvents()
         assert w.result and w.export_action.isEnabled()
     w.close()
+
+
+def test_save_current_undo_templates_and_save_as(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    first = tmp_path / "one.json"
+    other = tmp_path / "two.json"
+    copy = tmp_path / "three.json"
+    paths = iter([first, other, copy])
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: (str(next(paths)), ""))
+    assert w.save_action.shortcut().toString() == "Ctrl+S"
+    w.save_action.trigger()
+    original = w.job
+    assert w.document.path == first and first.name in w.windowTitle()
+    revised = replace(original, name="Revised")
+    w.revise(revised)
+    assert w.windowTitle().endswith("*")
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    result = w.result
+    w.save_action.trigger()
+    assert result is not None and result is w.result and w.export_action.isEnabled()
+    assert app.loads(first.read_text(encoding="utf8")) == revised and w.saved == revised
+    monkeypatch.setattr(app.templates, "choose", lambda *_: app.stepped())
+    w.templates()
+    assert w.document.path is None
+    w.save_action.trigger()
+    assert w.document.path == other and app.loads(other.read_text(encoding="utf8")) == w.job
+    w.undo()
+    assert w.document.path == first and w.job == w.saved == revised
+    w.redo()
+    assert w.document.path == other and w.job == w.saved
+    w.undo()
+    w.undo()
+    assert w.job == original and w.saved == revised
+    w.save_file()
+    assert w.document.path == copy
+    w.redo()
+    assert w.document.path == copy and w.saved == original
+    w.save_current()
+    assert w.saved == revised and app.loads(copy.read_text(encoding="utf8")) == revised
+    assert app.loads(first.read_text(encoding="utf8")) == revised
+    w.close()
+
+
+@pytest.mark.parametrize("external", ["replace", "missing"])
+def test_stale_project_never_overwritten_on_ctrl_s(desktop, tmp_path, monkeypatch, external):
+    app, _ = desktop
+    file = tmp_path / "source.json"
+    file.write_bytes(b"\xef\xbb\xbf" + app.dumps(app.journal()).encode())
+    document, _, _ = app.startup([str(file)], with_document=True)
+    w = app.Window(document.saved, document=document)
+    old = w.saved
+    w.revise(replace(old, name="New name"))
+    notices = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda w, t, m: notices.append(m))
+    if external == "missing":
+        file.rename(tmp_path / "relocated.json")
+    else:
+        file.write_bytes(b"outside edit")
+    w.save_action.trigger()
+    assert len(notices) == 1 and "changed on disk" in notices[0]
+    assert w.saved == old and w.windowTitle().endswith("*")
+    if external == "missing":
+        assert not file.exists()
+    else:
+        assert file.read_bytes() == b"outside edit"
+    dest = tmp_path / "separate.json"
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: (str(dest), ""))
+    w.save_file()
+    assert w.document.path == dest and w.saved == w.job
+    assert len(list(tmp_path.iterdir())) == 2
+    w.close()

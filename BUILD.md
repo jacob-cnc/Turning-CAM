@@ -417,3 +417,9 @@ Open Spot, drill and ream. The 90° spot reaches Z−1.5, with full tool diamete
 Cancel requests a cooperative stop. The worker checks between material transactions, kernel booleans, offsets, posting and replay steps. It never interrupts a running native call or publishes an incomplete review. Editing the project, including undo or redo, invalidates any generation already in progress even if the same values are restored. Wait for Generate to become available and regenerate the current revision.
 
 Closing during generation requests cancellation and resumes the normal close flow after the thread finishes. Unsaved changes still require confirmation. Declining that prompt retains the project. Cancellation checks are scoped to the requesting worker. Other windows and independent headless calculations retain their own state.
+
+## Project file identity
+
+Ctrl+S uses the active document. On the first save it opens Save as. Ctrl+Shift+S selects a new destination. The title shows the active filename and an asterisk when the project differs from its last save. Starting from a template or New opens an unbound document. Undo and redo restore the corresponding document and its latest destination. Save as redirects subsequent Ctrl+S for every revision of that document. Appending stays within the current document.
+
+Before replacing a bound project, the writer checks the last loaded or saved file digest and stops on an outside change, missing file or replacement symlink. Use Save as with a fresh name to preserve both copies. File content is staged alongside the destination before atomic replacement. This detects ordinary external edits, including changes synchronized from another PC, but does not lock another editor out between comparison and replacement. Machine defaults and connected tool snapshots remain protected. Saving a project alone leaves an up-to-date review intact.

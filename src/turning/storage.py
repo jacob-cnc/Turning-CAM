@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import is_dataclass
 from enum import StrEnum
 from functools import cache
+from hashlib import sha256
 from pathlib import Path
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
@@ -131,12 +132,21 @@ def loads(data: str) -> Job:
     return checked(_convert(Job, json.loads(data, object_pairs_hook=_unique), "job", True))
 
 
-def save(path: Path, job: Job):
-    content = dumps(job)
+def save(path: Path, job: Job, *, expected: str | None = None):
+    content = dumps(job).encode("utf8")
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         tmp = Path(handle.name)
     try:
-        tmp.write_text(content, encoding="utf-8")
+        tmp.write_bytes(content)
+        if expected is not None and (
+            not path.is_file()
+            or path.is_symlink()
+            or sha256(path.read_bytes()).hexdigest() != expected
+        ):
+            raise ValueError(
+                "Project moved or changed on disk. Reopen it or use Save as to keep a separate copy."
+            )
         os.replace(tmp, path)
+        return sha256(content).hexdigest()
     finally:
         tmp.unlink(missing_ok=True)
