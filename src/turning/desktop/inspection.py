@@ -83,7 +83,14 @@ class Inspection(QWidget):
         self.overlay(piece.shape, "#ffd36b", "#e89a36")
         self.info.setText(
             "\n".join(
-                filter(None, (piece.label(index, u), extent_text(piece.shape, u), piece.note(u)))
+                filter(
+                    None,
+                    (
+                        piece.label(index, u),
+                        extent_text(piece.shape, u),
+                        piece.note(u, compact=True),
+                    ),
+                )
             )
         )
         self.focus_area()
@@ -160,6 +167,8 @@ class Inspection(QWidget):
             description += "\n" + extent_text(residual, u)
         self.parts = sections(self.job, self.operations[key], residual)
         beyond = [p for p in self.parts if p.direction]
+        if len(self.parts) == 1 and not beyond and (note := self.parts[0].note(u, compact=True)):
+            description += "\n" + note
         if beyond:
             if len(beyond) == 1:
                 description += "\n" + beyond[0].note(u)

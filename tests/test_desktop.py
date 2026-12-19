@@ -2929,3 +2929,15 @@ def test_max_chamfer_stops_at_nonadjacent_corner(desktop, divided):
     dlg.accept()
     assert dlg.result_entry[1].size == 1.9999
     w.close()
+
+
+def test_inspect_finish_contacts(desktop):
+    from turning.desktop.inspection import Inspection
+    from turning.examples import journal
+
+    job = journal()
+    panel = Inspection()
+    panel.snapshots(generate(job), job.operations[0])
+    assert "J→D" in panel.info.text() and "D→E" in panel.info.text()
+    assert "0.0314961 in" in panel.info.text()
+    panel.close()

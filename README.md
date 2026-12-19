@@ -214,6 +214,10 @@ The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z
 
 For OD profiles, Z roughing advances by radial depth and X roughing advances by axial depth. The first X plunge accounts for any face allowance still present. A previous OD cut can reduce the starting diameter. Setup lists face levels and actual cuts. If the face is already clear, roughing that face is skipped. Requested finishing and spring passes remain.
 
+### Find remaining stock on the profile
+
+After finishing, use **Inspect** and choose an amber section. Read **Stock contact length** along each selected finish edge, including the curved length on a radius. A name like **D chamfer** identifies the break at the original corner D. The value measures contact along the final contour. Use the section bounds to locate the stock in diameter and Z. **Setup** lists the complete measured contacts for each affected section at that operation, even if a later operation clears it.
+
 ### Chamfer or radius at the stock face
 
 For an already faced blank, choose **ID** or **OD** and leave **Include face** off. Draw the entrance as part of the contour. The chamfer or blend can cross the stock front. Keep the theoretical corner where it belongs, even in air. The planner uses the intersection with stock and follows the compensated contour onto the axial land. Review the entrance and any remaining material at the bottom in **Inspect**.

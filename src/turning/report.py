@@ -323,6 +323,13 @@ def setup(r, evidence=None):
             rows.append(f"    {piece.label(i, u)}   {extent_text(piece.shape, u)}")
             if note := piece.note(u):
                 rows.append("    " + note)
+    for op in j.operations:
+        if op.family != Family.PROFILE or not op.finish or op.id not in residuals:
+            continue
+        for i, piece in enumerate(sections(j, op, residuals[op.id]), 1):
+            if note := piece.note(u):
+                rows.append(f"{op.name} · {piece.label(i, u)}   {extent_text(piece.shape, u)}")
+                rows.append("    " + note)
     for key, remaining in r.residuals:
         rows.append(
             f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"

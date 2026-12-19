@@ -58,3 +58,50 @@ def test_corner_stock_is_not_overhang():
     parts = sections(job, op, result.residuals[0][1])
     assert parts and all(not p.direction for p in parts)
     assert "Stock remains" in setup(result) and "undercut" not in setup(result)
+
+
+@pytest.mark.parametrize("rounded", [True, False])
+def test_residual_on_trimmed_corner(rounded, monkeypatch):
+    from turning.desktop.corners import expand
+    from turning.domain import CornerBreak
+    from turning.examples import journal
+
+    j = journal()
+    p = j.profiles[0]
+    profile = expand(p, {4: ("D.break", CornerBreak(p.vertices[4].point, 0.254, rounded))})
+    job = replace(j, profiles=(profile,))
+    op = job.operations[0]
+    result = generate(job)
+    stock = result.residuals[0][1]
+    (piece,) = sections(job, op, stock)
+    name = "D radius" if rounded else "D chamfer"
+    assert dict(piece.contacts) == pytest.approx(
+        {"J→D": 0.546, name: 0.254 * (pi / 2 if rounded else 2**0.5), "D→E": 0.546}
+    )
+    assert name in setup(result) and "D.break" not in piece.note(Units.IN)
+    assert ("0.015708 in" if rounded else "0.0141421 in") in piece.note(Units.IN)
+    (selected,) = sections(job, replace(op, finish_edges=("E",)), stock)
+    assert dict(selected.contacts) == pytest.approx({"D→E": 0.546})
+    (rough,) = sections(job, replace(op, finish=None), stock)
+    assert not rough.note(Units.MM)
+
+    def unavailable(*args):
+        raise k.GeometryError("test")
+
+    monkeypatch.setattr(k, "boundary_spans", unavailable)
+    assert "measurement unavailable" in setup(result)
+
+
+def test_contacts_at_divider_exclude_neighbor_and_point_only_contact():
+    from turning.examples import journal
+
+    j = journal()
+    region = resolve(j.profiles[0])
+    zone = region.contour_owners()["D"]
+    op = replace(j.operations[0], zones=(zone,))
+    (piece,) = sections(j, op, region.select((zone,)))
+    assert dict(piece.contacts) == pytest.approx({"J→D": 6.35, "D→E": 1.5875})
+    (piece,) = sections(j, j.operations[0], region.select((zone,)))
+    assert dict(piece.contacts) == pytest.approx({"J→D": 6.35, "D→E": 1.5875})
+    (piece,) = sections(j, op, region.section)
+    assert dict(piece.contacts) == pytest.approx({"J→D": 6.35, "D→E": 1.5875})

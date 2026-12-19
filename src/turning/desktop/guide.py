@@ -184,6 +184,12 @@ allowance. Focus area enlarges small remnants. After a rejected stock check, red
 conflicting section where available. The insert is shown at segment start. Edit the tool, zone
 or sequence and regenerate. No rejected move becomes part of the listing.</p>
 
+<p>After profile finishing, pick a remaining section in Inspect. Contact length measures how
+far that stock touches each selected finish edge along its line or arc. For example, a 0.8 mm
+nose can leave stock touching 0.8 mm of each adjacent edge at a sharp square shoulder.
+This length does not measure radial thickness. Check the bounds and view before changing
+the tool. Setup lists all measured contacts per section.</p>
+
 <h3>Geometry</h3>
 
 <p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to

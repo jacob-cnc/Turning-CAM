@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 
 from . import kernel as k
-from .domain import Family
-from .geometry import resolve
+from .domain import Family, Role
+from .geometry import incoming, resolve
 from .longitudinal import extrema
 
 
@@ -30,6 +30,7 @@ class Section:
     direction: str = ""
     opening: int = 0
     opposite: float = 0.0
+    contacts: tuple[tuple[str, float], ...] | None = ()
 
     def label(self, index, u):
         text = f"Section {index} · {k.area(self.shape) / u.mm(1) ** 2:.8g} {u.value}²"
@@ -37,13 +38,51 @@ class Section:
             text += f" · Opening {self.opening}"
         return text
 
-    def note(self, u):
+    def note(self, u, *, compact=False):
+        if self.contacts is None:
+            return "Finish contact measurement unavailable."
+        if self.contacts:
+            contacts = self.contacts[:4] if compact else self.contacts
+            details = [f"{name} ({u.display(length):.6g} {u.value})" for name, length in contacts]
+            if len(contacts) < len(self.contacts):
+                details.append(f"+{len(self.contacts) - len(contacts)} more in Setup")
+            return "Stock contact length along selected finish edges · " + ", ".join(details)
         if not self.direction:
             return ""
         extra = ""
         if self.opposite > k.EPS:
             extra = f" and {u.display(self.opposite):.8g} {u.value} on the other side"
         return f"Stock extends {u.display(self.reach):.8g} {u.value} beyond the opening ({self.direction}){extra}. Check undercut access."
+
+
+def finish_curves(profile, op):
+    owners = resolve(profile).contour_owners() if op.zones else {}
+    for i, v in enumerate(profile.vertices):
+        if v.role != Role.CONTOUR or (op.zones and owners[v.id] not in op.zones):
+            continue
+        if op.finish_edges and v.id not in op.finish_edges:
+            continue
+        previous = profile.vertices[i - 1]
+        if v.corner:
+            name = previous.id + (" radius" if v.center else " chamfer")
+        else:
+            start = profile.vertices[i - 2] if previous.corner else previous
+            name = f"{start.id}→{v.id}"
+        yield name, incoming(profile, i)
+
+
+def contacts(curves, shape):
+    """Lengths along requested edges, never radial depths or inferred causes."""
+    try:
+        if curves is None:
+            return None
+        return tuple(
+            (name, length)
+            for name, curve in curves
+            if (length := sum(c.length for c in k.boundary_spans(curve, shape))) > k.EPS
+        )
+    except (ValueError, RuntimeError):
+        return None
 
 
 def sections(job, op, residual):
@@ -55,6 +94,13 @@ def sections(job, op, residual):
     shapes = k.faces(residual)
     if not shapes:
         return ()
+    curves = ()
+    if op.family == Family.PROFILE and op.finish:
+        profile = next(p for p in job.profiles if p.id == op.profile)
+        try:
+            curves = tuple(finish_curves(profile, op))
+        except (ValueError, RuntimeError):
+            curves = None
     windows = []
     if op.family in (Family.GROOVE, Family.RELIEF):
         from .cycles import groove_windows
@@ -80,7 +126,7 @@ def sections(job, op, residual):
     for shape in shapes:
         z0, z1, r0, r1 = bounds(shape)
         lo, hi = (r0, r1) if op.face else (z0, z1)
-        piece = Section(shape)
+        piece = Section(shape, contacts=contacts(curves, shape))
         for index, (a, b, left, right) in enumerate(windows, 1):
             if lo < a - k.EPS or hi > b + k.EPS:
                 continue
@@ -119,8 +165,6 @@ class ChangeView:
 
 def changes(result):
     """Inspection only. Never infer support across an opaque stock declaration."""
-    from .domain import Role
-    from .geometry import incoming
 
     job = result.job
     profiles = {p.id: p for p in job.profiles}
@@ -149,14 +193,8 @@ def changes(result):
                         lost.append((name, fresh))
             if op.finish and op.family in (Family.PROFILE, Family.GROOVE, Family.RELIEF):
                 p = profiles[op.profile]
-                owners = resolve(p).contour_owners() if op.zones else {}
                 spans = tuple(
-                    c
-                    for i, v in enumerate(p.vertices)
-                    if v.role == Role.CONTOUR
-                    and (not op.zones or owners[v.id] in op.zones)
-                    and (not op.finish_edges or v.id in op.finish_edges)
-                    for c in k.boundary_spans(incoming(p, i), after)
+                    c for _, curve in finish_curves(p, op) for c in k.boundary_spans(curve, after)
                 )
                 if spans:
                     tracked.append((f"{n} {op.name}", spans))
