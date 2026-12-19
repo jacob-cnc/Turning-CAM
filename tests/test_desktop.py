@@ -3074,3 +3074,38 @@ def test_workspace_tab_order(desktop):
     assert [w.tabs.widget(i) for i in range(1, 5)] == [w.editor, w.sheet, w.inspection, w.guide]
     assert w.tabs.currentIndex() == 0
     w.close()
+
+
+def test_project_rows_share_header_margin(desktop):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    app, instance = desktop
+    w = app.Window()
+    w.show()
+    instance.processEvents()
+    tree = w.tree
+    view = tree.viewport()
+    for i in range(4):
+        root = tree.topLevelItem(i)
+        entry = root.child(0)
+        rect = tree.visualItemRect(root)
+        gutter = QPoint(rect.left() // 2, rect.center().y())
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=gutter)
+        assert not root.isExpanded()
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=gutter)
+        assert root.isExpanded()
+        y = tree.visualItemRect(entry).center().y()
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QPoint(rect.left() + 4, y))
+        assert tree.currentItem() == entry
+        # Ink should appear in the former extra indent, before the old text origin.
+        strip = tree.visualItemRect(entry)
+        strip.setLeft(rect.left())
+        strip.setWidth(tree.indentation())
+        pixels = view.grab(strip).toImage()
+        assert any(
+            pixels.pixelColor(x, y).lightness() > 150
+            for x in range(pixels.width())
+            for y in range(pixels.height())
+        )
+    w.close()

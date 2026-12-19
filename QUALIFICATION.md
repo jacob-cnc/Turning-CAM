@@ -595,3 +595,7 @@ Setup now uses the same timeline as playback. The estimated total includes model
 Windows Python 3.13 wheel 3fed77c6127d52a1411c921bbb0a5f274ae1ab69a94dc918f6a26c3c4366b43d passed 191 focused checks and five audit tests. A hidden Windows Qt window accepted a mouse drag from 272 to 12 pixels, kept a 9 pixel divider across Focus, and expanded to 352 with all buttons restored. Check NGC displayed both source lines for a literal G95 feed after M5. This offline advisory reads no live signals.
 
 The first comment names INCH or METRIC. The decoder rejects a mismatch with G20 or G21. The second line remains M2. Across the 32 example and 60 template cases, only the listing hashes changed. All input hashes, motion counts, checkpoint counts, error bounds and limitations matched the previous records.
+
+The offline Debian 13 LinuxCNC 2.9.10 run reproduced all 168 synthetic cases with 14,498 moves and 674 arcs. The interpreter echoes the new comments, changing the trace hashes. The 24,734 numbered non-comment records matched the previous run, as did every recorded path bound. This checks offline interpretation only.
+
+The subsequent Windows desktop build 8f2602d6 changes project row painting only. All four groups accepted selection at the left margin and retained working disclosure arrows. Four focused UI tests passed, including the narrow column and playback recovery checks.

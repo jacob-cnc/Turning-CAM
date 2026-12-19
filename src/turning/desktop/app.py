@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSlider,
     QSplitter,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTabWidget,
     QTextEdit,
     QTreeWidget,
@@ -122,6 +124,16 @@ class Worker(QThread):
             self.error = str(e) or type(e).__name__
             if isinstance(e, (Rejected, ReplayDivergence)):
                 self.diagnostic = e.diagnostic
+
+
+class ProjectRow(QStyledItemDelegate):
+    """Use one disclosure gutter for both group headings and their entries."""
+
+    def paint(self, painter, option, index):
+        if index.parent().isValid():
+            option = QStyleOptionViewItem(option)
+            option.rect = option.rect.adjusted(-self.parent().indentation(), 0, 0, 0)
+        super().paint(painter, option, index)
 
 
 class ProjectColumn(QWidget):
@@ -239,6 +251,8 @@ class Window(QMainWindow):
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
+        self.tree.setIndentation(20)
+        self.tree.setItemDelegate(ProjectRow(self.tree))
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.context_menu)
         self.tree.setMinimumWidth(12)
