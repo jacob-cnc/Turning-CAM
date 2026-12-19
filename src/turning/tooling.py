@@ -128,24 +128,27 @@ def mount(t: Tool) -> Mount:
             tuple(Edge(f"quadrant{i}", e) for i, e in enumerate(body.outline())),
             q_shift(t.q, r),
         )
-    if t.kind in (Kind.BLADE, Kind.ID_BLADE):
+    if t.kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
         a = t.width / 2 - r
         h = t.length - 2 * r
         if min(a, h) <= 0:
             raise GeometryError("Invalid blade")
         ext = t.kind == Kind.BLADE
-        sign = 1 if ext else -1
+        axial = t.kind == Kind.FACE_BLADE
+        sign = -1j if axial else 1 if ext else -1
         body = Body(tuple(sign * z for z in (-a + 0j, a + 0j, a + h * 1j, -a + h * 1j)), r)
         roles = {0: "corner", 1: "front", 2: "corner"}
         if t.lateral:
             roles.update({3: "side", 7: "side"})
         delta = q_shift(t.q, r)
-        if t.q not in ((1, 2, 6) if ext else (3, 4, 8)):
+        if t.q not in ((2, 3, 7) if axial else (1, 2, 6) if ext else (3, 4, 8)):
             raise GeometryError("Blade Q and touch datum disagree")
         return Mount(
             body,
             tuple(Edge(roles.get(i, "body"), e) for i, e in enumerate(body.outline())),
-            complex(delta.real * t.width / (2 * r), delta.imag),
+            complex(delta.real, delta.imag * t.width / (2 * r))
+            if axial
+            else complex(delta.real * t.width / (2 * r), delta.imag),
             holder,
         )
 

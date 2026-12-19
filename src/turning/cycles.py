@@ -68,48 +68,86 @@ def groove(b, op, profile):
     low, high = min(radii), max(radii)
     if k.faces(k.subtract(k.box(l, low, h, high), zone)):
         raise Rejected("Plunge requires a rectangular groove section")
+    from .domain import Grooving
+
     inside = op.internal
-    if inside and op.family == Family.PART:
+    axial = op.face
+    if inside and axial:
+        raise Rejected("Choose either ID or face groove")
+    if (inside or axial) and op.family == Family.PART:
         raise Rejected("Part from the OD")
     sign = -1 if inside else 1
     cl = b.clearance
     stock = b.job.stock
-    for name, setting, leave in [("rough", op.rough, op.leave_dia / 2), ("finish", op.finish, 0)]:
-        if not setting:
-            continue
-        tool = b.tools[setting.tool]
-        if tool.kind != (Kind.ID_BLADE if inside else Kind.BLADE):
+    axis = Kind.FACE_BLADE if axial else Kind.ID_BLADE if inside else Kind.BLADE
+    start, end = (low, high) if axial else (l, h)
+
+    def pose(station, level):
+        return complex(level, station) if axial else complex(station, level)
+
+    stages = []
+    if op.rough:
+        stages.append(("rough", op.rough, op.leave_dia / 2))
+    if op.finish:
+        for i in range(op.finish_passes + op.spring):
+            stages.append(
+                (
+                    f"finish-{i + 1}",
+                    op.finish,
+                    max(0, op.finish_passes - i - 1) * op.leave_dia / (2 * op.finish_passes),
+                )
+            )
+    for name, setting, leave in stages:
+        t = b.tools[setting.tool]
+        if t.kind != axis:
             raise Rejected("Select a blade for the chosen side")
-        m = mount(tool)
-        span = h - l - tool.width - 2 * leave
+        m = mount(t)
+        span = end - start - t.width - 2 * leave
         if span < -k.EPS:
             raise Rejected("Blade too wide for groove plus wall leave")
-        floor = high - leave if inside else low + leave
-        mask = k.box(l + leave, low if inside else floor, h - leave, floor if inside else high)
-        pitch = op.step or tool.width - 2 * tool.nose
-        if pitch > tool.width - 2 * tool.nose + k.EPS and span > 0:
+        floor = l + leave if axial else high - leave if inside else low + leave
+        if axial:
+            mask = k.box(floor, low + leave, h, high - leave)
+            entry = stock.front
+            first = stock.diameter / 2 + t.width / 2 + cl.radial
+            safe = entry + t.nose + cl.axial
+        else:
+            mask = k.box(l + leave, low if inside else floor, h - leave, floor if inside else high)
+            entry = stock.diameter / 2
+            if inside:
+                section = k.common(b.state.shape, k.box(l, 0, stock.front, stock.diameter / 2))
+                entry = -limits(section, -1)[2]
+                if entry <= 0:
+                    raise Rejected("No pilot for blade")
+            first = stock.front + t.width / 2 + cl.axial
+            safe = 0 if inside else entry + t.nose + cl.radial
+        home = pose(first, safe)
+        clear = entry + sign * (t.nose + cl.approach)
+        depth = sign * (entry - floor)
+        if depth <= 0:
+            raise Rejected("Groove does not reach work")
+        existing = k.common(b.state.shape, mask)
+        if k.faces(existing):
+            far = max((p.real if axial else sign * p.imag) for p in extrema(existing))
+            if far - sign * floor > t.length + k.EPS:
+                raise Rejected("Blade reach is shorter than the engaged depth")
+        pitch = op.step or t.width - 2 * t.nose
+        traverse = op.grooving == Grooving.TRAVERSE and span > k.EPS
+        if traverse and not t.lateral:
+            raise Rejected("Traverse requires lateral cutting capability")
+        if pitch > t.width - 2 * t.nose + k.EPS and span > 0 and not traverse:
             raise Rejected("Step leaves a ridge between corners")
         n = max(0, ceil(span / pitch - 1e-12))
         if n > 10000:
             raise Rejected("Too many plunges")
-        zs = (
-            [(l + h) / 2]
+        stations = (
+            [(start + end) / 2]
             if not n
-            else [l + leave + tool.width / 2 + span * i / n for i in range(n + 1)]
+            else [start + leave + t.width / 2 + span * i / n for i in range(n + 1)]
         )
-        pilot = -limits(b.state.shape, -1)[2] if inside else stock.diameter / 2
-        if inside and pilot <= 0:
-            section = k.common(b.state.shape, k.box(l, 0, stock.front, stock.diameter / 2))
-            pilot = -limits(section, -1)[2]
-            if pilot <= 0:
-                raise Rejected("No pilot for blade")
-        if sign * (pilot - floor) <= 0:
-            raise Rejected("Groove does not reach work")
-        home = complex(
-            stock.front + tool.width / 2 + cl.axial, 0 if inside else pilot + tool.nose + cl.radial
-        )
-        clear = pilot + sign * (tool.nose + cl.approach)
-        for i, z in enumerate(zs):
+        if op.grooving == Grooving.STAGGER:
+            stations = stations[::2] + stations[1::2]
+        for i, z in enumerate(stations[:1] if traverse else stations):
             cmds = []
             cur = home
 
@@ -121,17 +159,20 @@ def groove(b, op, profile):
                     )
                     cur = point
 
-            move(complex(home.real, clear), "position")
-            move(complex(z, clear), "approach")
-            depth = sign * (pilot - floor)
+            move(pose(first, clear), "position")
+            move(pose(z, clear), "approach")
             prev = 0
             for d in levels(depth, op.peck or depth):
                 if prev:
-                    move(complex(z, clear - sign * prev), "approach")
-                move(complex(z, pilot + sign * (tool.nose - d)), "cut")
-                move(complex(z, clear), "return")
+                    move(pose(z, clear - sign * prev), "approach")
+                bottom = entry + sign * (t.nose - d)
+                move(pose(z, bottom), "cut")
+                if traverse:
+                    move(pose(stations[-1], bottom), "cut")
+                    move(pose(stations[-1], clear), "return")
+                move(pose(z, clear), "return")
                 prev = d
-            move(complex(home.real, clear), "return")
+            move(pose(first, clear), "return")
             move(home, "return")
             b.commit(f"{op.id}/{name}-{i + 1}", setting, cmds, name == "rough")
     b.residuals.append((op.id, k.common(b.state.shape, zone)))

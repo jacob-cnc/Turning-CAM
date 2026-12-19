@@ -104,6 +104,7 @@ class Kind(StrEnum):
     BUTTON = "button"
     BLADE = "blade"
     ID_BLADE = "id_blade"
+    FACE_BLADE = "face_blade"
     DRILL = "drill"
 
 
@@ -138,6 +139,12 @@ class Family(StrEnum):
     THREAD = "thread"
     QUICK = "quick move"
     BLOCK = "custom block"
+
+
+class Grooving(StrEnum):
+    PLUNGE = "progressive"
+    STAGGER = "staggered"
+    TRAVERSE = "traverse"
 
 
 class FormType(StrEnum):
@@ -219,6 +226,7 @@ class Operation:
     family: Family = Family.PROFILE
     peck: float = 0
     step: float = 0
+    grooving: Grooving = Grooving.PLUNGE
     thread: Thread | None = None
     moves: tuple[Motion, ...] = ()
     block: Block | None = None
@@ -307,7 +315,7 @@ def issues(job: Job) -> tuple[Finding, ...]:
                 ref,
                 "Define the mounted insert and usable lengths",
             )
-        if t.kind in (Kind.BLADE, Kind.ID_BLADE):
+        if t.kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
             require(
                 t.width > 2 * t.nose > 0 and t.length > 2 * t.nose,
                 "BLADE",

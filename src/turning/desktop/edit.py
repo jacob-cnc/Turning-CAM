@@ -231,7 +231,7 @@ class Editor(QDialog):
                 kind = f.readers["kind"]()
                 turn = kind in (Kind.TURN, Kind.BORE)
                 bar = kind in (Kind.BORE, Kind.ID_BLADE)
-                blade = kind in (Kind.BLADE, Kind.ID_BLADE)
+                blade = kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE)
                 f.setRowVisible(picker, turn)
                 for key in ("ic", "included", "mount", "primary", "secondary"):
                     f.setRowVisible(f.controls[key], turn)
@@ -418,6 +418,9 @@ class Editor(QDialog):
             f.add("family", "Operation type", o.family, [(x.value, x) for x in Family])
             f.add("internal", "Internal", o.internal)
             f.add("peck", "Peck · 0 continuous", o.peck)
+            f.add(
+                "grooving", "Groove pattern", o.grooving, [(x.value, x) for x in type(o.grooving)]
+            )
             f.add("step", "Groove step · 0 automatic", o.step)
             f.add("face", "Include face", o.face)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
@@ -429,7 +432,7 @@ class Editor(QDialog):
             f.add("cleanup", "Rough cleanup", o.cleanup)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
-            page("Profile", f)
+            page("Operation", f)
             stages = []
             for label, c in [("Rough", o.rough), ("Finish", o.finish)]:
                 h = Form(u)
@@ -530,10 +533,42 @@ class Editor(QDialog):
             page("Quick Moves", moves)
 
             def toggle():
+                active = f.readers["family"]()
+                surface = active == Family.PROFILE
+                groove = active in (Family.GROOVE, Family.RELIEF, Family.PART)
+                thread = active == Family.THREAD
+                counted = f.readers["counted"]()
+                for key, visible in {
+                    "internal": surface or thread or active in (Family.GROOVE, Family.RELIEF),
+                    "face": surface or active in (Family.GROOVE, Family.RELIEF),
+                    "early_face": surface and f.readers["face"](),
+                    "strategy": surface,
+                    "cleanup": surface,
+                    "counted": surface,
+                    "doc": surface and not counted,
+                    "count": surface and counted,
+                    "step": groove and f.readers["grooving"]().value != "traverse",
+                    "grooving": groove,
+                    "leave_dia": surface or groove,
+                    "finish_passes": surface or groove,
+                    "spring": surface or groove or thread,
+                    "peck": groove or active in (Family.DRILL, Family.SPOT),
+                }.items():
+                    f.setRowVisible(f.controls[key], visible)
+                f.labelForField(f.controls["face"]).setText(
+                    "Face groove" if groove else "Include face"
+                )
+                for h in stages:
+                    h.setRowVisible(h.controls["feed"], not thread)
+                for i in (1, 2, 3):
+                    tabs.setTabVisible(i, active != Family.BLOCK)
                 for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
                     tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
             f.controls["family"].currentIndexChanged.connect(toggle)
+            f.controls["grooving"].currentIndexChanged.connect(toggle)
+            f.controls["counted"].toggled.connect(toggle)
+            f.controls["face"].toggled.connect(toggle)
             toggle()
 
             def build():

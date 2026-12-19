@@ -163,7 +163,7 @@ class Window(QMainWindow):
         <p><b>Ream.</b> Prepare Ø9.5 first. Use a flat 180° Ø9.9 tool in a rectangular Ø10 window. Set peck to zero. The planner rejects a missing pilot or an unprepared blind floor.</p>
         <p><b>Boring.</b> Through uses T2 to Ø12 and Counterbore opens the front to Ø18. Reorder ahead of Pilot to see an access failure. X roughing starts inside the pilot, Z roughing starts at the front. Select Paths to see anchor travel.</p>
         <p><b>Grooves and parting.</b> T5 opens the internal groove at Z−8. T3 plunges 3 mm wide at Z−25 and cuts the relief at Z−15. With an exact width tool use finish only. A narrower rougher can leave one common allowance. The last blade cuts the kerf from Z−35 to Z−32. Physical separation is an operator judgment.</p>
-        <h2>Twin start · inches</h2><p>T6 follows a two-start .0625 pitch with .125 lead. Both passes use Z.25 entry and Z0 to Z−1 usable span. Enter physical pitch, not TPI. Check pitch diameter between root and crest, flank angle and pullout. The gold thread section is idealized. SYNC records are review comments only.</p>
+        <h2>Face groove · millimeters</h2><p>T7 uses Q7 at blade center, Q2 on the smaller diameter or Q3 on the larger. The annular section spans Ø12 to Ø22, Z0 to Z−4. Compare progressive and staggered pecks with traverse. Traversing the floor requires a side-cutting blade. Verify actual shank curvature and usable diameter separately.</p><h2>Twin start · inches</h2><p>T6 follows a two-start .0625 pitch with .125 lead. Both passes use Z.25 entry and Z0 to Z−1 usable span. Enter physical pitch, not TPI. Check pitch diameter between root and crest, flank angle and pullout. The gold thread section is idealized. SYNC records are review comments only.</p>
         <h2>Quick Moves and blocks</h2><p>Duplicate Face and turn. Set type to Quick Move and enable one tool stage. For T1 on the inch journal, enter Start X.5 Z.1, G0 X.4 Z.1 then G1 X.4 Z.05. A rapid crossing stock fails. Centers use absolute X diameter and Z. Custom block M0 preserves stock. Freeform text such as G1 X0 leaves stock unknown. Confirm the actual pose, modal state and conservative envelope before resuming. Never treat the listing as machine code.</p>""")
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
@@ -437,26 +437,20 @@ class Window(QMainWindow):
             self.revise(dlg.result_job)
 
     def templates(self):
-        from PySide6.QtWidgets import QInputDialog
+        from ..examples import face_groove
 
+        choices = {
+            "Journal": journal,
+            "Stepped bushing": stepped,
+            "Face groove": face_groove,
+            "Twin start": twin_start,
+            "Bushing section": bushing,
+        }
         choice, ok = QInputDialog.getItem(
-            self,
-            "Templates",
-            "Replace working copy · Undo restores it",
-            ["Journal", "Stepped bushing", "Twin start", "Bushing section"],
-            0,
-            False,
+            self, "Templates", "Replace working copy · Undo restores it", list(choices), 0, False
         )
         if ok:
-            self.revise(
-                journal()
-                if choice == "Journal"
-                else stepped()
-                if choice == "Stepped bushing"
-                else twin_start()
-                if choice == "Twin start"
-                else bushing()
-            )
+            self.revise(choices[choice]())
 
     def export(self):
 

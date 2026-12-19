@@ -200,3 +200,28 @@ def twin_start():
         id="thread",
     )
     return Job(Stock(20, -40, 0), (t,), (p,), (o,), Units.IN, name="Twin start review")
+
+
+def face_groove():
+    from .domain import Family
+
+    t = Tool(7, "Face blade", Kind.FACE_BLADE, 7, 0.2, width=2, length=12, lateral=True)
+    p = Profile(
+        "Annular recess",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i else Role.BOUNDARY, id=f"fg{i}")
+            for i, (z, r) in enumerate([(0, 6), (-4, 6), (-4, 11), (0, 11)])
+        ),
+        id="groove",
+    )
+    o = Operation(
+        "Face groove",
+        p.id,
+        Cutting(7, 0.08, 450),
+        Cutting(7, 0.04, 600),
+        face=True,
+        family=Family.GROOVE,
+        peck=2,
+        id="ring",
+    )
+    return Job(Stock(30, -20, 0), (t,), (p,), (o,), name="Face groove")

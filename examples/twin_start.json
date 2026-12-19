@@ -23,6 +23,7 @@
       },
       "finish_edges": null,
       "finish_passes": 1,
+      "grooving": "progressive",
       "id": "thread",
       "internal": false,
       "leave_dia": 0.254,

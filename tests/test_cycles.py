@@ -52,3 +52,27 @@ def test_width_and_parting():
         generate(replace(j, operations=(op, j.operations[0])))
     with pytest.raises(Rejected, match="too wide"):
         generate(replace(j, operations=(replace(op, rough=op.finish),)))
+
+
+def test_face_grooves():
+    from turning.domain import Grooving
+    from turning.examples import face_groove
+    from turning.replay import replay
+    from turning.tooling import mount
+
+    j = face_groove()
+    t = j.tools[0]
+    for q, offset in ((2, -1j), (7, 0), (3, 1j)):
+        assert mount(replace(t, q=q)).control == pytest.approx(-0.2 + offset)
+    outcomes = []
+    for pattern in Grooving:
+        op = replace(j.operations[0], grooving=pattern)
+        result = generate(replace(j, operations=(op,)))
+        assert replay(result, draft(result)).difference_mm2 == 0
+        outcomes.append(result.stock.shape)
+    for shape in outcomes:
+        assert k.symmetric_area(shape, outcomes[0]) < 1e-7
+    with pytest.raises(Rejected, match="lateral"):
+        generate(replace(j, tools=(replace(t, lateral=False),), operations=(op,)))
+    with pytest.raises(Rejected, match="reach"):
+        generate(replace(j, tools=(replace(t, length=3),)))
