@@ -1,6 +1,6 @@
 # Turning CAM
 
-Standalone conversational programming for two-axis LinuxCNC lathes. **Planning only.** No executable application, machine-ready programs or target qualification are included.
+Standalone conversational programming for two-axis LinuxCNC lathes. **Offline development.** See [build and test instructions](BUILD.md). No machine-ready programs or target qualification are included.
 
 The operator defines the blank, closed machining profiles, divisions and operation order. A shared Open CASCADE section records remaining stock. Each operation selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
 
@@ -14,8 +14,8 @@ The operator defines the blank, closed machining profiles, divisions and operati
 
 ## Tracking
 
-- [Build gates](TRACKER.csv) · P0 through P12, all planned.
+- [Build gates](TRACKER.csv) · P0 through P12.
 - [Decisions and verification questions](QUESTIONS.csv) · three operator decisions closed, ten engineering checks remain.
 - [Reuse ledger](REUSE.csv) · reference candidates only. No predecessor code transferred.
 
-Start implementation with a reproducible headless environment and source audit when authorized. The first end-to-end target is the stepped journal with native arcs, verified geometry and independent replay. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
+The first end-to-end target is the stepped journal with native arcs, verified geometry and independent replay. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
