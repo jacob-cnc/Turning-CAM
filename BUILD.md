@@ -209,6 +209,16 @@ Visit openings in descending Z for OD and ID or descending physical radius for f
 
 For a connected pocket with a raised land, intersect a straight probe at each traverse level with the allowed blade reference region. Keep coincident boundary spans and join only touching or overlapping intervals. Visit the front or outer span first. Each interval requires its own checked entry and withdrawal. Complete roughing with the compensated contour, preserving arcs. A geometric interval alone cannot establish access to an undercut. The blade must still pass the approach and chronological contact checks.
 
+## Replay and the 0.001 mm requirement
+
+[Boundary comparison](src/turning/accuracy.py) measures the physical distance from the planned stock to stock swept from decoded output. Each distinct pair of states must agree within 0.0005 mm in the section. This also bounds X diameter by 0.001 mm and conservatively limits Z to 0.0005 mm. Compare directly with the planned state at each checkpoint. Never add another allowance for later passes.
+
+* Match components one to one and match each hole inside its own component. Reject missing or ambiguous correspondence. Check that the OCCT wire traversal visited every edge.
+* Align closed loops in either direction and split the comparison at the union of normalized arclength breakpoints. This covers every point of both boundaries even with unequal subdivisions. It is an upper bound using a particular correspondence. A different correspondence could be closer.
+* For lines the maximum endpoint error suffices. For an arc of radius r and interval sweep θ the second derivative with respect to interval fraction has magnitude rθ². Bound separation by the larger endpoint difference plus the sum of both curvature terms divided by eight. For paired arcs also evaluate the center and rotating radius vector bound. Keep the tighter valid result and include closure error.
+* Keep the final Boolean comparison and air/contact checks. An intermediate discrepancy can disappear during finishing. A tiny area can hide a deep narrow notch. Never infer agreement from area alone.
+* Only nominal material is available for tapping and thread returns. Opaque block effects remain unverified. Matching the same planning and replay kernel cannot detect a shared error in the intended dimensions, tool model or stock Boolean. Use independent drawing checks and target qualification alongside replay.
+
 ## Annular face and bore
 
 **Include face** on an ID profile requires an authored radial contour from stock OD inward to a straight axial bore. The selected region must contain the annular cap from the current pilot to OD. Keep the stock front as the safe approach reference, and use the authored face Z as the start of the compensated wall. Reject a missing pilot, incomplete cap, selected finish edges or missing entrance. All positioning, bar, opposite-wall and contact checks still apply. The example bar limits axial facing depth even when button spacing permits the requested DOC.

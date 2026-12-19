@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from math import remainder
 
 from . import kernel as k
+from .accuracy import boundary_bound
 from .domain import Family
 from .geometry import stock_face
 from .post import decode, verify
@@ -21,6 +22,8 @@ class Evidence:
     sync_segments: int = 0
     max_registration_error_mm: float = 0.0
     tap_cycles: int = 0
+    boundary_checks: int = 0
+    max_boundary_bound_mm: float = 0.0
 
 
 def registration(thread, start_index, command, anchor, words):
@@ -72,6 +75,9 @@ def replay(result, listing):
     sync_count = 0
     registration_error = 0.0
     processed = 0
+    checkpoints = 0
+    boundary_error = 0.0
+    checked = None
     taps = set()
     for index, stroke in enumerate(result.strokes):
         for block, status in events[index]:
@@ -143,6 +149,16 @@ def replay(result, listing):
                     k.faces(rec.removed)
                 ):
                     raise k.GeometryError("Air/contact classification changed")
+                # Thread cuts use scratch stock until the return restores the crest.
+                # Compare each distinct planned state directly, including air-only
+                # stages after a stock reset. Never accumulate a per-motion budget.
+                nominal_state = not synchronized or cmd.label in ("return", "tap return")
+                if nominal_state and (
+                    checked is None or rec.after is not checked[0] or shape is not checked[1]
+                ):
+                    boundary_error = max(boundary_error, boundary_bound(rec.after, shape))
+                    checkpoints += 1
+                    checked = (rec.after, shape)
             except k.GeometryError as exc:
                 raise k.GeometryError(f"Replay line {n} failed. {exc}") from exc
             processed += 1
@@ -181,4 +197,6 @@ def replay(result, listing):
         sync_count,
         registration_error,
         len(taps),
+        checkpoints,
+        boundary_error,
     )

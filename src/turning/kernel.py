@@ -27,7 +27,7 @@ from OCP.BRepClass import BRepClass_FaceClassifier
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffset
-from OCP.BRepTools import BRepTools_WireExplorer
+from OCP.BRepTools import BRepTools, BRepTools_WireExplorer
 from OCP.collections import List_TopoDS_Shape
 from OCP.GC import GC_MakeArcOfCircle
 from OCP.GeomAbs import GeomAbs_Arc, GeomAbs_Circle, GeomAbs_Line
@@ -174,7 +174,9 @@ def loops(s) -> Iterator[tuple[Curve, ...]]:
     for w in _walk(s, TopAbs_WIRE):
         it = BRepTools_WireExplorer(TopoDS.Wire(w))
         edges = []
+        visited = 0
         while it.More():
+            visited += 1
             e = it.Current()
             g = BRepAdaptor_Curve(e)
             if (
@@ -190,7 +192,7 @@ def loops(s) -> Iterator[tuple[Curve, ...]]:
             else:
                 edges.append(_decode(e))
             it.Next()
-        if not edges:
+        if not edges or visited != sum(1 for _ in _walk(w, TopAbs_EDGE)):
             raise GeometryError("Unresolved wire")
         yield tuple(edges)
 
@@ -218,6 +220,15 @@ def clip_line(s, probe: Curve):
         else:
             merged.append((a, b))
     return tuple(Curve(probe.a + a * unit, probe.a + b * unit) for a, b in merged)
+
+
+def face_loops(face):
+    """Keep each hole with its parent instead of flattening all material boundaries."""
+    outer = BRepTools.OuterWire_s(face)
+    if outer.IsNull():
+        raise GeometryError("Missing exterior material boundary")
+    holes = tuple(next(loops(w)) for w in _walk(face, TopAbs_WIRE) if not w.IsSame(outer))
+    return next(loops(outer)), holes
 
 
 def boundary(s):

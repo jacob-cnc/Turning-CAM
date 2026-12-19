@@ -43,6 +43,13 @@ def setup(r, evidence=None):
         rows.extend(
             [
                 f"Full-path formatting bound {evidence.max_path_bound_mm:.4g} mm",
+                *(
+                    [
+                        f"Stock boundary checks {evidence.boundary_checks}   Z / radius bound {evidence.max_boundary_bound_mm:.4g} mm   X diameter bound {2 * evidence.max_boundary_bound_mm:.4g} mm"
+                    ]
+                    if evidence.boundary_checks
+                    else []
+                ),
                 f"Largest recorded OCCT tolerance {evidence.max_shape_tolerance_mm:.4g} mm",
                 evidence.limitation or "Offline resweep matched final stock at kernel resolution",
                 "Native interpreter replay outstanding",

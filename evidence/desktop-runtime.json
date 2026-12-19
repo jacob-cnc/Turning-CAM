@@ -14,13 +14,16 @@
           "33/33"
         ],
         "replay": {
+          "boundary_checks": 12,
           "difference_mm2": 0.0,
           "limitation": "",
+          "max_boundary_bound_mm": 1.3426055467273741e-11,
           "max_path_bound_mm": 7.726381605003527e-12,
           "max_registration_error_mm": 0.0,
           "max_shape_tolerance_mm": 1.0000320010701999e-07,
           "movement_count": 33,
-          "sync_segments": 0
+          "sync_segments": 0,
+          "tap_cycles": 0
         }
       },
       "guest_kernel": "6.1.0-50-cloud-amd64",
@@ -73,13 +76,16 @@
           "33/33"
         ],
         "replay": {
+          "boundary_checks": 12,
           "difference_mm2": 0.0,
           "limitation": "",
+          "max_boundary_bound_mm": 1.3426055467273741e-11,
           "max_path_bound_mm": 7.726381605003527e-12,
           "max_registration_error_mm": 0.0,
           "max_shape_tolerance_mm": 1.0000320010701999e-07,
           "movement_count": 33,
-          "sync_segments": 0
+          "sync_segments": 0,
+          "tap_cycles": 0
         }
       },
       "guest_kernel": "6.12.117+deb13-cloud-amd64",
@@ -132,13 +138,16 @@
           "33/33"
         ],
         "replay": {
+          "boundary_checks": 12,
           "difference_mm2": 0.0,
           "limitation": "",
+          "max_boundary_bound_mm": 1.3425928027132549e-11,
           "max_path_bound_mm": 7.726381605003527e-12,
           "max_registration_error_mm": 0.0,
           "max_shape_tolerance_mm": 1.0000320010701999e-07,
           "movement_count": 33,
-          "sync_segments": 0
+          "sync_segments": 0,
+          "tap_cycles": 0
         }
       },
       "machine_qualification": "unverified",
@@ -177,6 +186,6 @@
     }
   },
   "probe": "python -I -m turning.environment --desktop",
-  "sha256": "105b03449d62703eae7ed7e1f7d774f2897aeaaa3e0ec5f07e6119cae178fa50",
+  "sha256": "28ae5dd531b18fd26d7ccf85c36381a5290697a047f60ca766ec167d2f3732db",
   "wheel": "turning_cam-0.1.0a1-py3-none-any.whl"
 }

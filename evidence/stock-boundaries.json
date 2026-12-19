@@ -1,0 +1,322 @@
+{
+  "bore_thread_IN": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "d294067cb278635346d90fc24f2d28c7532507c93f85e3673a39f3ef3f405f1a",
+    "input_sha256": "78f00061f84121005cdd639f1892cf1c5c4f5e21c5d714d773c99f41476e6172",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 24,
+    "path_bound_mm": 7.849510232107441e-12
+  },
+  "bore_thread_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "ef9b9ff582f8b76e9e556145ecd37f22f8d98c949aa5428129ae97d3a0707989",
+    "input_sha256": "78f00061f84121005cdd639f1892cf1c5c4f5e21c5d714d773c99f41476e6172",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 24,
+    "path_bound_mm": 2.504663143554353e-13
+  },
+  "bushing_IN": {
+    "boundary_bound_mm": 3.438424077431001e-11,
+    "checkpoints": 44,
+    "diameter_bound_mm": 6.876848154862003e-11,
+    "draft_sha256": "a385009ac98f7675fd9c0fbbe7fed4f9fb4e5ddd22296f36871dcd8fe62d6cd9",
+    "input_sha256": "3029300d682555e0e5c586ab5d7fb39201f329529aa780b69a7f0548c08dc0ac",
+    "limitation": "",
+    "moves": 118,
+    "path_bound_mm": 1.3090785287386511e-11
+  },
+  "bushing_MM": {
+    "boundary_bound_mm": 1.137423353269336e-13,
+    "checkpoints": 44,
+    "diameter_bound_mm": 2.274846706538672e-13,
+    "draft_sha256": "4073fa7459fb4b7deec22337aba62bb775b4095d51b2dc74cb17aca7427234fc",
+    "input_sha256": "3029300d682555e0e5c586ab5d7fb39201f329529aa780b69a7f0548c08dc0ac",
+    "limitation": "",
+    "moves": 118,
+    "path_bound_mm": 1.0615952561465754e-14
+  },
+  "center_IN": {
+    "boundary_bound_mm": 1.063525185101741e-11,
+    "checkpoints": 8,
+    "diameter_bound_mm": 2.127050370203482e-11,
+    "draft_sha256": "655137fba609766b02c90d477b1897358860d19ca32e7e1f78491792ffc5b5a5",
+    "input_sha256": "06872f82622baf72e4a3b21e3cbd4580fcaf2ead15107c2e0e50a71947de2d71",
+    "limitation": "",
+    "moves": 21,
+    "path_bound_mm": 1.0800249583553523e-11
+  },
+  "center_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 8,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "d38bd26004a9eb0a06650a50c9e88b7424fd09ab768edd61b4e06b637b133db4",
+    "input_sha256": "06872f82622baf72e4a3b21e3cbd4580fcaf2ead15107c2e0e50a71947de2d71",
+    "limitation": "",
+    "moves": 21,
+    "path_bound_mm": 0.0
+  },
+  "face_groove_IN": {
+    "boundary_bound_mm": 2.5399054778501755e-11,
+    "checkpoints": 12,
+    "diameter_bound_mm": 5.079810955700351e-11,
+    "draft_sha256": "000fd60e48168617cb0abbab106c679b18b1729af4e85bd0cb8d085e39715272",
+    "input_sha256": "1f3025c0f611ace3ba550c903c69815035401694546675a4204d3916c2151180",
+    "limitation": "",
+    "moves": 54,
+    "path_bound_mm": 1.0255615567487431e-11
+  },
+  "face_groove_MM": {
+    "boundary_bound_mm": 1.3322676295501878e-15,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.6645352591003757e-15,
+    "draft_sha256": "e11364efa14ea5a5312498cc37a699076b4f2d492ed3655f59998d34d9dc3374",
+    "input_sha256": "1f3025c0f611ace3ba550c903c69815035401694546675a4204d3916c2151180",
+    "limitation": "",
+    "moves": 54,
+    "path_bound_mm": 0.0
+  },
+  "face_profile_groove_IN": {
+    "boundary_bound_mm": 6.011688819541473e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.2023377639082947e-10,
+    "draft_sha256": "09e139e8ceb2654fb207f8252f6d6ce12d8dc1623082e474a5305a40a25de15d",
+    "input_sha256": "3b47ccd2ab50d5310ba6e95014e34e4e797d8ef8b00e39cd8d5ebcdd04afd82e",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 6.826934687984857e-11
+  },
+  "face_profile_groove_MM": {
+    "boundary_bound_mm": 9.132256724772048e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.8264513449544096e-12,
+    "draft_sha256": "b1be5670ac01ac834839cf4639761cffb65845c154959d838591823969c31147",
+    "input_sha256": "3b47ccd2ab50d5310ba6e95014e34e4e797d8ef8b00e39cd8d5ebcdd04afd82e",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.8693932633647865e-12
+  },
+  "id_profile_groove_IN": {
+    "boundary_bound_mm": 5.250479340604727e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.0500958681209455e-10,
+    "draft_sha256": "60efaa44312b8d94491c8ce08ba395dddbb700ec2bc7a4a82b5b1a016811749d",
+    "input_sha256": "27c18c6a8115834a3bfbfcdf83633bea5d0b75c4b00cd964e2b6db04a954baea",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 7.021477328882641e-11
+  },
+  "id_profile_groove_MM": {
+    "boundary_bound_mm": 9.209724972483884e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.841944994496777e-12,
+    "draft_sha256": "368cc12126d564e863909130625c47ce3607fc23f06856406df41cebb686daa0",
+    "input_sha256": "27c18c6a8115834a3bfbfcdf83633bea5d0b75c4b00cd964e2b6db04a954baea",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.8810069741907324e-12
+  },
+  "id_recess_IN": {
+    "boundary_bound_mm": 4.7460358655701396e-11,
+    "checkpoints": 41,
+    "diameter_bound_mm": 9.492071731140279e-11,
+    "draft_sha256": "5ce4ab0433971d88e9fcb796e37dc7b14b87fdc13acfbcdb77b219b446af3968",
+    "input_sha256": "b31a9799168be35537f5bff200d1767f9d4ac4ea6e89838a4f38ad4c936fe037",
+    "limitation": "",
+    "moves": 93,
+    "path_bound_mm": 1.3282556494437575e-11
+  },
+  "id_recess_MM": {
+    "boundary_bound_mm": 7.410129126858248e-13,
+    "checkpoints": 41,
+    "diameter_bound_mm": 1.4820258253716496e-12,
+    "draft_sha256": "ccd771876f2bf50cafc4b633e1aa240ad0bdd0c138f96f9ac9cd9c62fae1afd0",
+    "input_sha256": "b31a9799168be35537f5bff200d1767f9d4ac4ea6e89838a4f38ad4c936fe037",
+    "limitation": "",
+    "moves": 93,
+    "path_bound_mm": 2.788880237858393e-13
+  },
+  "id_split_relief_IN": {
+    "boundary_bound_mm": 3.036775363598238e-11,
+    "checkpoints": 15,
+    "diameter_bound_mm": 6.073550727196476e-11,
+    "draft_sha256": "e36150a47bcba8a9dbfebee51986e72bd65eed8f0a3274e852f8c573c7f70840",
+    "input_sha256": "7f365182f0ab54d7d8fc0cf84f0bf037de6a678ebdf4df54406ee3ba37b10bd5",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.2229471185274222e-11
+  },
+  "id_split_relief_MM": {
+    "boundary_bound_mm": 1.8920975219878617e-14,
+    "checkpoints": 15,
+    "diameter_bound_mm": 3.7841950439757235e-14,
+    "draft_sha256": "344074dac4bbc85c867dc41e4f7db9f4301c8f1c418d2340c8ddd83632f66d63",
+    "input_sha256": "7f365182f0ab54d7d8fc0cf84f0bf037de6a678ebdf4df54406ee3ba37b10bd5",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.9860273225978185e-15
+  },
+  "journal_IN": {
+    "boundary_bound_mm": 1.3425928027132549e-11,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.6851856054265098e-11,
+    "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+    "input_sha256": "f3db23c8ac422f27bdf932ffaa773ee7d2901cc6b1e02201b1caf4799752c77b",
+    "limitation": "",
+    "moves": 33,
+    "path_bound_mm": 7.726381605003527e-12
+  },
+  "journal_MM": {
+    "boundary_bound_mm": 1.4461998292512693e-14,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.8923996585025386e-14,
+    "draft_sha256": "937e284ec1db20681e46e23094ea302b737ec5ea02606fa2a920bbb9530154ea",
+    "input_sha256": "f3db23c8ac422f27bdf932ffaa773ee7d2901cc6b1e02201b1caf4799752c77b",
+    "limitation": "",
+    "moves": 33,
+    "path_bound_mm": 1.831026719408895e-15
+  },
+  "od_profile_groove_IN": {
+    "boundary_bound_mm": 4.583517587906327e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 9.167035175812654e-11,
+    "draft_sha256": "7a2e1c73fe457e226dbc7ff0dcf18b3ced3db2cea52b9d62e6f132411e27dea0",
+    "input_sha256": "49d9d1a1505003c8c76e5331b6252b40e1e223ab1d7e2fde45fe2f250124cc00",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 7.048972229358133e-11
+  },
+  "od_profile_groove_MM": {
+    "boundary_bound_mm": 8.317601083952168e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.6635202167904337e-12,
+    "draft_sha256": "cdc38b52431fc38623853f0cd9477ebd9cea3d8537409af803d8b83ab0a086c7",
+    "input_sha256": "49d9d1a1505003c8c76e5331b6252b40e1e223ab1d7e2fde45fe2f250124cc00",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.872410066732964e-12
+  },
+  "od_recess_IN": {
+    "boundary_bound_mm": 4.8930862986421875e-11,
+    "checkpoints": 41,
+    "diameter_bound_mm": 9.786172597284375e-11,
+    "draft_sha256": "8b8cc2b6b1acdfde91ba0d8cb02fb8a728b4747db352923d3d8214cc4666e3e1",
+    "input_sha256": "00b0c06ba046a98e2825c43e68e3f7afc2c41e6111c22028a9f5c530cc8f87a9",
+    "limitation": "",
+    "moves": 71,
+    "path_bound_mm": 1.2935051487846465e-11
+  },
+  "od_recess_MM": {
+    "boundary_bound_mm": 7.118600462851878e-13,
+    "checkpoints": 41,
+    "diameter_bound_mm": 1.4237200925703756e-12,
+    "draft_sha256": "e1e6d9d13111ee234fad7d2117818ed42102a9cf1d0ae6c3137e872d9fd2333a",
+    "input_sha256": "00b0c06ba046a98e2825c43e68e3f7afc2c41e6111c22028a9f5c530cc8f87a9",
+    "limitation": "",
+    "moves": 71,
+    "path_bound_mm": 2.788880237858393e-13
+  },
+  "od_split_relief_IN": {
+    "boundary_bound_mm": 2.4962910394620415e-11,
+    "checkpoints": 15,
+    "diameter_bound_mm": 4.992582078924083e-11,
+    "draft_sha256": "6f3f95edbf7c4842860e05b504d8f445a3fe5352250f25bb758575c89d7c7395",
+    "input_sha256": "4ea858edad9fbd8e87d09954dac568447d992e1e09a2357d9dc962636c9e0f31",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.2229028189799844e-11
+  },
+  "od_split_relief_MM": {
+    "boundary_bound_mm": 1.676180922862189e-14,
+    "checkpoints": 15,
+    "diameter_bound_mm": 3.352361845724378e-14,
+    "draft_sha256": "0390cf01b12ba77a22b38a4f745b8abdbef2b3a9c46e087b5b319614e5512896",
+    "input_sha256": "4ea858edad9fbd8e87d09954dac568447d992e1e09a2357d9dc962636c9e0f31",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.9860273225978185e-15
+  },
+  "stepped_IN": {
+    "boundary_bound_mm": 4.225244510171382e-11,
+    "checkpoints": 58,
+    "diameter_bound_mm": 8.450489020342763e-11,
+    "draft_sha256": "d455dae6f8ead022541f90f552eebf5ff2fc794a66e779c79651a7a85677b2f9",
+    "input_sha256": "fa196c3ec917ccb9e40749f95ac3f38bb3199ae8306aac2b77db2106e6a3ba71",
+    "limitation": "",
+    "moves": 191,
+    "path_bound_mm": 1.3175960477193074e-11
+  },
+  "stepped_MM": {
+    "boundary_bound_mm": 1.1374233532693361e-13,
+    "checkpoints": 58,
+    "diameter_bound_mm": 2.2748467065386723e-13,
+    "draft_sha256": "4292480a6b5faa31095eb0baaa0478921db1c63b0a356b7c4a0ee6c060671c2e",
+    "input_sha256": "fa196c3ec917ccb9e40749f95ac3f38bb3199ae8306aac2b77db2106e6a3ba71",
+    "limitation": "",
+    "moves": 191,
+    "path_bound_mm": 1.0615952561465754e-14
+  },
+  "tap_IN": {
+    "boundary_bound_mm": 1.063525185101741e-11,
+    "checkpoints": 7,
+    "diameter_bound_mm": 2.127050370203482e-11,
+    "draft_sha256": "8d90de920f8333f52e0e0b5a0212b79011e95ca3337a53ee90bcf30addccacd2",
+    "input_sha256": "0131381eacf26842480cb2c54a650ce757e247d497d6482602aeb731612eca24",
+    "limitation": "Tap drives replayed on nominal stock. Spindle reversals, overtravel and tracking unqualified.",
+    "moves": 20,
+    "path_bound_mm": 1.219646605932212e-11
+  },
+  "tap_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 7,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "25d6b6baa9b9beccfec1aa4dc8a8bdb77811fe7883f0c176cd5e119f09316c93",
+    "input_sha256": "0131381eacf26842480cb2c54a650ce757e247d497d6482602aeb731612eca24",
+    "limitation": "Tap drives replayed on nominal stock. Spindle reversals, overtravel and tracking unqualified.",
+    "moves": 20,
+    "path_bound_mm": 0.0
+  },
+  "tapered_thread_IN": {
+    "boundary_bound_mm": 1.3241915177076487e-12,
+    "checkpoints": 1,
+    "diameter_bound_mm": 2.6483830354152975e-12,
+    "draft_sha256": "409c1548f1a53d8f798a4e9a9d57ce6cbefbfce9778863dd1559ddf769b8e786",
+    "input_sha256": "f5ead16ba3ff6d85759d86acdaeb77744840370c79f7424208bf449a171e7769",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 30,
+    "path_bound_mm": 8.040413333003014e-12
+  },
+  "tapered_thread_MM": {
+    "boundary_bound_mm": 1.0837800208907365e-13,
+    "checkpoints": 1,
+    "diameter_bound_mm": 2.167560041781473e-13,
+    "draft_sha256": "8471f4f33bcafb37ceb3bd390c680a4b346988f71acfcb9c8c5a2e46d0166ab5",
+    "input_sha256": "f5ead16ba3ff6d85759d86acdaeb77744840370c79f7424208bf449a171e7769",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 30,
+    "path_bound_mm": 2.2382096176443156e-13
+  },
+  "twin_start_IN": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "cce7cc43fb6560baa8e188bb5d8498e21521c5911071302c942f9203a7122f73",
+    "input_sha256": "9b14943e691aca8b9f4427ae72b1fb7106982865ac45247ae7ea6dc897a2f327",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 56,
+    "path_bound_mm": 5.261568958303542e-12
+  },
+  "twin_start_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "a8c3d0138d35a71fa40fb776dfa7002a21cc2cffff6ed229c2f23e6902c43306",
+    "input_sha256": "9b14943e691aca8b9f4427ae72b1fb7106982865ac45247ae7ea6dc897a2f327",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 56,
+    "path_bound_mm": 2.504663143554353e-13
+  }
+}

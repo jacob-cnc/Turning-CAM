@@ -25,7 +25,7 @@ The probe checks a semicircle Boolean, opens the journal in the real window, run
 
 The cross-platform wheel (`105b0344…`) preceded the editor precision fix. Its clean Windows suite passed 220 tests. The subsequent Windows build (`fa21983b…`) adds the editor fix, round-trip checks across the 15 saved jobs, two blind-hole tests and an overlapping profile test. The latter confirms that independently drawn rough and finish regions share remaining stock and that repeated roughing produces no new cuts. The updated clean Windows installation passed 225 tests. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
 
-The Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5 runs produced identical draft hashes and identical replay records. Each retained two arcs in 33 moves and showed moves 1, 14 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
+The current wheel (`28ae5dd5…`) ran on Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5. All three produced identical draft hashes and the same preview midpoint counts. All 12 journal stock checkpoints passed. Both Linux guests measured a maximum boundary bound of 1.34260555e-11 mm, versus 1.34259280e-11 mm on Windows. The other replay fields matched exactly. Each retained two arcs in 33 moves and showed moves 1, 14 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
 
 Linux also loaded libqxcb.so with the dynamic loader. No display server was running. Both minimal images reported a non-UTF-8 locale warning and the offscreen plugin warned about size hints. Verify a UTF-8 locale, fonts, window layout, keyboard and mouse on the intended desktop. Linux package installation, desktop interaction and native controller integration require separate checks.
 
@@ -202,6 +202,14 @@ The isolated Windows wheel passed 184 tests with two native interpreter checks s
 ### Static import review
 
 Windows wheel `3cad936272a686f454dceb1b421f471137ecdd201bccfeb79ac1bcf697515d5d` passed 82 focused tests across import, manual operations, desktop, transfers and catalog. Each of the 16 saved jobs generated literal units and signatures and returned no conflict against its own tools and mode. The installed `turning-import` command identified metric units at line 3 of the stepped draft, prompted for a switch from inches and reported T1 through T5. [Import tests](tests/test_import_check.py) cover an unchanged file pair, signature conflicts, spaced words, comments, ambiguous sync lines and explicit tracking evidence. These tests exercise caller-supplied inputs only. They provide no live event or machine qualification.
+
+### Stock boundaries throughout replay
+
+Windows wheel `28ae5dd531b18fd26d7ccf85c36381a5290697a047f60ca766ec167d2f3732db` passed 389 tests with three native skips. The expanded 11-test accuracy suite passed separately on the same installation, including seven later cases. The prior 106-case LinuxCNC run is historical evidence on a different wheel.
+
+Run `python -I research/boundaries.py` with the wheel installed. The [32 results](evidence/stock-boundaries.json) use the same mm geometry for each saved project and independently post and decode in each unit system. The tool snapshot is excluded. Input and draft hashes identify each comparison. Across 2,190 replayed movements and 686 stock checkpoints, the maximum diameter bound was 1.203e-10 mm or less, in the inch face profile groove. The maximum path formatting bound was below 7.05e-11 mm. Taps and thread fixtures report their respective limitations.
+
+[Adversarial tests](tests/test_accuracy.py) include a transient error with unchanged final stock, a 0.0007 mm deep notch with under 2e-7 mm² removed, a bulging arc with unchanged endpoints, reversed and subdivided loops, shifted circle seams, missing components and reassigned holes. Correspondence can conservatively reject equivalent loops if alignment fails. These results measure decoded output against planned stock. Separate dimensions and tool-contact oracles remain necessary to identify shared planning errors.
 
 ### Annular face and bore
 
