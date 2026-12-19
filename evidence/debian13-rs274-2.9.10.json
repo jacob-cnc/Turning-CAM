@@ -911,6 +911,102 @@
     "moves": 107,
     "trace_sha256": "178c2e52fcd9981ab78ffe98101d6910af4606124e6de0e3de47563b6bc72abd"
   },
+  "rest_recess_id_repeat_IN": {
+    "arcs": 6,
+    "canonical_moves": 109,
+    "fixture_sha256": "45e800840cc20dae703f09afff58203f83dee6895c8dd06574b356fd97f6fdf4",
+    "max_path_bound_mm": 1.3282556494437575e-11,
+    "moves": 108,
+    "trace_sha256": "9f33866878f906deb33cbf02353d7093776f851cf543a5aa370bfe0e18704f54"
+  },
+  "rest_recess_id_repeat_MM": {
+    "arcs": 6,
+    "canonical_moves": 109,
+    "fixture_sha256": "1081035143ba56d24b578f53bc9aebe0ecdac1a31735b93fff02fd7c16074a33",
+    "max_path_bound_mm": 2.8066438062523957e-13,
+    "moves": 108,
+    "trace_sha256": "15c56e2df87a39b698a53dd364d44c4104ecb37f0de52af2195f704605ab9e01"
+  },
+  "rest_recess_id_small_IN": {
+    "arcs": 6,
+    "canonical_moves": 140,
+    "fixture_sha256": "e50e4c3b4b6e6bf96c2ab05b9a9a90558df3f4b1cb12eff537b64467f010b6c8",
+    "max_path_bound_mm": 1.3997887788292757e-11,
+    "moves": 138,
+    "trace_sha256": "f5136e4a0cf5b8c96dbe0e194535cf5bfb2818ecbac1720f7e9aef89080864b4"
+  },
+  "rest_recess_id_small_MM": {
+    "arcs": 6,
+    "canonical_moves": 140,
+    "fixture_sha256": "958d43af3e550ddd96245afcf8081af7a29b247549a118f09bf14b914820a76c",
+    "max_path_bound_mm": 2.8066438062523957e-13,
+    "moves": 138,
+    "trace_sha256": "878d27ff5b3257028ca224e9800366ecef4edf49e419ef684a682570225cc6cc"
+  },
+  "rest_recess_od_repeat_IN": {
+    "arcs": 6,
+    "canonical_moves": 85,
+    "fixture_sha256": "32781a6cad4a21d945f04404fe5f4082a2b257f8557767809fb798ac5e46690e",
+    "max_path_bound_mm": 1.2935051487846465e-11,
+    "moves": 84,
+    "trace_sha256": "f2f31b748ac49204e72a09bfc175dd144535f5fb919fe44e404bbc4fdd22bcfa"
+  },
+  "rest_recess_od_repeat_MM": {
+    "arcs": 6,
+    "canonical_moves": 85,
+    "fixture_sha256": "d32a0ae3e248db281f1183599c367ff0ad83e00902e5467c9ead70d170b7ad32",
+    "max_path_bound_mm": 2.8066438062523957e-13,
+    "moves": 84,
+    "trace_sha256": "cf15f633b450fe8857b1518ffe37dc60139e8ff0280afe01d9360a8eb4c4c161"
+  },
+  "rest_recess_od_small_IN": {
+    "arcs": 6,
+    "canonical_moves": 106,
+    "fixture_sha256": "2d4dc91f100933e3aba37dd643b4b54f0c3c991fab87924ff23bf652f53ae869",
+    "max_path_bound_mm": 1.2935051487846465e-11,
+    "moves": 104,
+    "trace_sha256": "58fc4f8e05fc36574ff0ae4e648f774caa909ff0f83573a8b22c384ae51b0c27"
+  },
+  "rest_recess_od_small_MM": {
+    "arcs": 6,
+    "canonical_moves": 106,
+    "fixture_sha256": "a2faaba1c442e3d52583587ef60b16583207a57b315003a995c217bb8d2650ac",
+    "max_path_bound_mm": 2.8066438062523957e-13,
+    "moves": 104,
+    "trace_sha256": "f39ec93e975a3cfbb1e63e48edea574cf43cac70e3071c1de72e21e8f10d4c70"
+  },
+  "return_id_IN": {
+    "arcs": 6,
+    "canonical_moves": 109,
+    "fixture_sha256": "e8221190f72e1bb44e9be580e2a8d86fab6511c0dcc320bf798998ab3af2c705",
+    "max_path_bound_mm": 1.3282950999016253e-11,
+    "moves": 108,
+    "trace_sha256": "36315e976e700261650a7be2db8b6b599e48e48b5ca1283734a5c31636d2f9ad"
+  },
+  "return_id_MM": {
+    "arcs": 6,
+    "canonical_moves": 109,
+    "fixture_sha256": "1db23c3c97d945481ad1e1e355fbd0af6ed4b86c0cb6486f06e227849e7f3afe",
+    "max_path_bound_mm": 3.983358915239177e-13,
+    "moves": 108,
+    "trace_sha256": "8914de909134caaf36d495d70333f035978f9689d71e2c89cddbb21beeb42240"
+  },
+  "return_od_IN": {
+    "arcs": 6,
+    "canonical_moves": 87,
+    "fixture_sha256": "96473479077aebddced7c304c871c749462465eae11880dfa593c2d96fda2331",
+    "max_path_bound_mm": 1.2935051487846465e-11,
+    "moves": 86,
+    "trace_sha256": "beb7061b03dc4c89a080a4623f674ebf621072c493785861e2ed0d8b152e0741"
+  },
+  "return_od_MM": {
+    "arcs": 6,
+    "canonical_moves": 87,
+    "fixture_sha256": "51eb5763d2f6f1c55280d1b009cb62bbe0f716a7659e1cb51abfffc1614cd13d",
+    "max_path_bound_mm": 3.983358915239177e-13,
+    "moves": 86,
+    "trace_sha256": "ceedad1401ed7ed2b75bb053fd351e7d820fecb802ce25d11d46c1a09f2a16cc"
+  },
   "scope_early_IN": {
     "arcs": 2,
     "canonical_moves": 105,

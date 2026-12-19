@@ -32,6 +32,28 @@ def free_intervals(obstacle, r, rear, front):
     return spans
 
 
+def escape_stations(obstacle, end, start, r, clear, cushion):
+    """Rank radial openings along an already cut Z interval, nearest exit first.
+
+    Project each connected obstacle over the entire radial return, including
+    circular extrema. These are only candidates. The stage obstacle excludes
+    roughable stock, so the transaction must still check actual remaining stock.
+    """
+    if start - end > 2 * cushion and abs(clear - r) > k.EPS:
+        try:
+            strip = k.box(end, min(r, clear), start, max(r, clear))
+            blocked = sorted(limits(f, 1)[:2] for f in k.faces(k.common(obstacle, strip)))
+        except (k.GeometryError, RuntimeError):
+            blocked = [(end, start)]
+        cursor = end
+        for lo, hi in [*blocked, (start, start)]:
+            if lo - cursor >= 2 * cushion:
+                yield cursor + cushion
+            cursor = max(cursor, hi)
+    # Recheck even this exact reversal. Reachability is never assumed.
+    yield start
+
+
 def radial_stop(obstacle, rotated, z, clear, limit, sign):
     """First reachable boundary from clearance, measured in physical radius."""
     top = sign * clear
@@ -221,15 +243,32 @@ def plan(builder, op, region, zone):
                     if not intervals:
                         raise Rejected(f"No anchor interval at recess level {i}")
                     for j, (a, b) in enumerate(intervals, 1):
-                        stroke(
-                            f"level-{i}/stroke-{j}",
-                            [
-                                (complex(a, rsafe), "position"),
-                                (complex(a, r), "entry"),
-                                (complex(b, r), "cut"),
-                                (complex(b, rsafe), "withdraw"),
-                            ],
-                        )
+                        key = f"level-{i}/stroke-{j}"
+                        approach = complex(a, rsafe)
+                        start = complex(a, r)
+                        cut = [(approach, "position"), (start, "entry"), (complex(b, r), "cut")]
+                        try:
+                            stroke(key, [*cut, (complex(b, rsafe), "withdraw")])
+                        except Rejected as first:
+                            if first.diagnostic.movement not in ("withdraw", "return"):
+                                raise
+                            # The first transaction made no changes. Re-evaluate
+                            # the whole stroke, backing out with no cutting grant.
+                            for z in escape_stations(obstacle, b, a, r, rsafe, cl.cushion):
+                                try:
+                                    stroke(
+                                        key,
+                                        [
+                                            *cut,
+                                            (complex(z, r), "feed return"),
+                                            (complex(z, rsafe), "feed return"),
+                                        ],
+                                    )
+                                    break
+                                except Rejected:
+                                    continue
+                            else:
+                                raise
                 spacing = op.doc or span / op.count
             if op.cleanup:
                 cleanup(

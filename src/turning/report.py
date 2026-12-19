@@ -233,6 +233,15 @@ def setup(r, evidence=None):
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )
+        if "/level-" in step.key and "/stroke-" in step.key:
+            for rec in r.stock.history[step.first : step.stop]:
+                cmd = rec.command
+                if cmd.label == "feed return" and cmd.path.b.real > cmd.path.a.real:
+                    station = cmd.path.b + cmd.tool.control
+                    rows.append(
+                        f"    Feed return along cut to programmed Z{u.display(station.real):.9g} {u.value} before radial withdrawal"
+                    )
+                    break
         if step.face_entry:
             opening, low, high = step.face_entry
             span = f"Ø{u.display(low):.9g}"

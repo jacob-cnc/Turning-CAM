@@ -423,3 +423,19 @@ Debian 13 LinuxCNC 2.9.10 compared 156 offline programs. Both guest probes ran o
 ## Rest plunges in previously cut recesses
 
 Windows 3.11.9 wheel afecbfb08b3456a32dd6da56b997cbc59aa471219e9201e441b7e05f7397dc3b (source ed6aaf6af60765c076fa61608f565a90e4329df0b907e6c79c7657e788966ff7) passed 45 recess, rest and environment checks plus one separate button reach regression. Formerly an X repeat failed with no accessible plunge on both OD and ID pockets when only four tool-radius corners were left. Each same-radius test now keeps the single requested finish without calling the unused rough tool. R0.2 cuts reduce the four R0.4 corners from 0.1373451754 to 0.0343362939 mm² total in section. Each program passed draft replay. The shortcut requires previous removal in the selected roughing mask. On the OD fixture R0.401 and R0.4 were excluded, while R0.399, R0.3995 and R0.3999 all remained eligible for ordinary validation. This last test checks reach classification only. The 156 native results above predate this recess-specific extension.
+
+## Hosted verification of rest boring and recesses
+
+[Run 50530313862](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50530313862) on 4a18591 passed 574 desktop checks on each of Python 3.11.18 Bookworm and Python 3.13.18 Trixie with three native interpreter skips. Headless passed 514 with 63 skips. All three source identities matched the corresponding Windows recess wheel.
+
+## Windows Python migration probes
+
+The normal Windows 3.13.18 desktop wheel f068ad438bf613bf2dc70bcbd7a452b241de28b312c63fba0532bfade3f2cf0f and a temporary 3.14.11 trial wheel f6906af834daacb8cc8a4b035789345c83b224138f85d7d004569853388cda72 had identical module digest dfc5651755d7144e413fc8453c30ea51e5cbb4109b78fda53d5a132f5ddc61ff. The temporary project copy widened only the upper Python bound. Dependency checks passed on both with OCCT bindings 8.0.1.1.0 and PySide6 Essentials 6.12.1. Each produced the same journal draft, 33 movements, two arcs, three sampled playback frames and zero replay area difference. The 3.14 trial passed 68 selected desktop, environment and recess checks. A separate user-local install of the 3.13 wheel opened a responsive offline Journal window. No changes to system Python, controller settings or the supported version range.
+
+Keep Python 3.13 on Debian 13 as the primary deployment target with Python 3.11 as the earlier Debian fallback. Before widening support to 3.14, add a full Debian desktop CI job, run the source and installed-wheel comparisons and check the native integration boundary separately. The Windows trial alone cannot establish the controller binding ABI.
+
+## Overhanging rear walls
+
+Windows Python 3.13.18 installed preview passed 34 environment, recess and native-comparator checks with three interpreter skips, plus a separate forced full-retrace test. With the rear rim moved to Z−19 and the floor retained at Z−22, five Z levels in each of the OD and ID examples needed a return along the cut. All ten used zero-removal feed motion to Z−18.219 before the radial withdrawal. Neither part of these exits removed material. The expected station uses 0.4 mm button radius, 0.127 mm rough allowance and 0.254 mm cushion. Both finished jobs preserved the protected section. An injected rejection of both alternate exits retained the original withdrawal diagnostic and left all three attempts at the same unmodified initial state.
+
+Debian 13 LinuxCNC 2.9.10 offline comparisons matched all 168 cases. Twelve additions covered both units and both sides for the sloping rear wall and two button sizes on repeated recesses. Both guest probes ran on the additions, with saved traces for 156 byte-identical programs. The 15,464 planned moves contained 674 arcs. The comparison covered 15,698 canonical moves with maximum path bound below 7.40e-11 mm. The result covers synthetic interpreter data only.

@@ -196,7 +196,35 @@ def rest_fixtures():
             )
 
 
+def recess_rest_fixtures():
+    for inside in (False, True):
+        j = recesses(inside)
+        side = "id" if inside else "od"
+        p = j.profiles[0]
+        v = p.vertices[-1]
+        rear = replace(v, point=replace(v.point, z=-19))
+        slope = replace(p, vertices=(*p.vertices[:-1], rear))
+        jobs = {"return_" + side: replace(j, profiles=(slope,))}
+        first = j.operations[0]
+        for name, radius in (("repeat", 0.4), ("small", 0.2)):
+            spare = replace(j.tools[0], number=4, nose=radius)
+            second = replace(
+                first,
+                id="repeat",
+                strategy=Strategy.X,
+                leave_dia=0,
+                rough=replace(first.rough, tool=4),
+                doc=0.25,
+                finish=first.finish if radius == 0.4 else None,
+            )
+            jobs[f"rest_recess_{side}_{name}"] = replace(
+                j, operations=(first, second), tools=(*j.tools, spare)
+            )
+        yield from fixture_rows(jobs)
+
+
 def fixtures():
+    yield from recess_rest_fixtures()
     yield from button_rest_fixtures()
     yield from rest_fixtures()
     yield from entrance_fixtures()

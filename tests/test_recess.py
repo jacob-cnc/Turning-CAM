@@ -267,3 +267,101 @@ def test_button_reach_does_not_hide_submicron_stock():
         t = replace(job.tools[0], nose=radius)
         eligible = b.rough_remaining(job.operations[0], zone, t, k.offset(kept, radius))
         assert (eligible is None) == (radius >= 0.4)
+
+
+def overhang(internal=False):
+    job = recesses(internal)
+    p = job.profiles[0]
+    rear = p.vertices[-1]
+    wall = replace(rear, point=replace(rear.point, z=-19))
+    slope = replace(p, vertices=(*p.vertices[:-1], wall))
+    return replace(job, profiles=(slope,))
+
+
+@pytest.mark.parametrize("internal", [False, True])
+def test_rear_overhang_returns_along_the_cut_without_removing_stock(internal):
+    from turning.geometry import resolve, stock_face
+    from turning.report import setup
+
+    job = overhang(internal)
+    r = generate(job)
+    t = job.tools[0]
+    z = -19 + t.nose + job.operations[0].leave_dia / 2 + job.clearance.cushion
+    backouts = 0
+    for stroke in r.strokes:
+        if "/level-" not in stroke.key:
+            continue
+        records = r.stock.history[stroke.first : stroke.stop]
+        returns = [rec for rec in records if rec.command.label == "feed return"]
+        if not returns:
+            continue
+        backouts += 1
+        along, out = returns
+        cut = next(rec.command.path for rec in records if rec.command.label == "cut")
+        assert cut.b == along.command.path.a
+        assert cut.b.real < z < cut.a.real
+        assert along.command.path.b == pytest.approx(complex(z, cut.b.imag))
+        assert out.command.path.b.real == pytest.approx(z)
+        assert all(
+            rec.command.feed_motion and rec.command.allowed is None and not k.faces(rec.removed)
+            for rec in returns
+        )
+    assert backouts == 5
+    assert setup(r).count("Feed return along cut to programmed Z") == backouts
+    protected = k.subtract(stock_face(job.stock), resolve(job.profiles[0]).section)
+    assert not k.faces(k.subtract(protected, r.stock.shape))
+    assert replay(r, draft(r)).difference_mm2 < 1e-7
+
+
+def test_escape_station_projection_uses_arc_extrema_and_all_obstructions():
+    from turning.recess import escape_stations
+
+    obstacle = k.union([k.disk(-8 + 4j, 1), k.box(-5, 3, -4, 4), k.box(-5.5, 5, -4.5, 6)])
+    assert list(escape_stations(obstacle, -10, -2, 3, 6, 0.25)) == pytest.approx(
+        [-9.75, -6.75, -3.75, -2]
+    )
+    assert list(escape_stations(obstacle, -5, -4, 6, 3, 0.6)) == [-4]
+
+
+def test_rejected_escape_retries_from_unchanged_entry(monkeypatch):
+    from turning.planner import Builder
+
+    job = overhang()
+    original = Builder.commit
+    seen = []
+
+    def block(self, key, settings, commands, *args, **kwargs):
+        if key == "recess/level-1/stroke-1":
+            seen.append((self.state, len(self.strokes)))
+            if any(c.label == "feed return" for c in commands):
+                raise Rejected("injected obstruction")
+        return original(self, key, settings, commands, *args, **kwargs)
+
+    monkeypatch.setattr(Builder, "commit", block)
+    with pytest.raises(Rejected, match="Outside stage permission") as error:
+        generate(job)
+    assert error.value.diagnostic.movement == "withdraw"
+    assert len(seen) == 3 and all(s is seen[0][0] and count == 0 for s, count in seen)
+    assert not seen[0][0].history
+
+
+def test_full_retrace_when_no_shorter_exit_is_available(monkeypatch):
+    from turning import recess
+
+    job = overhang()
+
+    def entry_only(obstacle, end, start, r, clear, cushion):
+        yield start
+
+    monkeypatch.setattr(recess, "escape_stations", entry_only)
+    result = generate(job)
+    stroke = result.strokes[0]
+    moves = [
+        rec.command
+        for rec in result.stock.history[stroke.first : stroke.stop]
+        if rec.command.feed_motion
+    ]
+    assert [cmd.label for cmd in moves] == ["entry", "cut", "feed return", "feed return"]
+    for a, b in zip(moves[:2], reversed(moves[2:]), strict=True):
+        assert a.path.reversed() == b.path and b.allowed is None
+    assert replay(result, draft(result)).difference_mm2 < 1e-7
