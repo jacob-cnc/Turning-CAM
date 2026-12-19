@@ -41,7 +41,7 @@ def _convert(t, v, where, reading):
             if t is Block and type(v) is dict:
                 v = {"event": None, "keep_incoming": False, **v}
             if t is Job and type(v) is dict:
-                v = {"chuck_z": None, **v}
+                v = {"chuck_z": None, "change_position": None, "changes": [], "park": None, **v}
             if t is Motion and type(v) is dict:
                 v = {"air_only": False, **v}
             if t is Operation and type(v) is dict:

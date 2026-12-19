@@ -30,7 +30,10 @@ def setup(r, evidence=None):
         f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
         "",
     ]
+    from .transfers import summary as transfer_summary
+
     rows.extend(chuck_notes(r))
+    rows.extend(transfer_summary(r))
     if evidence:
         rows.extend(
             [
@@ -84,6 +87,9 @@ def setup(r, evidence=None):
     part = next((o for o in j.operations if o.family == Family.PART), None)
     for step in r.strokes:
         c = step.settings
+        if step.transfer:
+            rows.append(f"{step.transfer} · T{c.tool} · rapid · spindle stop requested")
+            continue
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )

@@ -81,6 +81,8 @@ def transfer(destination, source, assignments):
 
 def reconcile_append(job, other, assignments):
     """Remap incoming typed references exactly once. Handwritten blocks stay literal."""
+    from .transfers import renumber_changes
+
     conflicts = {t.number for t in other.tools if status(job.tools, t) == "occupied"}
     if conflicts != set(assignments):
         raise ValueError("Resolve every occupied tool number before appending")
@@ -96,6 +98,7 @@ def reconcile_append(job, other, assignments):
     return checked(
         replace(
             other,
+            changes=renumber_changes(other, assignments),
             tools=tuple(
                 mapped[assignments[t.number]] if t.number in assignments else t for t in other.tools
             ),

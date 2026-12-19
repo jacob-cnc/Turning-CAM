@@ -164,6 +164,12 @@ Enable Finish and choose a finish path on the Operation tab. A separate finish t
 
 Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.
 
+## Manual tool changes and park
+
+The project stores an optional work-coordinate default, overrides and an independent final park. The editor uses diameter X and Z. The domain stores Z and radius in mm. Resolve adjacent T-number changes after planning so early face finishing can visit the same pair twice. Key overrides by receiving operation ID, change ordinal within it and both T numbers. Reject stale assignments. Preserve these references through renumbering and namespace them on append. Rebuild transfers when detaching motions.
+
+For a configured change, route out with the old tool and back with the new one. Check both axis orders against chronological stock, preferring Z first outbound and X first inbound. Reject when neither clears. Axial tool travel checks the opposite wall as well. Include stopped-spindle travel in the same history, replay, listing and setup as cutting moves. The post verifier checks tool, speed, offset selection and assumed positions against movement boundaries. Opaque blocks break continuity. Never infer movement across a manual swap or from an unknown position to park.
+
 ## Setup reminder
 
 The optional job-level chuck face is a signed work Z. The destination setup owns it on append. Unset is distinct from Z0. The stock rear never supplies a default. For each tool and operation, minimize anchor Z over the complete recorded path, testing the negative Z extremum on each directed arc. Add the rear axial extent of the modeled insert and bar or use the axial tip. Subtract the face location. Report signed gaps below .125 in (3.175 mm), treating differences within 1e-10 mm of the boundary as equality. This calculation uses no additional stock Booleans.

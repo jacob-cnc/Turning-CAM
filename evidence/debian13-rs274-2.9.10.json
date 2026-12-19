@@ -607,6 +607,38 @@
     "moves": 29,
     "trace_sha256": "277a202a33cfb0d1aaf9e2c86e6057401bbe3c02c505f90b8814f199bb18a55f"
   },
+  "station_pecks_IN": {
+    "arcs": 0,
+    "canonical_moves": 37,
+    "fixture_sha256": "ee21f9d2483c7155e605ff1b8d9a822cb3c6724b39298c75e7c4ef0ef9e7bd9e",
+    "max_path_bound_mm": 2.1600499167107046e-11,
+    "moves": 33,
+    "trace_sha256": "b13ad934f1d6ce39ea7b30b166fe8f1616c1ff5e88ed3b52ccc592620d30bcaf"
+  },
+  "station_pecks_MM": {
+    "arcs": 0,
+    "canonical_moves": 37,
+    "fixture_sha256": "44bebb2d4c3cc462eadc5bb3900f045f049c2a31bb5eeae3d53d41b4fb89d3c8",
+    "max_path_bound_mm": 3.552713678800501e-15,
+    "moves": 33,
+    "trace_sha256": "3770e70f4029b0335b35c02ff90f8341df35a772fbb326f987ebc00535f4be89"
+  },
+  "station_steps_IN": {
+    "arcs": 6,
+    "canonical_moves": 221,
+    "fixture_sha256": "8f3af92edac0372b7d409f44792f94931342395292a0b22bae50faf564329611",
+    "max_path_bound_mm": 1.3175960477193074e-11,
+    "moves": 215,
+    "trace_sha256": "e6908ea5f366ed91235bd4fada6aad798170936fe5ffa82dd6e24ae6710dc9a2"
+  },
+  "station_steps_MM": {
+    "arcs": 6,
+    "canonical_moves": 221,
+    "fixture_sha256": "0fa1758d1426ecb936f502c7c7340ebf8463a9ad4a3c4808624ec3fa66909415",
+    "max_path_bound_mm": 1.0615952561465754e-14,
+    "moves": 215,
+    "trace_sha256": "fc925fe6779295fbad2ef9afe27aea1527f0613fad8aa8e1ceff83547e000469"
+  },
   "stepped_IN": {
     "arcs": 6,
     "canonical_moves": 197,

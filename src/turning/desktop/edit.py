@@ -173,6 +173,9 @@ class Editor(QDialog):
         f = Form(u)
         self.form = f
         if group == "stock":
+            from .stations import Positions
+
+            self.positions = Positions(job, getattr(parent, "result", None))
             v = job.stock
             f.add("name", "Job", job.name, str)
             f.add("units", "Display and post", u, [(x.value, x) for x in type(u)])
@@ -204,6 +207,7 @@ class Editor(QDialog):
                 return replace(
                     job,
                     clearance=replace(job.clearance, **options.values()),
+                    **self.positions.values(),
                     name=d.pop("name"),
                     units=d.pop("units"),
                     chuck_z=d.pop("chuck_z"),
@@ -212,6 +216,7 @@ class Editor(QDialog):
 
             page("Stock", f)
             page("Advanced clearance", options)
+            page("Tool changes and park", self.positions)
         elif group == "tools":
             from ..catalog import INSERT_DATA, tool_fields
 
@@ -300,7 +305,14 @@ class Editor(QDialog):
                     replace(o, rough=renumber(o.rough, o), finish=renumber(o.finish, o))
                     for o in job.operations
                 )
-                return replace(job, tools=splice(job.tools, index, t), operations=ops)
+                from ..transfers import renumber_changes
+
+                return replace(
+                    job,
+                    tools=splice(job.tools, index, t),
+                    operations=ops,
+                    changes=renumber_changes(job, {tool.number: t.number}),
+                )
 
             page("Program tool", f)
         elif group == "profiles":

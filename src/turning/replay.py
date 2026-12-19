@@ -92,7 +92,7 @@ def replay(result, listing):
         records = original[stroke.first : stroke.stop]
         synchronized = any(rec.command.sync for rec in records)
         nominal = shape
-        tap = operations.get(stroke.key)
+        tap = None if stroke.transfer else operations.get(stroke.key)
         if tap and tap.family == Family.TAP:
             if (
                 tap.id in taps

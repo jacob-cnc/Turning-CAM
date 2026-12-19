@@ -77,6 +77,8 @@ def draft(result: Result):
             # move from the previous pose or invent another tool change.
             c = result.stock.history[stroke.first].command
             lines.append(f"(ASSUME {coords(c.path.a + c.tool.control)})")
+        if stroke.transfer:
+            lines.append("M5")
         first = result.stock.history[stroke.first].command
         if first.sync and first.sync.tap_reserve:
             s = first.sync
@@ -85,7 +87,8 @@ def draft(result: Result):
             )
             mapping.extend((len(lines), len(lines)))
             continue
-        lines.append(f"S{setting.rpm} M3")
+        if not stroke.transfer:
+            lines.append(f"S{setting.rpm} M3")
         if stroke.cycle:
             plane, bottom, step = stroke.cycle
             word = f"G83 Z{fmt(bottom)} R{fmt(plane)} Q{fmt(step)} F{fmt(setting.feed)}"
@@ -216,6 +219,8 @@ def decode(text):
         if line.startswith("(TC_TOOL ") and line.endswith(")"):
             continue
         if line in ("M5", "G43"):
+            if line == "M5":
+                speed = None
             continue
         if line.startswith("T") and line.endswith(" M6"):
             tool = int(line[1:-3])
@@ -275,12 +280,56 @@ def deviation(a, b):
     )
 
 
+def verify_transitions(result, listing):
+    """Check tool and spindle events at the motion boundary where they belong."""
+    tools = {t.number: t for t in result.job.tools}
+    restored = {i for i, _, status, _ in result.events if status != "operator event"}
+    previous = None
+    expected = []
+    for i, stroke in enumerate(result.strokes):
+        number = stroke.settings.tool
+        if number != previous:
+            t = tools[number]
+            radius = result.job.units.display(t.nose)
+            expected.extend(
+                (stroke.first, s)
+                for s in (
+                    "M5",
+                    f"(TC_TOOL T{number} Q{t.q} R{radius:.12f} SIG{signature(t)})",
+                    f"T{number} M6",
+                    "G43",
+                )
+            )
+        if previous != number or i in restored:
+            expected.append((stroke.first, "ASSUME"))
+        if stroke.transfer:
+            expected.append((stroke.first, "M5"))
+        else:
+            lead = result.stock.history[stroke.first].command.sync
+            if not lead or not lead.tap_reserve:
+                expected.append((stroke.first, f"S{stroke.settings.rpm} M3"))
+        previous = number
+
+    observed = []
+    index = 0
+    for n, line in enumerate(listing.text.splitlines()[3:-2], 4):
+        while index < len(listing.motion_lines) and listing.motion_lines[index] < n:
+            index += 1
+        if line.startswith("(ASSUME ") and line.endswith(")"):
+            observed.append((index, "ASSUME"))
+        elif line in ("M5", "G43") or line.startswith(("(TC_TOOL ", "T", "S")):
+            observed.append((index, line))
+    if observed != expected:
+        raise ValueError("Tool change, position assumption or spindle sequence changed")
+
+
 def verify(result, listing):
     worst = 0.0
     if listing.text.splitlines()[2].split()[-1] != (
         "G20" if result.job.units == Units.IN else "G21"
     ):
         raise ValueError("Output unit change")
+    verify_transitions(result, listing)
     rows = list(decode(listing.text))
     if len(rows) != len(result.stock.history) or tuple(r[0] for r in rows) != listing.motion_lines:
         raise ValueError("Motion count or mapping differs")
@@ -317,7 +366,7 @@ def verify(result, listing):
                     raise ValueError("Synchronization differs")
                 f = feed
             if (
-                (t, s) != (stroke.settings.tool, stroke.settings.rpm)
+                (t, s) != (stroke.settings.tool, None if stroke.transfer else stroke.settings.rpm)
                 or (f is None) != (feed is None)
                 or abs((f or 0) - (feed or 0)) > 1e-6
             ):

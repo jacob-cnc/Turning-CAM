@@ -294,6 +294,19 @@ class Clearance:
 
 
 @dataclass(frozen=True, slots=True)
+class Change:
+    operation: str
+    occurrence: int
+    previous: int
+    incoming: int
+    position: Point
+
+    @property
+    def key(self):
+        return self.operation, self.occurrence, self.previous, self.incoming
+
+
+@dataclass(frozen=True, slots=True)
 class Job:
     stock: Stock
     tools: tuple[Tool, ...]
@@ -305,6 +318,9 @@ class Job:
     schema: int = 1
     clearance: Clearance = Clearance()
     chuck_z: float | None = None  # work coordinates, advisory only
+    change_position: Point | None = None
+    changes: tuple[Change, ...] = ()
+    park: Point | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -323,6 +339,19 @@ def issues(job: Job) -> tuple[Finding, ...]:
 
     require(job.schema == 1, "VERSION", "job", "Unsupported project revision")
     s = job.stock
+    require(
+        len({c.key for c in job.changes}) == len(job.changes),
+        "CHANGE",
+        "job",
+        "Duplicate change override",
+    )
+    for p in (job.change_position, job.park, *(c.position for c in job.changes)):
+        require(
+            p is None or (isfinite(p.r) and isfinite(p.z) and p.r >= 0),
+            "POSITION",
+            "job",
+            "Enter work Z and nonnegative X diameter",
+        )
     require(job.chuck_z is None or isfinite(job.chuck_z), "CHUCK", "job", "Invalid chuck face Z")
     require(
         0 <= s.pilot_diameter < s.diameter and s.rear < s.front,

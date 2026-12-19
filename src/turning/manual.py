@@ -69,6 +69,8 @@ def detach(job, result, index):
     op = job.operations[index]
     if op.family not in (Family.PROFILE, Family.GROOVE, Family.RELIEF, Family.SPOT, Family.DRILL):
         raise ValueError("Keep this operation in its original form")
+    if any(c.operation == op.id for c in job.changes):
+        raise ValueError("Clear this operation's tool change overrides before detaching")
     first, stop = result.stroke_ranges[index]
     if first == stop:
         raise ValueError("This operation generated no movements")
@@ -77,7 +79,8 @@ def detach(job, result, index):
         return Point(p.real, p.imag)
 
     replacements = []
-    for settings, strokes in groupby(result.strokes[first:stop], key=lambda s: s.settings):
+    active = (s for s in result.strokes[first:stop] if not s.transfer)
+    for settings, strokes in groupby(active, key=lambda s: s.settings):
         moves = []
         for stroke in strokes:
             for record in result.stock.history[stroke.first : stroke.stop]:
@@ -203,6 +206,8 @@ def append_job(job, other):
             job,
             profiles=job.profiles + profiles,
             operations=job.operations + ops,
+            changes=job.changes
+            + tuple(replace(c, operation=prefix + c.operation) for c in other.changes),
             tools=tuple(tools.values()),
         )
     )

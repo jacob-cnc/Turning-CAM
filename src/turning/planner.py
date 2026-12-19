@@ -96,6 +96,7 @@ class Stroke:
     first: int
     stop: int
     cycle: tuple[float, float, float] | None = None
+    transfer: str = ""
 
 
 @dataclass(frozen=True)
@@ -492,7 +493,7 @@ def generate(job: Job, clearance: Clearance | None = None):
         ranges.append((first, len(b.strokes)))
         if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK, Family.TAP):
             ends.append((op.id, b.state.shape))
-    return Result(
+    result = Result(
         job,
         b.state,
         tuple(b.strokes),
@@ -501,6 +502,11 @@ def generate(job: Job, clearance: Clearance | None = None):
         tuple(ends),
         tuple(ranges),
     )
+    if job.change_position or job.changes or job.park:
+        from .transfers import plan
+
+        return plan(result)
+    return result
 
 
 def _operation(b, op, profiles):

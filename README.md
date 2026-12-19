@@ -16,6 +16,14 @@ Run `turning-check --desktop` to check generation, replay and offscreen renderin
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
+### Plan manual changes and parking
+
+Open **Templates → Manual changes**, generate with **F5**, then open **Stock → Tool changes and park**. The bushing uses a work-coordinate change default of X diameter 70, Z20 mm. The change from T1 to T4 for the pilot uses X76, Z22. The final park is X72, Z24. These example positions belong to this project.
+
+![Manual tool changes](examples/stations.png)
+
+Enter both coordinates or clear both. A blank change row inherits the default. Leaving the default blank assumes a separate starting position for each unspecified change. Generate again to review the travel and starting positions in **Setup**. Confirm the first position and re-establish the incoming tool position after every manual change. The preview cannot verify physical offsets or the swap itself.
+
 ### Check an optional chuck face
 
 In **Stock**, set **Chuck face Z** in work coordinates. Leaving this field blank disables the reminder. In the inch Journal template try −.600. The solid amber line marks the chuck face and the dashed line marks the .125 in margin. Generate and open **Setup**. T1 reaches Z−.500 at move 31, leaving a .100 in axial gap. Motion stays unchanged. Check the actual jaws, spindle opening and tool assembly separately.

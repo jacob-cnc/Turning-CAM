@@ -1,0 +1,174 @@
+"""Explicit work-coordinate manual change travel. No tool offsets or machine axes."""
+
+from dataclasses import dataclass, replace
+from itertools import pairwise
+
+from . import kernel as k
+from .domain import Point
+from .planner import Stroke
+from .stock import Command, Rejected, StockState
+
+
+@dataclass(frozen=True)
+class Site:
+    operation: str
+    occurrence: int
+    previous: int
+    incoming: int
+    position: Point | None
+    custom: bool
+
+    @property
+    def key(self):
+        return self.operation, self.occurrence, self.previous, self.incoming
+
+
+def sites(result):
+    """Key each actual T transition to its receiving operation and local ordinal."""
+    overrides = {c.key: c.position for c in result.job.changes}
+    previous = None
+    for op, (first, stop) in zip(result.job.operations, result.stroke_ranges, strict=True):
+        ordinal = 0
+        for i in range(first, stop):
+            stroke = result.strokes[i]
+            if stroke.transfer:
+                continue
+            number = stroke.settings.tool
+            if previous is not None and previous != number:
+                ordinal += 1
+                key = op.id, ordinal, previous, number
+                yield (
+                    i,
+                    Site(*key, overrides.get(key, result.job.change_position), key in overrides),
+                )
+            previous = number
+
+
+def route(stock, tool, start, end, label):
+    """Check the two possible axis orders. No diagonal shortcut."""
+    if abs(start - end) <= k.EPS:
+        return ()
+    elbows = (complex(end.real, start.imag), complex(start.real, end.imag))
+    if label == "change in":
+        elbows = elbows[::-1]
+    failure = None
+    for elbow in dict.fromkeys(elbows):
+        points = (start, elbow, end)
+        commands = [
+            Command(k.Curve(a, b), tool, None, label)
+            for a, b in pairwise(points)
+            if abs(a - b) > k.EPS
+        ]
+        try:
+            return StockState(stock).apply(commands).history
+        except Rejected as exc:
+            failure = exc
+    raise failure
+
+
+def plan(result):
+    """Splice validated empty strokes around accepted cuts, preserving their history."""
+
+    job = result.job
+    stations = dict(sites(result))
+    keys = {s.key for s in stations.values()}
+    if any(c.key not in keys for c in job.changes):
+        raise Rejected("Tool change order changed. Clear stale overrides under Stock.")
+    history = result.stock.history
+    strokes = []
+    records = []
+    boundaries = [0]
+    opaque = {i for i, _, status, _ in result.events if status != "operator event"}
+    owners = {
+        i: o.id
+        for o, (start, end) in zip(job.operations, result.stroke_ranges, strict=True)
+        for i in range(start, end)
+    }
+
+    def add(i, stroke, target, label):
+        if target is None:
+            return
+        inbound = label == "change in"
+        rec = history[stroke.first if inbound else stroke.stop - 1]
+        m = rec.command.tool
+        dest = target.zx - m.control
+        start, end = (dest, rec.command.path.a) if inbound else (rec.command.path.b, dest)
+        shape = rec.before if inbound else rec.after
+        try:
+            legs = route(shape, m, start, end, label)
+        except Rejected as exc:
+            exc.describe(operation=owners[i], stage=label, tool=stroke.settings.tool)
+            raise
+        if legs:
+            first = len(records)
+            records.extend(legs)
+            strokes.append(Stroke(label, stroke.settings, first, len(records), transfer=label))
+
+    for i, stroke in enumerate(result.strokes):
+        station = stations.get(i)
+        if station and station.position:
+            add(i, stroke, station.position, "change in")
+        elif not i and job.change_position and i not in opaque:
+            add(i, stroke, job.change_position, "change in")
+        first = len(records)
+        records.extend(history[stroke.first : stroke.stop])
+        strokes.append(replace(stroke, first=first, stop=len(records)))
+        next_station = stations.get(i + 1)
+        if next_station and next_station.position:
+            if i + 1 in opaque:
+                raise Rejected("Cannot bridge a custom block with an automatic manual-change route")
+            add(i, stroke, next_station.position, "change out")
+        if i + 1 == len(result.strokes) and job.park:
+            if i + 1 in opaque:
+                raise Rejected("Final park requires known motion after a custom block")
+            add(i, stroke, job.park, "park")
+        boundaries.append(len(strokes))
+
+    return replace(
+        result,
+        stock=StockState(result.stock.shape, tuple(records)),
+        strokes=tuple(strokes),
+        events=tuple((boundaries[i], *data) for i, *data in result.events),
+        stroke_ranges=tuple((boundaries[a], boundaries[b]) for a, b in result.stroke_ranges),
+    )
+
+
+def renumber_changes(job, changes):
+    return tuple(
+        replace(
+            c,
+            previous=changes.get(c.previous, c.previous),
+            incoming=changes.get(c.incoming, c.incoming),
+        )
+        for c in job.changes
+    )
+
+
+def summary(result):
+    job = result.job
+    u = job.units
+
+    def label(point):
+        if point is None:
+            return "unspecified · independent entry assumption"
+        return f"work XØ{u.display(2 * point.r):.9g} Z{u.display(point.z):.9g} {u.value}"
+
+    if not result.strokes:
+        return []
+    first = result.stock.history[0].command
+    start = first.path.a + first.tool.control
+    rows = [
+        f"First tool T{result.strokes[0].settings.tool} · confirm at {label(Point(start.real, start.imag))}"
+    ]
+    names = {op.id: op.name for op in job.operations}
+    for i, site in sites(result):
+        source = "override" if site.custom else "default"
+        rows.append(
+            f"Change T{site.previous} → T{site.incoming} · {names[site.operation]} · {source} · {label(site.position)}"
+        )
+    if job.park:
+        rows.append("Final park · " + label(job.park))
+    rows.append(
+        "Manual change. Verify actual offsets and re-establish the incoming tool position. The physical swap is unmodeled."
+    )
+    return rows

@@ -206,6 +206,9 @@ class Window(QMainWindow):
         <p>Right-click an operation and choose Insert event or block. For a standard setup choose Pause, Optional stop, Mist on, Flood on or Coolant off. The draft records these as comments. Verify actual machine mappings. Handwritten coolant commands remain opaque.</p>
         <p>For a named routine choose Handwritten block, enter its text, then name it under Operation. Duplicate to make an independent copy. Confirm each occurrence separately. Rewriting text clears recovery. After a unit change rewrite or explicitly verify the text before enabling it. No automatic conversion is attempted.</p>
         <p>A final unknown block needs no recovery. To continue, confirm the unchanged setup, modes, work coordinates and tool pose at the next entry. Confirm the conservative blank or select Removal only to retain the incoming material envelope. Use that option only when the routine cannot move the work or add material. No credit is taken for unverified cuts. An unknown incoming envelope cannot be retained.</p>""")
+        helpbox.append("""<h2>Manual changes and final park</h2>
+        <p>Generate a Stepped bushing. Open Stock → Tool changes and park. Try work X diameter 70, Z20 mm as the change default, and X72, Z24 as final park. The example is for review only. Leave individual rows blank to inherit the default. Fill both coordinates to override one change. Same-number stages do not require a change.</p>
+        <p>Generate again. The first tool is assumed at the stated work position. The outgoing tool travels to the change point. After the manual swap, the operator must establish that work position with the new tool. Inspect both legs and check actual offsets, machine limits and physical clearance. No machine-coordinate or offset motion is inferred. Blank defaults leave new-tool entry positions unconnected.</p>""")
         helpbox.append("""<h2>Optional chuck reminder</h2>
         <p>Enter chuck face Z in work coordinates under Stock. Leave it blank to disable. For example, a face at Z−1.000 in puts the dashed guide at Z−.875 in. The solid amber line marks the face. Distant guides can be outside the view. Setup lists approaches closer than .125 in (3.175 mm) using the modeled insert, bar or axial tip. It includes rapid travel. A negative gap is behind the face. This does not model jaw positions, a hollow spindle, custom code or actual setup. Confirm clearance manually. The reminder never changes motion.</p>""")
         self.tabs.addTab(helpbox, "Info / Help")
@@ -626,6 +629,7 @@ class Window(QMainWindow):
             center_work,
             divided_recesses,
             face_groove,
+            manual_changes,
             profile_groove,
             recesses,
             split_relief,
@@ -636,6 +640,7 @@ class Window(QMainWindow):
         choices = {
             "Journal": journal,
             "Stepped bushing": stepped,
+            "Manual changes": manual_changes,
             "Spot, drill and ream": center_work,
             "Blind tapped hole": tapped_hole,
             "Face groove": face_groove,

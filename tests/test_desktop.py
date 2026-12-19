@@ -952,3 +952,41 @@ def test_tap_editor_and_inspection(desktop):
     w.slider.setValue(100000)
     assert isinstance(w.preview.mounted.insert, Tap)
     w.close()
+
+
+def test_station_editor_and_typed_renumber(desktop):
+    from turning.domain import Point, Units
+    from turning.examples import center_work
+
+    app, _ = desktop
+    j = center_work()
+    w = app.Window(j)
+    w.result = app.generate(j)
+    e = app.Editor(w, j, "stock", 0)
+    fields = e.positions.entries
+    assert len(fields) == 4
+    fields["default"][0].setText("70")
+    with pytest.raises(ValueError, match="both X"):
+        e.build()
+    fields["default"][1].setText("20")
+    key = (j.operations[2].id, 1, 2, 3)
+    fields[key][0].setText("72")
+    fields[key][1].setText("22")
+    updated = e.build()
+    assert updated.change_position == Point(20, 35) and updated.changes[0].position == Point(22, 36)
+    w.revise(updated)
+    assert w.result is None
+    t = app.Editor(w, w.job, "tools", 1)
+    t.form.controls["number"].setText("7")
+    moved = t.build()
+    assert moved.changes[0].previous == 7
+    w.revise(replace(moved, units=Units.IN))
+    w.result = app.generate(w.job)
+    check = app.Editor(w, w.job, "stock", 0)
+    assert check.build() == w.job
+    assert list(check.positions.entries)[-1] == (j.operations[2].id, 1, 7, 3)
+    check.positions.clear_overrides()
+    assert not check.build().changes
+    w.undo()
+    w.undo()
+    w.close()

@@ -599,3 +599,16 @@ def tapped_hole():
         operations=(*j.operations[:2], op),
         name="Blind tapped hole",
     )
+
+
+def manual_changes():
+    from .domain import Change
+
+    j = stepped()
+    return replace(
+        j,
+        name="Manual changes",
+        change_position=Point(20, 35),
+        park=Point(24, 36),
+        changes=(Change(j.operations[2].id, 1, 1, 4, Point(22, 38)),),
+    )

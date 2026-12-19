@@ -131,6 +131,26 @@ def _cut_segment(stock, cmd, depth):
     if not k.faces(stock):
         return stock
     if isinstance(m, CenterMount):
+        if cmd.label in ("change out", "change in", "park") and (c.a.imag or c.b.imag):
+            # Offset axial tools only during an explicit, axis-aligned air transfer.
+            # Bound the complete point and shank by a cylinder, checking both sides.
+            if (
+                c.center is not None
+                or cmd.allowed is not None
+                or (c.a.real != c.b.real and c.a.imag != c.b.imag)
+            ):
+                raise Rejected("Invalid off-center axial transfer", curve=c)
+            sw = k.box(
+                min(c.a.real, c.b.real),
+                min(c.a.imag, c.b.imag) - m.insert.radius,
+                max(c.a.real, c.b.real) + m.insert.reach,
+                max(c.a.imag, c.b.imag) + m.insert.radius,
+            )
+            for obstacle in (stock, k.mirrored(stock)):
+                hit = k.common(obstacle, sw)
+                if k.faces(hit):
+                    raise Rejected("Off-center axial envelope meets material", hit, c)
+            return stock
         sw = m.insert.sweep(c)
         hit = k.common(stock, sw)
         if not k.faces(hit):

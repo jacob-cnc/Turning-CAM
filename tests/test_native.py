@@ -31,6 +31,7 @@ from turning.post import decode, deviation, draft
 
 
 def fixtures():
+    yield from station_fixtures()
     yield from manual_fixtures()
     j = stepped()
     jobs = {
@@ -106,6 +107,25 @@ def fixtures():
             j, operations=(replace(j.operations[2], cycle83=True, peck=step),)
         )
     yield from fixture_rows(jobs)
+
+
+def station_fixtures():
+    from turning.domain import Point
+    from turning.examples import center_work, manual_changes
+
+    j = center_work()
+    spot, drill, ream = j.operations
+    yield from fixture_rows(
+        {
+            "station_steps": manual_changes(),
+            "station_pecks": replace(
+                j,
+                change_position=Point(12, 16),
+                park=Point(18, 25),
+                operations=(spot, replace(drill, cycle83=True), ream),
+            ),
+        }
+    )
 
 
 def manual_fixtures():
