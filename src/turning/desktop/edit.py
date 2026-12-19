@@ -21,7 +21,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain import Cutting, Division, Family, Kind, Point, Role, Strategy, Vertex, uid
+from ..domain import (
+    Cutting,
+    Division,
+    Family,
+    FormType,
+    Kind,
+    Point,
+    Role,
+    Strategy,
+    Thread,
+    Vertex,
+    uid,
+)
 from ..geometry import rebind, resolve
 from ..storage import dumps
 from ..tooling import mount
@@ -296,6 +308,35 @@ class Editor(QDialog):
             for i, key in enumerate(resolve(p).zones):
                 z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
             page("Zones", z)
+            spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
+            th = Form(u)
+            for field in fields(spec):
+                key = field.name
+                mode = {
+                    "starts": int,
+                    "passes": int,
+                    "angle": float,
+                    "taper": float,
+                    "form": [(x.value, x) for x in FormType],
+                }.get(key, "length")
+                th.add(
+                    key,
+                    {
+                        "diameter": "Crest Ø",
+                        "taper": "Diameter change per length toward −Z",
+                        "depth": "Radial depth",
+                        "runout": "Pullout length",
+                    }.get(key, key.replace("_", " ").capitalize()),
+                    getattr(spec, key),
+                    mode,
+                )
+            page("Thread", th)
+
+            def toggle():
+                tabs.setTabVisible(tabs.count() - 1, f.readers["family"]() == Family.THREAD)
+
+            f.controls["family"].currentIndexChanged.connect(toggle)
+            toggle()
 
             def build():
                 d = f.values()
@@ -303,6 +344,11 @@ class Editor(QDialog):
                 for key, h in zip(("rough", "finish"), stages, strict=True):
                     params = h.values()
                     d[key] = Cutting(**params) if params.pop("active") else None
+                d["thread"] = Thread(**th.values()) if d["family"] == Family.THREAD else None
+                if d["thread"]:
+                    from ..threading import contour
+
+                    contour(d["thread"], d["internal"])
                 sel = z.values()
                 d["zones"] = None if sel.pop("all") else tuple(k for k, v in sel.items() if v)
                 return replace(job, operations=splice(job.operations, index, replace(o, **d)))

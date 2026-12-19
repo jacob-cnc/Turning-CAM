@@ -135,6 +135,35 @@ class Family(StrEnum):
     GROOVE = "groove"
     RELIEF = "relief"
     PART = "part"
+    THREAD = "thread"
+
+
+class FormType(StrEnum):
+    INCH = "inch"
+    METRIC = "metric"
+    ACME = "acme"
+    TRAPEZOID = "metric trapezoid"
+    NPT = "NPT"
+    CUSTOM = "custom"
+
+
+@dataclass(frozen=True, slots=True)
+class Thread:
+    form: FormType
+    diameter: float
+    pitch_diameter: float
+    pitch: float
+    depth: float
+    z_start: float
+    z_end: float
+    entry: float
+    runout: float
+    starts: int = 1
+    passes: int = 6
+    taper: float = 0
+    angle: float = 60
+    equal_depth: bool = False
+    left: bool = False
 
 
 class Strategy(StrEnum):
@@ -171,6 +200,7 @@ class Operation:
     family: Family = Family.PROFILE
     peck: float = 0
     step: float = 0
+    thread: Thread | None = None
     id: str = field(default_factory=uid)
 
 
@@ -291,6 +321,12 @@ def issues(job: Job) -> tuple[Finding, ...]:
             pairs.add(pair)
     for o in job.operations:
         register(o.id)
+        require(
+            (o.family == Family.THREAD) == (o.thread is not None),
+            "THREAD",
+            o.id,
+            "Specify threading dimensions for thread operations only",
+        )
         require(
             o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"
         )

@@ -425,7 +425,11 @@ def generate(job: Job, clearance=Clearance()):
     for op in job.operations:
         from . import cycles
 
-        if op.family in (Family.SPOT, Family.DRILL, Family.REAM):
+        if op.family == Family.THREAD:
+            from .threading import plan as thread_plan
+
+            thread_plan(b, op, profiles[op.profile])
+        elif op.family in (Family.SPOT, Family.DRILL, Family.REAM):
             cycles.center(b, op, profiles[op.profile])
         elif op.family in (Family.GROOVE, Family.RELIEF, Family.PART):
             cycles.groove(b, op, profiles[op.profile])

@@ -174,3 +174,29 @@ def stepped():
     groove("Relief", -15, 14.8, 20, Family.RELIEF)
     groove("Kerf", -33.5, 5.2, 20, Family.PART)
     return Job(j.stock, tools, tuple(profiles), tuple(ops), name="Stepped bushing")
+
+
+def twin_start():
+    from .domain import Family, FormType, Thread
+
+    t = Tool(6, "60 degree", Kind.TURN, 6, 0.1, 6.35, 60, 60, 4, 4)
+    spec = Thread(FormType.INCH, 20, 19.1, 1.5875, 0.9, 0, -25.4, 6.35, 3.175, starts=2)
+    p = Profile(
+        "Thread window",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i == 1 else Role.BOUNDARY, id=f"tw{i}")
+            for i, (z, r) in enumerate([(0, 10), (-29, 10), (-29, 9), (0, 9)])
+        ),
+        id="window",
+    )
+    o = Operation(
+        "Two start",
+        p.id,
+        None,
+        Cutting(6, 3.175, 200),
+        family=Family.THREAD,
+        thread=spec,
+        spring=1,
+        id="thread",
+    )
+    return Job(Stock(20, -40, 0), (t,), (p,), (o,), Units.IN, name="Twin start review")

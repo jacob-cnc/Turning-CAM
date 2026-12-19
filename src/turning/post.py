@@ -61,7 +61,13 @@ def draft(result: Result):
                 delta = path.center - path.a
                 center = f" I{fmt(delta.imag)} K{fmt(delta.real)}"
             feed = "" if word == "G0" else f" F{fmt(setting.feed)}"
-            lines.append(f"{word} {coords(path.b)}{center}{feed}")
+            if cmd.sync:
+                sync = cmd.sync
+                lines.append(
+                    f"(SYNC X{fmt(2 * path.b.imag)} Z{fmt(path.b.real)} K{fmt(sync.distance(path))} P{sync.phase:.9f} H{int(sync.left)})"
+                )
+            else:
+                lines.append(f"{word} {coords(path.b)}{center}{feed}")
             mapping.append(len(lines))
     lines.extend(["M5", "M2"])
     output = Listing("\n".join(lines) + "\n", tuple(mapping))
@@ -93,7 +99,11 @@ def decode(text):
             continue
         initial = line.startswith("(ASSUME ") and line.endswith(")")
         op, *words = line.rstrip(")").split()
-        keys = "XZ" if initial else {"G0": "XZ", "G1": "XZF", "G2": "XZIKF", "G3": "XZIKF"}[op]
+        keys = (
+            "XZ"
+            if initial
+            else {"(SYNC": "XZKPH", "G0": "XZ", "G1": "XZF", "G2": "XZIKF", "G3": "XZIKF"}[op]
+        )
         if "".join(w[0] for w in words) != keys:
             raise ValueError("Unexpected motion words")
         v = {w[0]: float(w[1:]) * scale for w in words}
@@ -101,10 +111,13 @@ def decode(text):
         if not initial:
             curve = (
                 Curve(p, q)
-                if "K" not in v
+                if "I" not in v
                 else Curve.arc(p, q, p + complex(v["K"], v["I"]), op == "G2")
             )
-            yield n, tool, speed, v.get("F"), curve
+            if op == "(SYNC":
+                yield n, tool, speed, (v["K"], v["P"] / scale, v["H"] / scale), curve
+            else:
+                yield n, tool, speed, v.get("F"), curve
         p = q
 
 
@@ -124,6 +137,21 @@ def verify(result, listing):
                 or target.center is not None
                 else None
             )
+            if cmd.sync:
+                if (
+                    not isinstance(f, tuple)
+                    or max(
+                        abs(a - b)
+                        for a, b in zip(
+                            f,
+                            (cmd.sync.distance(target), cmd.sync.phase, int(cmd.sync.left)),
+                            strict=True,
+                        )
+                    )
+                    > 1e-6
+                ):
+                    raise ValueError("Synchronization differs")
+                f = feed
             if (
                 (t, s) != (stroke.settings.tool, stroke.settings.rpm)
                 or (f is None) != (feed is None)

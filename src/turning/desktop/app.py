@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 
 from .. import kernel as k
 from ..domain import Cutting, Operation, uid
-from ..examples import bushing, journal, stepped
+from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
 from ..post import draft
@@ -53,6 +53,12 @@ def setup(r):
     ]
     for t in j.tools:
         rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
+    for op in j.operations:
+        if op.thread:
+            t = op.thread
+            rows.append(
+                f"{t.form.value}   {t.starts} starts   lead {u.display(t.pitch * t.starts):g} {u.value}/rev   synchronization unqualified"
+            )
     for step in r.strokes:
         c = step.settings
         rows.append(
@@ -375,7 +381,7 @@ class Window(QMainWindow):
             self,
             "Templates",
             "Replace working copy · Undo restores it",
-            ["Journal", "Stepped bushing", "Bushing section"],
+            ["Journal", "Stepped bushing", "Twin start", "Bushing section"],
             0,
             False,
         )
@@ -385,6 +391,8 @@ class Window(QMainWindow):
                 if choice == "Journal"
                 else stepped()
                 if choice == "Stepped bushing"
+                else twin_start()
+                if choice == "Twin start"
                 else bushing()
             )
 

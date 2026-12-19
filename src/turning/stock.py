@@ -17,11 +17,22 @@ class Rejected(k.GeometryError):
 
 
 @dataclass(frozen=True)
+class Sync:
+    lead: float
+    phase: float
+    left: bool
+
+    def distance(self, c):
+        return self.lead * c.length / abs((c.b - c.a).real)
+
+
+@dataclass(frozen=True)
 class Command:
     path: k.Curve
     tool: Mount | CenterMount
     allowed: k.Shape | None  # None requires travel through air
     label: str = ""
+    sync: Sync | None = None
 
 
 @dataclass(frozen=True)

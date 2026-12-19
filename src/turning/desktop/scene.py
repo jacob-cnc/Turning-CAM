@@ -91,6 +91,12 @@ class Preview(QGraphicsView):
             for rec in result.stock.history:
                 c = rec.command
                 self.draw(path([c.path]), "#738798" if c.allowed is None else "#5fb7cf", 1, z=1)
+        if result:
+            from ..threading import contour
+
+            for op in j.operations:
+                if op.thread:
+                    self.draw(path(contour(op.thread, op.internal)), "#ffd37a", 1.5, z=3)
         if j.profiles:
             p = j.profiles[idx]
             region = resolve(p)
