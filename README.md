@@ -4,7 +4,7 @@ Standalone conversational programming for two-axis LinuxCNC lathes. **Offline de
 
 The operator defines the blank, closed machining profiles, divisions and operation order. A shared Open CASCADE section records remaining stock. Each operation selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
 
-![Generated bushing at the end of playback](examples/desktop.png)
+![Manual changes bushing and synchronized G-code at the end of playback](examples/desktop.png)
 
 ## Try the offline alpha
 
@@ -20,7 +20,7 @@ During playback, toggle **G-code** beside the speed selector to follow the activ
 
 If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
-Use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
+Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
 For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.
 
@@ -50,9 +50,15 @@ In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank fo
 
 After an edit, press **F5** again. The status bar reports how many operations were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected operation. Tool-change travel and the full generated program are checked again.
 
+In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. Set spring passes on **Finish**.
+
+![Roughing controls for the example journal](examples/rough.png)
+
 ### Inspect motion
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
+
+![Independent G-code editor with a draft copy and the find and replace bar](examples/editor.png)
 
 ### Check geometry as you draw
 
@@ -198,9 +204,9 @@ A controller front end can request `--json` and display the returned summary. Fo
 
 ### Rough the stock left by a previous operation
 
-Try **Templates → Face and bore** in mm. Duplicate the operation so both reference the same profile. On the first operation disable Finish and set **Leave on diameter** to 0.4. On the second keep roughing and finishing enabled, enter 0.1 for **Leave on diameter** and 0.12 for **Physical DOC**. Generate and open **Setup**.
+Try **Templates → Face and bore** in mm. Duplicate the operation so both reference the same profile. On the first operation disable Finish and set **Finish allowance** to 0.4. On the second keep roughing and finishing enabled, enter 0.1 for **Finish allowance** and 0.12 for **DOC**. Generate and open **Setup**.
 
-The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z0.05, leaving 0.05 mm for the finisher. With **Equal pass count** set to eight on the second operation, the same 0.15 mm is divided into eight 0.01875 mm cuts. The count also applies to the separate bore roughing stage. Reducing the count too far can exceed the button tool's coverage on the bore.
+The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z0.05, leaving 0.05 mm for the finisher. With **# of roughing passes** set to eight on the second operation, the same 0.15 mm is divided into eight 0.01875 mm cuts. The count also applies to the separate bore roughing stage. Reducing the count too far can exceed the button tool's coverage on the bore.
 
 For OD profiles, Z roughing advances by radial depth and X roughing advances by axial depth. The first X plunge accounts for any face allowance still present. A previous OD cut can reduce the starting diameter. Setup lists face levels and actual cuts. If the face is already clear, roughing that face is skipped. Requested finishing and spring passes remain.
 
@@ -226,7 +232,7 @@ In **Templates → Face to taper**, the wall starts at diameter .100 in and reac
 
 ### Finish a groove
 
-Try [OD split relief](examples/od_split_relief.json) or [ID split relief](examples/id_split_relief.json). T7 roughs with a 2 mm blade. T8 finishes from both walls toward the center and repeats the last layer as a spring pass. Under **Operation → Finish path**, switch to **Continuous** for one feed across the floor. Choose **Repeat pattern** to use the roughing strategy and pecks with the finish tool.
+Try [OD split relief](examples/od_split_relief.json) or [ID split relief](examples/id_split_relief.json). T7 roughs with a 2 mm blade. T8 finishes from both walls toward the center and repeats the last layer as a spring pass. Under **Finish → Finish path**, switch to **Continuous** for one feed across the floor. Choose **Repeat pattern** to use the roughing strategy and pecks with the finish tool.
 
 ![Two-stage internal relief with split finishing](examples/groove-finish.png)
 
@@ -297,6 +303,10 @@ In **Setup**, compare the radial thread depth error with the axial-equivalent ph
 The journal, stepped bushing and two-start intent have offline regression cases. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
 
 ### Drawing an arc
+
+For a 90° arc, select the endpoint row and choose **90° quadrant**. With millimeters selected, try a previous point at X20 Z0. Enter R2, start along Z and choose the upper-left quadrant. The gold dot marks the start and white marks the calculated endpoint at X24 Z−2. Review both coordinates before applying. Pick an arc row to edit its center or change it back to a line.
+
+![Quarter arc with computed endpoint](examples/quadrant.png)
 
 Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed. Choose the adjoining edge to match by clicking its picture. **Both** means the same circle fits both tangents. For example, in mm, join X10 Z0 to X16 Z−2 between a radial face and a cylinder running toward negative Z. Following the face gives R3.25 and following the cylinder gives R2.166667. X is diameter, R is physical radius.
 
