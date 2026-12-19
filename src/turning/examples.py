@@ -516,6 +516,40 @@ def profile_groove(side="OD"):
     )
 
 
+def paired_grooves(side="OD"):
+    """Two selected windows. Preserve a 5 mm land between square and blended floors."""
+    from .geometry import corner
+
+    recipe = profile_groove(side)
+    j = divided_recesses(side == "ID")
+    p = j.profiles[0]
+    if side == "face":
+        p = replace(
+            p,
+            vertices=tuple(
+                replace(v, point=Point(v.point.r - 10, 27 + v.point.z)) for v in p.vertices
+            ),
+        )
+        j = replace(j, stock=Stock(54, -10, 0))
+    for vertex in ("V5", "V6"):
+        p = corner(p, vertex, 1, rounded=True)
+    owners = resolve(p).contour_owners()
+    op = replace(
+        recipe.operations[0],
+        profile=p.id,
+        zones=(owners["V1"], owners["V7"]),
+        peck=0,
+        name="Paired grooves",
+    )
+    return replace(
+        j,
+        name=f"{side} paired grooves",
+        profiles=(replace(p, name="Two openings"),),
+        tools=recipe.tools,
+        operations=(op,),
+    )
+
+
 def center_work():
     from math import radians, tan
 

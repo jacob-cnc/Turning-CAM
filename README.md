@@ -128,6 +128,14 @@ Try [OD split relief](examples/od_split_relief.json) or [ID split relief](exampl
 
 ![Two-stage internal relief with split finishing](examples/groove-finish.png)
 
+### Machine two openings with one operation
+
+Open **Templates → OD paired grooves**. The two teal zones in **Zones** are selected. The middle 5 mm land stays intact. The front groove has a square floor and the rear groove has R1 corners. The ID and face templates use the same division scheme.
+
+![Two selected groove openings with the middle land excluded](examples/pair.png)
+
+Generate with **F5**. Each roughing or finishing stage visits the front opening before the rear one. Face stages progress from the outside inward. Plunge count applies to each opening. Inspect the residuals at the square corners and check the arcs at the blended floor. Use separate operations when the openings need different settings, tools or approach directions.
+
 ### Follow a profiled groove
 
 Open the [OD](examples/od_profile_groove.json), [ID](examples/id_profile_groove.json) or [face](examples/face_profile_groove.json) example. Each has 1 mm mouth chamfers and R1 floor blends. **Follow rough profile** takes the steps off the plunge cuts with a side-cutting blade. Pause during finishing to compare the gold blade, remaining stock and teal target. Inspect shows any material that the blade could not reach.

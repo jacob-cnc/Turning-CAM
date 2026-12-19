@@ -30,7 +30,16 @@ from turning.planner import generate
 from turning.post import decode, deviation, draft
 
 
+def pair_fixtures():
+    from turning.examples import paired_grooves
+
+    yield from fixture_rows(
+        {"pair_" + side.lower(): paired_grooves(side) for side in ("OD", "ID", "face")}
+    )
+
+
 def fixtures():
+    yield from pair_fixtures()
     yield from station_fixtures()
     yield from manual_fixtures()
     j = stepped()

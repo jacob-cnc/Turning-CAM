@@ -201,6 +201,14 @@ One guarded TAP annotation maps to two nominal movements. It records requested Z
 
 [LinuxCNC 2.9 G33.1](https://linuxcnc.org/docs/2.9/html/gcode/g-code.html#gcode:g33.1) describes continued motion beyond both reversal requests and a final unsynchronized return. The player omits the unknown reversal transients. The four fixed interpreter probes in tests/test_native.py exercise those interpreter words in isolation. No conversion from an arbitrary TAP annotation to machine output is available.
 
+## Multiple groove openings
+
+Groove and relief planning resolve the selected zone union before inspecting remaining stock. Enumerate its disconnected kernel faces. Their extents along the station axis must be separated by more than the geometric tolerance. Reject touching or overlapping extents rather than guessing plunge access. Adjacent merged zones remain one section. Parting still requires one rectangular kerf.
+
+Visit openings in descending Z for OD and ID or descending physical radius for face work. For each stage, plan the entire ordered set before changing tools or reducing leave. The rectangular or profiled algorithm for each opening sees only its local permission mask and the full current stock. Return through checked travel between openings. Roughing strokes that would remove nothing are omitted. Keep requested finishing and spring traversals. Stage diagnostics identify the opening and tool. The operation has one combined residual and one undo boundary.
+
+A connected pocket whose cross section splits at a deeper traverse level still needs the existing interrupted-cut check. Disconnected opening support does not establish access to an undercut.
+
 ## Rectangular grooves and relief
 
 Enable Finish and choose a finish path on the Operation tab. A separate finish tool keeps its own width, Q datum, radius, reach, feed, RPM and lateral capability. Every path uses the selected closed zone and current stock. A single shared leave is entered on diameter and applied at half that value on each surface. On a face groove, the smaller radius is the first wall. On an OD or ID groove, the more negative Z is first.

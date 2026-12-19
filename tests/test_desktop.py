@@ -1479,3 +1479,23 @@ def test_trim_defers_scope_review(desktop, monkeypatch):
         e.build()
     assert len(calls) == 1 and w.job == j
     e.close()
+
+
+@pytest.mark.parametrize("side", ["OD", "ID", "face"])
+def test_paired_groove_visibility(desktop, side):
+    from turning.examples import paired_grooves
+
+    app, _ = desktop
+    job = paired_grooves(side)
+    w = app.Window(job)
+    editor = app.Editor(w, job, "operations", 0)
+    assert editor.build() == job
+    control = editor.form.controls["cleanup"]
+    assert not control.isHidden()
+    blended = job.operations[0].zones[1]
+    editor.coverage.pick(0, blended)
+    assert control.isHidden()
+    assert editor.build().operations[0].zones == job.operations[0].zones[:1]
+    editor.coverage.pick(0, blended)
+    assert not control.isHidden()
+    assert editor.build() == job

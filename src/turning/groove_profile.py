@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import ceil, pi
 
 from . import kernel as k
-from .cycles import blade_stages, plunge_count
+from .cycles import plunge_count
 from .domain import GrooveFinish, Grooving
 from .engagement import forbidden, sweep
 from .finish import _fraction
@@ -189,7 +189,7 @@ def layers(path, top, bottom, peck):
     yield path
 
 
-def plan(builder, op, zone, axis):
+def plan(builder, op, zone, axis, stage, prefix):
     frame = Frame(op.face, op.internal)
     stock = builder.job.stock
     cl = builder.clearance
@@ -200,97 +200,94 @@ def plan(builder, op, zone, axis):
         entry = limits(section, -1)[2]
         if entry >= -k.EPS:
             raise Rejected("Prepare a pilot before an ID groove")
-    for name, settings, leave in blade_stages(op):
-        tool = builder.tools[settings.tool]
-        if tool.kind != axis:
-            raise Rejected("Select a blade for the chosen side")
-        m = mount(tool)
-        style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
-        mask, path, rim, lowest, kept = opening(frame, zone, m, leave, style, op.leave_dia / 2)
-        trace = style != GrooveFinish.PATTERN or op.grooving == Grooving.TRAVERSE
-        cleanup = name == "rough" and not trace and op.cleanup
-        if cleanup and not tool.lateral:
-            raise Rejected(
-                "Rough cleanup needs lateral cutting capability. Disable cleanup or choose a side-cutting blade."
-            )
-        if trace and not tool.lateral:
-            raise Rejected("Profile following needs lateral cutting capability")
-        first = (
-            stock.diameter / 2 + cl.radial if op.face else stock.front + cl.axial
-        ) + tool.width / 2
-        safe = 0 if op.internal else entry + tool.nose + (cl.axial if op.face else cl.radial)
-        home = complex(first, safe)
-        clear = max(entry, rim + leave) + tool.nose + cl.approach
-        if op.internal and clear > 0:
-            raise Rejected("Insufficient pilot clearance for the blade")
-        existing = k.common(builder.state.shape, mask)
-        if k.faces(existing):
-            outer = max(frame.point(v).imag for v in extrema(existing))
-            if outer - min(frame.point(v).imag for v in extrema(mask)) > tool.length + k.EPS:
-                raise Rejected("Blade reach is shorter than the groove depth")
-        if trace:
-            if style == GrooveFinish.PATTERN:
-                runs = layers(path, rim + tool.nose + leave, lowest, op.peck)
-            else:
-                runs = finish_runs(style, path)
-            tracks = [(edges[0].a, edges) for edges in runs]
+    name, settings, leave = stage
+    tool = builder.tools[settings.tool]
+    if tool.kind != axis:
+        raise Rejected("Select a blade for the chosen side")
+    m = mount(tool)
+    style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
+    mask, path, rim, lowest, kept = opening(frame, zone, m, leave, style, op.leave_dia / 2)
+    trace = style != GrooveFinish.PATTERN or op.grooving == Grooving.TRAVERSE
+    cleanup = name == "rough" and not trace and op.cleanup
+    if cleanup and not tool.lateral:
+        raise Rejected(
+            "Rough cleanup needs lateral cutting capability. Disable cleanup or choose a side-cutting blade."
+        )
+    if trace and not tool.lateral:
+        raise Rejected("Profile following needs lateral cutting capability")
+    first = (stock.diameter / 2 + cl.radial if op.face else stock.front + cl.axial) + tool.width / 2
+    safe = 0 if op.internal else entry + tool.nose + (cl.axial if op.face else cl.radial)
+    home = complex(first, safe)
+    clear = max(entry, rim + leave) + tool.nose + cl.approach
+    if op.internal and clear > 0:
+        raise Rejected("Insufficient pilot clearance for the blade")
+    existing = k.common(builder.state.shape, mask)
+    if k.faces(existing):
+        outer = max(frame.point(v).imag for v in extrema(existing))
+        if outer - min(frame.point(v).imag for v in extrema(mask)) > tool.length + k.EPS:
+            raise Rejected("Blade reach is shorter than the groove depth")
+    if trace:
+        if style == GrooveFinish.PATTERN:
+            runs = layers(path, rim + tool.nose + leave, lowest, op.peck)
         else:
-            tracks = [(point, []) for point in stations(path, op, tool, leave)]
-        if cleanup:
-            tracks.append((path[0].a, path))
-        for index, (point, edges) in enumerate(tracks, 1):
-            cmds = []
-            cur = home
+            runs = finish_runs(style, path)
+        tracks = [(edges[0].a, edges) for edges in runs]
+    else:
+        tracks = [(point, []) for point in stations(path, op, tool, leave)]
+    if cleanup:
+        tracks.append((path[0].a, path))
+    for index, (point, edges) in enumerate(tracks, 1):
+        cmds = []
+        cur = home
 
-            def line(end, label, cmds=cmds, m=m, mask=mask):
-                nonlocal cur
-                if abs(end - cur) > k.EPS:
-                    c = k.Curve(frame.point(cur), frame.point(end))
-                    cmds.append(Command(c, m, mask if label == "cut" else None, label))
-                    cur = end
+        def line(end, label, cmds=cmds, m=m, mask=mask):
+            nonlocal cur
+            if abs(end - cur) > k.EPS:
+                c = k.Curve(frame.point(cur), frame.point(end))
+                cmds.append(Command(c, m, mask if label == "cut" else None, label))
+                cur = end
 
-            line(complex(first, clear), "position")
-            line(complex(point.real, clear), "approach")
-            if edges:
-                line(point, "cut")
-                for e in edges:
-                    cmds.append(Command(frame.edge(e), m, mask, "cut"))
-                    cur = e.b
-            else:
-                route = k.Curve(frame.point(cur), frame.point(point))
-                local = k.common(builder.state.shape, sweep(m.insert, route))
-                outer = max((frame.point(v).imag for v in extrema(local)), default=None)
-                if outer is None and name == "rough":
-                    continue
-                start = (outer if outer is not None else entry) + tool.nose
-                depth = start - point.imag
-                if depth <= k.EPS:
-                    continue
-                for d in levels(depth, op.peck or depth):
-                    bottom = complex(point.real, start - d)
-                    line(bottom, "cut")
-                    if d < depth:
-                        if op.chip_break:
-                            line(bottom + op.chip_break * 1j, "chip break")
-                        else:
-                            line(complex(point.real, clear), "return")
-                            line(bottom + cl.approach * 1j, "approach")
-            line(complex(cur.real, clear), "feed return")
-            line(complex(first, clear), "return")
-            line(home, "return")
-            if cleanup and edges:
-                before = builder.state
-                builder.commit(f"{op.id}/cleanup", settings, cmds, True)
-                if op.peck and builder.state is not before:
-                    removed = k.subtract(before.shape, builder.state.shape)
-                    excess = k.subtract(removed, k.offset(kept, leave + op.peck))
-                    if k.faces(excess):
-                        builder.state = before
-                        builder.strokes.pop()
-                        raise Rejected(
-                            "Cleanup stock exceeds the peck depth. Reduce plunge spacing or use traverse roughing.",
-                            excess,
-                        )
-            else:
-                builder.commit(f"{op.id}/{name}-{index}", settings, cmds, name == "rough")
-    builder.residuals.append((op.id, k.common(builder.state.shape, zone)))
+        line(complex(first, clear), "position")
+        line(complex(point.real, clear), "approach")
+        if edges:
+            line(point, "cut")
+            for e in edges:
+                cmds.append(Command(frame.edge(e), m, mask, "cut"))
+                cur = e.b
+        else:
+            route = k.Curve(frame.point(cur), frame.point(point))
+            local = k.common(builder.state.shape, sweep(m.insert, route))
+            outer = max((frame.point(v).imag for v in extrema(local)), default=None)
+            if outer is None and name == "rough":
+                continue
+            start = (outer if outer is not None else entry) + tool.nose
+            depth = start - point.imag
+            if depth <= k.EPS:
+                continue
+            for d in levels(depth, op.peck or depth):
+                bottom = complex(point.real, start - d)
+                line(bottom, "cut")
+                if d < depth:
+                    if op.chip_break:
+                        line(bottom + op.chip_break * 1j, "chip break")
+                    else:
+                        line(complex(point.real, clear), "return")
+                        line(bottom + cl.approach * 1j, "approach")
+        line(complex(cur.real, clear), "feed return")
+        line(complex(first, clear), "return")
+        line(home, "return")
+        if cleanup and edges:
+            before = builder.state
+            builder.commit(f"{prefix}/cleanup", settings, cmds, True)
+            if op.peck and builder.state is not before:
+                removed = k.subtract(before.shape, builder.state.shape)
+                excess = k.subtract(removed, k.offset(kept, leave + op.peck))
+                if k.faces(excess):
+                    builder.state = before
+                    builder.strokes.pop()
+                    raise Rejected(
+                        "Cleanup stock exceeds the peck depth. Reduce plunge spacing or use traverse roughing.",
+                        excess,
+                    )
+        else:
+            builder.commit(f"{prefix}/{name}-{index}", settings, cmds, name == "rough")

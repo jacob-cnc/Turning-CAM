@@ -1031,10 +1031,13 @@ class Editor(QDialog):
                     self.finish_note, groove and not part and stages[1].readers["active"]()
                 )
                 from ..cycles import profiled
+                from ..kernel import faces
 
                 try:
                     show_cleanup = (
-                        plunge and stages[0].readers["active"]() and profiled(selection())
+                        plunge
+                        and stages[0].readers["active"]()
+                        and any(profiled(s) for s in faces(selection()))
                     )
                 except (ValueError, RuntimeError):
                     show_cleanup = False

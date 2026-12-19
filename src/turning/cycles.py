@@ -1,5 +1,6 @@
 """Explicit reference motions for center work and blade cuts."""
 
+from itertools import pairwise
 from math import ceil
 
 from . import kernel as k
@@ -158,10 +159,50 @@ def blade_stages(op):
             yield f"finish-{i + 1}", op.finish, extra
 
 
+def groove_windows(zone, face):
+    """Order separate openings from the front or OD. Never bridge a land."""
+    windows = []
+    for section in k.faces(zone):
+        bounds = groove_limits(section, rectangular=False)
+        start, end = bounds[2:] if face else bounds[:2]
+        windows.append((start, end, section))
+    if not windows:
+        raise Rejected("Select at least one groove opening")
+    windows.sort(key=lambda item: item[1], reverse=True)
+    for previous, current in pairwise(windows):
+        if current[1] >= previous[0] - k.EPS:
+            raise Rejected(
+                "Groove openings overlap in the plunge direction. Select separate zones."
+            )
+    return [section for _, _, section in windows]
+
+
 def groove(b, op, profile):
+    zone = resolve(profile).select(op.zones)
+    part = op.family == Family.PART
+    windows = [zone] if part else groove_windows(zone, op.face)
+    for stage in blade_stages(op):
+        for index, section in enumerate(windows, 1):
+            prefix = op.id if len(windows) == 1 else f"{op.id}/opening-{index}"
+            try:
+                _blade_stage(b, op, section, stage, prefix)
+            except Rejected as exc:
+                if len(windows) > 1 and not exc.diagnostic.stage:
+                    exc.describe(
+                        stage=f"{prefix}/{stage[0]}", tool=stage[1].tool, stock=b.state.shape
+                    )
+                raise
+    if part:
+        _, h, low, high = groove_limits(zone)
+        low = part_floor(low, high, op.part_stop)
+        blade = b.tools[(op.finish or op.rough).tool]
+        zone = k.box(h - blade.width, low, h, high)
+    b.residuals.append((op.id, k.common(b.state.shape, zone)))
+
+
+def _blade_stage(b, op, zone, stage, prefix):
     from .domain import Grooving
 
-    zone = resolve(profile).select(op.zones)
     l, h, low, high = groove_limits(zone, rectangular=op.family == Family.PART)
 
     inside = op.internal
@@ -180,133 +221,125 @@ def groove(b, op, profile):
     if not part and profiled(zone, (l, h, low, high)):
         from .groove_profile import plan
 
-        plan(b, op, zone, axis)
+        plan(b, op, zone, axis, stage, prefix)
         return
     start, end = (low, high) if axial else (l, h)
 
     def pose(station, level):
         return complex(level, station) if axial else complex(station, level)
 
-    for name, setting, leave in blade_stages(op):
-        t = b.tools[setting.tool]
-        if t.kind != axis:
-            raise Rejected("Select a blade for the chosen side")
-        m = mount(t)
-        style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
-        pattern = style == GrooveFinish.PATTERN
-        # A partial finish retains the common rough leave on the omitted surface.
-        wall = op.leave_dia / 2 if style == GrooveFinish.FLOOR else leave
-        base = op.leave_dia / 2 if style == GrooveFinish.WALLS else leave
-        span = end - start - t.width - 2 * wall
-        if part:
-            station = part_center(l, h, t, leave)
-        elif span < -k.EPS:
-            raise Rejected("Blade too wide for groove plus wall leave")
-        floor = l + base if axial else high - base if inside else low + base
-        if base >= (h - l if axial else high - low):
-            raise Rejected("Leave consumes the groove depth")
-        if axial:
-            mask = k.box(floor, low + wall, h, high - wall)
-            entry = stock.front
-            first = stock.diameter / 2 + t.width / 2 + cl.radial
-            safe = entry + t.nose + cl.axial
-        else:
-            if part:
-                # The +Z edge faces the retained work. A narrower blade shifts
-                # its center toward this edge and leaves the rear stock alone.
-                mask = k.box(station - t.width / 2, floor, station + t.width / 2, high)
-            else:
-                mask = k.box(
-                    l + wall, low if inside else floor, h - wall, floor if inside else high
-                )
-            entry = stock.diameter / 2
-            if inside:
-                section = k.common(b.state.shape, k.box(l, 0, stock.front, stock.diameter / 2))
-                entry = -limits(section, -1)[2]
-                if entry <= 0:
-                    raise Rejected("No pilot for blade")
-            first = stock.front + t.width / 2 + cl.axial
-            safe = 0 if inside else entry + t.nose + cl.radial
-        home = pose(first, safe)
-        clear = entry + sign * (t.nose + cl.approach)
-        depth = sign * (entry - floor)
-        if depth <= 0:
-            raise Rejected("Groove does not reach work")
-        existing = k.common(b.state.shape, mask)
-        if k.faces(existing):
-            far = max((p.real if axial else sign * p.imag) for p in extrema(existing))
-            if far - sign * floor > t.length + k.EPS:
-                raise Rejected("Blade reach is shorter than the engaged depth")
-        left = start + wall + t.width / 2
-        if part:
-            tracks = [(station, station)]
-        elif not pattern:
-            tracks = finish_tracks(style, left, left + span)
-        elif op.grooving == Grooving.TRAVERSE and span > k.EPS:
-            tracks = [(left, left + span)]
-        else:
-            n = plunge_count(op, t, span) - 1
-            stations = [(start + end) / 2] if not n else [left + span * i / n for i in range(n + 1)]
-            if op.grooving == Grooving.STAGGER:
-                stations = stations[::2] + stations[1::2]
-            tracks = [(z, z) for z in stations]
-        if any(abs(a - b) > k.EPS for a, b in tracks) and not t.lateral:
-            raise Rejected("Traverse requires lateral cutting capability")
-        for i, (z, target) in enumerate(tracks):
-            traverse = abs(target - z) > k.EPS
-            cmds = []
-            cur = home
-
-            def move(point, label, cmds=cmds, m=m, mask=mask):
-                nonlocal cur
-                if abs(point - cur) > k.EPS:
-                    cmds.append(
-                        Command(k.Curve(cur, point), m, mask if label == "cut" else None, label)
-                    )
-                    cur = point
-
-            move(pose(first, clear), "position")
-            move(pose(z, clear), "approach")
-            prev = 0
-            distances = levels(depth, op.peck or depth) if pattern else (depth,)
-            if pattern and op.chip_break:
-                # A previous stage may have cleared most of this station. Measure
-                # depth only within the full rounded blade's remaining sweep.
-                route = k.Curve(cur, pose(z, floor + sign * t.nose))
-                local = k.common(b.state.shape, sweep(m.insert, route))
-                remaining = max(
-                    ((v.real if axial else sign * v.imag) - sign * floor for v in extrema(local)),
-                    default=0.0,
-                )
-                remaining = min(depth, max(0.0, remaining))
-                distances = tuple(
-                    depth - remaining + d for d in levels(remaining, op.peck)[:-1]
-                ) + (depth,)
-            for d in distances:
-                if prev and not op.chip_break:
-                    move(pose(z, clear - sign * prev), "approach")
-                bottom = entry + sign * (t.nose - d)
-                move(pose(z, bottom), "cut")
-                if traverse:
-                    move(pose(target, bottom), "cut")
-                    move(pose(target, clear), "return" if pattern else "feed return")
-                if traverse and not pattern:
-                    # Already clear at the far end. Return directly to home.
-                    break
-                if op.chip_break and d < depth:
-                    move(pose(z, bottom + sign * op.chip_break), "chip break")
-                else:
-                    move(pose(z, clear), "return" if pattern else "feed return")
-                prev = d
-            move(pose(first, clear), "return")
-            move(home, "return")
-            b.commit(f"{op.id}/{name}-{i + 1}", setting, cmds, name == "rough")
+    name, setting, leave = stage
+    t = b.tools[setting.tool]
+    if t.kind != axis:
+        raise Rejected("Select a blade for the chosen side")
+    m = mount(t)
+    style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
+    pattern = style == GrooveFinish.PATTERN
+    # A partial finish retains the common rough leave on the omitted surface.
+    wall = op.leave_dia / 2 if style == GrooveFinish.FLOOR else leave
+    base = op.leave_dia / 2 if style == GrooveFinish.WALLS else leave
+    span = end - start - t.width - 2 * wall
     if part:
-        # Residuals reference the intended final track, including stock left
-        # by a rough-only operation and any material under the corner radii.
-        blade = b.tools[(op.finish or op.rough).tool]
-        zone = k.box(h - blade.width, low, h, high)
-    b.residuals.append((op.id, k.common(b.state.shape, zone)))
+        station = part_center(l, h, t, leave)
+    elif span < -k.EPS:
+        raise Rejected("Blade too wide for groove plus wall leave")
+    floor = l + base if axial else high - base if inside else low + base
+    if base >= (h - l if axial else high - low):
+        raise Rejected("Leave consumes the groove depth")
+    if axial:
+        mask = k.box(floor, low + wall, h, high - wall)
+        entry = stock.front
+        first = stock.diameter / 2 + t.width / 2 + cl.radial
+        safe = entry + t.nose + cl.axial
+    else:
+        if part:
+            # The +Z edge faces the retained work. A narrower blade shifts
+            # its center toward this edge and leaves the rear stock alone.
+            mask = k.box(station - t.width / 2, floor, station + t.width / 2, high)
+        else:
+            mask = k.box(l + wall, low if inside else floor, h - wall, floor if inside else high)
+        entry = stock.diameter / 2
+        if inside:
+            section = k.common(b.state.shape, k.box(l, 0, stock.front, stock.diameter / 2))
+            entry = -limits(section, -1)[2]
+            if entry <= 0:
+                raise Rejected("No pilot for blade")
+        first = stock.front + t.width / 2 + cl.axial
+        safe = 0 if inside else entry + t.nose + cl.radial
+    home = pose(first, safe)
+    clear = entry + sign * (t.nose + cl.approach)
+    depth = sign * (entry - floor)
+    if depth <= 0:
+        raise Rejected("Groove does not reach work")
+    existing = k.common(b.state.shape, mask)
+    if k.faces(existing):
+        far = max((p.real if axial else sign * p.imag) for p in extrema(existing))
+        if far - sign * floor > t.length + k.EPS:
+            raise Rejected("Blade reach is shorter than the engaged depth")
+    left = start + wall + t.width / 2
+    if part:
+        tracks = [(station, station)]
+    elif not pattern:
+        tracks = finish_tracks(style, left, left + span)
+    elif op.grooving == Grooving.TRAVERSE and span > k.EPS:
+        tracks = [(left, left + span)]
+    else:
+        n = plunge_count(op, t, span) - 1
+        stations = [(start + end) / 2] if not n else [left + span * i / n for i in range(n + 1)]
+        if op.grooving == Grooving.STAGGER:
+            stations = stations[::2] + stations[1::2]
+        tracks = [(z, z) for z in stations]
+    if any(abs(a - b) > k.EPS for a, b in tracks) and not t.lateral:
+        raise Rejected("Traverse requires lateral cutting capability")
+    for i, (z, target) in enumerate(tracks):
+        traverse = abs(target - z) > k.EPS
+        cmds = []
+        cur = home
+
+        def move(point, label, cmds=cmds, m=m, mask=mask):
+            nonlocal cur
+            if abs(point - cur) > k.EPS:
+                cmds.append(
+                    Command(k.Curve(cur, point), m, mask if label == "cut" else None, label)
+                )
+                cur = point
+
+        move(pose(first, clear), "position")
+        move(pose(z, clear), "approach")
+        prev = 0
+        distances = levels(depth, op.peck or depth) if pattern else (depth,)
+        if pattern and op.chip_break:
+            # A previous stage may have cleared most of this station. Measure
+            # depth only within the full rounded blade's remaining sweep.
+            route = k.Curve(cur, pose(z, floor + sign * t.nose))
+            local = k.common(b.state.shape, sweep(m.insert, route))
+            remaining = max(
+                ((v.real if axial else sign * v.imag) - sign * floor for v in extrema(local)),
+                default=0.0,
+            )
+            remaining = min(depth, max(0.0, remaining))
+            distances = tuple(depth - remaining + d for d in levels(remaining, op.peck)[:-1]) + (
+                depth,
+            )
+        for d in distances:
+            if prev and not op.chip_break:
+                move(pose(z, clear - sign * prev), "approach")
+            bottom = entry + sign * (t.nose - d)
+            move(pose(z, bottom), "cut")
+            if traverse:
+                move(pose(target, bottom), "cut")
+                move(pose(target, clear), "return" if pattern else "feed return")
+            if traverse and not pattern:
+                # Already clear at the far end. Return directly to home.
+                break
+            if op.chip_break and d < depth:
+                move(pose(z, bottom + sign * op.chip_break), "chip break")
+            else:
+                move(pose(z, clear), "return" if pattern else "feed return")
+            prev = d
+        move(pose(first, clear), "return")
+        move(home, "return")
+        b.commit(f"{prefix}/{name}-{i + 1}", setting, cmds, name == "rough")
 
 
 def lip(b, op, profile, arc):
