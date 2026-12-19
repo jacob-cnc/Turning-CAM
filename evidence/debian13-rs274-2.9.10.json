@@ -15,6 +15,22 @@
     "moves": 54,
     "trace_sha256": "4b6290293423c265079f7cc79d66cc4a0b4f7e1fa85326933525e4db8c0b4c23"
   },
+  "face_break_IN": {
+    "arcs": 0,
+    "canonical_moves": 47,
+    "fixture_sha256": "289e31550d3bbaef918518b4b4fb7598e4a0e6e56e34b43a5cd3624817d3b477",
+    "max_path_bound_mm": 1.0255615567487431e-11,
+    "moves": 46,
+    "trace_sha256": "386caaaa303fffbf77c28ddd0ced2c2045d5934f90b904f4a0d5dc9d3b72630a"
+  },
+  "face_break_MM": {
+    "arcs": 0,
+    "canonical_moves": 47,
+    "fixture_sha256": "41c344d8209ec7beaf0cf7353535eaaeb355fc0405dcc94f52a57cbec543364c",
+    "max_path_bound_mm": 4.440892098500626e-16,
+    "moves": 46,
+    "trace_sha256": "9dd177e41940be9826ae993c2ad904300453c66e17585ad43d3e6be531e9d854"
+  },
   "id_IN": {
     "arcs": 4,
     "canonical_moves": 94,
@@ -94,6 +110,22 @@
     "max_path_bound_mm": 1.7763568394002505e-15,
     "moves": 24,
     "trace_sha256": "73c8ca63295a20078af1b548bbfbc7dd14e564f4d1db9b37424bed577ec32d35"
+  },
+  "radial_break_IN": {
+    "arcs": 6,
+    "canonical_moves": 253,
+    "fixture_sha256": "174efc5a80b310438a62cc9768070cab73f56237f675c98b2789a4040eac1711",
+    "max_path_bound_mm": 1.3175960477193074e-11,
+    "moves": 247,
+    "trace_sha256": "2e006b2b25dfed29a95f5db2f50ae238d12a73bde055dbfeab98ac0140798633"
+  },
+  "radial_break_MM": {
+    "arcs": 6,
+    "canonical_moves": 253,
+    "fixture_sha256": "bcce5a165cf8c81fe942557b3fb72846a6020077df025aa05fb6d78e88563ea8",
+    "max_path_bound_mm": 1.0615952561465754e-14,
+    "moves": 247,
+    "trace_sha256": "3d679aa89f43423e4852b8bf6e615bc426ad4af13af34d7da4742e4db9c3d39b"
   },
   "stepped_IN": {
     "arcs": 6,

@@ -228,6 +228,10 @@ class Operation:
     peck: float = 0
     cycle83: bool = False
     step: float = 0
+    step_percent: float = 0
+    overlap: float = 0
+    plunges: int = 0
+    chip_break: float = 0
     grooving: Grooving = Grooving.PLUNGE
     thread: Thread | None = None
     moves: tuple[Motion, ...] = ()
@@ -398,6 +402,25 @@ def issues(job: Job) -> tuple[Finding, ...]:
         )
         require(
             o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"
+        )
+        blade = o.family in (Family.GROOVE, Family.RELIEF, Family.PART)
+        widths = (o.step, o.step_percent, o.overlap, o.plunges)
+        require(
+            min(widths) >= 0
+            and o.step_percent <= 100
+            and type(o.plunges) is int
+            and sum(x > 0 for x in widths) <= 1
+            and (not any(widths) or (blade and o.grooving != Grooving.TRAVERSE)),
+            "WIDTH",
+            o.id,
+            "Choose one spacing method for plunge or staggered grooves",
+        )
+        require(
+            not o.chip_break
+            or (blade and o.grooving != Grooving.TRAVERSE and 0 < o.chip_break < o.peck),
+            "BREAK",
+            o.id,
+            "Chip break requires a plunge and a withdrawal shorter than the peck",
         )
         require(
             o.family != Family.PART or o == job.operations[-1], "PART", o.id, "Place parting last"

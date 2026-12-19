@@ -34,6 +34,14 @@ class Command:
     label: str = ""
     sync: Sync | None = None
 
+    @property
+    def feed_motion(self):
+        return (
+            self.allowed is not None
+            or self.label in ("feed return", "chip break")
+            or self.path.center is not None
+        )
+
 
 @dataclass(frozen=True)
 class Record:

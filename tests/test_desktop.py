@@ -90,3 +90,27 @@ def test_arc_choices(desktop):
     assert dlg.choice == choices[1]
     e = app.Editor(w, w.job, "profiles", 0)
     assert e.grid.rowCount() == len(w.job.profiles[0].vertices)
+
+
+def test_blade_controls(desktop):
+    from turning.examples import face_groove
+
+    app, _ = desktop
+    w = app.Window()
+    j = face_groove()
+    editor = app.Editor(w, j, "operations", 0)
+    assert editor.build() == j
+    c = editor.form.controls
+    c["spacing"].setCurrentText("Blade width %")
+    c["step_percent"].setText("75")
+    c["chip_break"].setText("0.2")
+    op = editor.build().operations[0]
+    assert op.step_percent == 75 and op.chip_break == 0.2
+    c["step_percent"].setText("unfinished")
+    c["spacing"].setCurrentText("Plunge count")
+    c["plunges"].setText("4")
+    op = editor.build().operations[0]
+    assert op.plunges == 4 and not op.step_percent
+    c["grooving"].setCurrentText("traverse")
+    op = editor.build().operations[0]
+    assert not op.plunges and not op.chip_break

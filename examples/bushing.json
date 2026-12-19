@@ -10,6 +10,7 @@
   "operations": [
     {
       "block": null,
+      "chip_break": 0.0,
       "cleanup": true,
       "count": null,
       "cycle83": false,
@@ -30,7 +31,9 @@
       "leave_dia": 0.254,
       "moves": [],
       "name": "Outside",
+      "overlap": 0.0,
       "peck": 0.0,
+      "plunges": 0,
       "profile": "Outside",
       "rough": {
         "feed": 0.1,
@@ -39,12 +42,14 @@
       },
       "spring": 0,
       "step": 0.0,
+      "step_percent": 0.0,
       "strategy": "Z",
       "thread": null,
       "zones": null
     },
     {
       "block": null,
+      "chip_break": 0.0,
       "cleanup": true,
       "count": null,
       "cycle83": false,
@@ -65,7 +70,9 @@
       "leave_dia": 0.254,
       "moves": [],
       "name": "Through",
+      "overlap": 0.0,
       "peck": 0.0,
+      "plunges": 0,
       "profile": "Through",
       "rough": {
         "feed": 0.1,
@@ -74,12 +81,14 @@
       },
       "spring": 0,
       "step": 0.0,
+      "step_percent": 0.0,
       "strategy": "Z",
       "thread": null,
       "zones": null
     },
     {
       "block": null,
+      "chip_break": 0.0,
       "cleanup": true,
       "count": null,
       "cycle83": false,
@@ -100,7 +109,9 @@
       "leave_dia": 0.254,
       "moves": [],
       "name": "Counterbore",
+      "overlap": 0.0,
       "peck": 0.0,
+      "plunges": 0,
       "profile": "Counterbore",
       "rough": {
         "feed": 0.1,
@@ -109,6 +120,7 @@
       },
       "spring": 0,
       "step": 0.0,
+      "step_percent": 0.0,
       "strategy": "Z",
       "thread": null,
       "zones": null

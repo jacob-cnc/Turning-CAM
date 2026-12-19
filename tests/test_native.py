@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from turning.domain import Units
+from turning.domain import Family, Units
 from turning.examples import face_groove, journal, recesses, stepped
 from turning.kernel import Curve
 from turning.planner import generate
@@ -29,6 +29,19 @@ def fixtures():
         "od": recesses(),
         "id": recesses(True),
     }
+    face = jobs["face"]
+    jobs["face_break"] = replace(
+        face, operations=(replace(face.operations[0], step_percent=75, chip_break=0.2),)
+    )
+    jobs["radial_break"] = replace(
+        j,
+        operations=tuple(
+            replace(o, peck=0.1 if o.internal else 1, chip_break=0.04 if o.internal else 0.15)
+            if o.family in (Family.GROOVE, Family.PART, Family.RELIEF)
+            else o
+            for o in j.operations
+        ),
+    )
     for step in (5, 6):
         jobs[f"peck{step}"] = replace(
             j, operations=(replace(j.operations[2], cycle83=True, peck=step),)

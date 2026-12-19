@@ -86,7 +86,7 @@ def draft(result: Result):
             cmd = record.command
             path = cmd.path.translate(cmd.tool.control)
             if path.center is None:
-                word = "G0" if cmd.allowed is None and cmd.label != "feed return" else "G1"
+                word = "G1" if cmd.feed_motion else "G0"
                 center = ""
             else:
                 word = "G3" if path.sweep > 0 else "G2"
@@ -243,13 +243,7 @@ def verify(result, listing):
             n, t, s, f, path = rows[i]
             cmd = result.stock.history[i].command
             target = cmd.path.translate(cmd.tool.control)
-            feed = (
-                stroke.settings.feed
-                if cmd.allowed is not None
-                or cmd.label == "feed return"
-                or target.center is not None
-                else None
-            )
+            feed = stroke.settings.feed if cmd.feed_motion else None
             if cmd.sync:
                 if (
                     not isinstance(f, tuple)

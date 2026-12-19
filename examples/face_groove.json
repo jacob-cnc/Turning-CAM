@@ -10,6 +10,7 @@
   "operations": [
     {
       "block": null,
+      "chip_break": 0.0,
       "cleanup": true,
       "count": null,
       "cycle83": false,
@@ -30,7 +31,9 @@
       "leave_dia": 0.254,
       "moves": [],
       "name": "Face groove",
+      "overlap": 0.0,
       "peck": 2.0,
+      "plunges": 0,
       "profile": "groove",
       "rough": {
         "feed": 0.08,
@@ -39,6 +42,7 @@
       },
       "spring": 0,
       "step": 0.0,
+      "step_percent": 0.0,
       "strategy": "Z",
       "thread": null,
       "zones": null

@@ -76,3 +76,72 @@ def test_face_grooves():
         generate(replace(j, tools=(replace(t, lateral=False),), operations=(op,)))
     with pytest.raises(Rejected, match="reach"):
         generate(replace(j, tools=(replace(t, length=3),)))
+
+
+def test_blade_spacing_and_chip_break():
+    from turning.domain import Grooving
+    from turning.examples import face_groove
+    from turning.replay import replay
+
+    j = face_groove()
+    op = j.operations[0]
+    base = generate(j)
+    for params in ({"step": 1.5}, {"step_percent": 75}, {"overlap": 0.5}, {"plunges": 3}):
+        candidate = replace(j, units=Units.IN, operations=(replace(op, chip_break=0.2, **params),))
+        result = generate(loads(dumps(candidate)))
+        assert len(result.strokes) == 6
+        assert k.symmetric_area(base.stock.shape, result.stock.shape) < 1e-7
+        listing = draft(result)
+        assert replay(result, listing).difference_mm2 == 0
+        records = result.stock.history
+        rows = list(decode(listing.text))
+        breaks = [i for i, r in enumerate(records) if r.command.label == "chip break"]
+        # The middle finishing station has only floor leave remaining.
+        assert len(breaks) == 5
+        middle = result.strokes[4]
+        assert not any(middle.first <= i < middle.stop for i in breaks)
+        for i in breaks:
+            rec = records[i]
+            assert rows[i][3] is not None
+            assert rec.command.allowed is None and not k.faces(rec.removed)
+            assert rec.command.path.b - rec.command.path.a == pytest.approx(0.2)
+            assert records[i + 1].command.label == "cut"
+    for kwargs in (
+        {"plunges": 2},
+        {"plunges": 1},
+        {"overlap": 2},
+        {"step": 1, "plunges": 3},
+        {"chip_break": 2},
+        {"chip_break": 0.2, "grooving": Grooving.TRAVERSE},
+    ):
+        with pytest.raises(Rejected):
+            generate(replace(j, operations=(replace(op, **kwargs),)))
+
+
+def test_radial_chip_breaks():
+    from turning.replay import replay
+
+    j = stepped()
+    ops = tuple(
+        replace(o, peck=0.1 if o.internal else 1, chip_break=0.04 if o.internal else 0.15)
+        if o.family in (Family.GROOVE, Family.PART, Family.RELIEF)
+        else o
+        for o in j.operations
+    )
+    r = generate(replace(j, operations=ops))
+    directions = set()
+    for stroke in r.strokes:
+        if stroke.settings.tool not in (3, 5):
+            continue
+        records = r.stock.history[stroke.first : stroke.stop]
+        for i, rec in enumerate(records):
+            if rec.command.label == "chip break":
+                sign = -1 if stroke.settings.tool == 5 else 1
+                directions.add(sign)
+                assert rec.command.path.b - rec.command.path.a == pytest.approx(
+                    -0.04j if sign == -1 else 0.15j
+                )
+                assert k.faces(records[i - 1].removed)
+                assert not k.faces(rec.removed)
+    assert directions == {-1, 1}
+    assert replay(r, draft(r)).difference_mm2 == 0

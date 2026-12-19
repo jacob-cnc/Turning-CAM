@@ -5,6 +5,7 @@ from math import ceil
 from . import kernel as k
 from .center import CenterMount, Drill
 from .domain import Family, Kind
+from .engagement import sweep
 from .geometry import resolve
 from .longitudinal import extrema, limits
 from .planner import levels
@@ -78,6 +79,33 @@ def center(b, op, profile):
     b.residuals.append((op.id, k.common(b.state.shape, zone)))
 
 
+def plunge_count(op, tool, span):
+    """Total stations including both walls. Pitch is bounded by the flat edge."""
+    flat = tool.width - 2 * tool.nose
+    if flat <= k.EPS:
+        raise Rejected("Blade requires a flat cutting edge")
+    pitch = op.step or flat
+    if op.step_percent:
+        pitch = tool.width * op.step_percent / 100
+    elif op.overlap:
+        pitch = tool.width - op.overlap
+    if pitch <= k.EPS:
+        raise Rejected("Overlap must be smaller than blade width")
+    if span <= k.EPS:
+        if op.plunges > 1:
+            raise Rejected("Single blade width needs one plunge")
+        return 1
+    if op.plunges:
+        count = op.plunges
+    else:
+        count = 1 + max(1, ceil(span / pitch - 1e-12))
+    if count > 10000:
+        raise Rejected("Too many plunges")
+    if count < 2 or span / (count - 1) > flat + k.EPS:
+        raise Rejected("Spacing leaves a ridge between corners. Increase overlap or plunge count")
+    return count
+
+
 def groove(b, op, profile):
     zone = resolve(profile).select(op.zones)
     l, h, _ = limits(zone, 1)
@@ -148,15 +176,10 @@ def groove(b, op, profile):
             far = max((p.real if axial else sign * p.imag) for p in extrema(existing))
             if far - sign * floor > t.length + k.EPS:
                 raise Rejected("Blade reach is shorter than the engaged depth")
-        pitch = op.step or t.width - 2 * t.nose
         traverse = op.grooving == Grooving.TRAVERSE and span > k.EPS
         if traverse and not t.lateral:
             raise Rejected("Traverse requires lateral cutting capability")
-        if pitch > t.width - 2 * t.nose + k.EPS and span > 0 and not traverse:
-            raise Rejected("Step leaves a ridge between corners")
-        n = max(0, ceil(span / pitch - 1e-12))
-        if n > 10000:
-            raise Rejected("Too many plunges")
+        n = 1 if traverse else plunge_count(op, t, span) - 1
         stations = (
             [(start + end) / 2]
             if not n
@@ -179,15 +202,32 @@ def groove(b, op, profile):
             move(pose(first, clear), "position")
             move(pose(z, clear), "approach")
             prev = 0
-            for d in levels(depth, op.peck or depth):
-                if prev:
+            distances = levels(depth, op.peck or depth)
+            if op.chip_break:
+                # A previous stage may have cleared most of this station. Measure
+                # depth only within the full rounded blade's remaining sweep.
+                route = k.Curve(cur, pose(z, floor + sign * t.nose))
+                local = k.common(b.state.shape, sweep(m.insert, route))
+                remaining = max(
+                    ((v.real if axial else sign * v.imag) - sign * floor for v in extrema(local)),
+                    default=0.0,
+                )
+                remaining = min(depth, max(0.0, remaining))
+                distances = tuple(
+                    depth - remaining + d for d in levels(remaining, op.peck)[:-1]
+                ) + (depth,)
+            for d in distances:
+                if prev and not op.chip_break:
                     move(pose(z, clear - sign * prev), "approach")
                 bottom = entry + sign * (t.nose - d)
                 move(pose(z, bottom), "cut")
                 if traverse:
                     move(pose(stations[-1], bottom), "cut")
                     move(pose(stations[-1], clear), "return")
-                move(pose(z, clear), "return")
+                if op.chip_break and d < depth:
+                    move(pose(z, bottom + sign * op.chip_break), "chip break")
+                else:
+                    move(pose(z, clear), "return")
                 prev = d
             move(pose(first, clear), "return")
             move(home, "return")

@@ -422,7 +422,24 @@ class Editor(QDialog):
             f.add(
                 "grooving", "Groove pattern", o.grooving, [(x.value, x) for x in type(o.grooving)]
             )
-            f.add("step", "Groove step · 0 automatic", o.step)
+            spacing = [
+                ("Automatic", None),
+                ("Maximum step", "step"),
+                ("Blade width %", "step_percent"),
+                ("Minimum overlap", "overlap"),
+                ("Plunge count", "plunges"),
+            ]
+            f.add(
+                "spacing",
+                "Spacing",
+                next((k for _, k in spacing if k and getattr(o, k)), None),
+                spacing,
+            )
+            f.add("step", "Maximum step", o.step)
+            f.add("step_percent", "Blade width %", o.step_percent or 50.0, float)
+            f.add("overlap", "Minimum overlap", o.overlap)
+            f.add("plunges", "Plunge count", o.plunges or 2, int)
+            f.add("chip_break", "Chip withdrawal · 0 full return", o.chip_break)
             f.add("face", "Include face", o.face)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
             f.add("strategy", "Roughing direction", o.strategy, [(x.value, x) for x in Strategy])
@@ -555,6 +572,7 @@ class Editor(QDialog):
                 active = f.readers["family"]()
                 surface = active == Family.PROFILE
                 groove = active in (Family.GROOVE, Family.RELIEF, Family.PART)
+                plunge = groove and f.readers["grooving"]().value != "traverse"
                 thread = active == Family.THREAD
                 counted = f.readers["counted"]()
                 for key, visible in {
@@ -566,7 +584,9 @@ class Editor(QDialog):
                     "counted": surface,
                     "doc": surface and not counted,
                     "count": surface and counted,
-                    "step": groove and f.readers["grooving"]().value != "traverse",
+                    "spacing": plunge,
+                    "chip_break": plunge,
+                    **{k: plunge and f.readers["spacing"]() == k for _, k in spacing if k},
                     "grooving": groove,
                     "leave_dia": surface or groove,
                     "finish_passes": surface or groove,
@@ -589,12 +609,27 @@ class Editor(QDialog):
             stages[1].controls["active"].toggled.connect(toggle)
             f.controls["family"].currentIndexChanged.connect(toggle)
             f.controls["grooving"].currentIndexChanged.connect(toggle)
+            f.controls["spacing"].currentIndexChanged.connect(toggle)
             f.controls["counted"].toggled.connect(toggle)
             f.controls["face"].toggled.connect(toggle)
             toggle()
 
             def build():
-                d = f.values()
+                plunge = (
+                    f.readers["family"]() in (Family.GROOVE, Family.RELIEF, Family.PART)
+                    and f.readers["grooving"]().value != "traverse"
+                )
+                choice = f.readers["spacing"]() if plunge else None
+                inactive = {key for _, key in spacing if key and key != choice}
+                if not plunge:
+                    inactive.add("chip_break")
+                d = {
+                    key: 0 if key in inactive else read()
+                    for key, read in f.readers.items()
+                    if key != "spacing"
+                }
+                if plunge and choice and d[choice] <= 0:
+                    raise ValueError("Enter a positive spacing value or choose Automatic")
                 d["doc" if d.pop("counted") else "count"] = None
                 for key, h in zip(("rough", "finish"), stages, strict=True):
                     params = h.values()
