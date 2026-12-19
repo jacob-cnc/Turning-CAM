@@ -16,6 +16,14 @@ Run `turning-check --desktop` to check generation, replay and offscreen renderin
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
+### Edit generated moves
+
+Generate the journal, right-click **Face and turn** and choose **Detach to Quick Moves**. Confirm to replace it with editable groups split by tool, feed or RPM changes. Open either group and choose **Move tool** or **Quick Moves**. Use absolute tool control coordinates, including X diameters for arc centers. A **Start** row states the assumed entry point. **G0** requires clear travel. **G1 air**, **G2 air** and **G3 air** require clear travel at feed.
+
+Detaching freezes the coordinates. Edits to a tool or profile will no longer reshape these passes. Cutting feeds can remove material within the selected zones. The original roughing allowance, cleanup, finish plan and canned cycle no longer govern them. Generate again to check the revised path and inspect the result. Undo restores the original operation.
+
+To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot is already present. Choose **Stepped bushing** to start solid and drill the pilot as part of the job.
+
 ### Compare a machine tool snapshot
 
 Run `turning-cam examples/stepped.json --catalog examples/tools.json` to open a project with an offline tool reference. Both paths are optional. A desktop or controller shortcut can supply local files with those same arguments. Launch does not start generation or contact a machine.
@@ -38,7 +46,7 @@ Open the [OD](examples/od_profile_groove.json), [ID](examples/id_profile_groove.
 
 ### Spot, drill and ream
 
-Open [Spot, drill and ream](examples/center.json) to inspect a blind hole in Ø24 mm stock with the face at Z0. T1 spots a Ø3 mm opening with a 90° point. T2 drills a Ø9.5 mm pilot to tip positions Z−5, −10, −15, −20 and −24 mm. The 118° point leaves a conical bottom. T3 reams to Ø10 mm through the first 18 mm and withdraws at feed. Inspect the pilot below the reamed section. The example dimensions and cutting settings are for offline review only.
+Choose **Templates → Spot, drill and ream** or open [the saved example](examples/center.json) to inspect a blind hole in Ø24 mm stock with the face at Z0. T1 spots a Ø3 mm opening with a 90° point. T2 drills a Ø9.5 mm pilot to tip positions Z−5, −10, −15, −20 and −24 mm. The 118° point leaves a conical bottom. T3 reams to Ø10 mm through the first 18 mm and withdraws at feed. Inspect the pilot below the reamed section. The example dimensions and cutting settings are for offline review only.
 
 ### Review thread geometry
 

@@ -4,6 +4,7 @@ import re
 
 from . import kernel as k
 from .controller import program_units
+from .domain import Family, Kind, Motion, Operation, Point
 from .geometry import resolve, stock_face
 from .stock import Command, Rejected, StockState
 from .tooling import mount
@@ -13,15 +14,31 @@ def quick(builder, op, profile):
     setting = op.finish or op.rough
     if op.finish and op.rough:
         raise Rejected("Choose one tool and feed for explicit moves")
-    m = mount(builder.tools[setting.tool])
+    tool = builder.tools[setting.tool]
+    if tool.kind == Kind.DRILL:
+        from .center import CenterMount, Drill
+
+        if not 0 < tool.tip_angle <= 180 or tool.length <= 0:
+            raise Rejected("Define axial reach and point angle")
+        m = CenterMount(Drill(tool.width / 2, tool.tip_angle, tool.length))
+        for step in op.moves:
+            if abs(step.end.r) > k.EPS or step.center:
+                raise Rejected("Axial Quick Moves must stay on center")
+            if builder.job.stock.front - step.end.z > tool.length + k.EPS:
+                raise Rejected("Insufficient axial cutting reach")
+    else:
+        m = mount(tool)
     if len(op.moves) < 2:
         raise Rejected("Enter start and at least one move")
-    cur = op.moves[0].end.zx
+    start = op.moves[0]
+    if start.rapid or start.center or start.clockwise or start.air_only:
+        raise Rejected("First Quick Move row must be a start point")
+    cur = start.end.zx
     commands = []
     zone = resolve(profile).select(op.zones)
     for step in op.moves[1:]:
         end = step.end.zx
-        if step.rapid and step.center or step.clockwise and not step.center:
+        if step.rapid and (step.center or step.air_only) or step.clockwise and not step.center:
             raise Rejected("Review explicit arc")
         path = (
             k.Curve.arc(cur, end, step.center.zx, step.clockwise)
@@ -29,10 +46,75 @@ def quick(builder, op, profile):
             else k.Curve(cur, end)
         )
         commands.append(
-            Command(path.translate(-m.control), m, None if step.rapid else zone, "quick")
+            Command(
+                path.translate(-m.control),
+                m,
+                None if step.rapid or step.air_only else zone,
+                "feed return" if step.air_only else "quick",
+            )
         )
         cur = end
     builder.commit(op.id, setting, commands)
+
+
+def detach(job, result, index):
+    """Replace one generated operation with fixed, editable controlled-point moves."""
+    from dataclasses import replace
+    from itertools import groupby
+
+    from .storage import checked
+
+    if result is None or result.job != job or len(result.stroke_ranges) != len(job.operations):
+        raise ValueError("Generate the current job before detaching")
+    op = job.operations[index]
+    if op.family not in (Family.PROFILE, Family.GROOVE, Family.RELIEF, Family.SPOT, Family.DRILL):
+        raise ValueError("Keep this operation in its original form")
+    first, stop = result.stroke_ranges[index]
+    if first == stop:
+        raise ValueError("This operation generated no movements")
+
+    def point(p):
+        return Point(p.real, p.imag)
+
+    replacements = []
+    for settings, strokes in groupby(result.strokes[first:stop], key=lambda s: s.settings):
+        moves = []
+        for stroke in strokes:
+            for record in result.stock.history[stroke.first : stroke.stop]:
+                cmd = record.command
+                if cmd.sync:
+                    raise ValueError("Cannot detach synchronized motion")
+                path = cmd.path.translate(cmd.tool.control)
+                if not moves:
+                    moves.append(Motion(point(path.a)))
+                if abs(moves[-1].end.zx - path.a) > k.EPS:
+                    raise ValueError("Cannot detach discontinuous motion")
+                moves.append(
+                    Motion(
+                        point(path.b),
+                        not cmd.feed_motion,
+                        point(path.center) if path.center is not None else None,
+                        path.sweep < 0,
+                        cmd.feed_motion and cmd.allowed is None,
+                    )
+                )
+        replacements.append(
+            Operation(
+                f"{op.name} · fixed {len(replacements) + 1}",
+                op.profile,
+                None,
+                settings,
+                family=Family.QUICK,
+                zones=op.zones,
+                moves=tuple(moves),
+            )
+        )
+    return checked(
+        replace(
+            job,
+            operations=job.operations[:index] + tuple(replacements) + job.operations[index + 1 :],
+        )
+    )
 
 
 def block(builder, op):

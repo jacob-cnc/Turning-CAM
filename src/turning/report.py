@@ -46,6 +46,10 @@ def setup(r, evidence=None):
             rows.append(
                 f"{op.name}   Groove finish · {op.groove_finish.value}   T{op.finish.tool}   shared leave {u.display(op.leave_dia / 2):g} {u.value} per surface"
             )
+        if op.family == Family.QUICK:
+            rows.append(
+                f"{op.name}   {len(op.moves) - 1} fixed moves · verify coordinates after tool or profile edits"
+            )
         if op.thread:
             t = op.thread
             from .threading import summary

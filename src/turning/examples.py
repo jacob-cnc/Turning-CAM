@@ -78,6 +78,7 @@ def bushing() -> Job:
                 name,
                 Cutting(t, 0.1, 500),
                 Cutting(t, 0.06, 700),
+                doc=0.6,
                 internal=inside,
                 id="op." + name,
             )
@@ -92,7 +93,11 @@ def bushing() -> Job:
     add("Through", [(0.6, 0), (0.6, 6), (-37, 6), (-37, 0)], {2}, 2, True)
     add("Counterbore", [(0.6, 0), (0.6, 9), (-12, 9), (-12, 6), (-12, 0)], {2, 3}, 2, True)
     return Job(
-        Stock(40, -46, 0.6), tools, tuple(profiles), tuple(ops), name="Bushing • profile subset"
+        Stock(40, -46, 0.6, pilot_diameter=10),
+        tools,
+        tuple(profiles),
+        tuple(ops),
+        name="Bushing • profile subset",
     )
 
 
@@ -149,7 +154,7 @@ def stepped():
 
     def turning(i):
         profiles.append(j.profiles[i])
-        ops.append(replace(j.operations[i], doc=0.6))
+        ops.append(j.operations[i])
 
     turning(0)
     section("Pilot", [(-42, 0), (-39, 5), (0.6, 5), (0.6, 0)], 4, Family.DRILL, peck=5)
@@ -176,7 +181,13 @@ def stepped():
     groove("OD groove", -25, 15.5, 20)
     groove("Relief", -15, 14.8, 20, Family.RELIEF)
     groove("Kerf", -33.5, 5.2, 20, Family.PART)
-    return Job(j.stock, tools, tuple(profiles), tuple(ops), name="Stepped bushing")
+    return Job(
+        replace(j.stock, pilot_diameter=0),
+        tools,
+        tuple(profiles),
+        tuple(ops),
+        name="Stepped bushing",
+    )
 
 
 def twin_start():
@@ -503,3 +514,46 @@ def profile_groove(side="OD"):
         (op,),
         name=f"{side} profile groove",
     )
+
+
+def center_work():
+    from math import radians, tan
+
+    from .domain import Family
+
+    def profile(name, points):
+        return Profile(
+            name,
+            tuple(
+                Vertex(Point(z, r), Role.CONTOUR if r else Role.BOUNDARY, id=f"{name}{i}")
+                for i, (z, r) in enumerate(points)
+            ),
+            id=name,
+        )
+
+    tools = (
+        Tool(1, "90 degree spot", Kind.DRILL, 0, width=6, length=15, tip_angle=90),
+        Tool(2, "Pilot", Kind.DRILL, 0, width=9.5, length=30, tip_angle=118),
+        Tool(3, "Flat reamer", Kind.DRILL, 0, width=10, length=25, tip_angle=180),
+    )
+    pilot_radius = tools[1].width / 2
+    shoulder = -24 + pilot_radius / tan(radians(tools[1].tip_angle / 2))
+    profiles = (
+        profile("Spot", [(-1.5, 0), (0, 1.5), (0, 0)]),
+        profile("Drill", [(-24, 0), (shoulder, pilot_radius), (0, pilot_radius), (0, 0)]),
+        profile("Ream", [(-18, 0), (-18, 5), (0, 5), (0, 0)]),
+    )
+    operations = (
+        Operation("Spot", "Spot", Cutting(1, 0.06, 500), None, family=Family.SPOT, id="spot1"),
+        Operation(
+            "Drill pilot",
+            "Drill",
+            Cutting(2, 0.08, 500),
+            None,
+            peck=5,
+            family=Family.DRILL,
+            id="pilot2",
+        ),
+        Operation("Ream", "Ream", None, Cutting(3, 0.1, 250), family=Family.REAM, id="ream3"),
+    )
+    return Job(Stock(24, -35, 0), tools, profiles, operations, name="Spot, drill and ream")

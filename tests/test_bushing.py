@@ -210,3 +210,21 @@ def test_generated_bushing():
     ops.insert(3, groove)
     other = generate(replace(job, operations=tuple(ops)))
     assert k.symmetric_area(other.stock.shape, actual) < 1e-7
+
+
+def test_saved_bushing_and_center_templates():
+    from pathlib import Path
+
+    from turning.examples import center_work, stepped
+    from turning.planner import generate
+    from turning.post import draft
+    from turning.replay import replay
+    from turning.storage import loads
+
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    for name, job in [("bushing", bushing()), ("stepped", stepped()), ("center", center_work())]:
+        assert job == loads((examples / (name + ".json")).read_text(encoding="utf8"))
+    assert stepped().stock.pilot_diameter == 0
+    assert bushing().stock.pilot_diameter == 10
+    result = generate(bushing())
+    assert replay(result, draft(result)).difference_mm2 == 0

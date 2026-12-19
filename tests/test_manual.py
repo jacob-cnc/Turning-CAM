@@ -112,3 +112,105 @@ def test_same_tool_recovery_replay():
     evidence = replay(r, listing)
     assert evidence.movement_count == len(r.stock.history)
     assert "unverified" in evidence.limitation
+
+
+def detached_pair(job, index):
+    from turning import kernel as k
+    from turning.manual import detach
+    from turning.post import decode
+    from turning.replay import replay
+
+    source = generate(job)
+    fixed = loads(dumps(detach(job, source, index)))
+    result = generate(fixed)
+    before, after = draft(source), draft(result)
+    for old, new in zip(decode(before.text), decode(after.text), strict=True):
+        assert old[1:4] == new[1:4]
+        a, b = old[4], new[4]
+        # Native peck expansion uses repeated subtraction instead of explicit decimals.
+        assert abs(a.a - b.a) < 1e-10 and abs(a.b - b.b) < 1e-10
+        assert a.center == b.center and a.sweep == b.sweep
+    assert replay(result, after).difference_mm2 == 0
+    assert not k.faces(k.subtract(source.stock.shape, result.stock.shape))
+    assert not k.faces(k.subtract(result.stock.shape, source.stock.shape))
+    return fixed, result
+
+
+@pytest.mark.parametrize("side", ["OD", "ID", "face"])
+def test_fixed_blade_path(side):
+    from turning.examples import profile_groove
+
+    job = profile_groove(side)
+    fixed, result = detached_pair(job, len(job.operations) - 1)
+    moves = [m for op in fixed.operations for m in op.moves]
+    assert sum(m.center is not None for m in moves) == 12
+    assert sum(m.air_only for m in moves) == 7
+    assert all(
+        rec.command.feed_motion
+        for rec in result.stock.history
+        if rec.command.label == "feed return"
+    )
+
+
+def test_fixed_profile_stages():
+    from turning.manual import detach
+    from turning.report import setup
+
+    job = journal()
+    fixed, result = detached_pair(job, 0)
+    a, b = fixed.operations
+    assert a.finish == job.operations[0].rough and b.finish == job.operations[0].finish
+    assert draft(result).text.count("T1 M6") == 1
+    assert "fixed moves" in setup(result)
+    with pytest.raises(ValueError, match="current job"):
+        detach(job, result, 0)
+    with pytest.raises(ValueError, match="original form"):
+        detach(fixed, result, 0)
+    row = next(i + 1 for i, r in enumerate(result.stock.history) if r.command.feed_motion)
+    bad = replace(
+        a, moves=tuple(replace(m, air_only=True) if i == row else m for i, m in enumerate(a.moves))
+    )
+    with pytest.raises(Rejected, match="Travel"):
+        generate(replace(fixed, operations=(bad, b)))
+
+
+def test_fixed_center_pecks_and_restrictions():
+    from pathlib import Path
+
+    from turning.manual import detach
+
+    job = loads((Path(__file__).resolve().parents[1] / "examples" / "center.json").read_text())
+    spot, pilot, ream = job.operations
+    job = replace(job, operations=(spot, replace(pilot, cycle83=True), ream))
+    assert "G83 " in draft(generate(job)).text
+    fixed, result = detached_pair(job, 1)
+    assert "G83 " not in draft(result).text
+    assert fixed.operations[0] == spot and fixed.operations[-1] == ream
+    with pytest.raises(ValueError, match="original form"):
+        detach(fixed, result, 2)
+    op = fixed.operations[1]
+    for point, message in [(Point(-2, 1), "center"), (Point(-999, 0), "reach")]:
+        bad = replace(op, moves=(op.moves[0], Motion(point)))
+        with pytest.raises(Rejected, match=message):
+            generate(replace(fixed, operations=(spot, bad)))
+
+
+def test_fixed_partial_profile_keeps_its_zone_and_neighbor():
+    job = journal()
+    op = job.operations[0]
+    owners = resolve(job.profiles[0]).contour_owners()
+    cap = replace(op, id="cap", zones=(owners["C"],))
+    land = replace(
+        op, id="cap/land", face=False, zones=(owners["J"], owners["D"]), finish_edges=("J", "D")
+    )
+    job = replace(job, operations=(cap, land))
+    fixed, _ = detached_pair(job, 1)
+    assert fixed.operations[0] == cap
+    assert all(o.zones == land.zones for o in fixed.operations[1:])
+    with pytest.raises(Rejected, match="permission"):
+        generate(
+            replace(
+                fixed,
+                operations=(cap, *(replace(o, zones=cap.zones) for o in fixed.operations[1:])),
+            )
+        )

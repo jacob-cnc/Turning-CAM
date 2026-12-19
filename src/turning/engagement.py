@@ -14,14 +14,36 @@ def _hull(values):
     def half(pts):
         h = []
         for p in pts:
-            while len(h) >= 2 and dot(p - h[-1], 1j * unit(h[-1] - h[-2])) <= k.EPS:
+            while len(h) >= 2 and dot(p - h[-1], 1j * (h[-1] - h[-2])) <= 0:
                 h.pop()
             h.append(p)
         return h[:-1]
 
     hull = half(points) + half(reversed(points))
+    # Sort and orient before applying tolerance. Nearly equal Z coordinates
+    # can interleave the top and bottom of an otherwise vertical side.
+    while len(hull) > 3:
+        for i, p in enumerate(hull):
+            a, b = hull[i - 1], hull[(i + 1) % len(hull)]
+            if abs(b - a) <= k.EPS:
+                continue
+            d = unit(b - a)
+            if (
+                abs(p - a) <= k.EPS
+                or abs(p - b) <= k.EPS
+                or abs(dot(p - a, 1j * d)) <= k.EPS
+                and 0 <= dot(p - a, d) <= abs(b - a)
+            ):
+                hull.pop(i)
+                break
+        else:
+            break
     if len(hull) < 3:
         raise k.GeometryError("Degenerate swept hull")
+    for a, b in itertools.pairwise(hull + hull[:1]):
+        normal = 1j * unit(b - a)
+        if any(dot(p - a, normal) < -k.EPS for p in points):
+            raise k.GeometryError("Swept hull lost an endpoint")
     return tuple(hull)
 
 

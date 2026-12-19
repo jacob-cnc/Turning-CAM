@@ -638,17 +638,19 @@ class Editor(QDialog):
             def coords(pt):
                 return (u.display(2 * pt.r), u.display(pt.z)) if pt else ("", "")
 
+            def mode_name(i, move):
+                if i == 0:
+                    return "Start"
+                if move.rapid:
+                    return "G0"
+                mode = ("G2" if move.clockwise else "G3") if move.center else "G1"
+                return mode + (" air" if move.air_only else "")
+
             moves, get_moves = table(
                 ["Mode", "X Ø", "Z", "Center X Ø", "Center Z"],
                 [
                     [
-                        "Start"
-                        if i == 0
-                        else "G0"
-                        if move.rapid
-                        else ("G2" if move.clockwise else "G3")
-                        if move.center
-                        else "G1",
+                        mode_name(i, move),
                         *coords(move.end),
                         *coords(move.center),
                     ]
@@ -662,7 +664,7 @@ class Editor(QDialog):
             moves.insertWidget(
                 0,
                 QLabel(
-                    "Control points. First row Start. Then G0, G1, G2 or G3 with absolute centers."
+                    "Tool control points. Start, G0, G1, G2 or G3. Absolute centers.\nAppend air to require clear feed travel (e.g. G1 air)."
                 ),
             )
             page("Quick Moves", moves)
@@ -708,7 +710,7 @@ class Editor(QDialog):
                     return str(exc)
                 return None
 
-            def thread_stage():
+            def single_stage():
                 return (
                     0 if stages[0].readers["active"]() and not stages[1].readers["active"]() else 1
                 )
@@ -762,6 +764,7 @@ class Editor(QDialog):
                     else ""
                 )
                 thread = active == Family.THREAD
+                quick = active == Family.QUICK
                 counted = f.readers["counted"]()
                 radial = surface and f.readers["strategy"]() == Strategy.X
                 f.setRowVisible(self.radial_note, radial and stages[0].readers["active"]())
@@ -799,14 +802,19 @@ class Editor(QDialog):
                 )
                 for index_stage, h in enumerate(stages):
                     h.setRowVisible(h.controls["feed"], not thread)
-                    h.setRowVisible(h.controls["active"], not thread)
+                    h.setRowVisible(h.controls["active"], not (thread or quick))
                     tabs.setTabText(
                         index_stage + 1,
-                        "Thread tool" if thread else ("Rough", "Finish")[index_stage],
+                        "Thread tool"
+                        if thread
+                        else "Move tool"
+                        if quick
+                        else ("Rough", "Finish")[index_stage],
                     )
                     tabs.setTabVisible(
                         index_stage + 1,
-                        active != Family.BLOCK and (not thread or index_stage == thread_stage()),
+                        active != Family.BLOCK
+                        and (not (thread or quick) or index_stage == single_stage()),
                     )
                 tabs.setTabVisible(3, active != Family.BLOCK)
                 self.coverage.finish = surface and stages[1].readers["active"]()
@@ -871,7 +879,7 @@ class Editor(QDialog):
                 d["doc" if d.pop("counted") else "count"] = None
                 for key, h in zip(("rough", "finish"), stages, strict=True):
                     if d["family"] == Family.THREAD:
-                        if h is not stages[thread_stage()]:
+                        if h is not stages[single_stage()]:
                             d[key] = None
                         elif not job.tools:
                             raise ValueError("Add a thread tool first")
@@ -882,7 +890,12 @@ class Editor(QDialog):
                                 h.readers["rpm"](),
                             )
                         continue
-                    if d["family"] == Family.BLOCK or not h.readers["active"]():
+                    enabled = (
+                        h is stages[single_stage()]
+                        if d["family"] == Family.QUICK
+                        else h.readers["active"]()
+                    )
+                    if d["family"] == Family.BLOCK or not enabled:
                         d[key] = None
                         continue
                     if not job.tools:
@@ -925,7 +938,11 @@ class Editor(QDialog):
                 if d["family"] == Family.QUICK:
                     path = []
                     for i, (mode, _x, _zz, _cx, _cz) in enumerate(get_moves()):
-                        if mode not in (("G0", "G1", "G2", "G3") if i else ("Start",)):
+                        air = mode.endswith(" air")
+                        mode = mode.removesuffix(" air")
+                        if (air and mode not in ("G1", "G2", "G3")) or mode not in (
+                            ("G0", "G1", "G2", "G3") if i else ("Start",)
+                        ):
                             raise ValueError("Invalid Quick Move")
                         center = (
                             grid_point(self.move_grid, i, 3, u) if mode in ("G2", "G3") else None
@@ -936,6 +953,7 @@ class Editor(QDialog):
                                 mode == "G0",
                                 center,
                                 mode == "G2",
+                                air,
                             )
                         )
                     d["moves"] = tuple(path)

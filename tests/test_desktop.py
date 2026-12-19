@@ -784,3 +784,33 @@ def test_cell_precision_moves_with_row(desktop):
     assert changed.r == j.operations[0].moves[0].end.r
     assert changed.z == 12.7
     w.close()
+
+
+def test_detach_dialog_and_undo(desktop, monkeypatch):
+    from turning.examples import profile_groove
+
+    app, _ = desktop
+    job = profile_groove()
+    w = app.Window(job)
+    w.detach_operation(0)
+    assert "Generate" in w.statusBar().currentMessage()
+    w.result = app.generate(job)
+    box = app.QMessageBox
+    monkeypatch.setattr(box, "question", lambda *args: box.StandardButton.No)
+    w.detach_operation(0)
+    assert w.job == job and w.result is not None
+    monkeypatch.setattr(box, "question", lambda *args: box.StandardButton.Yes)
+    w.detach_operation(0)
+    fixed = w.job
+    assert w.result is None and not w.export_action.isEnabled()
+    assert len(fixed.operations) == 2
+    for i, op in enumerate(fixed.operations):
+        e = app.Editor(w, fixed, "operations", i)
+        assert e.build() == fixed
+        for n, move in enumerate(op.moves):
+            assert e.move_grid.item(n, 0).text().endswith(" air") == move.air_only
+    w.undo()
+    assert w.job == job
+    w.redo()
+    assert w.job == fixed
+    w.close()

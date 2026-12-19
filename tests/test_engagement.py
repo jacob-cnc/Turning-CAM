@@ -83,3 +83,25 @@ def test_disk():
         shape = sweep(Body((0j,), r), k.Curve.rotate(2, 0, pi / 2))
         assert k.location(shape, 2**0.5 * (1 + 1j)) == "inside"
         assert k.area(shape) > pi * r * r
+
+
+@pytest.mark.parametrize("delta", [-2e-15, 0, 2e-15, -2e-6, 2e-6])
+def test_near_vertical_bar_hull(delta):
+    from turning.engagement import linear_hull
+
+    bar = Body((0.1 - 8.15j, 5.9 - 8.15j, 5.9 - 6.35j, 0.1 - 6.35j), 0.1)
+    path = k.Curve(-9.873 + delta + 7j, -9.873 + 9j)
+    for c in (path, path.reversed()):
+        swept = linear_hull(bar, c).at(0)
+        # Rounded rectangle translated along c, using projections onto both axes.
+        expected = (
+            5.8 * 1.8
+            + 2 * 0.1 * (5.8 + 1.8)
+            + pi * 0.1**2
+            + 5.8 * 2
+            + 1.8 * abs(delta)
+            + 0.2 * c.length
+        )
+        assert k.area(swept) == pytest.approx(expected, abs=1e-8)
+        for p in (c.a, c.b):
+            assert not k.faces(k.subtract(bar.at(p), swept))

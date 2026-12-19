@@ -152,6 +152,14 @@ Enable Finish and choose a finish path on the Operation tab. A separate finish t
 
 Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.
 
+## Detach to Quick Moves
+
+Generation records the start and stop stroke indexes for each operation, including empty ranges. These indexes belong to that result alone. The desktop requires a current successful generation before conversion. It uses the kernel paths translated to controlled coordinates before formatting. Each contiguous run of identical T number, feed and RPM becomes one independently editable operation. The first point is a start assumption. All subsequent positions are explicit, including approach, links, return, pecks and arc centers. Air-only feeds retain their restriction. Older Quick Moves without an air-only field keep their original cutting permission.
+
+Detaching replaces the selected operation in one undo step. It retains its profile and selected zones. The operator accepts manual cutting authority in those zones in place of automatic intermediate leave, finish edge selection and cutting schedules. The setup sheet flags fixed coordinates. Regeneration checks the revised moves against current chronological material, zone boundaries and actual tooling. Quick Moves infer no finish coverage. A shared tool number still requires continuous positions. Changing a tool, moving a group or narrowing a zone can invalidate a path.
+
+Profile, groove, relief, spot and drill are eligible. G83 becomes its explicit reference sequence. Axial moves must remain on center, linear and within reach. Reaming retains its pilot requirement, parting retains its terminal constraint and threading retains its synchronization contract. These three operations cannot be detached. Blocks, existing Quick Moves and operations with no motion are also excluded.
+
 ## Coordinate precision in the editor
 
 Profile and Quick Move cells keep the original coordinate alongside the displayed value. Applying an unchanged row preserves both components. Editing X parses a new diameter and leaves Z untouched. The stored values travel with the cells when earlier rows are removed. The desktop round-trip test opens every stock, tool, profile and operation editor across all 15 saved jobs and checks the entire project for changes.

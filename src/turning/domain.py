@@ -204,6 +204,7 @@ class Motion:
     rapid: bool = False
     center: Point | None = None
     clockwise: bool = False
+    air_only: bool = False  # feed without cutting permission
 
 
 @dataclass(frozen=True, slots=True)

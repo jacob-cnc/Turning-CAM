@@ -31,6 +31,7 @@ from turning.post import decode, deviation, draft
 
 
 def fixtures():
+    yield from manual_fixtures()
     j = stepped()
     jobs = {
         "journal": journal(),
@@ -104,6 +105,32 @@ def fixtures():
         jobs[f"peck{step}"] = replace(
             j, operations=(replace(j.operations[2], cycle83=True, peck=step),)
         )
+    yield from fixture_rows(jobs)
+
+
+def manual_fixtures():
+    from turning.manual import detach
+    from turning.storage import loads
+
+    center = loads(
+        (Path(__file__).resolve().parents[1] / "examples" / "center.json").read_text(
+            encoding="utf8"
+        )
+    )
+    spot, pilot, ream = center.operations
+    cycle = replace(center, operations=(spot, replace(pilot, cycle83=True), ream))
+    blade = profile_groove("ID")
+    yield from fixture_rows(
+        {
+            "center": center,
+            "center_cycle": cycle,
+            "fixed_peck": detach(cycle, generate(cycle), 1),
+            "fixed_id": detach(blade, generate(blade), 0),
+        }
+    )
+
+
+def fixture_rows(jobs):
     for name, job in jobs.items():
         for unit in (Units.MM, Units.IN):
             result = generate(replace(job, units=unit))

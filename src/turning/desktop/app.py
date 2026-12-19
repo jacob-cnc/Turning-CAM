@@ -180,7 +180,9 @@ class Window(QMainWindow):
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p>
         <h3>Finish extent</h3><p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to follow. On the journal, clear Follow entire selected region and pick only J → D. The whole roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half of the land as far as the nose permits. Pick adjacent face and land edges together for a continuous transition. The insert may touch neighboring material within the granted zone. A missing edge or unproven exit stops generation.</p>
         <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
-        helpbox.append("""<h2>Stepped bushing · millimeters</h2>
+        helpbox.append("""<h2>Spot, drill and ream · millimeters</h2>
+        <p>Start with the matching template. T1 spots to Z−1.5. T2 drills to tip Z−24 in 5 mm pecks. T3 reams to Z−18 and returns at feed. Compare the conical pilot bottom with the flat end of the reamed section. The Bushing section template assumes a Ø10 through pilot. The Stepped bushing starts solid.</p>
+        <h2>Stepped bushing · millimeters</h2>
         <p>Generate the Stepped bushing template. Blank Ø40, front Z.6, rear Z−46. T1 faces to Z0 and turns two lands. A button smaller than the physical step can leave uncut strips. Reduce DOC or increase pass count.</p>
         <p><b>Spot and drill.</b> Select Pilot. T4 drills Ø10 to tip Z−42 in 5 mm pecks. The point reaches full diameter at Z−39. Explicit pecks use the stock front as the depth reference. Optional G83 draft measures from the R plane and re-enters .254 mm above the prior depth. Check both the first depth and the return behavior. The draft expands every child before it accepts the formatted cycle. A spot has the same axial model with a shallower window and an appropriate point angle. Set the angle and cutting reach under Tools. A rectangular flat bottom cannot be inferred from a drill tip.</p>
         <p><b>Ream.</b> Prepare Ø9.5 first. Use a flat 180° Ø9.9 tool in a rectangular Ø10 window. Set peck to zero. The planner rejects a missing pilot or an unprepared blind floor.</p>
@@ -189,7 +191,8 @@ class Window(QMainWindow):
         <h2>OD and ID recesses · millimeters</h2><p>T3 uses a .4 mm radius button and .6 mm physical DOC. The first cut connects both pockets. At the next level the planner retracts to clear the land from Z−9 to −14 before entering the second pocket. The ID version starts with a Ø10 pilot and a modeled 3 mm bar. Change the bar to 8 mm to see the access failure. Choose Z for longitudinal levels or X to plunge radially at successive Z stations. In X the opening plunge can engage the full insert width. A .6 mm physical DOC then advances the station .6 mm toward the rear wall until the last smaller step. Equal count includes both wall stations. Try 31 passes for these examples. Air cuts may be omitted. Each X cut returns at feed before moving to the next station. Compare the remaining material with cleanup disabled and finish off.</p><p><b>Divided recesses.</b> Open either divided template. The two outer pockets belong to one operation. The 5 mm land from Z−14 to Z−9 stays at stock diameter. Inspect the zone selection in Operations and the two divisions in Geometry. Compare Z, X and contour cuts. Inspect the stock along each division where finishing ends at the wall vertex. A division limits permission and does not add a finish edge.</p><p><b>Contour roughing.</b> Select contour to follow successive offsets. An early level can have two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert bounded corrective cuts. Try five equal levels in the OD recess template. Inspect shows where the second level needs a correction. To permit extra cuts while keeping five main levels, check Allow corrective layers beyond count. Review their X and Z bounds in Setup.</p><h2>Face groove · millimeters</h2><p>T7 uses Q7 at blade center, Q2 on the smaller diameter or Q3 on the larger. The annular section spans Ø12 to Ø22, Z0 to Z−4. Compare progressive and staggered pecks with traverse. For the 2 mm blade try 75% width, 1.5 mm maximum step, .5 mm minimum overlap or three plunges. Each fits the two walls and divides the space evenly. Automatic uses the flat edge between nose radii as the maximum step. Counts include both walls. A positive peck with zero chip withdrawal returns fully between cuts. Try a .2 mm withdrawal on a 2 mm peck to back out at feed and resume on the same track. The last peck returns fully. Traversing the floor requires a side-cutting blade. Verify actual shank curvature and usable diameter separately.</p>
         <p><b>Finish path.</b> With Finish enabled, Repeat pattern uses the same spacing and pecks as roughing. Other choices make unpecked finish strokes. Try Continuous to plunge at the inner wall, traverse and feed out at the outer wall. Split at center enters from each wall toward the middle. Separate walls and floor follows both walls separately, then traverses the flat floor. Walls only stops short of the floor. Floor only stays inside both walls. Both retain the shared leave on the omitted surface. For .254 mm diameter leave, expect .127 mm remaining there. Review residuals under Inspect. Ensure an open groove before a finish-only pass. The blade still cuts any intervening stock in its path.</p><p><b>Profile groove.</b> Choose OD, ID or Face profile groove. Draw a closed section with a single straight opening toward the tool. The OD example opens from Z−12 to Z−4 on Ø20 stock. Use 1 mm chamfers, walls at Z−11 and −5, and R1 transitions to a Ø12 floor. The ID version opens in a Ø12 pilot and the face version spans Ø12 to Ø28. A 2 mm blade has .2 mm corners. Continuous follows the compensated shape, including both R.8 anchor arcs. Switch to Split to meet in the middle. With progressive or staggered plunges, Follow rough profile cleans the steps before finishing. Positive peck bounds the cleanup cut normal to the surface. Disable cleanup for a plunge-only rougher and check the stock before finishing. Traverse roughing follows the shape after any intermediate depth steps. Disable side cutting to see the profile check. For this profile, Walls only follows the flanks into the blends, stopping at the shared floor leave. Floor only stays on the central flat, inset from both tangencies. Plunge-only patterns can leave ribs or corner stock. Inspect the remaining section, especially after increasing blade width.</p>
         <p><b>OD and ID split relief.</b> From Z−5 to Z−10, T7 roughs a 5 mm window with a 2 mm blade. T8 uses a 1.6 mm blade for two finish layers and a spring pass. The ID example starts in a Ø12 pilot. Disable lateral cutting on T8 to see the traverse check.</p><h2>Twin start · inches</h2><p>T6 follows a two-start .0625 pitch with .125 lead. Both passes use Z.25 entry and Z0 to Z−1 usable span. Enter physical pitch, not TPI. Check pitch diameter between root and crest, flank angle and pullout. The gold thread section is idealized. SYNC records are review comments only.</p>
-        <h2>Quick Moves and blocks</h2><p>Duplicate Face and turn. Set type to Quick Move and enable one tool stage. For T1 on the inch journal, enter Start X.5 Z.1, G0 X.4 Z.1 then G1 X.4 Z.05. A rapid crossing stock fails. Centers use absolute X diameter and Z. Custom block M0 preserves stock. Freeform text such as G1 X0 leaves stock unknown. Confirm the actual pose, modal state and conservative envelope before resuming. Never treat the listing as machine code.</p>""")
+        <h2>Quick Moves and blocks</h2><p>Duplicate Face and turn. Set type to Quick Move and choose the tool and feed under Move tool. For T1 on the inch journal, enter Start X.5 Z.1, G0 X.4 Z.1 then G1 X.4 Z.05. A rapid crossing stock fails. Centers use absolute X diameter and Z. Custom block M0 preserves stock. Freeform text such as G1 X0 leaves stock unknown. Confirm the actual pose, modal state and conservative envelope before resuming. Never treat the listing as machine code.</p>
+        <p><b>Detach a journal.</b> Generate the journal and right-click Face and turn → Detach to Quick Moves. Open the two fixed groups to inspect the different feed settings. Centers are absolute. G1 air, G2 air and G3 air must clear stock at feed. Ordinary feeds may cut within the selected zones. The moves stay fixed when geometry changes. Undo restores the generated operation. Drilling cycles become individual moves. Reaming, threads and parting retain their required checks and cannot be detached.</p>""")
         helpbox.append(
             """<h2>Tool snapshots</h2><p>Right-click Tools to load a geometry snapshot, including a file from an operator-maintained local Git checkout. The loaded copy stays in memory across project changes until you disconnect or load a replacement. Reload to see external edits. No offsets, network access or controller writes are involved. The tool tree and Setup show advisories for referenced T numbers. Check NGC compares structured tool comments with the loaded snapshot, or with project tools when disconnected. Its unit comparison always uses project units. You can still plan a job with future tooling.</p><p>Try saving Journal tools as a new snapshot. Edit T1 nose radius and load the saved file. Compare the highlighted dimensions in job units. To preserve both definitions, enter 7 beside T1 and add the incoming definition as T7. Existing operations still use T1. Undo reverses the batch. To share your own additions choose Export additions and select a fresh file name. The original catalog stays untouched. When appending a project, only the incoming typed references are renumbered. Check handwritten tool calls yourself.</p>"""
         )
@@ -345,11 +348,37 @@ class Window(QMainWindow):
             menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
             menu.addAction("Split edge or break corner", self.break_corner)
         if key == "operations":
+            menu.addAction("Detach to Quick Moves…", lambda: self.detach_operation(i))
             if i:
                 menu.addAction("Move earlier", lambda: self.modify(key, i, "earlier"))
             if i + 1 < len(self.job.operations):
                 menu.addAction("Move later", lambda: self.modify(key, i, "later"))
         menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def detach_operation(self, index):
+        from ..manual import detach
+
+        try:
+            job = self.job
+            converted = detach(job, self.result, index)
+            count = len(converted.operations) - len(job.operations) + 1
+            answer = QMessageBox.question(
+                self,
+                "Detach to Quick Moves",
+                f"Replace {job.operations[index].name} with {count} fixed Quick Move group(s)?\n\n"
+                "The selected zones still limit cutting. These coordinates will no longer follow "
+                "profile or tool edits. Pass depth, finish leave and cycle rules will no longer apply. "
+                "Generate again and review all moves. Undo restores the original operation.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes or self.job != job:
+                return
+            self.revise(converted)
+            self.tree.setCurrentItem(self.tree.topLevelItem(3).child(index))
+            self.statusBar().showMessage("Detached. Edit the Quick Moves and generate again.")
+        except (ValueError, RuntimeError) as exc:
+            self.statusBar().showMessage(str(exc))
 
     def catalog_menu(self, menu):
         menu.addAction("Load and compare snapshot…", self.load_snapshot)
@@ -556,6 +585,7 @@ class Window(QMainWindow):
     def templates(self):
         from ..examples import (
             bore_thread,
+            center_work,
             divided_recesses,
             face_groove,
             profile_groove,
@@ -567,6 +597,7 @@ class Window(QMainWindow):
         choices = {
             "Journal": journal,
             "Stepped bushing": stepped,
+            "Spot, drill and ream": center_work,
             "Face groove": face_groove,
             "OD profile groove": profile_groove,
             "ID profile groove": lambda: profile_groove("ID"),

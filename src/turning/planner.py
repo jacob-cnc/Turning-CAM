@@ -106,6 +106,8 @@ class Result:
     residuals: tuple[tuple[str, k.Shape], ...]
     events: tuple[tuple[int, str, str, str], ...] = ()
     end_stock: tuple[tuple[str, k.Shape], ...] = ()
+    # Half-open stroke ranges in operation order. Never infer ownership from display keys.
+    stroke_ranges: tuple[tuple[int, int], ...] = ()
 
 
 def contour_levels(builder, op, kept, leave, t, span, trace):
@@ -475,7 +477,9 @@ def generate(job: Job, clearance: Clearance | None = None):
     b = Builder(job, clearance or job.clearance)
     profiles = {p.id: p for p in job.profiles}
     ends = []
+    ranges = []
     for op in job.operations:
+        first = len(b.strokes)
         count = len(b.residuals)
         entry_stock = b.state.shape
         try:
@@ -485,9 +489,18 @@ def generate(job: Job, clearance: Clearance | None = None):
             if error.diagnostic.stock is None:
                 error.describe(stock=entry_stock)
             raise
+        ranges.append((first, len(b.strokes)))
         if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK):
             ends.append((op.id, b.state.shape))
-    return Result(job, b.state, tuple(b.strokes), tuple(b.residuals), tuple(b.events), tuple(ends))
+    return Result(
+        job,
+        b.state,
+        tuple(b.strokes),
+        tuple(b.residuals),
+        tuple(b.events),
+        tuple(ends),
+        tuple(ranges),
+    )
 
 
 def _operation(b, op, profiles):
