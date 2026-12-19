@@ -148,7 +148,30 @@ def entrance_fixtures():
     )
 
 
+def rest_fixtures():
+    from turning.examples import faced_bore
+
+    base = journal()
+    for timing in (False, True):
+        op = replace(
+            base.operations[0], strategy=Strategy.X, doc=1.27, early_face=timing, cleanup=False
+        )
+        yield from fixture_rows(
+            {"shoulder_x_early" if timing else "shoulder_x": replace(base, operations=(op,))}
+        )
+
+    for name, job in (("od", journal()), ("id", faced_bore())):
+        op = job.operations[0]
+        pre = replace(op, id="pre", finish=None, leave_dia=0.4)
+        for mode, doc, count in (("doc", 0.12, None), ("count", None, 8)):
+            rest = replace(op, id="rest", leave_dia=0.1, doc=doc, count=count)
+            yield from fixture_rows(
+                {f"rest_face_{name}_{mode}": replace(job, operations=(pre, rest))}
+            )
+
+
 def fixtures():
+    yield from rest_fixtures()
     yield from entrance_fixtures()
     yield from timing_fixtures()
     yield from scope_fixtures()

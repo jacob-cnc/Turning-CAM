@@ -108,6 +108,7 @@ def sequence_rows(r):
         yield "Check custom blocks separately for handwritten tool calls."
     yield ""
     yield "Operation order · excludes manual-change travel and park"
+    faces = {s.operation: s for s in r.face_schedules}
     for index, (op, (first, stop)) in enumerate(zip(j.operations, r.stroke_ranges, strict=True), 1):
         prefix = f"{index}. {op.name}   ·   {op.family.value}"
         if op.family == Family.BLOCK:
@@ -117,9 +118,18 @@ def sequence_rows(r):
         cuts = [s for s in r.strokes[first:stop] if not s.transfer]
         if not cuts:
             yield prefix + "   ·   no generated strokes"
-            continue
-        run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
-        yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+        else:
+            run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
+            yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+        if face := faces.get(op.id):
+            d = j.units.display
+            if not face.levels:
+                yield "    Face roughing skipped · no stock above rough target in selected region"
+            else:
+                yield (
+                    f"    Face roughing   Z{d(face.front):.9g} to Z{d(face.target):.9g} {j.units.value}"
+                    f"   Cuts {face.cuts}   Levels {face.levels}"
+                )
     yield ""
 
 

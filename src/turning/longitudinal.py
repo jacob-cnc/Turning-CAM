@@ -453,9 +453,7 @@ def plan(builder, op, p):
     if op.rough:
         rough, _, face_pass = stage(op.rough, leave)
         if face:
-            t = builder.tools[op.rough.tool]
-            for i, d in enumerate(schedule(max(0, front - wall_front - leave), op, t)):
-                face_pass(front - d + t.nose, f"face-rough-{i + 1}")
+            builder.rough_face(op, initial, wall_front + leave, face_pass)
 
     if early:
         for index, left in finish_levels(op):

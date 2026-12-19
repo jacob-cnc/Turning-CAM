@@ -389,3 +389,13 @@ In a separate installed check, generate bore_thread, tapered_thread and twin_sta
 Windows wheel `dcc23dab54732cb7558da92d92edd74b8b72cf3908a5cba768b3c4fb3f59fbdd` passed 153 focused tests and the separate pilot widening regression. [Entry tests](tests/test_face_entry.py) measure the first rough cut at center Ø14.254 mm for Q2, Q3 and Q7. A fresh finishing blade first engages at Ø14. The two-opening case measures Ø38.254 and Ø12.254 in sequence. A second operation widening a pilot skips the air plunge and checks the entire first engaged side feed from Ø14 to Ø20. [The editor](examples/face-tool.png) shows the corresponding edge diameters. The [desktop test](tests/test_desktop.py) enters and clears inch limits and verifies metric storage.
 
 All 30 template project digests matched the existing [template evidence](evidence/template-boundaries.json). Regenerating the four face-groove templates in each unit system with the limits absent reproduced all eight original draft digests. The optional limits do not model the physical shank.
+
+## Rest facing and OD roughing
+
+On Windows 3.11.9 the planner changes passed 109 focused checks before the final report caption edit. The rebuilt wheel (SHA-256 41abea0a6ead3e0e06f300a897744b11882300b06e1ba4aabb550b277113ff48, source 75143b902130abd8dc247028467c07c2a17d65b3237a2ec206774c5ad16f63c0) passed 24 focused checks including the terminal blend, rest facing, review, environment and desktop export. Ruff checks and formatting passed.
+
+With 0.20 mm left on the face and 0.05 mm requested, a 0.12 mm DOC produced Z 0.08 then 0.05 on OD and ID. Eight levels gave 0.01875 mm each. The OD radial example from 3.81 to 3.175 mm produced 3.56, 3.31 and 3.175 at 0.25 mm DOC. An X plunge schedule now includes the 0.127 mm face stock when spacing stations. Terminal shoulders follow the contiguous wall to the supported tangency, including the R1.15 blend.
+
+The 60 template runs across both units covered 4,908 moves and 1,552 stock checkpoints. Maximum diameter discrepancy bound was below 1.40e-7 mm. Only Reverse taper changed draft motion, from 113 to 118 moves in each unit. All 32 saved example results were identical across 2,190 moves and 686 checkpoints.
+
+Debian 13 LinuxCNC 2.9.10 offline replay matched all 150 cases. Both probes reran for 12 additions and four changed drafts (cone_reverse and timing_taper in both units). The other 134 fixtures reused byte-identical input traces. Eight of those comparison records changed only in floating-point path bounds. Across 13,360 planned movements including 570 arcs and 13,568 canonical movements the maximum path bound was below 7.40e-11 mm. This measures agreement with the synthetic interpreter fixture only. Machine qualification remains open.

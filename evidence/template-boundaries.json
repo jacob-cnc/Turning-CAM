@@ -117,7 +117,7 @@
     "input_sha256": "1b04727908dba2008f0438249648086473e5ef793b17abc3d8f040dce22bd57d",
     "limitation": "",
     "moves": 102,
-    "path_bound_mm": 3.552713678800501e-15
+    "path_bound_mm": 3.834691684006085e-15
   },
   "Face groove_IN": {
     "boundary_bound_mm": 2.5399054778501755e-11,
@@ -480,23 +480,23 @@
     "path_bound_mm": 1.9860273225978185e-15
   },
   "Reverse taper_IN": {
-    "boundary_bound_mm": 5.95923164264857e-11,
+    "boundary_bound_mm": 5.989461352685935e-11,
     "checkpoints": 28,
-    "diameter_bound_mm": 1.191846328529714e-10,
-    "draft_sha256": "7c0f09ce2d826dcb13b7b62ebe9c843f734ba03e546a431553f95ede9be41e0b",
+    "diameter_bound_mm": 1.197892270537187e-10,
+    "draft_sha256": "af02d5406907c3360fc6f5893d58c98061c8dfd78092cdacdb5f1b424ee83ef6",
     "input_sha256": "34032c97d5e201b83960d5095aab1593d2402cba781b095e6d514afbbbf5087d",
     "limitation": "",
-    "moves": 113,
+    "moves": 118,
     "path_bound_mm": 1.9862907950108173e-11
   },
   "Reverse taper_MM": {
-    "boundary_bound_mm": 8.757432521799471e-13,
+    "boundary_bound_mm": 8.700274153148684e-13,
     "checkpoints": 28,
-    "diameter_bound_mm": 1.7514865043598942e-12,
-    "draft_sha256": "a0275a5ead7970aca6f1e6b09062696865cadb60d3e65ed45d79167c676b9ac1",
+    "diameter_bound_mm": 1.7400548306297367e-12,
+    "draft_sha256": "c7bb4ef5f343cd8c39bd4121f45b4b9130208194875e66096c1ba39abe06f5ea",
     "input_sha256": "34032c97d5e201b83960d5095aab1593d2402cba781b095e6d514afbbbf5087d",
     "limitation": "",
-    "moves": 113,
+    "moves": 118,
     "path_bound_mm": 5.44371863346592e-13
   },
   "Spot, drill and ream_IN": {

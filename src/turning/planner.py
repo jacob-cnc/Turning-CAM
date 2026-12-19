@@ -118,6 +118,15 @@ class Stroke:
 
 
 @dataclass(frozen=True)
+class FaceSchedule:
+    operation: str
+    front: float | None
+    target: float
+    levels: int
+    cuts: int
+
+
+@dataclass(frozen=True)
 class Result:
     job: Job
     stock: StockState
@@ -127,6 +136,7 @@ class Result:
     end_stock: tuple[tuple[str, k.Shape], ...] = ()
     # Half-open stroke ranges in operation order. Never infer ownership from display keys.
     stroke_ranges: tuple[tuple[int, int], ...] = ()
+    face_schedules: tuple[FaceSchedule, ...] = ()
 
 
 def _band_trial(builder, kept, distance, trace):
@@ -235,6 +245,7 @@ class Builder:
         self.blank = stock_face(job.stock)
         self.state = StockState(self.blank)
         self.strokes = []
+        self.face_schedules = []
         self.residuals = []
         self.clearance = job.clearance
         self.events = []
@@ -267,6 +278,22 @@ class Builder:
         self.barrier = False
         self.pose = None
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history), cycle))
+
+    def rough_face(self, op, initial, target, face_pass):
+        """Freeze the level grid at the current material front in the authorized zone."""
+        from .longitudinal import limits
+
+        tool = self.tools[op.rough.tool]
+        front = limits(initial, 1)[1] if k.faces(initial) else None
+        depth = front - target if front is not None else 0.0
+        depths = schedule(depth, op, tool) if depth > k.EPS else ()
+        first = len(self.strokes)
+        for i, advance in enumerate(depths, 1):
+            z = target if i == len(depths) else front - advance
+            face_pass(z + tool.nose, f"face-rough-{i}")
+        self.face_schedules.append(
+            FaceSchedule(op.id, front, target, len(depths), len(self.strokes) - first)
+        )
 
     def outside(self, op: Operation, p):
         region = resolve(p)
@@ -364,6 +391,7 @@ class Builder:
                         (complex(z, 0), "cut"),
                         (complex(zsafe, 0), "withdraw"),
                     ],
+                    optional=not finishing,
                 )
 
             def trace(label, optional=False, skip_face=False, *, early_pass=False):
@@ -401,7 +429,13 @@ class Builder:
 
             def rough():
                 floor = profile_floor(path)
-                span = max(0, R + t.nose - floor)
+                # Rebase once after facing and any early finish. An earlier
+                # operation may have reduced the OD or left only a short band.
+                remaining = k.common(self.state.shape, mask)
+                if not k.faces(remaining):
+                    return
+                _, current_front, rim = limits(remaining, 1)
+                span = max(0, rim + t.nose - floor)
                 if op.strategy == Strategy.CONTOUR:
 
                     def follow(gap, key):
@@ -411,10 +445,23 @@ class Builder:
                     return
                 if op.strategy == Strategy.X:
                     rotated = [c.quarter_turn() for c in path]
-                    for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
-                        z = z0 + t.nose - d
+                    axial = max(0, current_front - rear - leave)
+                    for i, d in enumerate(schedule(axial, op, t)):
+                        z = current_front + t.nose - d
                         hits = [-x for c in rotated for x in crossings(c, z)]
                         r = max(hits, default=floor)
+                        # A station coincident with the terminal shoulder can
+                        # traverse that straight wall back to its tangency.
+                        # Stop at the first blend, obstruction or change of Z.
+                        for edge in reversed(path):
+                            if (
+                                edge.center is not None
+                                or abs(edge.b.imag - r) > k.EPS
+                                or max(abs(v.real - z) for v in (edge.a, edge.b)) > k.EPS
+                                or edge.a.imag >= edge.b.imag
+                            ):
+                                break
+                            r = edge.a.imag
                         stroke(
                             f"x-{i + 1}",
                             [
@@ -431,13 +478,13 @@ class Builder:
                             op,
                             kept,
                             leave,
-                            op.doc or max(0, z0 - rear - leave) / op.count,
+                            op.doc or axial / op.count,
                             lambda x: stage(settings, x)[1],
                         )
                     return
-                previous = R + t.nose
+                previous = rim + t.nose
                 for i, d in enumerate(schedule(span, op, t)):
-                    r = R + t.nose - d
+                    r = rim + t.nose - d
                     hits = [z for c in path for z in crossings(c, r)] or (
                         [end.real] if r > R else []
                     )
@@ -467,10 +514,8 @@ class Builder:
 
         leave = op.leave_dia / 2
         if op.rough:
-            face, _, rough, nose = stage(op.rough, leave)
-            depth = max(0, front - z0 - leave)
-            for i, d in enumerate(schedule(depth, op, self.tools[op.rough.tool])):
-                face(front - d + nose, f"face-rough-{i + 1}")
+            face, _, rough, _ = stage(op.rough, leave)
+            self.rough_face(op, k.common(self.state.shape, zone), z0 + leave, face)
 
         if face_only:
             if op.finish:
@@ -532,6 +577,7 @@ def generate(job: Job, clearance: Clearance | None = None):
         tuple(b.events),
         tuple(ends),
         tuple(ranges),
+        tuple(b.face_schedules),
     )
     if job.change_position or job.changes or job.park:
         from .transfers import plan

@@ -158,6 +158,14 @@ Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply th
 
 A controller front end can request `--json` and display the returned summary. For a reported sync problem, supply the one-based source line with `--sync-line 42`. Only add `--tracking-axis Z` or `X` when the controller independently confirms that axis failed to track the synchronized move on that line. The utility reads files only. It cannot establish readiness for cycle start.
 
+### Rough the stock left by a previous operation
+
+Try **Templates → Face and bore** in mm. Duplicate the operation so both reference the same profile. On the first operation disable Finish and set **Leave on diameter** to 0.4. On the second keep roughing and finishing enabled, enter 0.1 for **Leave on diameter** and 0.12 for **Physical DOC**. Generate and open **Setup**.
+
+The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z0.05, leaving 0.05 mm for the finisher. With **Equal pass count** set to eight on the second operation, the same 0.15 mm is divided into eight 0.01875 mm cuts. The count also applies to the separate bore roughing stage. Reducing the count too far can exceed the button tool's coverage on the bore.
+
+For OD profiles, Z roughing advances by radial depth and X roughing advances by axial depth. The first X plunge accounts for any face allowance still present. A previous OD cut can reduce the starting diameter. Setup lists face levels and actual cuts. If the face is already clear, roughing that face is skipped. Requested finishing and spring passes remain.
+
 ### Face and bore in one operation
 
 Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through pilot and 0.6 mm on the face. The contour starts at Ø40 Z0, faces inward to Ø18, bores to Z−12 and returns to Ø10. The closing edges run to the axis, up to the stock front and back to the OD. Use the full region and full finish.
