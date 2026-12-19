@@ -50,7 +50,7 @@ In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank fo
 
 After an edit, press **F5** again. The status bar reports how many operations were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected operation. Tool-change travel and the full generated program are checked again.
 
-In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. Set spring passes on **Finish**.
+In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. **Allow extra roughing cuts if needed** starts checked when switching to counted profile roughing with cleanup. Setup lists the requested main levels and separately counts additional corrective strokes. Turn it off to stop for review if a corrective layer is needed. Set spring passes on **Finish**.
 
 ![Roughing controls for the example journal](examples/rough.png)
 
@@ -61,6 +61,8 @@ After generation, press **Play**. Pick 0.25× for a close look or up to 10× to 
 ![Independent G-code editor with a draft copy and the find and replace bar](examples/editor.png)
 
 ### Check geometry as you draw
+
+Drag with the left or middle mouse button to pan at any zoom, even immediately after **Fit**. Roll the wheel to zoom. The blue dash-dot line marks spindle center (X0). The purple dashed line marks Z0. Both remain visible with **Grid** off.
 
 Click a point or its label to select the table row that ends there. Gold highlights the incoming edge. Toggle **Stock** and **Vertex IDs** to reduce clutter. The section updates once you finish editing a cell. An incomplete profile shows individual edges without a filled region.
 
@@ -174,7 +176,7 @@ To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot 
 
 ### Fit an insert to a turning or boring tool
 
-Edit T1 in **Journal**. Enter `DNMG442` or `DNMG 15 06 08` under **Designation**. Review the suggested reference. Press Enter or **Fill fields** to copy the name, inscribed circle, angle and nose radius. You can override any value. Enter unlisted tools manually. The [reference list](04-Reuse-and-evidence.md#insert-reference-data) identifies the supported products. For CCGT, choose 060202, 060204, 09T302, 09T304 or 09T308. For example, type `CCGT09T302` to load its dimensions. Switching to a smaller insert can require shorter measured cutting lengths.
+Edit T1 in **Journal**. Enter `DNMG442` or `DNMG 15 06 08` under **Designation**. Review the suggested reference. Press Enter or **Fill fields** to copy the name, inscribed circle, angle and nose radius. You can override any value. Enter unlisted tools manually. The [reference list](04-Reuse-and-evidence.md#insert-reference-data) identifies the supported products. For CCGT, open **Add tool → OD turning → Designation** and choose 060202, 060204, 09T302, 09T304 or 09T308. For example, type `CCGT09T302` to load its dimensions. Switching to a smaller insert can require shorter measured cutting lengths.
 
 ![Mounted insert with primary, secondary and control point highlighted](examples/insert.png)
 

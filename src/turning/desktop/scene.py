@@ -19,6 +19,7 @@ from ..domain import Family, Role
 from ..engagement import edge_ribbons, linear_hull
 from ..geometry import incoming, resolve, stock_face
 from ..tooling import dot
+from .corners import authored
 
 ACTIVE = "#23696c"
 INACTIVE = "#192e3c"
@@ -29,6 +30,22 @@ CONTOUR = "#73c4ca"
 def vertex_label(index, vertex):
     """Keep meaningful names and reserve # for long IDs identified by row."""
     return vertex.id if len(vertex.id) <= 16 and not vertex.id.startswith("#") else f"#{index + 1}"
+
+
+def edge_captions(profile, units):
+    """One entry per machined edge, expressed in the editor's vertex names."""
+    draft, breaks = authored(profile)
+    vs = draft.vertices
+    short = [vertex_label(i, v) for i, v in enumerate(vs)]
+    names = {}
+    for i, v in enumerate(vs):
+        names[v.id] = (f"{short[i - 1]} → {short[i]}", f"{vs[i - 1].id} → {v.id}")
+        if i in breaks:
+            key, spec = breaks[i]
+            kind, code = ("Radius blend", "R") if spec.rounded else ("Chamfer", "C")
+            size = f"{units.display(spec.size):.8g}"
+            names[key] = (f"{short[i]} · {code} {size}", f"{kind} at {v.id} · {size} {units.value}")
+    return draft, names
 
 
 def xy(z):
@@ -138,6 +155,8 @@ class Preview(QGraphicsView):
     def __init__(self):
         super().__init__()
         self.setScene(QGraphicsScene(self))
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.pan_origin = None
         self.viewport().setCursor(Qt.CursorShape.ArrowCursor)
@@ -169,14 +188,30 @@ class Preview(QGraphicsView):
         base = 10 ** floor(log10(size))
         return next(base * n for n in (1, 2, 5, 10) if base * n >= size)
 
+    def pan_to(self, point):
+        delta = point - self.pan_origin
+        if delta.isNull() or (not self.dragging and delta.manhattanLength() < 4):
+            return
+        self.dragging = True
+        self.auto = False
+        self.pan_origin = point
+        # Scroll ranges normally vanish when the fitted scene fills only
+        # one axis. Give the camera room around the desired viewport, even
+        # when dragging beyond the model or zoomed out to a tiny section.
+        target = self.mapToScene(self.viewport().rect().translated(-delta)).boundingRect()
+        w, h = target.width(), target.height()
+        if (
+            not self.sceneRect().contains(target)
+            or self.sceneRect().width() <= w
+            or self.sceneRect().height() <= h
+        ):
+            self.setSceneRect(target.adjusted(-w, -h, w, h).united(self.bounds))
+        self.centerOn(target.center())
+        self.viewport().update()
+
     def mouseMoveEvent(self, event):
         if self.pan_origin is not None:
-            point = event.position().toPoint()
-            delta = point - self.pan_origin
-            self.pan_origin = point
-            self.auto = False
-            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
-            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
+            self.pan_to(event.position().toPoint())
             event.accept()
         else:
             super().mouseMoveEvent(event)
@@ -191,6 +226,43 @@ class Preview(QGraphicsView):
         self.pointer.emit("")
         super().leaveEvent(event)
 
+    def draw_axes(self, painter):
+        """Work datums are screen-sized and independent of the minor grid."""
+        painter.save()
+        painter.resetTransform()
+        origin = self.mapFromScene(QPointF(0, 0))
+        w, h = self.viewport().width(), self.viewport().height()
+        font = painter.font()
+        font.setBold(True)
+        painter.setFont(font)
+        metric = painter.fontMetrics()
+        tags = []
+        for vertical, pos, text, color, pattern in (
+            (False, origin.y(), "X0  CL", "#72ceff", [12, 4, 2, 4]),
+            (True, origin.x(), "Z0", "#d1abff", [6, 4]),
+        ):
+            if not 0 <= pos < (w if vertical else h):
+                continue
+            pen = QPen(QColor(color), 1.6)
+            pen.setDashPattern(pattern)
+            painter.setPen(pen)
+            if vertical:
+                painter.drawLine(pos, 0, pos, h)
+            else:
+                painter.drawLine(0, pos, w, pos)
+            tw, th = metric.horizontalAdvance(text) + 12, metric.height() + 4
+            x = max(2, min(w - tw - 2, pos + 5)) if vertical else 5
+            y = 5 if vertical else max(2, min(h - th - 2, pos - th - 4))
+            box = QRectF(x, y, tw, th)
+            if any(box.intersects(tag) for tag in tags):
+                box.moveBottom(h - 5)
+            tags.append(box)
+            painter.fillRect(box, QColor("#ed0b151f"))
+            painter.setPen(QColor(color))
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+        painter.restore()
+        return tags
+
     def drawForeground(self, painter, rect):
         if self.grid and self.units:
             step = self.units.mm(self.grid_step())
@@ -201,7 +273,9 @@ class Preview(QGraphicsView):
             ):
                 first = ceil(lo / step)
                 for i in range(first, min(first + 300, floor(hi / step) + 1)):
-                    pen = QPen(QColor("#657bafbc" if i == 0 else "#264d859b"))
+                    if i == 0:
+                        continue
+                    pen = QPen(QColor("#264d859b"))
                     pen.setCosmetic(True)
                     painter.setPen(pen)
                     v = i * step
@@ -210,6 +284,7 @@ class Preview(QGraphicsView):
                     else:
                         painter.drawLine(QPointF(rect.left(), v), QPointF(rect.right(), v))
             painter.restore()
+        tags = self.draw_axes(painter) if self.units else []
         if self.highlight in self.points:
             painter.save()
             painter.resetTransform()
@@ -231,7 +306,7 @@ class Preview(QGraphicsView):
         painter.setPen(QColor("#ffe2a8"))
         font = painter.fontMetrics()
         points = {i: self.mapFromScene(xy(p)) for i, p in self.points.items()}
-        occupied = [QRectF(p.x() - 5, p.y() - 5, 10, 10) for p in points.values()]
+        occupied = tags + [QRectF(p.x() - 5, p.y() - 5, 10, 10) for p in points.values()]
         for i, text in self.names.items():
             p = points[i]
             if not self.viewport().rect().contains(p):
@@ -259,43 +334,40 @@ class Preview(QGraphicsView):
                 break
         painter.restore()
 
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            at = event.position().toPoint()
-            hits = [
-                row
-                for row, p in self.points.items()
-                if (self.mapFromScene(xy(p)) - at).manhattanLength() <= 10
-            ]
-            labels = [
-                i
-                for i, r in self.labels.items()
-                if r.contains(event.position()) and i in self.points
-            ]
-            if labels:
-                hits = labels
-            if hits:
-                if len(hits) > 1:
-                    self.crowded.emit()
-                else:
-                    self.pick_vertex(hits[0])
-                event.accept()
-                return
+    def click_at(self, at):
+        labels = [i for i, r in self.labels.items() if r.contains(QPointF(at)) and i in self.points]
+        hits = labels or [
+            row
+            for row, p in self.points.items()
+            if (self.mapFromScene(xy(p)) - at).manhattanLength() <= 10
+        ]
+        if len(hits) > 1:
+            self.crowded.emit()
+        elif hits:
+            self.pick_vertex(hits[0])
+        else:
             for item in self.items(at):
                 if item.data(0):
                     self.picked.emit(item.data(0))
-                    event.accept()
                     return
+
+    def mousePressEvent(self, event):
         if event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton):
             self.pan_origin = event.position().toPoint()
+            self.pan_button = event.button()
+            self.dragging = False
             event.accept()
             return
         super().mousePressEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if self.pan_origin is not None:
+        if self.pan_origin is not None and event.button() == self.pan_button:
+            self.pan_to(event.position().toPoint())
+            at = self.pan_origin
             self.pan_origin = None
             event.accept()
+            if not self.dragging and event.button() == Qt.MouseButton.LeftButton:
+                self.click_at(at)
             return
         super().mouseReleaseEvent(event)
 
@@ -309,6 +381,7 @@ class Preview(QGraphicsView):
 
     def fit(self):
         self.auto = True
+        self.setSceneRect(QRectF())
         if not self.bounds.isEmpty():
             self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
@@ -389,6 +462,7 @@ class Preview(QGraphicsView):
                         item.setBrush(QBrush(QColor("#396585")))
                     item.setToolTip(f"Zone {i + 1}")
                     item.setData(0, key)
+            draft, captions = edge_captions(p, j.units)
             for i, v in enumerate(p.vertices):
                 e = incoming(p, i)
                 edge_item = self.draw(
@@ -406,11 +480,9 @@ class Preview(QGraphicsView):
                     title = (
                         "Requested finish" if operation.finish_edges else "Profile in finish region"
                     )
-                    edge_item.setToolTip(f"{title} · {p.vertices[i - 1].id} → {v.id}")
+                    edge_item.setToolTip(f"{title} · {captions[v.id][1]}")
             if labels:
-                from .corners import authored
-
-                for i, v in enumerate(authored(p)[0].vertices):
+                for i, v in enumerate(draft.vertices):
                     self.names[v.id] = vertex_label(i, v)
                     self.points[v.id] = v.point.zx
             points = {v.id: v.point.zx for v in p.vertices}

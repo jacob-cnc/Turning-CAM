@@ -26,6 +26,7 @@ class Suggestion(QWidget):
         self.code.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.code.setCompleter(None)
         self.code.addItems([item.label for item in REFERENCES])
+        self.code.setMaxVisibleItems(len(REFERENCES))
         self.code.setCurrentIndex(-1)
         self.code.lineEdit().setPlaceholderText("ISO / ANSI or custom")
         self.code.setToolTip(
@@ -63,6 +64,13 @@ class Suggestion(QWidget):
         ref = lookup(text)
         self.use.setEnabled(ref is not None)
         if ref is None:
+            family = text.upper()
+            count = sum(r.iso.split()[0] == family for r in REFERENCES)
+            if count:
+                self.note.setText(
+                    f"{count} {family} sizes available. Choose a full designation in the list, then click Fill fields."
+                )
+                return
             self.note.setText(
                 "No exact reference. Enter custom dimensions below."
                 if text

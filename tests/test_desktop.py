@@ -2618,3 +2618,153 @@ def test_edit_intersection(desktop, monkeypatch, rounded):
     assert len(f.section.region.profile.vertices) == 5 and f.section.base.divisions[0].start == "V2"
     f.close()
     w.close()
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+def test_break_scope_uses_authored_names_and_physical_keys(desktop, rounded):
+    from turning.desktop.corners import expand
+    from turning.desktop.coverage import Coverage
+    from turning.desktop.edit import scope_forms
+    from turning.domain import CornerBreak, Units
+    from turning.geometry import resolve
+
+    app, _ = desktop
+    j = app.journal()
+    p = replace(j.profiles[0], divisions=())
+    i = next(i for i, v in enumerate(p.vertices) if v.id == "C")
+    spec = CornerBreak(p.vertices[i].point, 0.254, rounded)
+    q = expand(p, {i: ("C.break", spec)})
+    r = resolve(q)
+    forms = scope_forms(r, Units.IN, j.operations[0])
+    scope = Coverage(r, *forms)
+    edges = forms[1]
+    b = edges.controls["edge:C.break"]
+    assert edges.labelForField(b).text() == ("C · R 0.01" if rounded else "C · C 0.01")
+    assert all(
+        ".break" not in item.toolTip() for view in scope.maps for item in view.edges.values()
+    )
+    assert scope.maps[1].edges[p.vertices[i + 1].id].toolTip() == f"C → {p.vertices[i + 1].id}"
+    scope.pick(1, "C.break")
+    assert b.isChecked() and not edges.controls["edge:C"].isChecked()
+    assert not scope.conflicts
+
+
+def test_pan_from_fit_and_beyond_scene_does_not_pick(desktop):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.scene import xy
+
+    app, instance = desktop
+    w = app.Window()
+    e = app.Editor(w, w.job, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    s = e.section
+    view = s.view
+    view.fit()
+    instance.processEvents()
+
+    def drag(start, delta, button):
+        before = view.mapFromScene(QPointF())
+        QTest.mousePress(view.viewport(), button, pos=start)
+        QTest.mouseMove(view.viewport(), start + delta)
+        QTest.mouseRelease(view.viewport(), button, pos=start + delta)
+        instance.processEvents()
+        shift = view.mapFromScene(QPointF()) - before
+        assert (shift - delta).manhattanLength() <= 2
+
+    s.pick(0)
+    original = view.mapFromScene(xy(view.points[3]))
+    delta = QPoint(62, 34)
+    if not view.viewport().rect().contains(original + delta):
+        delta = -delta
+    drag(original, delta, Qt.MouseButton.LeftButton)
+    assert e.grid.currentRow() == 0 and not view.auto
+    s.refresh()
+    assert (view.mapFromScene(xy(view.points[3])) - original - delta).manhattanLength() <= 2
+    view.scale(0.02, 0.02)
+    for i in range(8):
+        drag(view.viewport().rect().center(), QPoint(80, -50), Qt.MouseButton.MiddleButton)
+    view.fit()
+    instance.processEvents()
+    assert view.auto and (view.mapFromScene(xy(view.points[3])) - original).manhattanLength() <= 2
+    e.close()
+    w.close()
+
+
+def test_datum_lines_independent_of_minor_grid(desktop):
+    from PySide6.QtCore import QPointF, QRectF
+
+    from turning.desktop.scene import Preview
+    from turning.domain import Units
+
+    _, instance = desktop
+    view = Preview()
+    view.units = Units.IN
+    view.resize(460, 300)
+    view.bounds = QRectF(-10, -10, 20, 20)
+    view.scene().setSceneRect(view.bounds)
+    view.show()
+    instance.processEvents()
+    view.fit()
+    for grid in (False, True):
+        view.grid = grid
+        image = view.viewport().grab().toImage()
+        ratio = image.devicePixelRatio()
+        x, y = view.mapFromScene(QPointF()).toTuple()
+
+        def rgb(i, j, image=image, ratio=ratio):
+            return image.pixelColor(int(i * ratio), int(j * ratio))
+
+        assert any(rgb(i, y).green() > 130 and rgb(i, y).blue() > 185 for i in range(80, 160))
+        assert any(rgb(x, i).red() > 130 and rgb(x, i).blue() > 185 for i in range(40, 120))
+    view.close()
+
+
+@pytest.mark.parametrize("unit", ["in", "mm"])
+def test_add_tool_ccgt_from_popup(desktop, monkeypatch, unit):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.build_info import source_id
+    from turning.desktop import create
+    from turning.domain import Units
+
+    app, instance = desktop
+    w = app.Window(replace(app.journal(), units=Units(unit)))
+    assert source_id()[:8] in w.windowTitle()
+    monkeypatch.setattr(create.QInputDialog, "getItem", lambda *args: ("OD turning", True))
+
+    def select(editor):
+        editor.show()
+        instance.processEvents()
+        suggestion = editor.suggestion
+        code = suggestion.code
+        code.setEditText("ccgt")
+        assert "5 CCGT" in suggestion.note.text() and not suggestion.use.isEnabled()
+        rows = [i for i in range(code.count()) if code.itemText(i).startswith("CCGT")]
+        assert len(rows) == 5
+        for i in rows:
+            code.showPopup()
+            instance.processEvents()
+            menu = code.view()
+            idx = code.model().index(i, 0)
+            menu.scrollTo(idx)
+            QTest.mouseClick(
+                menu.viewport(), Qt.MouseButton.LeftButton, pos=menu.visualRect(idx).center()
+            )
+            instance.processEvents()
+            assert code.currentText() == code.itemText(i) and suggestion.use.isEnabled()
+            suggestion.use.click()
+            assert editor.form.controls["name"].text() == code.itemText(i)
+        editor.apply()
+        return editor.result()
+
+    monkeypatch.setattr(create.Editor, "exec", select)
+    create.tool(w)
+    insert = w.job.tools[-1]
+    assert insert.name.startswith("CCGT 09 T3 08")
+    assert (insert.included, insert.ic, insert.nose) == (80, 9.525, 0.7938)
+    w.undo()
+    w.close()

@@ -93,6 +93,17 @@ def tool_rows(t, units):
         yield f"    Bar Ø{d(t.bar_diameter)}   Length {d(t.length)}   Projection {d(t.projection)}"
 
 
+def corrective_strokes(r):
+    """Indices of realized extra strokes, excluding skipped attempts and transfer travel."""
+    for op, (first, stop) in zip(r.job.operations, r.stroke_ranges, strict=True):
+        if op.family != Family.PROFILE:
+            continue
+        for i in range(first, stop):
+            step = r.strokes[i]
+            if not step.transfer and step.key.startswith(op.id + "/correction-"):
+                yield i
+
+
 def sequence_rows(r):
     """Summarize realized strokes, including repeated tools and empty operations."""
     from itertools import groupby
@@ -112,6 +123,7 @@ def sequence_rows(r):
     faces = {s.operation: s for s in r.face_schedules}
     skips = dict(r.rough_skips)
     axial = axial_depths(r)
+    extra = set(corrective_strokes(r))
     for index, (op, (first, stop)) in enumerate(zip(j.operations, r.stroke_ranges, strict=True), 1):
         prefix = f"{index}. {op.name}   ·   {op.family.value}"
         if op.family == Family.BLOCK:
@@ -124,6 +136,12 @@ def sequence_rows(r):
         else:
             run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
             yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+        if op.family == Family.PROFILE and op.rough:
+            count = sum(i in extra for i in range(first, stop))
+            if op.count:
+                yield f"    Requested roughing levels {op.count}   ·   Extra corrective strokes {count}"
+            elif count:
+                yield f"    Extra corrective strokes {count}"
         for depth in axial.get(op.id, ()):
             yield "    " + depth.description(j)
         if reason := skips.get(op.id):
@@ -233,7 +251,8 @@ def setup(r, evidence=None):
             if b.restored_stock:
                 rows.append("    Declared envelope   " + blank_description(b.restored_stock, u))
     part = next((o for o in j.operations if o.family == Family.PART), None)
-    for step in r.strokes:
+    extra = set(corrective_strokes(r))
+    for step_index, step in enumerate(r.strokes):
         c = step.settings
         if step.transfer:
             rows.append(f"{step.transfer} · T{c.tool} · rapid · spindle stop requested")
@@ -256,7 +275,7 @@ def setup(r, evidence=None):
             if high - low > k.EPS:
                 span += f" to {u.display(high):.9g}"
             rows.append(f"    Opening {opening} · First removal at blade center {span} {u.value}")
-        if "/correction-" in step.key:
+        if step_index in extra:
             records = r.stock.history[step.first : step.stop]
             from .longitudinal import extrema
 

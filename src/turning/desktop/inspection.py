@@ -48,6 +48,7 @@ class Inspection(QWidget):
 
     def reset(self):
         self.view.scene().clear()
+        self.view.units = None
         self.axial = {}
         self.changes = {}
         self.failure = None
@@ -236,6 +237,7 @@ class Inspection(QWidget):
     def add_records(self, job, records):
         self.job = job
         self.units = job.units
+        self.view.units = job.units
         self.operations = {op.id: op for op in job.operations}
         lookup = {o.id: (i, o.name) for i, o in enumerate(job.operations, 1)}
         with QSignalBlocker(self.choice):

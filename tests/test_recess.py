@@ -187,7 +187,13 @@ def test_contour_correction_consent():
     r = generate(loads(dumps(consent)))
     main = {s.key.split("/")[1] for s in r.strokes if "/contour-" in s.key}
     assert len(main) == 5
-    assert any("/correction-" in s.key for s in r.strokes)
+    from turning.report import corrective_strokes, setup
+
+    extra = [i for i, s in enumerate(r.strokes) if "/correction-" in s.key]
+    assert extra and list(corrective_strokes(r)) == extra
+    sheet = setup(r)
+    assert f"Requested roughing levels 5   ·   Extra corrective strokes {len(extra)}" in sheet
+    assert "Extra corrective cut" in sheet
     with pytest.raises(Rejected, match="Rough cleanup"):
         generate(
             replace(

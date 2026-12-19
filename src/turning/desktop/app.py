@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..advisory import chuck_approaches
+from ..build_info import source_id
 from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
@@ -41,7 +42,7 @@ from ..planner import generate_cached
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
 from ..replay import ReplayDivergence
-from ..report import assemble, setup, unfinished_grooves, with_catalog
+from ..report import assemble, corrective_strokes, setup, unfinished_grooves, with_catalog
 from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import create, templates
@@ -125,6 +126,7 @@ class Worker(QThread):
 class Window(QMainWindow):
     def __init__(self, job=None, *, document=None):
         super().__init__()
+        self.build_id = source_id()[:8]
         self.resize(1180, 750)
         self.setStyleSheet("""
         QWidget {background:#101b27;color:#e0ebf6;font:10pt 'Segoe UI';}
@@ -330,7 +332,7 @@ class Window(QMainWindow):
 
     def update_title(self):
         self.setWindowTitle(
-            f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
+            f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline build {self.build_id}"
             + (f"    ·    {self.job.target}" if self.job.target != "offline" else "")
             + (f"    ·    {self.document.path.name}" if self.document.path else "")
             + (" *" if self.job != self.saved else "")
@@ -987,8 +989,14 @@ class Window(QMainWindow):
         reuse = (
             f"   ·   Reused {w.reused}/{len(self.job.operations)} operations" if w.reused else ""
         )
+        count = sum(1 for _ in corrective_strokes(w.result))
+        extra = (
+            f"   ·   {count} extra roughing stroke{'s' if count != 1 else ''} · See Setup"
+            if count
+            else ""
+        )
         self.statusBar().showMessage(
-            f"{len(self.times)} moves{reuse}    ·    {review}    ·    Offline only"
+            f"{len(self.times)} moves{extra}{reuse}    ·    {review}    ·    Offline only"
         )
 
     def pause(self):

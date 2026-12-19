@@ -226,8 +226,7 @@ missing edge or unproven exit stops generation.</p>
 
 <h3>Review</h3>
 
-<p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag
-to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert.
+<p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag with the left or middle button to pan at any zoom. Roll to zoom. The blue dash-dot line is spindle center (X0). Purple dashes mark Z0. Grid hides only minor lines. F fits the job. F11 hides the tree. The gold silhouette is the insert.
 Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal
 motion time. Turn on G-code beside Play to follow the highlighted line. Several movements can share a G83 block. Rapids assume 1500 mm/min (about 59 in/min).
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier

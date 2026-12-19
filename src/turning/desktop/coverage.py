@@ -6,11 +6,11 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton
 
 from ..domain import Role
 from ..geometry import incoming
-from .scene import ACTIVE, CONTOUR, FINISH, INACTIVE, Preview, path
+from .scene import ACTIVE, CONTOUR, FINISH, INACTIVE, Preview, edge_captions, path
 
 
 class ScopeMap(Preview):
-    def __init__(self, region, edge_mode):
+    def __init__(self, region, edge_mode, captions):
         super().__init__()
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -30,7 +30,7 @@ class ScopeMap(Preview):
                 path([incoming(p, i)]), "#728a9e", 1, z=1, boundary=v.role == Role.BOUNDARY
             )
             if v.role == Role.CONTOUR:
-                item.setToolTip(f"{p.vertices[i - 1].id} → {v.id}")
+                item.setToolTip(captions[v.id][1])
                 self.edges[v.id] = item
         rect = self.scene().itemsBoundingRect()
         margin = max(rect.width(), rect.height()) * 0.055
@@ -66,14 +66,10 @@ class ScopeMap(Preview):
             ]
         return hits[0] if len(hits) == 1 else None
 
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            key = self.hit(event.position().toPoint())
-            if key:
-                self.picked.emit(key)
-                event.accept()
-                return
-        super().mousePressEvent(event)
+    def click_at(self, at):
+        key = self.hit(at)
+        if key:
+            self.picked.emit(key)
 
 
 class Coverage:
@@ -82,8 +78,10 @@ class Coverage:
         self.forms = (zones, edges)
         self.maps = []
         self.labels = []
+        _, captions = edge_captions(region.profile, edges.u)
         for i, form in enumerate(self.forms):
-            view = ScopeMap(region, bool(i))
+            view = ScopeMap(region, bool(i), captions)
+            view.units = edges.u
             self.maps.append(view)
             label = QLabel()
             self.labels.append(label)
