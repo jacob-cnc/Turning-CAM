@@ -57,13 +57,6 @@ def import_one(job, tool, number):
     return replace(job, tools=transfer(job.tools, (tool,), {tool.number: number}))
 
 
-# These specific references use published values. Other vendors can differ.
-INSERT_DATA = {
-    "CNMG 12 04 08-MF 2220": (12.7, 80, 0.7938),
-    "DCMT 11 T3 04-UM 235": (9.525, 55, 0.3969),
-}
-
-
 def transfer(destination, source, assignments):
     """Stage an additive transfer. Omitted source numbers are skipped."""
     source_by_number = {t.number: t for t in validate(Catalog(tuple(source))).tools}

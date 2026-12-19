@@ -62,6 +62,14 @@ Detaching freezes the coordinates. Edits to a tool or profile will no longer res
 
 To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot is already present. Choose **Stepped bushing** to start solid and drill the pilot as part of the job.
 
+### Fit an insert to a turning or boring tool
+
+Edit T1 in **Journal**. Enter `DNMG442` or `DNMG 15 06 08` under **Designation**. Review the suggested reference. Press Enter or **Fill fields** to copy the name, inscribed circle, angle and nose radius. You can override any value. Enter unlisted tools manually. The [reference list](04-Reuse-and-evidence.md#insert-reference-data) identifies the nine supported products.
+
+![Mounted insert with primary, secondary and control point highlighted](examples/insert.png)
+
+Click the gold straight edge to edit its measured primary length or the teal edge for secondary. Measure from the nose tangency along each straight side. Zero disables one side. Verify the mount and Q independently. The pink cross marks the controlled point. The diagram follows edits to the physical geometry, including changes to a modeled boring bar.
+
 ### Choose cutting arcs on a round insert
 
 Open **Templates → Bushing section** and edit T1. Click the ring or use the checkboxes. +Z points right and +X points up. The two gold arcs below can cut toward the chuck. The two gray arcs still occupy space and must clear remaining material. Use the same axes for a boring button. Q locates the controlled point independently.

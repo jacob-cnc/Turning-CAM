@@ -50,3 +50,20 @@ The CSV and report names below correspond to the existing local study folders. T
 - [Translational configuration space](https://lavalle.pl/planning/node161.html), [OCCT planar offset](https://dev.opencascade.org/doc/refman/html/class_b_rep_offset_a_p_i___make_offset.html) and [splitter](https://dev.opencascade.org/doc/refman/html/class_b_rep_algo_a_p_i___splitter.html). Use API documentation matching the installed binding and kernel.
 - [LinuxCNC 2.9 G-code reference](https://linuxcnc.org/docs/2.9/html/gcode/g-code.html), [lathe tool conventions](https://linuxcnc.org/docs/2.9/html/lathe/lathe-user.html) and [TRAK RLX cycle reference](https://www.bu.edu/epic/files/2025/03/TRAK_TRL_1630RX_Operation_manual.pdf#page=77). Verify exact machine build, options, configuration, remaps and observed execution independently.
 - For thread presets, establish permitted source editions and applicability for ASME B1.1, B1.5, B1.20.1 and relevant ISO metric and trapezoidal standards before claiming conformance. Keep the source edition and verification case with each dataset.
+
+
+## Insert reference data
+
+The new [lookup](src/turning/designations.py) uses independently checked Sandvik Coromant product facts. No source code, grade recommendations, drawings or mounting assumptions were imported. The model uses only the published inscribed circle, rhombus angle and corner radius. A base designation offers an example from this list. Different variants and actual edge preparation require operator confirmation.
+
+|Product record|ANSI base|Material ID|
+|---|---|---|
+|[CNMG 12 04 08-MF 2220](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+08-MF++++2220&m=7231325)|CNMG 432|7231325|
+|[DCMT 11 T3 04-UM 235](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT11T304-UM235)|DCMT 3(2.5)1|5730991|
+|[CNMG 12 04 04-MF 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+04-MF++++2015&m=5724363)|CNMG 431|5724363|
+|[CCMT 09 T3 08-MR 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CCMT+09+T3+08-MR++++2015)|CCMT 3(2.5)2|5723610|
+|[DCMT 11 T3 08-PF 4425](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT+11+T3+08-PF++++4425&m=7860795)|DCMT 3(2.5)2|7860795|
+|[DNMG 15 06 04-SMC 1115](https://www.sandvik.coromant.com/en-gb/product-details?c=DNMG150604-SMC1115)|DNMG 441|6198223|
+|[DNMG 15 06 08-MM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=dnmg+15+06+08-mm++++1125&tab=Insert)|DNMG 442|5731710|
+|[VNMG 16 04 04-LC 1525](https://www.sandvik.coromant.com/en-gb/product-details?c=VNMG160404-LC1525)|VNMG 331|5755968|
+|[VNMG 16 04 08-MM 2025](https://www.sandvik.coromant.com/en-gb/product-details?c=VNMG160408-MM2025)|VNMG 332|5756094|

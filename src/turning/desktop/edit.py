@@ -328,12 +328,10 @@ class Editor(QDialog):
             page("Advanced clearance", options)
             page("Tool changes and park", self.positions)
         elif group == "tools":
-            from ..catalog import INSERT_DATA, tool_fields
+            from ..catalog import tool_fields
+            from .insert import MountView, Suggestion
 
             tool = job.tools[index]
-            picker = QComboBox()
-            picker.addItems(["Custom / current", *INSERT_DATA])
-            f.addRow("Editable insert preset", picker)
             for field in fields(tool):
                 key = field.name
                 if key == "cutting_arcs":
@@ -373,19 +371,10 @@ class Editor(QDialog):
                     mode,
                 )
 
-            def populate(name):
-                if name not in INSERT_DATA:
-                    return
-                ic, angle, nose = INSERT_DATA[name]
-                for key, x in [
-                    ("ic", u.display(ic)),
-                    ("nose", u.display(nose)),
-                    ("included", angle),
-                ]:
-                    f.controls[key].setText(f"{x:.14g}")
-                f.controls["name"].setText(name)
-
-            picker.currentTextChanged.connect(populate)
+            self.suggestion = picker = Suggestion(f)
+            f.insertRow(0, "Designation", picker)
+            self.mount_view = MountView(tool, f)
+            picker.use.clicked.connect(self.mount_view.refresh)
 
             def visible():
                 kind = f.readers["kind"]()
@@ -434,7 +423,11 @@ class Editor(QDialog):
                     changes=renumber_changes(job, {tool.number: t.number}),
                 )
 
-            page("Program tool", f)
+            self.resize(950, 655)
+            pair = QHBoxLayout()
+            pair.addLayout(f, 3)
+            pair.addWidget(self.mount_view, 2)
+            page("Program tool", pair)
         elif group == "profiles":
             p = job.profiles[index]
 

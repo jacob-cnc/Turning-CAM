@@ -1123,3 +1123,54 @@ def test_button_arcs(desktop):
     assert field_value(copy.tools[0], "cutting_arcs", j.units).endswith("X")
     assert app.Editor(w, copy, "tools", 0).build() == copy
     e.close()
+
+
+@pytest.mark.parametrize("unit", ["in", "mm"])
+def test_designation_and_mounted_view(desktop, unit):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.designations import REFERENCES
+    from turning.domain import Units
+    from turning.storage import dumps, loads
+
+    app, instance = desktop
+    j = replace(app.journal(), units=Units(unit))
+    w = app.Window(j)
+    e = app.Editor(w, j, "tools", 0)
+    e.show()
+    instance.processEvents()
+    original = j.tools[0]
+    s = e.suggestion
+    s.code.setEditText("CNMG")
+    assert not s.use.isEnabled() and e.build() == j
+    for ref in REFERENCES:
+        s.code.setEditText(ref.ansi.lower())
+        assert s.use.isEnabled()
+        s.use.click()
+        t = e.build().tools[0]
+        assert t == replace(
+            original, name=ref.ansi, ic=ref.ic, nose=ref.nose, included=ref.included
+        )
+        assert not s.use.isEnabled()
+    s.code.setEditText("DNMG442")
+    QTest.keyClick(s.code.lineEdit(), Qt.Key.Key_Return)
+    assert e.isVisible() and e.build().tools[0].name == "DNMG442"
+    f = e.form.controls
+    f["nose"].setText(".013" if unit == "in" else ".31")
+    f["name"].setText("Ground nose")
+    edited = e.build()
+    assert edited.tools[0].nose == j.units.mm(float(f["nose"].text()))
+    assert edited == loads(dumps(edited))
+    assert app.Editor(w, edited, "tools", 0).build() == edited
+    view = e.mount_view.view
+    for role in ("primary", "secondary"):
+        item = next(i for i in view.scene().items() if i.data(0) == role)
+        p = view.mapFromScene(item.path().pointAtPercent(0.5))
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=p)
+        assert f[role].hasSelectedText()
+    f["primary"].setText("100")
+    assert not view.scene().items() and "Check dimensions" in e.mount_view.status.text()
+    f["primary"].setText("0")
+    assert view.scene().items() and e.build().tools[0].primary == 0
+    e.close()
