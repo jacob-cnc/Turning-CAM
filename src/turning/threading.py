@@ -2,12 +2,13 @@
 
 import itertools
 from dataclasses import replace
-from math import ceil, hypot, isclose, radians, sqrt, tan
+from math import ceil, hypot, isclose, isfinite, radians, sqrt, tan
 
 from . import kernel as k
 from .domain import FormType, Kind
 from .geometry import resolve
 from .stock import Command, Record, Rejected, StockState, Sync
+from .thread_form import included, label, widths
 from .tooling import mount
 
 
@@ -24,8 +25,25 @@ def depths(t, spring=0):
 
 
 def check(t, internal):
+    if not all(
+        map(
+            isfinite,
+            (
+                t.pitch,
+                t.diameter,
+                t.pitch_diameter,
+                t.z_start,
+                t.z_end,
+                t.taper,
+                t.depth,
+                t.entry,
+                t.runout,
+            ),
+        )
+    ):
+        raise Rejected("Thread dimensions must be finite")
     sign = -1 if internal else 1
-    angle = {FormType.ACME: 29, FormType.TRAPEZOID: 30, FormType.CUSTOM: t.angle}.get(t.form, 60)
+    angle = included(t.form) or t.angle
     if not isclose(t.angle, angle) or not 0 < angle < 180:
         raise Rejected("Confirm thread flank angle")
     if t.form == FormType.NPT and not isclose(abs(t.taper), 1 / 16):
@@ -54,12 +72,9 @@ def contour(t, internal):
     def p(z, d=0):
         return complex(z, (t.diameter + (t.z_start - z) * t.taper) / 2 - sign * d)
 
-    half = tan(radians(t.angle / 2)) * t.depth
-    slot = t.pitch / 4 - (t.depth - abs(t.diameter - t.pitch_diameter) / 2) * tan(
-        radians(t.angle / 2)
-    )
-    if slot <= 0 or slot + half >= t.pitch / 2:
-        raise Rejected("Pitch diameter leaves no crest or root flat")
+    flats = widths(t, internal)
+    slot = flats.root / 2
+    half = (t.pitch - flats.crest - flats.root) / 2
     count = ceil((t.z_start - t.z_end) / t.pitch)
     if count > 10000:
         raise Rejected("Thread preview exceeds 10000 pitches. Check pitch and usable length.")
@@ -114,6 +129,8 @@ def prepared(stock, zone, t, internal):
 
 def summary(t, internal, spring, u):
     check(t, internal)
+    flats = widths(t, internal)
+    root = t.diameter + (2 if internal else -2) * t.depth
     schedule = depths(t, spring)
     hand = "Left" if t.left else "Right"
     side = "ID" if internal else "OD"
@@ -126,6 +143,7 @@ def summary(t, internal, spring, u):
     return (
         f"{side} · {hand} hand · {25.4 / t.pitch:.7g} TPI · Lead {u.display(lead):.8g} {u.value}/rev",
         f"Entry Z{u.display(t.z_start + t.entry):.8g} · Usable Z{u.display(t.z_start):.8g} to Z{u.display(t.z_end):.8g} · Pullout ends at Z{u.display(t.z_end - t.runout):.8g}",
+        f"{label(t, internal)} · Root Ø{u.display(root):.8g} · Crest / root flats {u.display(flats.crest):.7g} / {u.display(flats.root):.7g} {u.value}",
         f"{spacing} · Cutting passes {t.passes} · Spring passes {spring} per start",
         f"Total strokes {len(schedule) * t.starts} · First radial depth {u.display(schedule[0]):.8g} {u.value} · Final {u.display(schedule[-1]):.8g} {u.value}",
     )

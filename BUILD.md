@@ -209,6 +209,12 @@ Visit openings in descending Z for OD and ID or descending physical radius for f
 
 For a connected pocket with a raised land, intersect a straight probe at each traverse level with the allowed blade reference region. Keep coincident boundary spans and join only touching or overlapping intervals. Visit the front or outer span first. Each interval requires its own checked entry and withdrawal. Complete roughing with the compensated contour, preserving arcs. A geometric interval alone cannot establish access to an undercut. The blade must still pass the approach and chronological contact checks.
 
+## Thread dimensions and mounted insert
+
+Use the [basic proportions](04-Reuse-and-evidence.md#ideal-thread-section-references) only on explicit request. The calculator copies three resolved dimensions into the editable operation. The project stores those values. Reference plane and flat entries are calculator inputs, with no persistent dependency. The current dimensions determine the basic or operator label. Editing a diameter never silently alters stock or permission geometry.
+
+The mounted insert check places the nose center at the same final radial depth and taper support used by the planner. Clip a straight probe at the specified pitch diameter against the insert. Its slope in Z,R is minus half the signed diameter taper. Report the Z span of the intersection and its difference from P/2. Include the round nose, even when the pitch line does not reach the flanks. If the tool is missing, mismatched or unresolved, do not infer a fitted width. The comparison gives no automatic depth correction or motion approval. The thread planner retains its separate cutting and interference checks.
+
 ## Replay and the 0.001 mm requirement
 
 [Boundary comparison](src/turning/accuracy.py) measures the physical distance from the planned stock to stock swept from decoded output. Each distinct pair of states must agree within 0.0005 mm in the section. This also bounds X diameter by 0.001 mm and conservatively limits Z to 0.0005 mm. Compare directly with the planned state at each checkpoint. Never add another allowance for later passes.

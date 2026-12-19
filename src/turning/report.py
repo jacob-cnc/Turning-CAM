@@ -79,10 +79,16 @@ def setup(r, evidence=None):
             rows.extend(description(resolve(p).select(op.zones), tool, op.tap_reserve, u))
         if op.thread:
             t = op.thread
+            from .thread_form import section_note
             from .threading import summary
 
             rows.append(f"{op.name}   {t.form.value}   synchronization unqualified")
             rows.extend(summary(t, op.internal, op.spring, u))
+            tool = next(item for item in j.tools if item.number == (op.finish or op.rough).tool)
+            rows.append(section_note(t, op.internal, tool, u))
+            rows.append(
+                "Check tool form and fit. Root depth drives motion. Pitch diameter alone does not change the cut."
+            )
             rows.append(
                 f"Crest Ø{u.display(t.diameter):.8g}   Pitch Ø{u.display(t.pitch_diameter):.8g}   Pitch {u.display(t.pitch):.8g}   {t.angle:g}°   Diameter taper {t.taper:g}"
             )

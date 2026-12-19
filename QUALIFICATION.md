@@ -203,6 +203,12 @@ The isolated Windows wheel passed 184 tests with two native interpreter checks s
 
 Windows wheel `3cad936272a686f454dceb1b421f471137ecdd201bccfeb79ac1bcf697515d5d` passed 82 focused tests across import, manual operations, desktop, transfers and catalog. Each of the 16 saved jobs generated literal units and signatures and returned no conflict against its own tools and mode. The installed `turning-import` command identified metric units at line 3 of the stepped draft, prompted for a switch from inches and reported T1 through T5. [Import tests](tests/test_import_check.py) cover an unchanged file pair, signature conflicts, spaced words, comments, ambiguous sync lines and explicit tracking evidence. These tests exercise caller-supplied inputs only. They provide no live event or machine qualification.
 
+### Thread sizing and section comparison
+
+Windows wheel `980f2e92e66bdec369159ee6c42132b9e46bb0d9b95ef1c7d1044e975a5082a9` passed 159 focused tests. [Geometry cases](tests/test_thread_form.py) cover all six families on both sides, signed taper transfer, major diameter entry, axial flats, shallow nose-only contact and independent tangent-line calculations. Desktop checks include cancel, edit after calculation, unit conversion, taper reset and invalid inputs. The [calculator capture](examples/thread-size.png) uses the unmodified tapered OD fixture.
+
+In the existing twin-start job, the 0.1 mm nose at the specified depth spans 0.02500336 in axially at pitch diameter. The ideal opening is 0.03125 in. The measured difference of −0.00624664 in is a section-width difference, not a recommended infeed adjustment. The regression verifies that editing pitch diameter alone leaves commanded paths unchanged. These are geometry and interface checks only. Actual insert qualification, threading phase, helix, gauge fit and controller behavior remain open.
+
 ### Stock boundaries throughout replay
 
 Windows wheel `28ae5dd531b18fd26d7ccf85c36381a5290697a047f60ca766ec167d2f3732db` passed 389 tests with three native skips. The expanded 11-test accuracy suite passed separately on the same installation, including seven later cases. The prior 106-case LinuxCNC run is historical evidence on a different wheel.

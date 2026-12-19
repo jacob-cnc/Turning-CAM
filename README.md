@@ -174,6 +174,16 @@ In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z
 
 **Offline only.** Playback shows nominal synchronized travel in and out. The pilot remains in the material model. The guarded draft contains an inert TAP annotation. Actual spindle reversal, stopping travel, encoder behavior and clearance require separate verification.
 
+### Calculate a thread section
+
+Open **Templates → Metric ID thread**, edit the operation, then choose **Thread → Calculate dimensions**. Choose **Major Ø at start**, enter 22 mm and click **Fill basic flats**. At pitch 1.5 mm the ideal bore is Ø20.376202 mm and pitch diameter is Ø21.025721 mm. **Use dimensions** updates only crest diameter, pitch diameter and radial depth. All three remain editable. Revise the stock preparation and cutting zone to match before generating, or cancel the operation edit to keep the example intact.
+
+For tapered threads, enter a physical pitch diameter at a known Z. Check the sign of diameter change toward −Z. Enter actual flat widths for a custom form. The [geometry references](04-Reuse-and-evidence.md#ideal-thread-section-references) explain the starting values and limits.
+
+![Tapered example with the insert width comparison at pitch diameter](examples/thread-size.png)
+
+The tool line compares the axial span of the mounted insert at final depth with half the pitch. A negative difference means the insert section is narrower than the ideal opening. Check your insert, setup, pitch diameter and radial depth. Editing pitch diameter alone changes the ideal section and the comparison. It leaves the cutting depth unchanged. This planar comparison excludes helix effects and fit tolerances.
+
 ### Review thread geometry
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.

@@ -1499,3 +1499,56 @@ def test_paired_groove_visibility(desktop, side):
     editor.coverage.pick(0, blended)
     assert not control.isHidden()
     assert editor.build() == job
+
+
+def test_thread_size_calculator(desktop, monkeypatch):
+    from PySide6.QtWidgets import QDialog
+
+    from turning.desktop.thread_size import ThreadSize
+    from turning.domain import FormType
+    from turning.examples import bore_thread, tapered_thread
+
+    app, instance = desktop
+    w = app.Window()
+    j = bore_thread()
+    e = app.Editor(w, j, "operations", 0)
+    th = e.thread_form
+
+    def calculate(d):
+        d.show()
+        instance.processEvents()
+        d.mode.setCurrentIndex(1)
+        d.entries["major"].setText("22")
+        d.basic.click()
+        assert d.apply.isEnabled() and not d.grab().isNull()
+        assert "Basic proportions" in d.result_text.text()
+        assert "T7 axial width" in d.section_note.text()
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(ThreadSize, "exec", lambda d: QDialog.DialogCode.Rejected)
+    e.thread_size.click()
+    assert e.build() == j
+    monkeypatch.setattr(ThreadSize, "exec", calculate)
+    th.controls["pitch_diameter"].clear()
+    e.thread_size.click()
+    t = e.build().operations[0].thread
+    assert t.diameter == pytest.approx(20.37620237)
+    assert t.pitch_diameter == pytest.approx(21.02572142)
+    assert t.left and t.starts == 1 and t.pitch == 1.5
+    th.controls["pitch_diameter"].setText("21.04")
+    assert e.build().operations[0].thread.pitch_diameter == 21.04
+    assert "Operator dimensions" in e.thread_note.text()
+    th.controls["form"].setCurrentIndex(list(FormType).index(FormType.NPT))
+    assert th.readers["taper"]() == -0.0625
+    th.controls["form"].setCurrentIndex(list(FormType).index(FormType.METRIC))
+    assert th.readers["taper"]() == 0
+    j = tapered_thread()
+    d = ThreadSize(w, j.operations[-1].thread, False, j.units)
+    assert d.mode.currentIndex() == 2
+    d.entries["pitch"].setText(".8")
+    d.entries["z"].setText("-.5")
+    d.basic.click()
+    assert d.candidate.pitch_diameter == pytest.approx((0.8 - 0.5 / 16) * 25.4)
+    d.entries["top"].setText("nan")
+    assert d.candidate is None and not d.apply.isEnabled()
+    w.close()

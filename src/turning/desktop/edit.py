@@ -727,7 +727,9 @@ class Editor(QDialog):
             self.coverage = Coverage(region, z, extent)
             page("Finish extent", extent)
             spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
+            from ..thread_form import included
             from ..threading import summary
+            from .thread_size import ThreadSize
 
             th = self.thread_form = Form(u)
             self.thread_note = QLabel()
@@ -762,7 +764,11 @@ class Editor(QDialog):
                 )
                 if key == "pitch":
                     self.tpi = QPushButton("Enter TPI…")
-                    th.addRow(self.tpi)
+                    self.thread_size = QPushButton("Calculate dimensions…")
+                    calculate = QHBoxLayout()
+                    calculate.addWidget(self.tpi)
+                    calculate.addWidget(self.thread_size)
+                    th.addRow(calculate)
 
             def set_tpi():
                 try:
@@ -777,14 +783,38 @@ class Editor(QDialog):
 
             self.tpi.clicked.connect(set_tpi)
 
+            def calculate_size():
+                try:
+                    values = {}
+                    for key, reader in th.readers.items():
+                        if (
+                            key in ("diameter", "pitch_diameter", "depth")
+                            and not th.controls[key].text().strip()
+                        ):
+                            values[key] = 0
+                        else:
+                            values[key] = reader()
+                    number = stages[single_stage()].readers["tool"]() if job.tools else None
+                    tool = next((t for t in job.tools if t.number == number), None)
+                    dialog = ThreadSize(self, Thread(**values), f.readers["internal"](), u, tool)
+                except (ArithmeticError, ValueError) as exc:
+                    self.thread_note.setText(f"Review thread inputs. {exc}")
+                    return
+                if dialog.exec() != QDialog.DialogCode.Accepted or dialog.candidate is None:
+                    return
+                for key in ("diameter", "pitch_diameter", "depth"):
+                    th.controls[key].setText(f"{u.display(getattr(dialog.candidate, key)):.15g}")
+
+            self.thread_size.clicked.connect(calculate_size)
+
             def defaults():
                 form = th.readers["form"]()
                 if form != FormType.CUSTOM:
-                    th.controls["angle"].setText(
-                        str({FormType.ACME: 29, FormType.TRAPEZOID: 30}.get(form, 60))
+                    th.controls["angle"].setText(str(included(form)))
+                    taper = (
+                        (-1 if f.readers["internal"]() else 1) / 16 if form == FormType.NPT else 0
                     )
-                if form == FormType.NPT:
-                    th.controls["taper"].setText("0.0625")
+                    th.controls["taper"].setText(str(taper))
 
             def update_summary():
                 try:

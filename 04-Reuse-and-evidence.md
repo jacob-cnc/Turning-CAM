@@ -52,6 +52,21 @@ The CSV and report names below correspond to the existing local study folders. T
 - For thread presets, establish permitted source editions and applicability for ASME B1.1, B1.5, B1.20.1 and relevant ISO metric and trapezoidal standards before claiming conformance. Keep the source edition and verification case with each dataset.
 
 
+## Ideal thread section references
+
+[Thread form calculations](src/turning/thread_form.py) use axial pitch P, included angle A and axial crest and root widths C and R. At the pitch line the ideal space and tooth each span P/2. By similar triangles the radial depth is (P − C − R) / (2 tan(A/2)). Crest to pitch diameter difference in magnitude is (P/2 − C) / tan(A/2). The ID sign is opposite the OD sign. No table of sizes, limits, gauge planes, thread classes or proprietary code is included.
+
+|Form|Starting geometry|Reference for proportions|
+|---|---|---|
+|Metric|60°. OD flats P/8 and P/4. Swap for ID.|[ISO 68-1:2023 sample, basic profile](https://cdn.standards.iteh.ai/samples/85107/2562fb7b223244f5a95c287e78f257a6/ISO-68-1-2023.pdf#page=6)|
+|Inch|Same ideal 60° proportions. Depth 5H/8 where H = √3 P/2.|[NBS Circular 479, Unified basic dimensions](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular479.pdf#page=30)|
+|ACME|29° and basic depth P/2. Equal flats derived from this depth.|[NBS Handbook 28 supplement, Part III](https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28supp1957pt3.pdf#page=9)|
+|Metric trapezoid|30° and basic depth P/2, before clearance.|[ISO 2901 sample, basic profile](https://cdn.standards.iteh.ai/samples/68337/cd6b31e0d23947619074442c0eab17d9/ISO-2901-2016.pdf#page=7)|
+|NPT|60°, depth 0.8P and 1 in 16 diameter taper magnitude. The preview removes taper for the ideal symmetric section.|[NBS Handbook 28 supplement, Part II](https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28supp1957pt2.pdf#page=13)|
+|Custom|Operator supplies angle and flats or the equivalent dimensions.|Direct construction from the entered geometry.|
+
+These references establish calculation inputs only. They do not establish current standards compliance. In particular, the ideal flat root can differ from the design profile, tool radius, full-profile insert or required clearance. The operator must confirm the applicable drawing and fit. A signed taper transfers a supplied pitch diameter at reference Z to the usable start by adding (reference Z − start Z) × taper. The application never derives that datum from a nominal pipe designation.
+
 ## Insert reference data
 
 The new [lookup](src/turning/designations.py) uses independently checked Sandvik Coromant product facts. No source code, grade recommendations, drawings or mounting assumptions were imported. The model uses only the published inscribed circle, rhombus angle and corner radius. A base designation offers an example from this list. Different variants and actual edge preparation require operator confirmation.
