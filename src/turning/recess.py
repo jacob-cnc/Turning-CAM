@@ -5,7 +5,7 @@ from itertools import pairwise
 from math import ceil
 
 from . import kernel as k
-from .domain import Kind, Role, Strategy
+from .domain import Kind, Strategy
 from .engagement import forbidden
 from .finish import restricted
 from .longitudinal import extrema, limits
@@ -74,7 +74,15 @@ def radial_grid(eligible, op, t, rear, front, extra):
     return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
 
 
-def plan(builder, op, p, zone):
+def plan(builder, op, region, zone):
+    p = region.profile
+    owners = region.contour_owners()
+    selected = region.zones if op.zones is None else op.zones
+    targets = tuple(key for key, owner in owners.items() if owner in selected)
+    if any(owner is None for owner in owners.values()):
+        raise Rejected("Cannot identify the zone owning a recess edge")
+    if op.finish_edges and not set(op.finish_edges) <= set(targets):
+        raise Rejected("Finish edge outside selected recess zones")
     if op.face:
         raise Rejected("Separate facing from recessed profile work")
     blank = builder.blank
@@ -109,7 +117,9 @@ def plan(builder, op, p, zone):
                 chain = tuple(c.reversed() for c in reversed(chain))
             edges = op.finish_edges if not optional else None
             if edges is None:
-                edges = tuple(v.id for v in p.vertices if v.role == Role.CONTOUR)
+                edges = targets
+            if not edges:
+                raise Rejected("No contour edges in the selected recess zones")
             restricted(
                 builder,
                 replace(op, finish_edges=edges),
@@ -212,7 +222,17 @@ def plan(builder, op, p, zone):
             if op.strategy == Strategy.X:
                 # Protected material and the clearance datum stay fixed for
                 # this stage. StockState checks each sweep against live stock.
-                stations, spacing = radial_grid(eligible, op, t, rear, front, extra)
+                if op.doc and len(k.faces(zone)) > 1:
+                    spacing = op.doc
+                    stations = []
+                    for pocket in k.faces(zone):
+                        remaining = k.common(eligible, pocket)
+                        if k.faces(remaining):
+                            lo, hi, _ = limits(pocket, sign)
+                            stations.extend(radial_grid(remaining, op, t, lo, hi, extra)[0])
+                    stations.sort(reverse=True)
+                else:
+                    stations, spacing = radial_grid(eligible, op, t, rear, front, extra)
                 rotated = tuple(c.quarter_turn() for c in k.boundary(obstacle))
                 before = builder.state
                 for i, z in enumerate(stations, 1):

@@ -315,20 +315,73 @@ def symmetric_area(a, b):
     return area(subtract(a, b)) + area(subtract(b, a))
 
 
+def disk(center, radius):
+    return face(
+        Curve.rotate(rect(radius, i * pi / 2), 0j, pi / 2).translate(center) for i in range(4)
+    )
+
+
+def disk_sweep(c: Curve, r: float):
+    if c.center is None:
+        side = 1j * r * c.tangent(0)
+        return face(
+            [
+                c.translate(-side),
+                Curve.rotate(c.b - side, c.b, pi),
+                c.translate(side).reversed(),
+                Curve.rotate(c.a + side, c.a, pi),
+            ]
+        )
+    if abs(c.sweep) > pi + 1e-12:
+        return union(disk_sweep(c.portion(a, b), r) for a, b in [(0, 0.5), (0.5, 1)])
+    z = c.center
+    v = (c.a - z) / abs(c.a - z)
+    left = Curve.rotate(c.a + r * v, z, c.sweep)
+    if abs(c.a - z) <= r + EPS:
+        return union(
+            [
+                face([left, Curve(left.b, z), Curve(z, left.a)]),
+                disk(c.a, r),
+                disk(c.b, r),
+            ]
+        )
+    right = Curve.rotate(c.a - r * v, z, c.sweep).reversed()
+    angle = pi if c.sweep > 0 else -pi
+    return face([left, Curve.rotate(left.b, c.b, angle), right, Curve.rotate(right.b, c.a, angle)])
+
+
+def dilate(region, distance):
+    """The disk sum equals the original region plus its swept boundary."""
+    if not isfinite(distance) or distance <= EPS or not faces(region):
+        raise GeometryError("Dilation needs material and a positive resolved radius")
+    cover = union([region, *(disk_sweep(c, distance) for c in boundary(region))])
+    if faces(subtract(region, cover)) or area(cover) <= area(region):
+        raise GeometryError("Offset lost original material or failed to expand")
+    return cover
+
+
 def offset(region, distance):
-    """Uniform expansion for a single simple closed face. Reject topology changes."""
+    """Uniform round offset. Preserve islands and holes under positive growth."""
+    if not isfinite(distance):
+        raise GeometryError("Nonfinite offset")
     if not distance:
         return region
     ff = faces(region)
+    if not ff or abs(distance) <= EPS:
+        raise GeometryError("Offset needs material and a resolved distance")
     if len(ff) != 1 or len(list(loops(region))) != 1:
-        raise GeometryError("Offset requires one simple loop")
+        if distance < 0:
+            raise GeometryError("Inward offset requires a single simple loop")
+        return dilate(region, distance)
     solver = BRepOffsetAPI_MakeOffset(ff[0], GeomAbs_Arc)
     solver.Perform(distance)
     if not solver.IsDone():
         raise GeometryError("Offset construction failed")
     ws = list(_walk(solver.Shape(), TopAbs_WIRE))
+    if len(ws) > 1 and distance > 0:
+        return dilate(region, distance)
     if len(ws) != 1:
-        raise GeometryError("Offset changed topology")
+        raise GeometryError("Offset vanished or inward topology changed")
     result = valid(BRepBuilderAPI_MakeFace(TopoDS.Wire(ws[0]), True).Face())
     if (area(result) - area(region)) * distance <= 0:
         raise GeometryError("Offset changed direction")

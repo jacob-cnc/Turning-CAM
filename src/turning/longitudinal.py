@@ -93,7 +93,8 @@ def plan(builder, op, p):
     if op.face:
         raise Rejected("Select a longitudinal profile without a face or restricted finish")
     side = -1 if op.internal else 1
-    zone = resolve(p).select(op.zones)
+    region = resolve(p)
+    zone = region.select(op.zones)
     blank = builder.blank
     material = builder.state.shape
     initial = k.common(material, zone)
@@ -105,7 +106,7 @@ def plan(builder, op, p):
     if front < datum.front - k.EPS and has_front_wall(p, zone, front):
         from .recess import plan as recess_plan
 
-        return recess_plan(builder, op, p, zone)
+        return recess_plan(builder, op, region, zone)
     if front < datum.front - k.EPS:
         # A previously cleared approach is checked against actual current material.
         # A front construction return is not a physical wall.

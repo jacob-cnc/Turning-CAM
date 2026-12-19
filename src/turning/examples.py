@@ -1,5 +1,7 @@
 """Operator input fixtures only. No motions or stock results."""
 
+from dataclasses import replace
+
 from .domain import (
     Cutting,
     Division,
@@ -14,6 +16,7 @@ from .domain import (
     Units,
     Vertex,
 )
+from .geometry import resolve
 
 
 def journal() -> Job:
@@ -260,3 +263,22 @@ def recesses(internal=False):
         ),
         name=name,
     )
+
+
+def divided_recesses(internal=False):
+    """Select both outer pockets while reserving the entire central land."""
+    job = recesses(internal)
+    p = job.profiles[0]
+    rim = 5 if internal else 10
+    p = replace(
+        p,
+        vertices=(
+            *p.vertices,
+            Vertex(Point(-14, rim), Role.BOUNDARY, id="A"),
+            Vertex(Point(-9, rim), Role.BOUNDARY, id="B"),
+        ),
+        divisions=(Division("A", "V4", "left"), Division("B", "V3", "right")),
+    )
+    owner = resolve(p).contour_owners()
+    op = replace(job.operations[0], zones=(owner["V1"], owner["V7"]))
+    return replace(job, name="Divided " + job.name, profiles=(p,), operations=(op,))

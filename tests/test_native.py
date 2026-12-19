@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from turning.domain import Family, Strategy, Units
-from turning.examples import face_groove, journal, recesses, stepped
+from turning.examples import divided_recesses, face_groove, journal, recesses, stepped
 from turning.geometry import resolve
 from turning.kernel import Curve
 from turning.planner import generate
@@ -36,6 +36,11 @@ def fixtures():
             job, operations=(replace(job.operations[0], strategy=Strategy.X),)
         )
         jobs[key + "_contour"] = replace(
+            job, operations=(replace(job.operations[0], strategy=Strategy.CONTOUR),)
+        )
+    for key, internal in (("od_split", False), ("id_split", True)):
+        job = divided_recesses(internal)
+        jobs[key] = replace(
             job, operations=(replace(job.operations[0], strategy=Strategy.CONTOUR),)
         )
     sample = jobs["journal"]

@@ -194,3 +194,30 @@ def test_contour_correction_consent():
                 j, operations=(replace(j.operations[0], strategy=Strategy.CONTOUR, cleanup=False),)
             )
         )
+
+
+@pytest.mark.parametrize("internal", [False, True])
+@pytest.mark.parametrize("strategy", ["Z", "X", "CONTOUR"])
+def test_separated_pockets(internal, strategy):
+    from turning.domain import Strategy
+    from turning.examples import divided_recesses
+    from turning.geometry import resolve
+
+    job = divided_recesses(internal)
+    op = replace(job.operations[0], strategy=Strategy[strategy])
+    region = resolve(job.profiles[0])
+    land = region.zones[region.contour_owners()["V4"]]
+    assert k.area(land) == pytest.approx(5)
+    result = generate(replace(job, operations=(op,)))
+    assert not k.faces(k.subtract(land, result.stock.shape))
+    assert k.area(result.residuals[0][1]) == pytest.approx(0.34001890253, abs=1e-7)
+    assert replay(result, draft(result)).difference_mm2 == 0
+
+
+def test_reject_finish_on_reserved_land():
+    from turning.examples import divided_recesses
+
+    job = divided_recesses()
+    op = replace(job.operations[0], finish_edges=("V4",))
+    with pytest.raises(Rejected, match="outside selected recess zones"):
+        generate(replace(job, operations=(op,)))

@@ -39,6 +39,10 @@ def selected_runs(profile, keys, path, side, offset, *, require_all=True):
     runs = []
     run = []
     for c in path:
+        if run and abs(run[-1].b - c.a) > k.EPS:
+            runs.append(tuple(run))
+            run = []
+
         # Map anchor back onto the requested surface. At a convex vertex
         # the contact point is constant along the entire connector.
         def contact(t, c=c):
@@ -148,13 +152,37 @@ def restricted(
             escape = point + complex(shift, side * shift)
             return [(base, radial), (z,), (base, complex(escape.real, clear_r), escape)]
 
-        failures = []
+        first = None
+        first_edge = run[0]
+        entries = [(route, ()) for route in routes(first_edge.a)]
         tail = run[-1]
         retreat = tail.point(max(0, 1 - builder.clearance.approach / tail.length))
         exits = routes(tail.b)
         if tail.center is None:
             exits.extend((*route, retreat) for route in routes(retreat)[:2])
-        for entry, exit_points in product(routes(run[0].a), exits):
+        # Approach a bounded wall from the pocket side, or plunge inside a
+        # straight span and retrace to its start. These feed candidates have
+        # the same limited removal envelope as the direct entry.
+        shift = builder.clearance.approach
+        base = complex(home.real, clear_r)
+        if first_edge.center is None:
+            pivot = first_edge.point(min(0.5, shift / first_edge.length))
+            away = -side * 1j * first_edge.tangent(0)
+            inset = pivot + away * shift
+            entries.extend(
+                [
+                    ((base, complex(inset.real, clear_r)), (inset,)),
+                    ((base, complex(pivot.real, clear_r)), (pivot,)),
+                ]
+            )
+        if tail.center is None:
+            away = -side * 1j * tail.tangent(1)
+            inset = retreat + away * shift
+            exits.append((base, complex(inset.real, clear_r), inset))
+        blocked = set()
+        for (entry, lead), exit_points in product(entries, [*exits, None]):
+            if (entry, lead) in blocked:
+                continue
             cmds = []
             prev = home
 
@@ -166,22 +194,65 @@ def restricted(
 
             for point in entry:
                 move(point, "position")
-            move(run[0].a, "contour entry" if outer is not None else "finish entry", approach)
+            # A rough contour can start with a radial plunge through its
+            # own stage. The caller checks the entire level, including that
+            # plunge, against the normal band. Finish entries stay local.
+            radial_rough = (
+                optional
+                and outer is not None
+                and not lead
+                and entry[-1] == complex(first_edge.a.real, clear_r)
+            )
+            for target in (*lead, run[0].a):
+                move(
+                    target,
+                    "contour entry" if outer is not None else "finish entry",
+                    mask if radial_rough else approach,
+                )
             cmds.extend(
                 Command(c, m, mask, "contour surface" if outer is not None else "finish surface")
                 for c in run
             )
-            prev = run[-1].b
-            for point in reversed(exit_points):
-                move(point, "feed return")
-            move(home, "return")
+            if exit_points is None:
+                # A blind end may require backing out through this exact cut.
+                # Recheck every segment with zero removal permission.
+                cmds.extend(
+                    Command(
+                        c.path.reversed(), m, None, "feed return" if c.feed_motion else "return"
+                    )
+                    for c in reversed(tuple(cmds))
+                )
+            else:
+                prev = run[-1].b
+                for n, point in enumerate(reversed(exit_points)):
+                    radial_out = (
+                        optional
+                        and outer is not None
+                        and n == 0
+                        and point == complex(tail.b.real, clear_r)
+                    )
+                    move(
+                        point,
+                        "contour withdrawal" if radial_out else "feed return",
+                        mask if radial_out else None,
+                    )
+                move(home, "return")
             try:
                 builder.commit(f"{op.id}/{key}/span-{index}", settings, cmds, optional)
                 break
             except Rejected as exc:
-                failures.append(exc)
+                # A different exit cannot repair an identical rejected prefix.
+                if exc.diagnostic.movement in {
+                    "position",
+                    "finish entry",
+                    "contour entry",
+                    "finish surface",
+                    "contour surface",
+                }:
+                    blocked.add((entry, lead))
+                if first is None:
+                    first = exc
         else:
-            first = failures[0]
             reason = "No verified entry and exit for selected finish. First attempt · " + str(first)
             error = Rejected(reason, first.witness, first.curve)
             error.diagnostic = first.diagnostic

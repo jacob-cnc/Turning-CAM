@@ -88,3 +88,7 @@ The two templates now also run with X stationing in both units. The 2.9.10 repor
 ### Recess contour levels
 
 Both recesses now run with contour roughing in G20 and G21. Each new program retains 18 arcs. All 36 fixtures passed both comparisons in LinuxCNC 2.9.10, with 2,978 planned movements, 132 arcs and 3,038 canonical movements including fixture positioning. Maximum whole-path comparison bound was below 5.13e-11 mm. The 32 previous case metrics stayed unchanged. Numeric replay concerns the commanded geometry only. The native contour fixtures use fixed DOC. The count-mode permission and rollback checks run in the planner suite.
+
+### Separated pockets
+
+The 2.9.10 interpreter and callback checks passed 40 fixtures with 3,538 planned moves including 132 arcs and 3,602 canonical movement calls. All 36 prior entries were unchanged. The four additions cover separated OD and ID pockets with contour roughing in both units. The new cuts use straight walls and floors and do not blend across the skipped central land. Maximum commanded-path comparison bound stayed below 5.13e-11 mm. The installed Windows wheel passed 153 tests with the two native checks skipped locally and exercised separately in Debian. This evidence does not establish physical machine performance.

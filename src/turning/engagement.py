@@ -25,37 +25,6 @@ def _hull(values):
     return tuple(hull)
 
 
-def _round_sweep(c: k.Curve, r: float):
-    if c.center is None:
-        side = 1j * r * c.tangent(0)
-        return k.face(
-            [
-                c.translate(-side),
-                k.Curve.rotate(c.b - side, c.b, pi),
-                c.translate(side).reversed(),
-                k.Curve.rotate(c.a + side, c.a, pi),
-            ]
-        )
-    if abs(c.sweep) > pi + 1e-12:
-        return k.union(_round_sweep(c.portion(a, b), r) for a, b in [(0, 0.5), (0.5, 1)])
-    z = c.center
-    v = unit(c.a - z)
-    left = k.Curve.rotate(c.a + r * v, z, c.sweep)
-    if abs(c.a - z) <= r + k.EPS:
-        return k.union(
-            [
-                k.face([left, k.Curve(left.b, z), k.Curve(z, left.a)]),
-                Body((0j,), r).at(c.a),
-                Body((0j,), r).at(c.b),
-            ]
-        )
-    right = k.Curve.rotate(c.a - r * v, z, c.sweep).reversed()
-    angle = pi if c.sweep > 0 else -pi
-    return k.face(
-        [left, k.Curve.rotate(left.b, c.b, angle), right, k.Curve.rotate(right.b, c.a, angle)]
-    )
-
-
 def _stations(c, side):
     # Break when velocity becomes parallel to the side. Each resulting ribbon is simple.
     out = [0.0, 1.0]
@@ -69,7 +38,7 @@ def _stations(c, side):
 
 def sweep(body: Body, c: k.Curve):
     if len(body.core) == 1:
-        return _round_sweep(c.translate(body.core[0]), body.radius)
+        return k.disk_sweep(c.translate(body.core[0]), body.radius)
     if c.center is None:
         # The sum of a convex polygon and a segment is their endpoint hull.
         corners = [v + p for v in body.core for p in (c.a, c.b)]
