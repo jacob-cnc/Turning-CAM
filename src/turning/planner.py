@@ -28,6 +28,18 @@ def levels(span, doc=None, count=None):
     return tuple(step * i for i in range(1, n)) + (span,)
 
 
+def schedule(span, op, t):
+    depths = levels(span, op.doc, op.count)
+    if depths and t.kind == Kind.BUTTON and depths[0] > 2 * t.nose + k.EPS:
+        action = (
+            f"increase count to at least {ceil(span / (2 * t.nose))}"
+            if op.count
+            else "reduce physical DOC"
+        )
+        raise Rejected(f"Button spacing leaves uncut strips. Please {action}.")
+    return depths
+
+
 def crossings(c, r):
     if c.center is None:
         dy = (c.b - c.a).imag
@@ -145,6 +157,15 @@ class Builder:
         z0 = first.a.real
         cl = self.clearance
 
+        from .longitudinal import limits
+
+        rear, window_front, _ = limits(zone, 1)
+        face_only = abs(rear - z0) < k.EPS and window_front > z0
+        if face_only and not k.faces(k.subtract(k.box(z0, 0, window_front, R), zone)):
+            contour = []
+        elif face_only:
+            raise Rejected("Select the entire front face")
+
         def stage(settings, leave):
             t = self.tools[settings.tool]
             if t.kind not in (Kind.TURN, Kind.BUTTON):
@@ -155,7 +176,13 @@ class Builder:
             extra = t.nose + leave
             start = z0 + extra + 0j
             end = complex(last.b.real + extra, R)
-            path = chain_between(k.offset(kept, extra), start, end, 1j)
+            path = (
+                ()
+                if face_only
+                else chain_between(k.offset(kept, extra), start, complex(rear + extra, R), 1j)
+            )
+            if path:
+                end = path[-1].b
             zsafe = front + m.insert.support(-1) + cl.axial
             rsafe = R + m.insert.support(-1j) + cl.radial
             home = complex(zsafe, rsafe)
@@ -205,7 +232,7 @@ class Builder:
             def rough():
                 floor = min(c.b.imag for c in path if c.tangent(0.5).real < -0.99)
                 span = max(0, R + t.nose - floor)
-                for i, d in enumerate(levels(span, op.doc, op.count)):
+                for i, d in enumerate(schedule(span, op, t)):
                     r = R + t.nose - d
                     hits = [end.real] if r > R else [z for c in path for z in crossings(c, r)]
                     if not hits:
@@ -230,8 +257,16 @@ class Builder:
         if op.rough:
             face, _, rough, nose = stage(op.rough, leave)
             depth = max(0, front - z0 - leave)
-            for i, d in enumerate(levels(depth, op.doc, op.count)):
+            for i, d in enumerate(schedule(depth, op, self.tools[op.rough.tool])):
                 face(front - d + nose, f"face-rough-{i + 1}")
+        if face_only:
+            if op.finish:
+                for i in range(op.finish_passes + op.spring):
+                    left = max(0, op.finish_passes - 1 - i) * leave / op.finish_passes
+                    face, _, _, nose = stage(op.finish, left)
+                    face(z0 + nose + left, f"face-finish-{i + 1}")
+            self.residuals.append((op.id, k.common(self.state.shape, zone)))
+            return
         if op.finish and op.early_face:
             face, _, _, nose = stage(op.finish, 0)
             face(z0 + nose, "face-finish")
@@ -252,5 +287,10 @@ def generate(job: Job, clearance=Clearance()):
     b = Builder(job, clearance)
     profiles = {p.id: p for p in job.profiles}
     for op in job.operations:
-        b.outside(op, profiles[op.profile])
+        if op.face:
+            b.outside(op, profiles[op.profile])
+        else:
+            from .longitudinal import plan
+
+            plan(b, op, profiles[op.profile])
     return Result(job, b.state, tuple(b.strokes), tuple(b.residuals))
