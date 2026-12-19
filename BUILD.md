@@ -19,3 +19,5 @@ P0 Windows x64 Python 3.11.9, cadquery-ocp-novtk 8.0.1.1.0, Qt 6.12.1 offscreen.
 No application modules have been imported from predecessor repositories. See REUSE.csv before considering any source transfers.
 
 P1 · 15 local tests including Windows/Qt smoke and strict schema round trips for the journal and bushing profile subset. Fixtures are operator inputs only. Headless and desktop clients share physical mm records. Existing stock and bushing studies have no runtime role.
+
+P2 · 21 tests pass locally. Run python -m turning.inspect --file examples/journal.json --svg section.svg with a new output name. Geometry only. Equal-setback breaks are explicit edits on straight neighbors. Curved-neighbor edits, revision-aware remapping beyond equivalent coverage and guide overlays remain to be qualified.

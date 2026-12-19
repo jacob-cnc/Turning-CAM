@@ -1,0 +1,171 @@
+{
+  "name": "Journal",
+  "operations": [
+    {
+      "cleanup": true,
+      "count": null,
+      "doc": 1.27,
+      "early_face": false,
+      "face": true,
+      "finish": {
+        "feed": 0.06,
+        "rpm": 800,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "id": "turn",
+      "internal": false,
+      "leave_dia": 0.254,
+      "name": "Face and turn",
+      "profile": "journal",
+      "rough": {
+        "feed": 0.12,
+        "rpm": 600,
+        "tool": 1
+      },
+      "spring": 0,
+      "strategy": "Z",
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [
+        {
+          "end": "H",
+          "id": "face",
+          "start": "C"
+        },
+        {
+          "end": "K",
+          "id": "half",
+          "start": "J"
+        }
+      ],
+      "id": "journal",
+      "name": "Journal",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "A",
+          "point": {
+            "r": 0.0,
+            "z": 0.381
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "B",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "C",
+          "point": {
+            "r": 3.175,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "J",
+          "point": {
+            "r": 3.175,
+            "z": -6.35
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "D",
+          "point": {
+            "r": 3.175,
+            "z": -12.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "E",
+          "point": {
+            "r": 4.7625,
+            "z": -12.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "K",
+          "point": {
+            "r": 4.7625,
+            "z": -6.35
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "H",
+          "point": {
+            "r": 4.7625,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "F",
+          "point": {
+            "r": 4.7625,
+            "z": 0.381
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 9.525,
+    "front": 0.381,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -20.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "ic": 12.7,
+      "included": 80.0,
+      "kind": "turn",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 5.0,
+      "name": "CNMG",
+      "nose": 0.8,
+      "number": 1,
+      "primary": 6.0,
+      "projection": 0.0,
+      "q": 2,
+      "secondary": 6.0,
+      "width": 0.0
+    }
+  ],
+  "units": "in"
+}
