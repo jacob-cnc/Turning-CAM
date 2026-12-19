@@ -57,3 +57,29 @@ def test_unreachable():
     a, b, _ = resolve(j.profiles[0]).zones
     with pytest.raises(Rejected, match="No reachable finish"):
         selected(j, replace(j.operations[0], zones=(a, b)), ("D",))
+
+
+def test_face_zone_explicit_edge_vs_whole_face():
+    from turning.geometry import resolve
+    from turning.stock import Rejected
+
+    j = journal()
+    op = j.operations[0]
+    owners = resolve(j.profiles[0]).contour_owners()
+    face = replace(op, id="cap", zones=(owners["C"],))
+    land = replace(op, zones=(owners["J"], owners["D"]), finish_edges=("J", "D"))
+    with pytest.raises(Rejected, match="Disable Include face"):
+        generate(replace(j, operations=(land,)))
+    land = replace(land, face=False)
+    full = generate(replace(j, operations=(face, land)))
+    assert not k.faces(full.residuals[0][1])
+    assert replay(full, draft(full)).difference_mm2 == 0
+    partial = replace(face, finish_edges=("C",))
+    r = generate(replace(j, operations=(partial,)))
+    cuts = [rec.command.path for rec in r.stock.history if rec.command.label == "finish surface"]
+    assert len(cuts) == 1
+    assert cuts[0].a.imag == 0 and cuts[0].b.imag == pytest.approx(3.175)
+    assert k.area(r.residuals[0][1]) > 0.1
+    assert replay(r, draft(r)).difference_mm2 == 0
+    with pytest.raises(Rejected, match="Outside stage permission"):
+        generate(replace(j, operations=(partial, land)))

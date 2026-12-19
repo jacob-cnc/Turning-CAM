@@ -137,3 +137,88 @@ def test_part_editor(desktop):
     edit = app.Editor(w, modified, "operations", len(j.operations) - 1)
     edit.form.controls["part_stop"].clear()
     assert edit.build() == j
+
+
+def test_operation_scope_picks(desktop):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QTabWidget
+
+    from turning.desktop.scene import ACTIVE, FINISH, INACTIVE, xy
+    from turning.storage import dumps, loads
+
+    app, instance = desktop
+    w = app.Window()
+    j = app.journal()
+    dlg = app.Editor(w, j, "operations", 0)
+    dlg.show()
+    tabs = dlg.findChild(QTabWidget)
+    coverage = dlg.coverage
+    zones, edges = coverage.maps
+    z, e = coverage.forms
+
+    def pick(view, point):
+        tabs.setCurrentIndex(3 if view is zones else 4)
+        instance.processEvents()
+        pixel = view.mapFromScene(xy(point))
+        assert view.viewport().rect().contains(pixel)
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=pixel)
+        instance.processEvents()
+
+    pick(zones, -3 + 4j)
+    key = coverage.owners["J"]
+    assert dlg.build().operations[0].zones == (key,)
+    assert z.readers[key]() and not z.readers["all"]()
+    assert e.readers["edge:J"]() and not e.readers["edge:D"]()
+    assert zones.zones[key].brush().color().name() == ACTIVE
+    assert edges.edges["J"].pen().color().name() == FINISH
+    pick(edges, -6.35 + 3.175j)
+    assert dlg.build().operations[0].finish_edges is None
+    pick(edges, -10 + 3.175j)
+    assert coverage.conflicts == {"D"}
+    assert "outside" in coverage.labels[1].text()
+    with pytest.raises(ValueError, match="permission"):
+        dlg.build()
+    z.controls[coverage.owners["D"]].click()
+    assert not coverage.conflicts
+    pick(edges, -3 + 3.175j)
+    result = loads(dumps(dlg.build()))
+    assert result.operations[0].finish_edges == ("J", "D")
+    assert set(result.operations[0].zones) == {key, coverage.owners["D"]}
+    dlg.reject()
+    assert w.job == j and dlg.result_job is None
+    w.revise(result)
+    w.tree.setCurrentItem(w.tree.topLevelItem(3).child(0))
+    items = w.preview.scene().items()
+    assert len([x for x in items if x.toolTip().startswith("Requested finish")]) == 2
+    assert {x.brush().color().name() for x in items if x.data(0)} == {ACTIVE, INACTIVE}
+    w.tree.setCurrentItem(w.tree.topLevelItem(2).child(0))
+    assert not any(x.toolTip().startswith("Requested finish") for x in w.preview.scene().items())
+    w.undo()
+    assert w.job == w.saved
+    w.close()
+
+
+def test_pick_true_arc_after_zoom(desktop):
+    from PySide6.QtWidgets import QTabWidget
+
+    from turning.desktop.scene import xy
+    from turning.examples import stepped
+    from turning.geometry import incoming
+
+    app, instance = desktop
+    j = stepped()
+    idx = next(i for i, op in enumerate(j.operations) if op.name == "OD lip")
+    p = next(p for p in j.profiles if p.id == j.operations[idx].profile)
+    curve = incoming(p, 1)
+    w = app.Window()
+    dlg = app.Editor(w, j, "operations", idx)
+    dlg.findChild(QTabWidget).setCurrentIndex(4)
+    dlg.show()
+    instance.processEvents()
+    view = dlg.coverage.maps[1]
+    view.scale(1.7, 1.7)
+    view.centerOn(xy(curve.point(0.5)))
+    assert view.hit(view.mapFromScene(xy(curve.point(0.5)))) == p.vertices[1].id
+    assert view.hit(view.mapFromScene(xy((curve.a + curve.b) / 2))) is None
+    dlg.reject()

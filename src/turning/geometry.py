@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from math import acos, tan
 
 from . import kernel as k
-from .domain import Point, Profile, Stock, Vertex
+from .domain import Point, Profile, Role, Stock, Vertex
 
 
 def stock_face(s: Stock) -> k.Shape:
@@ -44,6 +44,20 @@ class Region:
     profile: Profile
     section: k.Shape
     zones: dict[str, k.Shape]
+
+    def contour_owners(self):
+        """Valid dividers terminate at authored vertices. Use open-edge midpoints for display."""
+        result = {}
+        for i, v in enumerate(self.profile.vertices):
+            if v.role == Role.CONTOUR:
+                middle = incoming(self.profile, i).point(0.5)
+                cells = [
+                    key
+                    for key, shape in self.zones.items()
+                    if k.location(shape, middle) == "contact"
+                ]
+                result[v.id] = cells[0] if len(cells) == 1 else None
+        return result
 
     def select(self, keys: tuple[str, ...] | None):
         if keys is None:

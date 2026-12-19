@@ -154,7 +154,8 @@ class Window(QMainWindow):
         helpbox = QTextBrowser()
         helpbox.setHtml("""<h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
         <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
-        <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. For a separate face operation, select the full face zone. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
+        <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent, gold marks authored contour edges within the region or the explicit finish request. The first click replaces All. Click again to toggle or use the checkboxes. At a shared corner, zoom or pick the middle of an edge. Red marks an explicit request outside permission. These maps show intent. Check generated moves and remaining material separately.</p>
+        <p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on Zones and keep Include face and Follow entire selected region enabled. This faces the full blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock obstructing the next pass. In the second operation disable Include face and select both land zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish enabled. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p>
         <h3>Finish extent</h3><p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to follow. On the journal, clear Follow entire selected region and pick only J → D. The whole roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half of the land as far as the nose permits. Pick adjacent face and land edges together for a continuous transition. The insert may touch neighboring material within the granted zone. A missing edge or unproven exit stops generation.</p>
         <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
@@ -183,6 +184,8 @@ class Window(QMainWindow):
         self.code.clear()
         self.sheet.clear()
         self.readout.setText("Z →    X Ø ↑")
+        self.active_operation = None
+        self.preview.highlight = None
         self.tree.clear()
         self.index = 0
         for key, title in [
@@ -211,7 +214,9 @@ class Window(QMainWindow):
 
     def redraw(self):
         self.preview.show_paths = self.paths.isChecked()
-        self.preview.show_job(self.job, self.index, self.ids.isChecked(), self.result)
+        self.preview.show_job(
+            self.job, self.index, self.ids.isChecked(), self.result, self.active_operation
+        )
         if self.result:
             self.seek(self.slider.value())
 
@@ -237,12 +242,15 @@ class Window(QMainWindow):
         if item and (data := item.data(0, Qt.ItemDataRole.UserRole)):
             key, i = data
             if key == "profiles":
+                self.active_operation = None
                 self.index = i
             elif key == "operations":
-                ref = self.job.operations[i].profile
+                self.active_operation = self.job.operations[i]
+                ref = self.active_operation.profile
                 self.index = next(n for n, p in enumerate(self.job.profiles) if p.id == ref)
             else:
                 return
+            self.preview.highlight = None
             self.redraw()
 
     def revise(self, j):
@@ -435,7 +443,9 @@ class Window(QMainWindow):
             return
         dlg = Editor(self, self.job, *data)
         if dlg.exec():
+            row = self.tree.indexOfTopLevelItem(item.parent())
             self.revise(dlg.result_job)
+            self.tree.setCurrentItem(self.tree.topLevelItem(row).child(data[1]))
 
     def templates(self):
         from ..examples import face_groove, recesses

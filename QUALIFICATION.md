@@ -75,3 +75,7 @@ Extended the 2.9.10 run to 18 cases, including the face groove and stepped bushi
 ### Parting datums
 
 Added six 2.9.10 cases for a 2 mm wide blade in a 3 mm kerf with a Ø12 stop over a Ø10 pilot. Q1, Q2 and Q6 each ran in G20 and G21 with dummy zero offsets. Independent tests assert the controlled Z at −32, −34 and −33 mm respectively for the same +Z edge at −32. All 24 cases passed both interpreter comparisons. The 1,608 planned movements include 44 arcs. There were 1,656 canonical movements including synthetic poses and same-position traverses. Results for the earlier 18 cases stayed identical. This verifies coordinate conversion for the stated touch conventions. Verify real tool touch and active offsets separately.
+
+### Shared profile and partial facing
+
+Added a full-cap operation followed by a land-only profile, plus an explicit partial cap finish in isolation. Both ran in G20 and G21 on 2.9.10. All 28 fixtures passed both comparisons, covering 1,686 planned movements including 44 arcs and 1,738 canonical moves in total. Earlier results remained unchanged. See tests/test_finish.py for the separate negative control where a partial cap obstructs a later operation.

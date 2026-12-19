@@ -15,6 +15,7 @@ import pytest
 
 from turning.domain import Family, Units
 from turning.examples import face_groove, journal, recesses, stepped
+from turning.geometry import resolve
 from turning.kernel import Curve
 from turning.planner import generate
 from turning.post import decode, deviation, draft
@@ -29,6 +30,14 @@ def fixtures():
         "od": recesses(),
         "id": recesses(True),
     }
+    sample = jobs["journal"]
+    owners = resolve(sample.profiles[0]).contour_owners()
+    cap = replace(sample.operations[0], id="cap", zones=(owners["C"],))
+    land = replace(
+        sample.operations[0], face=False, zones=(owners["J"], owners["D"]), finish_edges=("J", "D")
+    )
+    jobs["split"] = replace(sample, operations=(cap, land))
+    jobs["partial"] = replace(sample, operations=(replace(cap, finish_edges=("C",)),))
     face = jobs["face"]
     jobs["face_break"] = replace(
         face, operations=(replace(face.operations[0], step_percent=75, chip_break=0.2),)

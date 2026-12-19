@@ -227,6 +227,10 @@ class Builder:
         from .longitudinal import limits
 
         rear, window_front, _ = limits(zone, 1)
+        if window_front <= z0 + k.EPS and front > z0 + k.EPS:
+            raise Rejected(
+                "Selected zones exclude the face. Disable Include face and clear the front stock first, or add the face zone."
+            )
         face_only = abs(rear - z0) < k.EPS and window_front > z0
         if face_only and not k.faces(k.subtract(k.box(z0, 0, window_front, R), zone)):
             contour = []
@@ -244,7 +248,7 @@ class Builder:
             start = z0 + extra + 0j
             end = complex(last.b.real + extra, R)
             path = (
-                ()
+                (k.Curve(start, complex(start.real, R)),)
                 if face_only
                 else chain_between(
                     k.offset(kept, extra),
@@ -400,13 +404,14 @@ class Builder:
             for i, d in enumerate(schedule(depth, op, self.tools[op.rough.tool])):
                 face(front - d + nose, f"face-rough-{i + 1}")
         if face_only:
-            if op.finish_edges:
-                raise Rejected("The face-only window already sets the finish span")
             if op.finish:
                 for i in range(op.finish_passes + op.spring):
                     left = max(0, op.finish_passes - 1 - i) * leave / op.finish_passes
-                    face, _, _, nose = stage(op.finish, left)
-                    face(z0 + nose + left, f"face-finish-{i + 1}")
+                    face, trace, _, nose = stage(op.finish, left)
+                    if op.finish_edges:
+                        trace(f"finish-{i + 1}")
+                    else:
+                        face(z0 + nose + left, f"face-finish-{i + 1}")
             self.residuals.append((op.id, k.common(self.state.shape, zone)))
             return
         if op.finish and op.early_face:

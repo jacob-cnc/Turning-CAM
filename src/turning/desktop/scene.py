@@ -8,8 +8,13 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsView
 
 from .. import kernel as k
-from ..domain import Role
+from ..domain import Family, Role
 from ..geometry import incoming, resolve, stock_face
+
+ACTIVE = "#23696c"
+INACTIVE = "#192e3c"
+FINISH = "#ffcc77"
+CONTOUR = "#73c4ca"
 
 
 def xy(z):
@@ -84,7 +89,7 @@ class Preview(QGraphicsView):
             q.addPath(path(loop))
         return self.draw(q, color, 1, fill, z)
 
-    def show_job(self, j, idx, labels=False, result=None):
+    def show_job(self, j, idx, labels=False, result=None, operation=None):
         self.scene().clear()
         self.frame_items = []
         stock = stock_face(j.stock)
@@ -102,21 +107,43 @@ class Preview(QGraphicsView):
         if j.profiles:
             p = j.profiles[idx]
             region = resolve(p)
+            selected = set()
+            finish = set()
+            if operation is not None and operation.profile == p.id:
+                selected = set(region.zones if operation.zones is None else operation.zones)
+                if operation.finish and operation.family == Family.PROFILE:
+                    finish = {
+                        key
+                        for key, owner in region.contour_owners().items()
+                        if owner in selected
+                        and (operation.finish_edges is None or key in operation.finish_edges)
+                    }
             if not result:
                 for i, (key, s) in enumerate(region.zones.items()):
                     item = self.solid(s, "#54768b", ["#184453", "#18394a"][i % 2])
+                    if operation is not None:
+                        item.setBrush(QBrush(QColor(ACTIVE if key in selected else INACTIVE)))
                     if self.highlight == key:
                         item.setBrush(QBrush(QColor("#396585")))
                     item.setToolTip(f"Zone {i + 1}")
                     item.setData(0, key)
             for i, v in enumerate(p.vertices):
                 e = incoming(p, i)
-                self.draw(
+                edge_item = self.draw(
                     path([e]),
-                    "#66e4c5" if v.role == Role.CONTOUR else "#8facbd",
-                    2 if v.role == Role.CONTOUR else 1,
+                    FINISH
+                    if v.id in finish
+                    else "#66e4c5"
+                    if v.role == Role.CONTOUR
+                    else "#8facbd",
+                    3.5 if v.id in finish else 2 if v.role == Role.CONTOUR else 1,
                     z=2,
                 )
+                if v.id in finish:
+                    title = (
+                        "Requested finish" if operation.finish_edges else "Profile in finish region"
+                    )
+                    edge_item.setToolTip(f"{title} · {p.vertices[i - 1].id} → {v.id}")
                 if labels:
                     txt = self.scene().addSimpleText(v.id[:8])
                     txt.setBrush(QColor("#53ffc8" if self.highlight == v.id else "#ffe3a5"))
