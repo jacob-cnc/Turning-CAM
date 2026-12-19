@@ -5,17 +5,8 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBox
 
 from .. import kernel as k
 from ..domain import Family
-from ..longitudinal import extrema
+from ..remaining import extent_text, sections
 from .scene import Preview, path
-
-
-def extent_text(shape, units):
-    points = tuple(extrema(shape))
-    if not points:
-        return ""
-    x = [units.display(p.imag * 2) for p in points]
-    z = [units.display(p.real) for p in points]
-    return f"Section bounds · XØ {min(x):.8g} to {max(x):.8g}   Z {min(z):.8g} to {max(z):.8g} {units.value}"
 
 
 class Inspection(QWidget):
@@ -33,6 +24,13 @@ class Inspection(QWidget):
         fit = QPushButton("Fit all")
         row.addWidget(fit)
         layout.addLayout(row)
+        self.section = QComboBox()
+        self.section.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.section.setToolTip("Focus on one section of remaining stock at this operation’s end")
+        self.section.currentIndexChanged.connect(self.select_section)
+        layout.addWidget(self.section)
         self.info = QLabel()
         self.info.setTextFormat(Qt.TextFormat.PlainText)
         self.info.setWordWrap(True)
@@ -50,10 +48,39 @@ class Inspection(QWidget):
     def reset(self):
         self.view.scene().clear()
         self.records = {}
+        self.clear_sections()
         self.detail = None
         self.choice.clear()
         self.zoom.setEnabled(False)
         self.info.setText("Generate a review to inspect remaining material or a rejected move.")
+
+    def clear_sections(self):
+        self.parts = ()
+        self.section.hide()
+        with QSignalBlocker(self.section):
+            self.section.clear()
+
+    def select_section(self, index):
+        if index < 0 or not self.parts:
+            return
+        key = self.choice.currentData()
+        stock, residual = self.records[key]
+        self.view.scene().clear()
+        self.draw_stock(stock)
+        if index == 0:
+            self.info.setText(self.total_text)
+            self.overlay(residual, "#ffd36b", "#e89a36")
+            return
+        u = self.units
+        piece = self.parts[index - 1]
+        self.view.solid(residual, "#947544", "#795837", 4)
+        self.overlay(piece.shape, "#ffd36b", "#e89a36")
+        self.info.setText(
+            "\n".join(
+                filter(None, (piece.label(index, u), extent_text(piece.shape, u), piece.note(u)))
+            )
+        )
+        self.focus_area()
 
     def focus_area(self):
         if self.detail is not None:
@@ -63,6 +90,7 @@ class Inspection(QWidget):
     def show_snapshot(self, index):
         if index < 0:
             return
+        self.clear_sections()
         key = self.choice.itemData(index)
         stock, residual = self.records[key]
         u = self.units
@@ -120,7 +148,24 @@ class Inspection(QWidget):
         )
         if present:
             description += "\n" + extent_text(residual, u)
-        self.info.setText(f"At operation end · {area:.8g} {u.value}² remaining\n" + description)
+        self.parts = sections(self.job, self.operations[key], residual)
+        beyond = [p for p in self.parts if p.direction]
+        if beyond:
+            if len(beyond) == 1:
+                description += "\n" + beyond[0].note(u)
+            else:
+                depth = u.display(max(p.reach for p in beyond))
+                description += f"\n{len(beyond)} sections extend up to {depth:.8g} {u.value} beyond an opening. Check undercut access."
+        self.total_text = f"At operation end · {area:.8g} {u.value}² remaining\n" + description
+        self.info.setText(self.total_text)
+        if len(self.parts) > 1:
+            with QSignalBlocker(self.section):
+                self.section.addItem(f"All remaining sections ({len(self.parts)})")
+                for i, piece in enumerate(self.parts, 1):
+                    self.section.addItem(
+                        piece.label(i, u) + (" · Beyond opening" if piece.direction else "")
+                    )
+            self.section.show()
         self.overlay(residual if present else None, "#ffd36b", "#e89a36")
 
     def snapshots(self, result, selected):

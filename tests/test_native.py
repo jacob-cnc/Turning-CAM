@@ -76,7 +76,16 @@ def tangent_fixtures():
     yield from fixture_rows({"tangent_journal": replace(j, profiles=(with_arc(p, 3, arc),))})
 
 
+def undercut_fixtures():
+    from turning.examples import undercut_groove
+
+    yield from fixture_rows(
+        {"undercut_" + side.lower(): undercut_groove(side) for side in ("OD", "ID", "face")}
+    )
+
+
 def fixtures():
+    yield from undercut_fixtures()
     yield from tangent_fixtures()
     yield from annulus_fixtures()
     yield from cone_fixtures()

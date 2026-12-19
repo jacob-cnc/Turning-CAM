@@ -329,3 +329,9 @@ Use Groove or Relief with a closed nonrectangular section. The selected zone nee
 [Profile actions](src/turning/geometry.py) keep fixed-end interpolation separate from corner trimming. The [kernel adapter](src/turning/kernel.py) uses GC_MakeArcOfCircle with the directed incoming tangent or with the reversed outgoing tangent and reversed result. Preserve major arcs. Validate each choice in the closed profile including divisions before presenting it. Save the center and direction using the existing schema.
 
 For a round against one or two circles, solve support tangencies with GccAna_Circ2d2TanRad. Reject extension contacts, reversed tangents, wrong radii and sweeps over half a turn. Require one distinct local solution. A chamfer uses arclength on the finite source edges. Geometry acceptance is separate from mounted tool access. Exercise the [construction tests](tests/test_tangency.py) and the desktop picker before changing the shared finite-curve parameter calculation.
+
+### Measuring remaining sections
+
+[Section measurements](src/turning/remaining.py) read the Boolean intersection of the target and the chronological stock at operation end. Sort faces from the front or outside. The index belongs only to the displayed snapshot. It grants no permission and must never be persisted as a geometry reference.
+
+For grooves and reliefs, resolve the selected windows with the planner's frame and straight opening rule. Compare the full analytic extent of each residual face with its own aperture. Show the greatest extension and direction and report the other side when both are present. This is a projection. An extension does not prove inaccessibility to all tools, and zero extension cannot establish completion. Full-finish warnings continue to use actual remaining faces. Inspection also covers intentional stock left between operations.

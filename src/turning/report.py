@@ -3,6 +3,7 @@ from hashlib import sha256
 from . import kernel as k
 from .advisory import chuck_notes
 from .domain import Family, GrooveFinish, Kind
+from .remaining import extent_text, sections
 from .storage import dumps
 from .tooling import arc_names
 
@@ -164,10 +165,15 @@ def setup(r, evidence=None):
             rows.append(
                 f"    Material under blade flat {area / u.mm(1) ** 2:.8g} {u.value}² in section. Operator determines separation."
             )
+    residuals = dict(r.residuals)
     for op in unfinished_grooves(r):
         rows.append(
             f"{op.name} · Stock remains after groove finish. Check blade width, corners and access under Inspect."
         )
+        for i, piece in enumerate(sections(j, op, residuals[op.id]), 1):
+            rows.append(f"    {piece.label(i, u)}   {extent_text(piece.shape, u)}")
+            if note := piece.note(u):
+                rows.append("    " + note)
     for key, remaining in r.residuals:
         rows.append(
             f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"

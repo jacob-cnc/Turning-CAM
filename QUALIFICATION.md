@@ -298,3 +298,9 @@ The new inch and metric journal fixtures each retained two arcs in 33 moves in t
 The [geometry suite](tests/test_geometry.py) splits an R2 disc at two interpolated arc vertices. A chord bounds a segment of area π − 2 mm². Reversing the divider preserved the zone and both directed finish segments. Selecting a neighboring arc outside the zone and merging away the selected segment required reselection.
 
 A 3 × 1 mm rectangle inset 0.5 mm reproduced a zero-area face accepted by OCCT. The adapter rejects that result and over-trimming while retaining a 0.0001 mm strip at a 0.49995 mm inset. No minimum area filter was added. The development geometry and tangent suites passed 24 tests after the correction.
+
+## Undercut reporting and individual section focus
+
+The Windows installation of wheel `698fbdc0227e568296565906c3936dbe34d86726e7b47bb0fdbdf1fdf15f4a48` passed 106 focused checks. The [measurement tests](tests/test_remaining.py) compare an OD, ID and face groove against two triangles of 4 mm² each plus the R0.2 corner stock. Each residual measured 4.00858407 mm² and reached 2 mm beyond the opening. The [desktop test](tests/test_desktop.py) checks zoom and reset. Compare [both sections](examples/undercut.png) with [one flank](examples/flank.png). Paired windows and a wide blade leaving corner stock without overhang are separate cases.
+
+Six new isolated LinuxCNC 2.9.10 cases cover those three narrow openings in both units. Each retained 47 movements including two arcs. The installed wheel reproduced all 114 ordinary inputs byte for byte and matched the [recorded results](evidence/debian13-rs274-2.9.10.json) from standalone and geometry traces, including all 108 previous records. This demonstrates the review of deliberately retained material. No side-reaching cut was added.

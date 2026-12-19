@@ -1654,3 +1654,35 @@ def test_pick_tangent_arc_in_profile_editor(desktop, monkeypatch):
     assert w.job == j
     e.close()
     w.close()
+
+
+def test_inspect_individual_sections(desktop):
+    from turning.desktop.inspection import Inspection
+    from turning.domain import GrooveFinish
+    from turning.examples import undercut_groove
+    from turning.planner import generate
+
+    _app, instance = desktop
+    j = undercut_groove()
+
+    rough = replace(j.operations[0], id="first", finish=None, groove_finish=GrooveFinish.PATTERN)
+    panel = Inspection()
+    panel.snapshots(generate(replace(j, operations=(rough, j.operations[0]))), j.operations[0])
+    panel.show()
+    instance.processEvents()
+    assert panel.section.count() == 3 and panel.section.isVisible()
+    assert "2 sections extend" in panel.info.text()
+    all_width = panel.detail.width()
+    panel.section.setCurrentIndex(1)
+    assert "toward +Z" in panel.info.text()
+    assert not panel.view.auto and panel.detail.width() < all_width
+    panel.section.setCurrentIndex(2)
+    assert "toward −Z" in panel.info.text()
+    panel.section.setCurrentIndex(0)
+    assert panel.detail.width() == pytest.approx(all_width)
+    panel.section.setCurrentIndex(1)
+    panel.choice.setCurrentIndex(0)
+    assert panel.section.currentIndex() in (-1, 0)
+    panel.reset()
+    assert panel.section.isHidden() and not panel.parts and not panel.section.count()
+    panel.close()

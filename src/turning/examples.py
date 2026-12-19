@@ -567,6 +567,24 @@ def profile_groove(side="OD"):
     )
 
 
+def undercut_groove(side="OD"):
+    """Narrow opening with 2 mm hidden on either side. Expect residual stock."""
+    j = profile_groove(side)
+
+    def vertex(i, z, r):
+        if side == "face":
+            z, r = r - 10, 18 + z
+        elif side == "ID":
+            r = 16 - r
+        return Vertex(Point(z, r), Role.CONTOUR if i else Role.BOUNDARY, id=f"U{i}")
+
+    vertices = tuple(
+        vertex(i, z, r) for i, (z, r) in enumerate(((-10, 10), (-12, 6), (-4, 6), (-6, 10)))
+    )
+    profile = replace(j.profiles[0], name="Restricted opening", vertices=vertices)
+    return replace(j, name=f"{side} undercut review", profiles=(profile,))
+
+
 def paired_grooves(side="OD"):
     """Two selected windows. Preserve a 5 mm land between square and blended floors."""
     from .geometry import corner

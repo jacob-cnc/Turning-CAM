@@ -238,3 +238,11 @@ Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed
 ![Previous and next edge tangent choices](examples/tangency.png)
 
 Use **Round corner…** at the actual intersection when you know the radius and want the endpoints calculated. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Reassign any division attached to the corner first. Review the profile and apply the edit. These actions construct geometry once. Recheck tangency after changing adjacent edges.
+
+### Inspect remaining stock
+
+Choose **Templates → Undercut review**, generate and open **Inspect**. The 4 mm opening is narrower than the 8 mm floor. The blade leaves two sections in the target. Choose **Focus area** to see both, then select a section to zoom to that flank. The setup sheet includes section bounds for incomplete full groove finishes.
+
+![Both sections behind the opening](examples/undercut.png)
+
+[View a single flank](examples/flank.png). The 2 mm extension is measured along Z for OD and ID grooves, radially for face grooves. Section area includes the residual at the nose radius. Evaluate additional operations and tooling separately.

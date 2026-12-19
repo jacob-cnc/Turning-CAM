@@ -862,5 +862,53 @@
     "max_path_bound_mm": 2.272863670049705e-15,
     "moves": 33,
     "trace_sha256": "8df3b9359242f0f663043723f28e96799f605c93c2c4c74310e07af440d0a83c"
+  },
+  "undercut_face_IN": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "311c9459a8413b968f11379e49de3de8e5324dc279176007477285879ef74f8c",
+    "max_path_bound_mm": 2.0246345610309842e-11,
+    "moves": 47,
+    "trace_sha256": "302ccdfcda060854787eb39d2b95d1512007b61e4fcfe4b82143e42d8391b49c"
+  },
+  "undercut_face_MM": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "f26acc802a3584e63a9a62c1dcbf360a8b177c88940e08941c3cfbbb80177268",
+    "max_path_bound_mm": 2.2815083156046968e-15,
+    "moves": 47,
+    "trace_sha256": "9db9c7053941353e8951768bdc6b718cfed2c8e28d9f0b964166b974de5e913c"
+  },
+  "undercut_id_IN": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "8b0e8af82f71d48e99cb97071692cf2c1118f6a8f3812fd0fa1e80efd99f6f9f",
+    "max_path_bound_mm": 1.2217547580448398e-11,
+    "moves": 47,
+    "trace_sha256": "e66059a1b182147d8e83f7a5979ec8540b50ad5a20574503ed213863822dbe80"
+  },
+  "undercut_id_MM": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "442473271045a45f6679df9e64c6e01111be48c805ff4c2dcf4ec5ec725ef26e",
+    "max_path_bound_mm": 6.636589904296027e-15,
+    "moves": 47,
+    "trace_sha256": "4eba0770427d9a8fa4f13f4a0c6b0e0bb54e9cd858daef4a41dfbcefb7fe2b0e"
+  },
+  "undercut_od_IN": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "a44184080789567e39005a25620fef289e28d5bcb509bf4b4ecd30b9fde4d537",
+    "max_path_bound_mm": 1.2254868196183051e-11,
+    "moves": 47,
+    "trace_sha256": "7234de1f1f014783e245e70e671264c7758e86b0d56f9a1d3666debffd73ffda"
+  },
+  "undercut_od_MM": {
+    "arcs": 2,
+    "canonical_moves": 48,
+    "fixture_sha256": "35ef6fa699bc6a4c040cd10673ba28d7b256a1e86bf19e2a90f210d6a4947486",
+    "max_path_bound_mm": 3.2023728339893768e-15,
+    "moves": 47,
+    "trace_sha256": "ccf76059926177bef338785ae4dfd3394e31d01d24517cc7ff8cc4dc25756bb2"
   }
 }
