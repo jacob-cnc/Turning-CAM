@@ -201,3 +201,32 @@ def test_rejected_operation_retains_only_completed_stock_views(monkeypatch, stop
     for key, stock, residual in d.completed:
         assert k.symmetric_area(stock, dict(expected.end_stock)[key]) < 1e-7
         assert k.symmetric_area(residual, dict(expected.residuals)[key]) < 1e-7
+
+
+@pytest.mark.parametrize(
+    "stage,radius,count",
+    [
+        ("change out", 2, 1),
+        ("change in", 0, 2),
+        ("park", 6, 3),
+    ],
+)
+def test_unreachable_transfer_retains_only_completed_operations(stage, radius, count):
+    job = configured()
+    expected = generate(job)
+    target = Point(-8, radius)
+    if stage == "park":
+        job = replace(job, park=target)
+    else:
+        # The pilot can return from the center of its bore. The larger reamer
+        # cannot start there. Off axis the pilot itself cannot reach the station.
+        change = Change(job.operations[2].id, 1, 2, 3, target)
+        job = replace(job, changes=(*job.changes, change))
+    with pytest.raises(Rejected) as caught:
+        generate(job)
+    d = caught.value.diagnostic
+    assert d.stage == stage and d.witness and d.stock
+    assert [key for key, _, _ in d.completed] == [op.id for op in job.operations[:count]]
+    for key, stock, residual in d.completed:
+        assert not k.symmetric_area(stock, dict(expected.end_stock)[key])
+        assert not k.symmetric_area(residual, dict(expected.residuals)[key])

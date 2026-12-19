@@ -85,6 +85,19 @@ def plan(result):
         for i in range(start, end)
     }
 
+    def completed(i, label):
+        # Inbound and outbound routes belong to the operation using the tool.
+        # Park is separate, after every cutting operation. Preserve stock only.
+        prior = set()
+        for op in job.operations:
+            if label != "park" and op.id == owners[i]:
+                break
+            prior.add(op.id)
+        residuals = dict(result.residuals)
+        return tuple(
+            (key, stock, residuals.get(key)) for key, stock in result.end_stock if key in prior
+        )
+
     def add(i, stroke, target, label):
         if target is None:
             return
@@ -97,7 +110,12 @@ def plan(result):
         try:
             legs = route(shape, m, start, end, label)
         except Rejected as exc:
-            exc.describe(operation=owners[i], stage=label, tool=stroke.settings.tool)
+            exc.describe(
+                operation=owners[i],
+                stage=label,
+                tool=stroke.settings.tool,
+                completed=completed(i, label),
+            )
             raise
         if legs:
             first = len(records)

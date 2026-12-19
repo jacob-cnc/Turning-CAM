@@ -12,6 +12,10 @@ Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtua
 
 In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
 
+During playback, the line below the part identifies the active move in **Draft listing**. Pause and open that tab to see the source highlighted. Several pecks or the two directions of nominal tapping can share one line. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
+
+If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
+
 Use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
 For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.

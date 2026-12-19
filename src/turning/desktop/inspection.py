@@ -7,7 +7,7 @@ from .. import kernel as k
 from ..center import axial_depths
 from ..domain import Family
 from ..remaining import extent_text, sections
-from .scene import Preview, path
+from .scene import Preview, path, xy
 
 
 class Inspection(QWidget):
@@ -271,7 +271,9 @@ class Inspection(QWidget):
         if error.mount and error.curve:
             m, c = error.mount, error.curve
             self.view.draw(path([c]), "#ffc77f", 2, z=2)
-            self.view.solid(m.insert.at(c.a), "#fff0b5", "#90cd8d30", 3)
+            # Axial tools only cut on center, but park and change travel may
+            # start off center. Position the drawing as in playback.
+            self.view.solid(m.insert.at(0j), "#fff0b5", "#90cd8d30", 3).setPos(xy(c.a))
             if m.holder:
                 self.view.solid(m.holder.at(c.a), "#7097b4", "#3047849a", 2)
             u = job.units
@@ -282,6 +284,8 @@ class Inspection(QWidget):
 
             lines.append(f"Controlled move · {coords(c.a)} → {coords(c.b)} {u.value}")
             lines.append("Gold shows the insert at segment start and its anchor path.")
+            if error.reason == "Off-center axial envelope meets material":
+                lines.append("The travel check uses the full tool diameter through the tip.")
         if error.limiting_edge is not None:
             self.view.draw(path([error.limiting_edge]), "#ff79bd", 4, z=5)
             lines.append(

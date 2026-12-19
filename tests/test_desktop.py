@@ -2152,3 +2152,32 @@ def test_stale_project_never_overwritten_on_ctrl_s(desktop, tmp_path, monkeypatc
     assert w.document.path == dest and w.saved == w.job
     assert len(list(tmp_path.iterdir())) == 2
     w.close()
+
+
+def test_rejected_park_retains_inspection_only(desktop):
+    from turning.domain import Point
+    from turning.examples import center_work
+
+    app, instance = desktop
+    w = app.Window(replace(center_work(), park=Point(-8, 6)))
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.tabs.currentWidget() is w.inspection
+    choice = w.inspection.choice
+    assert choice.count() == 4 and "park" in choice.currentText()
+    assert "full tool diameter" in w.inspection.info.text()
+    from turning.desktop.scene import xy
+
+    anchor = xy(w.inspection.failure.curve.a)
+    assert anchor.y() != 0
+    assert any(
+        item.zValue() == 3 and item.pos() == anchor for item in w.inspection.view.scene().items()
+    )
+    for i, op in enumerate(w.job.operations):
+        choice.setCurrentIndex(i)
+        assert choice.currentData() == op.id and "Partial plan" in choice.currentText()
+        assert w.inspection.info.text()
+    assert w.result is None and not w.export_action.isEnabled()
+    assert not w.play.isEnabled() and not w.code.toPlainText()
+    w.close()

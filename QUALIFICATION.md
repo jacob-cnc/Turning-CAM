@@ -62,7 +62,7 @@ The Windows test for [Spot, drill and ream](examples/center.json) replays 21 mov
 |Area|Repeatable offline example|Remaining work|
 |---|---|---|
 |Section|Journal divisions, shared shoulder, .0001 mm strip, analytic fillets, measured edges and reflected obstacles|Prove topology edits through more complex splits, multiple holes and narrow offsets. Conservative rejection remains possible on compound contacts.|
-|Planning|Face-first journal, annular face and bore, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. Operation rejections retain completed stock views. Later transfer or replay failure may still discard the whole candidate.|
+|Planning|Face-first journal, annular face and bore, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. Operation and routed transfer rejections retain earlier completed stock views. An opaque transition, stale override or replay failure may still discard the whole candidate.|
 |Bushing|Compare supplied-motion matrix with the generated stepped bushing and ID groove first. Inspect the kerf and the discarded floor deviation in BUILD.md.|Qualify alternate tools and entry variants. Preserve both full-stock and part-only comparisons.|
 |Center and blade|Centerline spot, drill, explicit peck, flat ream, nominal rigid tapping, rectangular and profiled ID/OD and face grooves, independent finish paths, side-cutting traverse, terminal cutoff|Check inaccessible undercuts and qualify tapping reversal distances independently. Verify chip breaks and G83 on the intended setup.|
 |Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
@@ -475,3 +475,7 @@ Windows 11 Python 3.13.18 installed wheel baccdb93c1ada968b06345adeb004c5983abc5
 ## Usable thread limits
 
 Windows Python 3.13.18 wheel 9af07df1ca1bdf2ce60978b0d0b6e24f2e18b36433e3464d2145d8026fff281a passed 60 thread, review, editor and environment checks. For the OD taper example a 1 inch usable span adds .0625 inch to each diameter. An opposite ID taper from Z2 to Z-14 mm removes 1 mm from each diameter. The calculator also recovered the end diameters from a pitch measurement between limits. These values describe the requested form, independent of insert fit and synchronization.
+
+## Transfer rejection review
+
+Windows 11 Python 3.13.18 wheel c2695e39c03606c62c2aedbca1ed08c7c1623c314a5473cd2d4b67caf21f445a passed 143 desktop, transfer, environment, review and threading checks. In the three-operation center-work job, blocked outbound travel retained the spot snapshot. An inaccessible incoming reamer retained spot and pilot. A rejected park retained all three. The test checked the translated off-center tool drawing at the rejected segment start and confirmed the absence of playback and export. The collision check still uses the conservative cylindrical transfer envelope.
