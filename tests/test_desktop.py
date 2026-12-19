@@ -1889,3 +1889,43 @@ def test_finish_captions_match_long_vertex_labels(desktop):
         assert caption.text().split()[::2] == [w.preview.names[vs[i - 1].id], w.preview.names[v.id]]
         assert caption.toolTip().split()[::2] == [vs[i - 1].id, v.id]
     w.close()
+
+
+def test_face_blade_diameter_limits_are_optional_and_in_job_units(desktop):
+    from turning.desktop.exchange import field_value
+    from turning.domain import Units
+    from turning.examples import face_groove
+
+    app, instance = desktop
+    j = replace(face_groove(), units=Units.IN)
+    w = app.Window(j)
+    dlg = app.Editor(w, j, "tools", 0)
+    dlg.show()
+    instance.processEvents()
+    controls = dlg.form.controls
+    low, high = controls["first_cut_min"], controls["first_cut_max"]
+    assert low.isVisible() and high.isVisible()
+    assert not low.text() and not high.text()
+    assert field_value(j.tools[0], "first_cut_min", j.units) == "unset"
+    assert "No first-cut range" in dlg.mount_view.legend.text()
+    low.setText("0.5")
+    assert "Enter both" in dlg.mount_view.legend.text()
+    high.setText("1")
+    assert "Inner edge Ø0.42125984" in dlg.mount_view.legend.text()
+    assert "Outer edge Ø0.57874016" in dlg.mount_view.legend.text()
+    tool = dlg.build().tools[0]
+    assert (tool.first_cut_min, tool.first_cut_max) == (12.7, 25.4)
+    assert field_value(tool, "first_cut_min", j.units) == "0.5 in"
+    dlg.reject()
+    changed = replace(j, tools=(tool,))
+    dlg = app.Editor(w, changed, "tools", 0)
+    dlg.show()
+    instance.processEvents()
+    controls = dlg.form.controls
+    for key in ("first_cut_min", "first_cut_max"):
+        controls[key].clear()
+    assert dlg.build() == j
+    controls["kind"].setCurrentText("blade")
+    assert controls["first_cut_min"].isHidden()
+    dlg.reject()
+    w.close()

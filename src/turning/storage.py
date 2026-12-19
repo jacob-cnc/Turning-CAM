@@ -38,6 +38,8 @@ def _convert(t, v, where, reading):
             # Preserve earlier alpha jobs without opting them into new motion.
             if t is Tool and type(v) is dict:
                 v = {
+                    "first_cut_min": None,
+                    "first_cut_max": None,
                     "cutting_arcs": 15,
                     "tap_pitch": 0,
                     "tap_pilot": 0,
@@ -73,6 +75,9 @@ def _convert(t, v, where, reading):
             k: _convert(tp, v[k] if reading else getattr(v, k), where + "." + k, reading)
             for k, tp in spec.items()
         }
+        if not reading and t is Tool and v.first_cut_min is None and v.first_cut_max is None:
+            values.pop("first_cut_min")
+            values.pop("first_cut_max")
         return t(**values) if reading else values
     if issubclass(t, StrEnum):
         if reading:

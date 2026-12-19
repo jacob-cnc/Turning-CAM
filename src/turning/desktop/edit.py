@@ -88,7 +88,11 @@ class Form(QFormLayout):
                 raw = w.text().strip()
                 if raw == initial:
                     return value
-                if not raw and (value is None or key in ("part_stop", "pilot_bottom", "chuck_z")):
+                if not raw and (
+                    value is None
+                    or key
+                    in ("part_stop", "pilot_bottom", "chuck_z", "first_cut_min", "first_cut_max")
+                ):
                     return None
                 return self.u.mm(float(raw)) if numeric else mode(raw)
 
@@ -385,11 +389,19 @@ class Editor(QDialog):
                         "mount": "Mount angle (°)",
                         "included": "Included angle (°)",
                         "projection": "Bar radial setback",
+                        "first_cut_min": "First cut · min center Ø",
+                        "first_cut_max": "First cut · max center Ø",
                     }.get(key, key.replace("_", " ").capitalize()),
                     getattr(tool, key),
                     mode,
                 )
 
+            for key in ("first_cut_min", "first_cut_max"):
+                f.controls[key].setPlaceholderText("Optional")
+                f.controls[key].setToolTip(
+                    "Use blade center diameter, independent of Q. Convert edge-based limits first. "
+                    "Leave both blank for no range check. Verify shank curvature separately."
+                )
             self.suggestion = picker = Suggestion(f)
             f.insertRow(0, "Designation", picker)
             self.mount_view = MountView(tool, f)
@@ -417,6 +429,8 @@ class Editor(QDialog):
 
             def build():
                 t = replace(tool, **f.values())
+                if t.kind != Kind.FACE_BLADE:
+                    t = replace(t, first_cut_min=None, first_cut_max=None)
                 if t.kind not in (Kind.BUTTON, Kind.ID_BUTTON):
                     t = replace(t, cutting_arcs=15)
                 if t.kind not in (Kind.DRILL, Kind.TAP):

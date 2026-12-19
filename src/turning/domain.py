@@ -135,6 +135,8 @@ class Tool:
     tap_lead: float = 0
     tap_left: bool = False
     cutting_arcs: int = 15  # button quadrants, CCW from +Z toward +X
+    first_cut_min: float | None = None
+    first_cut_max: float | None = None
 
 
 class Family(StrEnum):
@@ -401,6 +403,16 @@ def issues(job: Job) -> tuple[Finding, ...]:
                 "BLADE",
                 ref,
                 "Invalid blade dimensions",
+            )
+        if t.first_cut_min is not None or t.first_cut_max is not None:
+            require(
+                t.kind == Kind.FACE_BLADE
+                and t.first_cut_min is not None
+                and t.first_cut_max is not None
+                and t.width <= t.first_cut_min <= t.first_cut_max,
+                "FIRST_CUT",
+                ref,
+                "Enter both face blade center diameters in order, minimum at least the blade width, or leave both blank",
             )
         if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
             require(t.nose > 0, "RADIUS", ref, "Button needs radius")

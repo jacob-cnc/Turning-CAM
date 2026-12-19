@@ -83,6 +83,11 @@ def tool_rows(t, units):
     elif t.kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
         side = "enabled" if t.lateral else "disabled"
         yield f"    Width {d(t.width)}   Corner R{d(t.nose)}   Length {d(t.length)}   Side cutting {side}"
+    if t.kind == Kind.FACE_BLADE:
+        interval = (
+            "unset" if t.first_cut_min is None else f"Ø{d(t.first_cut_min)} to {d(t.first_cut_max)}"
+        )
+        yield f"    First cut at blade center   {interval}   Verify shank curvature separately."
     if t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE):
         yield f"    Bar Ø{d(t.bar_diameter)}   Length {d(t.length)}   Projection {d(t.projection)}"
 
@@ -215,6 +220,12 @@ def setup(r, evidence=None):
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )
+        if step.face_entry:
+            opening, low, high = step.face_entry
+            span = f"Ø{u.display(low):.9g}"
+            if high - low > k.EPS:
+                span += f" to {u.display(high):.9g}"
+            rows.append(f"    Opening {opening} · First removal at blade center {span} {u.value}")
         if "/correction-" in step.key:
             records = r.stock.history[step.first : step.stop]
             from .longitudinal import extrema

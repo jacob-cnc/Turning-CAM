@@ -183,6 +183,23 @@ class MountView(QWidget):
             self.legend.setText(
                 '<font color="#ffca70">Primary and nose</font>   ·   <font color="#56e3d2">Secondary</font><br>Click a colored straight edge to edit its usable length from nose tangency.'
             )
+        elif kind == Kind.FACE_BLADE:
+            low, high = t.first_cut_min, t.first_cut_max
+            if low is None and high is None:
+                detail = "No first-cut range set."
+            elif low is None or high is None or not t.width <= low <= high:
+                detail = (
+                    "Enter both center limits in order. Minimum must be at least the blade width."
+                )
+            else:
+                d = self.form.u.display
+                detail = (
+                    f"Inner edge Ø{d(low - t.width):.8g} to {d(high - t.width):.8g}\n"
+                    f"Outer edge Ø{d(low + t.width):.8g} to {d(high + t.width):.8g} {self.form.u.value}"
+                )
+            self.legend.setText(
+                f"Gold may cut. Gray must clear material.\nFirst cut uses blade center regardless of Q.\n{detail}\nVerify shank curvature separately."
+            )
         else:
             self.legend.setText("Gold may cut. Gray must clear material.")
         u = self.form.u

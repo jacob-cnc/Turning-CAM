@@ -156,6 +156,8 @@ def tool_fields(kind):
         keys.update(("bar_diameter", "projection", "length"))
     if kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
         keys.update(("lateral", "width", "length"))
+    if kind == Kind.FACE_BLADE:
+        keys.update(("first_cut_min", "first_cut_max"))
     if kind == Kind.DRILL:
         keys.update(("width", "tip_angle", "length"))
     return keys

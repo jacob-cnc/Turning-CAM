@@ -113,6 +113,8 @@ class Stroke:
     stop: int
     cycle: tuple[float, float, float] | None = None
     transfer: str = ""
+    # Opening index and blade-center diameter extrema on first material removal.
+    face_entry: tuple[int, float, float] | None = None
 
 
 @dataclass(frozen=True)

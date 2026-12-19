@@ -258,6 +258,14 @@ Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed
 
 Use **Round corner…** at the actual intersection when you know the radius and want the endpoints calculated. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Reassign any division attached to the corner first. Review the profile and apply the edit. These actions construct geometry once. Recheck tangency after changing adjacent edges.
 
+### Check face-groove entry
+
+In **Templates → Face groove**, edit T7. The first-cut limits use the **diameter at the blade center**, regardless of Q. These fields are optional. Enter both or leave both blank. For the example 2 mm blade, center limits of Ø14 to Ø15 correspond to inner edge diameters of Ø12 to Ø13 and outer edge diameters of Ø16 to Ø17. The editor shows both so you can compare with your tool drawing. Verify the supplier’s reference before converting any catalog numbers.
+
+![Face blade limits and edge diameters](examples/face-tool.png)
+
+Generate with **F5**. The example’s first roughing plunge is at Ø14.254 because the inner wall at Ø12 retains 0.127 mm radial leave. In **Setup** find *First removal* for the opening. Try center limits of Ø15 to Ø16 to see the rejected motion. With limits set, each tool must enter each opening within its own range. A new operation starts a new check. An air pass does not count. If the first material-removing command also moves radially, the entire command must fit. Check shank curvature, subsequent widening and actual clearance independently.
+
 ### Inspect remaining stock
 
 Choose **Templates → Undercut review**, generate and open **Inspect**. The 4 mm opening is narrower than the 8 mm floor. The blade leaves two sections in the target. Choose **Focus area** to see both, then select a section to zoom to that flank. The setup sheet includes section bounds for incomplete full groove finishes.

@@ -1,5 +1,6 @@
 """Explicit reference motions for center work and blade cuts."""
 
+from dataclasses import replace
 from itertools import pairwise
 from math import ceil
 
@@ -9,7 +10,7 @@ from .domain import Family, GrooveFinish, Kind
 from .engagement import sweep
 from .finish import finish_levels
 from .geometry import resolve
-from .longitudinal import extrema, limits
+from .longitudinal import curve_extrema, extrema, limits
 from .planner import levels
 from .stock import Command, Rejected
 from .tooling import mount
@@ -177,15 +178,58 @@ def groove_windows(zone, face):
     return [section for _, _, section in windows]
 
 
+def first_face_cut(b, first, opening, tool):
+    """First material-bearing command for this blade and opening, independent of Q."""
+    for index in range(first, len(b.strokes)):
+        stroke = b.strokes[index]
+        for rec in b.state.history[stroke.first : stroke.stop]:
+            if not k.faces(rec.removed):
+                continue
+            path = rec.command.path
+            # For a side feed the precise contact onset may be inside this
+            # command. Require the whole move within the supplied range.
+            diameters = [2 * p.imag for p in curve_extrema(path)]
+            low, high = min(diameters), max(diameters)
+            if tool.first_cut_min is not None and (
+                low < tool.first_cut_min - k.EPS or high > tool.first_cut_max + k.EPS
+            ):
+                u = b.job.units
+                d = u.display
+                error = Rejected(
+                    f"T{tool.number} opening {opening} first cut at blade center "
+                    f"Ø{d(low):.9g} to {d(high):.9g} falls outside the declared "
+                    f"Ø{d(tool.first_cut_min):.9g} to {d(tool.first_cut_max):.9g} {u.value} range",
+                    rec.removed,
+                    path,
+                )
+                error.describe(
+                    stock=rec.before,
+                    mount=rec.command.tool,
+                    movement=rec.command.label,
+                    stage=stroke.key,
+                    tool=tool.number,
+                )
+                raise error
+            b.strokes[index] = replace(stroke, face_entry=(opening, low, high))
+            return True
+    return False
+
+
 def groove(b, op, profile):
     zone = resolve(profile).select(op.zones)
     part = op.family == Family.PART
     windows = [zone] if part else groove_windows(zone, op.face)
+    entered = set()
     for stage in blade_stages(op):
         for index, section in enumerate(windows, 1):
             prefix = op.id if len(windows) == 1 else f"{op.id}/opening-{index}"
             try:
+                first = len(b.strokes)
                 _blade_stage(b, op, section, stage, prefix)
+                tool = b.tools[stage[1].tool]
+                entry = index, tool.number
+                if op.face and entry not in entered and first_face_cut(b, first, index, tool):
+                    entered.add(entry)
             except Rejected as exc:
                 if len(windows) > 1 and not exc.diagnostic.stage:
                     exc.describe(
