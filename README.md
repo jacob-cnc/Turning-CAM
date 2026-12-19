@@ -82,7 +82,7 @@ turning-review part.json review.txt --check --catalog tools.json
 turning-review part.json setup.txt --check --setup-only
 ```
 
-The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the project and draft with separate SHA-256 digests. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
+The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
 ### Reuse machine defaults
 

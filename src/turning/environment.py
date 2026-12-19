@@ -6,6 +6,10 @@ import platform
 import sys
 from importlib.metadata import version
 from math import isclose, pi
+from pathlib import Path
+from zipfile import BadZipFile
+
+from .build_info import check_wheel, source_id
 
 
 def probe() -> dict:
@@ -33,10 +37,13 @@ def probe() -> dict:
     if not BRepCheck_Analyzer(result).IsValid() or not isclose(props.Mass(), pi / 2, abs_tol=1e-10):
         raise RuntimeError("OCCT semicircle check failed")
     return {
+        "application": version("turning-cam"),
+        "source_sha256": source_id(),
         "system": platform.system(),
         "python": platform.python_version(),
         "arch": platform.machine(),
         "binding": version("cadquery-ocp-novtk"),
+        "proxy": version("cadquery-ocp-proxy"),
         "area_mm2": props.Mass(),
         "machine_qualification": "unverified",
     }
@@ -96,8 +103,16 @@ def main():
     parser.add_argument(
         "--desktop", action="store_true", help="generate, replay and render a journal offscreen"
     )
+    parser.add_argument(
+        "--wheel", type=Path, help="Compare installed Python files and metadata with this wheel"
+    )
     args = parser.parse_args()
     record = probe()
+    if args.wheel is not None:
+        try:
+            record["wheel_sha256"] = check_wheel(args.wheel)
+        except (OSError, BadZipFile, ValueError) as exc:
+            parser.error(str(exc))
     if args.qt or args.desktop:
         from PySide6.QtCore import qVersion
         from PySide6.QtWidgets import QApplication, QLabel
@@ -109,7 +124,6 @@ def main():
         record.update(qt=qVersion(), platform=app.platformName())
         if args.desktop:
             record.update(
-                application=version("turning-cam"),
                 pyside=version("PySide6-Essentials"),
                 shiboken=version("shiboken6"),
                 desktop=desktop_check(app),

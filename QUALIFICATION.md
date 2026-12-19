@@ -10,7 +10,8 @@ Use Python 3.11 x64. Build and install in independent environments. Run pytest f
 python -m pip wheel --no-deps . --wheel-dir dist
 python -m venv .venv-clean
 .venv-clean/Scripts/python -m pip install "dist/turning_cam-0.1.0a1-py3-none-any.whl[desktop,dev]"
-.venv-clean/Scripts/python -I -m turning.environment --desktop
+.venv-clean/Scripts/python -m pip check
+.venv-clean/Scripts/python -I -m turning.environment --desktop --wheel dist/turning_cam-0.1.0a1-py3-none-any.whl
 .venv-clean/Scripts/python -I -m turning.report examples/stepped.json bushing.txt
 .venv-clean/Scripts/python -I -m pytest -q
 ```
@@ -368,3 +369,7 @@ The final Windows wheel `1fa1aafdbaf264f090f0a04c2fd9df4bbdc2403d47ea373d786f7c1
 [CI run 50523854699](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50523854699) on 78058bf passed 518 tests with three interpreter skips on each Debian desktop and 460 with 61 skips headless. The final 1fa1aafd Windows bore build also regenerated all 138 inputs against the archived traces and reproduced the complete [interpreter report](evidence/debian13-rs274-2.9.10.json).
 
 The first setup sheet wheel (84581bfd) passed 108 focused tests. After adding declared work positions and replacement envelopes, Windows wheel `cf1efcb83a0fe3bbc258718e2ff70461d5e127f0ecff6eea203e1973584ef01b` passed 26 focused tests. Its installed turning-review command saved and independently regenerated a setup-only stepped bushing sheet without a listing. [Report tests](tests/test_review.py) distinguish blind, solid and through stock, verify actual tool order with a spare, exclude transfers from stroke counts, and exercise repeated tool sequences. [Desktop export](tests/test_desktop.py) compares the sheet with the full review using a live catalog advisory and stale display text. [Recovery tests](tests/test_manual.py) distinguish replacement stock from removal-only declarations. Handwritten tool calls still require manual inspection. Earlier reports can differ when checked with this build.
+
+## Installed build identity
+
+Windows Python 3.11.9 wheel `5ec96897ca83fbcc40ab55ec502724536ce51017eb81b406af645202ec18dde4` matched Get-FileHash and the installed application modules, metadata and command declarations. The checkout and wheel shared source digest `08749196ea556b0b46f0a1ab228d4fc42d116bfd67f8204250f5f278fe030912`. The isolated desktop probe reported Qt 6.12.1, two journal arcs and frames 1, 14 and 33 of 33. Pip reported no broken requirements. The installed run passed 29 focused tests and collected 527 cases. [Environment tests](tests/test_environment.py) exercise changed paths, stale files, edited commands and different versions. The CLI rejected a non-archive input. This verifies the application comparison and journal example only. The exact interpreter, native libraries and controller setup still need separate evidence for the target.

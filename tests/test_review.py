@@ -67,7 +67,10 @@ def test_regenerate_review_exactly_with_snapshot(tmp_path):
     args = [str(project), str(review), "--catalog", str(snapshot)]
     main(args)
     text = review.read_text(encoding="utf-8")
+    from turning.build_info import source_id
+
     assert "Tool snapshot" in text and "Draft SHA-256" in text
+    assert "Source SHA-256   " + source_id() in text
     assert sha256(text.split("\n\nDraft listing\n\n")[1].encode()).hexdigest() in text
     main([*args, "--check"])
     setup_path = tmp_path / "setup.txt"

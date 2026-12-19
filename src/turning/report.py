@@ -1,7 +1,9 @@
 from hashlib import sha256
 
+from . import __version__
 from . import kernel as k
 from .advisory import chuck_notes
+from .build_info import source_id
 from .domain import Family, GrooveFinish, Kind
 from .remaining import extent_text, sections
 from .storage import dumps
@@ -127,6 +129,7 @@ def setup(r, evidence=None):
         raise ValueError("Replay evidence belongs to another plan. Regenerate the review.")
     rows = [
         j.name + "   /   " + u.value + "   /   Offline review",
+        f"Turning CAM {__version__}   Source SHA-256   {source_id()}",
         f"Project SHA-256   {revision}",
         blank_description(s, u),
         "",
