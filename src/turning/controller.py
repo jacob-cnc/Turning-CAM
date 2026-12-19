@@ -34,7 +34,10 @@ def review(text, mode, tools):
         )
     by_number = {t.number: t for t in tools}
     differs = set()
-    for number, digest in re.findall(r"\(TC_TOOL T(\d+) [^()\n]* SIG([0-9a-f]{20})\)", text):
+    # Review exports also contain literal block text after semicolons.
+    # It cannot provide active tool signatures for the enclosing job.
+    comments = "\n".join(line.partition(";")[0] for line in text.splitlines())
+    for number, digest in re.findall(r"\(TC_TOOL T(\d+) [^()\n]* SIG([0-9a-f]{20})\)", comments):
         n = int(number)
         if n not in by_number or signature(by_number[n]) != digest:
             differs.add(n)

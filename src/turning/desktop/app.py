@@ -1,7 +1,9 @@
 """Project editor, revision-bound background planning and offline review."""
 
+from argparse import ArgumentParser
 from bisect import bisect_right
 from dataclasses import replace
+from hashlib import sha256
 from itertools import accumulate
 from pathlib import Path
 from time import monotonic
@@ -66,7 +68,7 @@ class Worker(QThread):
 
 
 class Window(QMainWindow):
-    def __init__(self):
+    def __init__(self, job=None):
         super().__init__()
         self.resize(1180, 750)
         self.setStyleSheet("""
@@ -84,7 +86,8 @@ class Window(QMainWindow):
         QPlainTextEdit {font:10pt Consolas;}
         QStatusBar {padding:5px;color:#7cdecb;}
         """)
-        self.job = self.saved = journal()
+        self.job = self.saved = job if job is not None else journal()
+        self.snapshot = None
         self.worker = None
         self.undo_stack = []
         self.redo_stack = []
@@ -176,6 +179,9 @@ class Window(QMainWindow):
         <p><b>Grooves and parting.</b> T5 opens the internal groove at Z−8. T3 plunges 3 mm wide at Z−25 and cuts the relief at Z−15. With an exact width tool use finish only. A narrower rougher can leave one common allowance. The kerf permits Z−35 to Z−32. The retained edge is the +Z wall at −32. A 3 mm blade centers at −33.5. A 2 mm blade centers at −33 and makes one track. A wider blade requires more room on the rear side. Leave Stop Ø blank to follow the selected profile to Ø10.4 or enter Ø12 for a shallower cut. The web depends on the actual bore at this Z. Check the material under the blade flat on the setup sheet. Physical separation is an operator judgment.</p>
         <h2>OD and ID recesses · millimeters</h2><p>T3 uses a .4 mm radius button and .6 mm physical DOC. The first cut connects both pockets. At the next level the planner retracts to clear the land from Z−9 to −14 before entering the second pocket. The ID version starts with a Ø10 pilot and a modeled 3 mm bar. Change the bar to 8 mm to see the access failure. Choose Z for longitudinal levels or X to plunge radially at successive Z stations. In X the opening plunge can engage the full insert width. A .6 mm physical DOC then advances the station .6 mm toward the rear wall until the last smaller step. Equal count includes both wall stations. Try 31 passes for these examples. Air cuts may be omitted. Each X cut returns at feed before moving to the next station. Compare the remaining material with cleanup disabled and finish off.</p><p><b>Divided recesses.</b> Open either divided template. The two outer pockets belong to one operation. The 5 mm land from Z−14 to Z−9 stays at stock diameter. Inspect the zone selection in Operations and the two divisions in Geometry. Compare Z, X and contour cuts. Inspect the stock along each division where finishing ends at the wall vertex. A division limits permission and does not add a finish edge.</p><p><b>Contour roughing.</b> Select contour to follow successive offsets. An early level can have two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert bounded corrective cuts. Try five equal levels in the OD recess template. Inspect shows where the second level needs a correction. To permit extra cuts while keeping five main levels, check Allow corrective layers beyond count. Review their X and Z bounds in Setup.</p><h2>Face groove · millimeters</h2><p>T7 uses Q7 at blade center, Q2 on the smaller diameter or Q3 on the larger. The annular section spans Ø12 to Ø22, Z0 to Z−4. Compare progressive and staggered pecks with traverse. For the 2 mm blade try 75% width, 1.5 mm maximum step, .5 mm minimum overlap or three plunges. Each fits the two walls and divides the space evenly. Automatic uses the flat edge between nose radii as the maximum step. Counts include both walls. A positive peck with zero chip withdrawal returns fully between cuts. Try a .2 mm withdrawal on a 2 mm peck to back out at feed and resume on the same track. The last peck returns fully. Traversing the floor requires a side-cutting blade. Verify actual shank curvature and usable diameter separately.</p><h2>Twin start · inches</h2><p>T6 follows a two-start .0625 pitch with .125 lead. Both passes use Z.25 entry and Z0 to Z−1 usable span. Enter physical pitch, not TPI. Check pitch diameter between root and crest, flank angle and pullout. The gold thread section is idealized. SYNC records are review comments only.</p>
         <h2>Quick Moves and blocks</h2><p>Duplicate Face and turn. Set type to Quick Move and enable one tool stage. For T1 on the inch journal, enter Start X.5 Z.1, G0 X.4 Z.1 then G1 X.4 Z.05. A rapid crossing stock fails. Centers use absolute X diameter and Z. Custom block M0 preserves stock. Freeform text such as G1 X0 leaves stock unknown. Confirm the actual pose, modal state and conservative envelope before resuming. Never treat the listing as machine code.</p>""")
+        helpbox.append(
+            """<h2>Tool snapshots</h2><p>Right-click Tools to load a geometry snapshot, including a file from an operator-maintained local Git checkout. The loaded copy stays in memory across project changes until you disconnect or load a replacement. Reload to see external edits. No offsets, network access or controller writes are involved. The tool tree and Setup show advisories for referenced T numbers. Check NGC compares structured tool comments with the loaded snapshot, or with project tools when disconnected. Its unit comparison always uses project units. You can still plan a job with future tooling.</p><p>Try saving Journal tools as a new snapshot. Edit T1 nose radius and load the saved file. Compare the highlighted dimensions in job units. To preserve both definitions, enter 7 beside T1 and add the incoming definition as T7. Existing operations still use T1. Undo reverses the batch. To share your own additions choose Export additions and select a fresh file name. The original catalog stays untouched. When appending a project, only the incoming typed references are renumbered. Check handwritten tool calls yourself.</p>"""
+        )
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
 
@@ -222,6 +228,7 @@ class Window(QMainWindow):
                 )
                 child = QTreeWidgetItem(root, [name])
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
+        self.update_catalog()
         self.tree.expandAll()
         if len(self.job.operations) > 4:
             self.tree.topLevelItem(2).setExpanded(False)
@@ -300,18 +307,24 @@ class Window(QMainWindow):
 
     def context_menu(self, pos):
         item = self.tree.itemAt(pos)
-        if not item or not (data := item.data(0, Qt.ItemDataRole.UserRole)):
+        if not item:
+            return
+        menu = QMenu(self)
+        if item is self.tree.topLevelItem(1):
+            self.catalog_menu(menu)
+            menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
+        if not (data := item.data(0, Qt.ItemDataRole.UserRole)):
             return
         self.tree.setCurrentItem(item)
         key, i = data
-        menu = QMenu(self)
         menu.addAction("Edit", self.edit)
         if key != "stock":
             menu.addAction("Duplicate", lambda: self.modify(key, i, "duplicate"))
             menu.addAction("Remove", lambda: self.modify(key, i, "remove"))
         if key == "tools":
-            menu.addAction("Import from tool catalog", self.pull_tool)
-            menu.addAction("Save new catalog snapshot", self.publish_tools)
+            menu.addSeparator()
+            self.catalog_menu(menu)
         if key == "profiles":
             menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
             menu.addAction("Split edge or break corner", self.break_corner)
@@ -322,8 +335,56 @@ class Window(QMainWindow):
                 menu.addAction("Move later", lambda: self.modify(key, i, "later"))
         menu.exec(self.tree.viewport().mapToGlobal(pos))
 
-    def publish_tools(self):
-        from ..catalog import encode
+    def catalog_menu(self, menu):
+        menu.addAction("Load and compare snapshot…", self.load_snapshot)
+        menu.addAction(
+            "Save project tools as new snapshot…", lambda: self.publish_tools(self.job.tools)
+        )
+        if self.snapshot is not None:
+            menu.addSeparator()
+            menu.addAction("Compare or add to project…", lambda: self.exchange(False))
+            menu.addAction("Export additions to new snapshot…", lambda: self.exchange(True))
+            menu.addAction("Disconnect snapshot", self.disconnect_snapshot)
+
+    def update_catalog(self):
+        from ..catalog import advisories
+
+        root = self.tree.topLevelItem(1)
+        hints = []
+        notes = {}
+        if self.snapshot is None:
+            root.setText(0, "Tools")
+            root.setToolTip(0, "Right-click for tool snapshots")
+        else:
+            path, tools, digest = self.snapshot
+            notes = advisories(self.job, tools)
+            root.setText(
+                0, f"Tools   ·   {len(notes)} to check" if notes else "Tools   ·   Compared"
+            )
+            root.setToolTip(0, str(path))
+            hints = [
+                f"Tool snapshot   {path.name}   ·   offline copy   {digest}",
+                *(f"T{n}   {reason}" for n, reason in notes.items()),
+                "Motion uses program definitions. Verify setup and offsets separately.",
+                "",
+            ]
+        for i, t in enumerate(self.job.tools):
+            item = root.child(i)
+            reason = notes.get(t.number)
+            item.setText(
+                0, f"T{t.number}   {t.name}" if not reason else f"! T{t.number}   {t.name}"
+            )
+            item.setToolTip(0, reason or "")
+        if self.result is not None:
+            self.sheet.setPlainText("\n".join([*hints, self.base_sheet]))
+
+    def disconnect_snapshot(self):
+        self.snapshot = None
+        self.update_catalog()
+        self.statusBar().showMessage("Tool snapshot disconnected")
+
+    def publish_tools(self, tools):
+        from ..catalog import write_snapshot
 
         name, _ = QFileDialog.getSaveFileName(
             self, "Save new geometry snapshot", "", "Tool catalog (*.json)"
@@ -331,46 +392,53 @@ class Window(QMainWindow):
         if not name:
             return
         try:
-            data = encode(self.job.tools)
-            with Path(name).open("x", encoding="utf-8") as stream:
-                stream.write(data)
-            self.statusBar().showMessage("Tool geometry saved. No offsets exported.")
+            write_snapshot(Path(name), tools)
+            self.statusBar().showMessage(
+                "Saved a new geometry snapshot. The loaded comparison is unchanged."
+            )
         except FileExistsError:
             QMessageBox.warning(
                 self, "Occupied path", "Choose a fresh file name to preserve the prior snapshot."
             )
-        except (OSError, ValueError) as exc:
+        except (ValueError, RuntimeError, OSError) as exc:
             QMessageBox.warning(self, "Cannot save", str(exc))
 
-    def pull_tool(self):
-        from ..catalog import decode, import_one, status
-
-        name, _ = QFileDialog.getOpenFileName(self, "Import one tool", "", "Tool catalog (*.json)")
+    def load_snapshot(self):
+        name, _ = QFileDialog.getOpenFileName(
+            self, "Load comparison snapshot", "", "Tool catalog (*.json)"
+        )
         if not name:
             return
+        self.attach_snapshot(Path(name), compare=True)
+
+    def attach_snapshot(self, path, *, compare=False):
+        from ..catalog import decode
+
         try:
-            tools = decode(Path(name).read_text(encoding="utf-8"))
-            if not tools:
-                raise ValueError("Empty catalog")
-            labels = [
-                f"T{t.number}   {t.name}   Q{t.q}   R{self.job.units.display(t.nose):g}   {status(self.job.tools, t)}"
-                for t in tools
-            ]
-            picked, ok = QInputDialog.getItem(
-                self, "Tool geometry", f"Review in {self.job.units.value}", labels, 0, False
-            )
-            if not ok:
-                return
-            t = tools[labels.index(picked)]
-            occupied = {x.number for x in self.job.tools}
-            target = t.number if t.number not in occupied else max(occupied) + 1
-            number, ok = QInputDialog.getInt(
-                self, "Add tool", f"Add {t.name} as project tool number", target, 1
-            )
-            if ok:
-                self.revise(import_one(self.job, t, number))
-        except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Cannot import", str(exc))
+            data = path.read_bytes()
+            tools = decode(data.decode("utf-8-sig"))
+        except (ValueError, RuntimeError, OSError) as exc:
+            QMessageBox.warning(self, "Cannot load", str(exc))
+            return
+        self.snapshot = (path, tools, sha256(data).hexdigest()[:16])
+        self.update_catalog()
+        self.statusBar().showMessage(f"Comparing against {path.name} until disconnected")
+        if tools and compare:
+            self.exchange(False)
+
+    def exchange(self, outgoing):
+        from .exchange import Exchange
+
+        if self.snapshot is None:
+            return
+        path, tools, _ = self.snapshot
+        dlg = Exchange(self, self.job, tools, outgoing=outgoing)
+        dlg.setWindowTitle(f"{dlg.windowTitle()}   ·   {path.name}")
+        if dlg.exec() and dlg.result_data is not None:
+            if outgoing:
+                self.publish_tools(dlg.result_data)
+            else:
+                self.revise(replace(self.job, tools=dlg.result_data))
 
     def modify(self, key, i, action):
         j = self.job
@@ -513,25 +581,45 @@ class Window(QMainWindow):
         if not name:
             return
         try:
-            self.revise(append_job(self.job, loads(Path(name).read_text(encoding="utf-8"))))
+            from ..catalog import status
+            from .exchange import Exchange
+
+            incoming = loads(Path(name).read_text(encoding="utf-8-sig"))
+            if (self.job.stock, self.job.units, self.job.target) != (
+                incoming.stock,
+                incoming.units,
+                incoming.target,
+            ):
+                raise ValueError("Match setup, units and target before appending")
+            if any(status(self.job.tools, t) == "occupied" for t in incoming.tools):
+                dlg = Exchange(self, self.job, incoming=incoming)
+                if not dlg.exec() or dlg.result_data is None:
+                    return
+                incoming = dlg.result_data
+            self.revise(append_job(self.job, incoming))
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Cannot append", str(exc))
 
     def check_file(self):
         from ..controller import review
 
+        source = "Project tools"
+        tools = self.job.tools
+        if self.snapshot is not None:
+            path, tools, digest = self.snapshot
+            source = f"Snapshot {path.name} · {digest}"
         name, _ = QFileDialog.getOpenFileName(
-            self, "Check against project units and tools", "", "G-code (*.ngc *.nc *.txt)"
+            self, f"Check NGC · {source}", "", "G-code (*.ngc *.nc *.txt)"
         )
         if not name:
             return
         try:
-            notes = review(Path(name).read_text(encoding="utf-8"), self.job.units, self.job.tools)
+            notes = review(Path(name).read_text(encoding="utf-8-sig"), self.job.units, tools)
+            details = "\n".join(notes) or "No conflicting unit or tool metadata found."
             QMessageBox.information(
                 self,
                 "Advisory scan",
-                "\n".join(notes)
-                or "No conflicting unit or tool metadata found. Motion has not been checked.",
+                f"{source}   ·   Project units {self.job.units.value}\n\n{details}\n\nMotion and offsets have not been checked.",
             )
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, "Cannot read", str(exc))
@@ -552,7 +640,12 @@ class Window(QMainWindow):
         name, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Turning-CAM (*.json)")
         if name:
             try:
-                save(Path(name), self.job)
+                path = Path(name)
+                if self.snapshot and path.resolve() == self.snapshot[0].resolve():
+                    raise ValueError(
+                        "Choose a project file separate from the loaded tool snapshot."
+                    )
+                save(path, self.job)
                 self.saved = self.job
                 self.setWindowTitle(self.windowTitle().removesuffix(" *"))
             except (ValueError, RuntimeError, OSError, TypeError) as exc:
@@ -589,7 +682,8 @@ class Window(QMainWindow):
         self.inspection.snapshots(w.result, self.active_operation)
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
-        self.sheet.setPlainText(w.setup_text)
+        self.base_sheet = w.setup_text
+        self.update_catalog()
         self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
         self.slider.setValue(0)
         self.play.setEnabled(bool(self.times))
@@ -652,9 +746,30 @@ class Window(QMainWindow):
         super().closeEvent(event)
 
 
-def main():
+def startup(argv=None):
+    parser = ArgumentParser(
+        prog="turning-cam", description="Open a project for offline review. No machine connection."
+    )
+    parser.add_argument("project", type=Path, nargs="?", help="Turning-CAM project JSON")
+    parser.add_argument("--catalog", type=Path, help="Read-only geometry snapshot for comparison")
+    options = parser.parse_args(argv)
+    job = None
+    if options.project:
+        try:
+            job = loads(options.project.read_text(encoding="utf-8-sig"))
+            for profile in job.profiles:
+                resolve(profile)
+        except (ValueError, RuntimeError, OSError, TypeError) as exc:
+            parser.error(f"Cannot open {options.project} · {exc}")
+    return job, options.catalog
+
+
+def main(argv=None):
+    job, snapshot = startup(argv)
     app = QApplication([])
-    w = Window()
+    w = Window(job)
+    if snapshot:
+        w.attach_snapshot(snapshot)
     w.show()
     return app.exec()
 

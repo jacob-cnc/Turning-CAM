@@ -181,7 +181,7 @@ class Editor(QDialog):
             page("Stock", f)
             page("Advanced clearance", options)
         elif group == "tools":
-            from ..catalog import INSERT_DATA
+            from ..catalog import INSERT_DATA, tool_fields
 
             tool = job.tools[index]
             picker = QComboBox()
@@ -230,19 +230,10 @@ class Editor(QDialog):
 
             def visible():
                 kind = f.readers["kind"]()
-                turn = kind in (Kind.TURN, Kind.BORE)
-                bar = kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON)
-                blade = kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE)
-                f.setRowVisible(picker, turn)
-                for key in ("ic", "included", "mount", "primary", "secondary"):
-                    f.setRowVisible(f.controls[key], turn)
-                for key in ("bar_diameter", "projection"):
-                    f.setRowVisible(f.controls[key], bar)
-                f.setRowVisible(f.controls["length"], bar or blade or kind == Kind.DRILL)
-                f.setRowVisible(f.controls["width"], blade or kind == Kind.DRILL)
-                f.setRowVisible(f.controls["lateral"], blade)
-                f.setRowVisible(f.controls["tip_angle"], kind == Kind.DRILL)
-                f.setRowVisible(f.controls["nose"], kind != Kind.DRILL)
+                keys = tool_fields(kind)
+                f.setRowVisible(picker, "ic" in keys)
+                for field in fields(tool):
+                    f.setRowVisible(f.controls[field.name], field.name in keys)
 
             f.controls["kind"].currentIndexChanged.connect(visible)
             visible()
@@ -466,7 +457,12 @@ class Editor(QDialog):
             for label, c in [("Rough", o.rough), ("Finish", o.finish)]:
                 h = Form(u)
                 h.add("active", "Enabled", bool(c))
-                c = c or o.rough or o.finish
+                c = (
+                    c
+                    or o.rough
+                    or o.finish
+                    or Cutting(job.tools[0].number if job.tools else 0, 0.1, 500)
+                )
                 h.add(
                     "tool",
                     "Tool",
@@ -717,8 +713,14 @@ class Editor(QDialog):
                     raise ValueError("Enter a positive spacing value or choose Automatic")
                 d["doc" if d.pop("counted") else "count"] = None
                 for key, h in zip(("rough", "finish"), stages, strict=True):
+                    if d["family"] == Family.BLOCK or not h.readers["active"]():
+                        d[key] = None
+                        continue
+                    if not job.tools:
+                        raise ValueError("Add a program tool first")
                     params = h.values()
-                    d[key] = Cutting(**params) if params.pop("active") else None
+                    params.pop("active")
+                    d[key] = Cutting(**params)
                 if not (
                     d["family"] == Family.PROFILE and d["rough"] and d["count"] and d["cleanup"]
                 ):

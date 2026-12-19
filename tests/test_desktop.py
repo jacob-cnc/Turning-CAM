@@ -319,3 +319,176 @@ def test_corrective_layer_consent(desktop):
     f["cleanup"].click()
     assert f["allow_corrections"].isHidden()
     assert not e.build().operations[0].allow_corrections
+
+
+def test_snapshot_session_and_batch_recovery(desktop, tmp_path, monkeypatch):
+    from turning.catalog import decode, write_snapshot
+    from turning.desktop.exchange import Exchange
+
+    app, instance = desktop
+    w = app.Window()
+    initial = w.job
+    path = tmp_path / "machine.json"
+    tools = app.stepped().tools
+    write_snapshot(path, tools)
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    monkeypatch.setattr(Exchange, "exec", lambda self: 0)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    before = w.sheet.toPlainText()
+    listing = w.code.toPlainText()
+    w.load_snapshot()
+    assert w.job == initial and w.result and w.export_action.isEnabled()
+    assert "machine.json" in w.sheet.toPlainText() and "T1   Check" in w.sheet.toPlainText()
+    assert w.tree.topLevelItem(1).child(0).text(0).startswith("!")
+    assert listing == w.code.toPlainText()
+
+    def choose(dlg):
+        assert not dlg.confirm.isEnabled()
+        assert dlg.details.item(0, 0).text() == "Kind"
+        assert dlg.details.item(1, 1).text().endswith(" in")
+        dlg.fill()
+        assert not dlg.numbers[1].text()
+        for bad in ("1", "2", "0", "T7"):
+            dlg.numbers[1].setText(bad)
+            assert not dlg.confirm.isEnabled()
+            assert dlg.result_data is None
+        dlg.numbers[1].setText("7")
+        assert dlg.confirm.isEnabled()
+        return 1
+
+    monkeypatch.setattr(Exchange, "exec", choose)
+    w.exchange(False)
+    assert not w.result and not w.export_action.isEnabled()
+    assert w.job.tools[0] == initial.tools[0]
+    assert w.job.operations == initial.operations
+    assert tuple(t.number for t in w.job.tools) == (1, 7, 2, 3, 4, 5)
+    w.undo()
+    assert w.job == initial
+    w.redo()
+    assert len(w.job.tools) == 6
+    w.undo()
+    saved = tmp_path / "new.json"
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *a: (str(saved), ""))
+
+    def outward(dlg):
+        dlg.numbers[1].setText("8")
+        return 1
+
+    monkeypatch.setattr(Exchange, "exec", outward)
+    w.exchange(True)
+    assert decode(saved.read_text(encoding="utf8")) == (*tools, replace(initial.tools[0], number=8))
+    assert decode(path.read_text(encoding="utf8")) == tools and w.job == initial
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert "machine.json" in w.sheet.toPlainText()
+    w.disconnect_snapshot()
+    assert w.sheet.toPlainText() == before
+    assert w.result and w.code.toPlainText() == listing
+
+
+def test_append_conflict_and_undo(desktop, tmp_path, monkeypatch):
+    from turning.desktop.exchange import Exchange
+
+    app, _ = desktop
+    w = app.Window()
+    initial = w.job
+    incoming = replace(initial, tools=(replace(initial.tools[0], nose=0.4),))
+    path = tmp_path / "append.json"
+    app.save(path, incoming)
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    monkeypatch.setattr(Exchange, "exec", lambda self: 0)
+    w.append()
+    assert w.job == initial and not w.undo_stack
+
+    def accept(dlg):
+        dlg.numbers[1].setText("7")
+        return 1
+
+    monkeypatch.setattr(Exchange, "exec", accept)
+    w.append()
+    assert [op.rough.tool for op in w.job.operations] == [1, 7]
+    assert w.job.tools[1].nose == 0.4
+    w.undo()
+    assert w.job == initial
+
+
+def test_block_without_dummy_tool(desktop):
+    from turning.catalog import advisories
+    from turning.domain import Block, Family
+
+    app, _ = desktop
+    w = app.Window()
+    j = w.job
+    block = replace(
+        j.operations[0], family=Family.BLOCK, block=Block("M0", j.units), rough=None, finish=None
+    )
+    job = replace(j, operations=(block,), tools=())
+    w.revise(job)
+    assert not advisories(job, ())
+    result = app.Editor(w, job, "operations", 0).build()
+    assert result.operations[0].rough is result.operations[0].finish is None
+    assert app.generate(result).events[0][-1] == "M0"
+
+
+def test_offline_project_launch_and_snapshot_reload(desktop, tmp_path, monkeypatch):
+    from turning.catalog import write_snapshot
+
+    app, _ = desktop
+    job = app.stepped()
+    p = tmp_path / "stepped part.json"
+    catalog = tmp_path / "lathe tools.json"
+    app.save(p, job)
+    write_snapshot(catalog, job.tools[:1])
+    args = [str(p), "--catalog", str(catalog)]
+    loaded, reference = app.startup(args)
+    w = app.Window(loaded)
+    w.attach_snapshot(reference)
+    assert w.job == w.saved == job and not w.undo_stack
+    assert w.worker is w.result is None
+    assert "to check" in w.tree.topLevelItem(1).text(0)
+    snap = w.snapshot
+    warnings = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda _p, title, msg: warnings.append(title))
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *a: (str(catalog), ""))
+    w.save_file()
+    assert warnings == ["Save failed"]
+    assert catalog.read_text(encoding="utf8") != p.read_text(encoding="utf8")
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text("{}", encoding="utf8")
+    w.attach_snapshot(invalid)
+    assert w.snapshot == snap and warnings[-1] == "Cannot load"
+    full = tmp_path / "complete.json"
+    write_snapshot(full, job.tools)
+    w.attach_snapshot(full)
+    assert w.snapshot != snap and "Compared" in w.tree.topLevelItem(1).text(0)
+    assert w.saved == job and not w.undo_stack
+    with pytest.raises(SystemExit) as error:
+        app.startup([str(invalid)])
+    assert error.value.code == 2
+
+
+def test_scan_uses_attached_snapshot_or_project(desktop, tmp_path, monkeypatch):
+    from turning.catalog import write_snapshot
+
+    app, _ = desktop
+    w = app.Window()
+    tool = w.job.tools[0]
+    path = tmp_path / "lathe.json"
+    write_snapshot(path, (replace(tool, nose=0.4),))
+    w.attach_snapshot(path)
+    code = tmp_path / "sample.txt"
+    code.write_text(app.draft(app.generate(w.job)).text, encoding="utf8")
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(code), ""))
+    messages = []
+    monkeypatch.setattr(app.QMessageBox, "information", lambda _p, title, msg: messages.append(msg))
+    w.check_file()
+    assert "lathe.json" in messages[-1] and "T1 missing or mismatched" in messages[-1]
+    w.disconnect_snapshot()
+    w.check_file()
+    assert "Project tools" in messages[-1] and "No conflicting" in messages[-1]
+    code.write_text("G20 T1 M6 ; (TC_TOOL T1 Q2 SIG00000000000000000000)", encoding="utf8")
+    w.check_file()
+    assert "No conflicting" in messages[-1]

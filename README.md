@@ -12,6 +12,14 @@ Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtua
 
 The current build runs on Windows with Python 3.11. See [capabilities and release checks](QUALIFICATION.md) before evaluating other platforms. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
 
+### Compare a machine tool snapshot
+
+Run `turning-cam examples/stepped.json --catalog examples/tools.json` to open a project with an offline tool reference. Both paths are optional. A desktop or controller shortcut can supply local files with those same arguments. Launch does not start generation or contact a machine.
+
+Right-click **Tools** to compare snapshots, copy additions in either direction or disconnect. A different or missing tool shows an advisory. The program always follows the project's own geometry. [Snapshot exchange and append](BUILD.md#tool-snapshots-and-project-append) covers how to resolve occupied numbers.
+
+![Operator comparison of tool geometry and destination numbers](examples/catalog.png)
+
 ## Planning baseline 0.1
 
 1. [Decision register and worked cases](00-Review.md) covers cleanup, groove leave and handwritten code.

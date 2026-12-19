@@ -441,7 +441,9 @@ def issues(job: Job) -> tuple[Finding, ...]:
             o.family != Family.PART or o == job.operations[-1], "PART", o.id, "Place parting last"
         )
         require(o.profile in profiles, "PROFILE_REF", o.id, "Missing profile")
-        require(o.rough or o.finish, "STAGE", o.id, "Enable rough or finish")
+        require(
+            o.family == Family.BLOCK or o.rough or o.finish, "STAGE", o.id, "Enable rough or finish"
+        )
         require(
             o.leave_dia >= 0 and o.spring >= 0 and o.finish_passes > 0,
             "LEAVE",
