@@ -76,6 +76,11 @@ The new [lookup](src/turning/designations.py) uses independently checked Sandvik
 |[CNMG 12 04 08-MF 2220](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+08-MF++++2220&m=7231325)|CNMG 432|7231325|
 |[DCMT 11 T3 04-UM 235](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT11T304-UM235)|DCMT 3(2.5)1|5730991|
 |[CNMG 12 04 04-MF 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+04-MF++++2015&m=5724363)|CNMG 431|5724363|
+|[CCGT 06 02 02-UM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=CCGT060202-UM1125)|CCGT 2(1.5)0|5724377|
+|[CCGT 06 02 04-UM 1515](https://www.sandvik.coromant.com/da-dk/product-details?c=CCGT+06+02+04-UM++++1515)|CCGT 2(1.5)1|5724105|
+|[CCGT 09 T3 02-UM 1125](https://www.monotaro.com/p/3934/8707/)|CCGT 3(2.5)0|5723008|
+|[CCGT 09 T3 04-UM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=CCGT+09+T3+04-UM+1125)|CCGT 3(2.5)1|5722986|
+|[CCGT 09 T3 08-UM 1515](https://www.monotaro.com/p/6065/7213/)|CCGT 3(2.5)2|5724879|
 |[CCMT 09 T3 08-MR 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CCMT+09+T3+08-MR++++2015)|CCMT 3(2.5)2|5723610|
 |[DCMT 11 T3 08-PF 4425](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT+11+T3+08-PF++++4425&m=7860795)|DCMT 3(2.5)2|7860795|
 |[DNMG 15 06 04-SMC 1115](https://www.sandvik.coromant.com/en-gb/product-details?c=DNMG150604-SMC1115)|DNMG 441|6198223|

@@ -166,7 +166,7 @@ To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot 
 
 ### Fit an insert to a turning or boring tool
 
-Edit T1 in **Journal**. Enter `DNMG442` or `DNMG 15 06 08` under **Designation**. Review the suggested reference. Press Enter or **Fill fields** to copy the name, inscribed circle, angle and nose radius. You can override any value. Enter unlisted tools manually. The [reference list](04-Reuse-and-evidence.md#insert-reference-data) identifies the nine supported products.
+Edit T1 in **Journal**. Enter `DNMG442` or `DNMG 15 06 08` under **Designation**. Review the suggested reference. Press Enter or **Fill fields** to copy the name, inscribed circle, angle and nose radius. You can override any value. Enter unlisted tools manually. The [reference list](04-Reuse-and-evidence.md#insert-reference-data) identifies the supported products. For CCGT, choose 060202, 060204, 09T302, 09T304 or 09T308. For example, type `CCGT09T302` to load its dimensions. Switching to a smaller insert can require shorter measured cutting lengths.
 
 ![Mounted insert with primary, secondary and control point highlighted](examples/insert.png)
 

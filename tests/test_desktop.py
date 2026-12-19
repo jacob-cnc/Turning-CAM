@@ -1195,6 +1195,8 @@ def test_designation_and_mounted_view(desktop, unit):
 
     app, instance = desktop
     j = replace(app.journal(), units=Units(unit))
+    # The shortest CCGT reference has less than 6 mm of straight edge.
+    j = replace(j, tools=(replace(j.tools[0], primary=5, secondary=5),))
     w = app.Window(j)
     e = app.Editor(w, j, "tools", 0)
     e.show()
@@ -2445,4 +2447,32 @@ def test_replay_failure_opens_inspect_without_an_export(desktop, monkeypatch):
     assert w.inspection.failure.tool == 1
     assert not w.export_action.isEnabled() and not w.play.isEnabled()
     assert not w.code.toPlainText() and not w.editor.draft
+    w.close()
+
+
+@pytest.mark.parametrize("unit", ["in", "mm"])
+def test_small_ccgt_requires_measured_lengths(desktop, unit):
+    app, _ = desktop
+    j = replace(app.journal(), units=app.Units(unit))
+    w = app.Window(j)
+    d = app.Editor(w, j, "tools", 0)
+    s = d.suggestion
+    s.code.setCurrentText("CCGT 06 02 04-UM 1515")
+    assert s.use.isEnabled()
+    s.use.click()
+    assert d.form.readers["primary"]() == d.form.readers["secondary"]() == 6
+    assert (
+        "usable length" in d.mount_view.status.text() and f" {unit}." in d.mount_view.status.text()
+    )
+    with pytest.raises(ValueError, match="outside straight side"):
+        d.build()
+    for side in ("primary", "secondary"):
+        d.form.controls[side].setText("0.19" if unit == "in" else "4.9")
+    t = d.build().tools[0]
+    assert (t.ic, t.included, t.nose) == (6.35, 80, 0.3969)
+    assert t.q == j.tools[0].q and t.mount == j.tools[0].mount
+    assert d.mount_view.view.scene().items()
+    d.form.controls["nose"].setText(".008" if unit == "in" else ".2")
+    assert d.build().tools[0].nose == j.units.mm(0.008 if unit == "in" else 0.2)
+    d.close()
     w.close()

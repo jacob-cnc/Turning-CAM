@@ -438,6 +438,8 @@ reference, then press Enter or Fill fields to copy its name, inscribed circle, i
 and nose radius. Every value remains editable. Unknown codes require manual entry. Verify the
 insert against its supplier drawing and set mount, Q and usable lengths independently.</p>
 
+<p>Try CCGT09T302 or CCGT 3(2.5)0. For a smaller insert, try CCGT060204. The previous measured lengths stay in place. Recheck both against the usable straight sides before saving.</p>
+
 <p>Click the gold straight edge for primary length or teal for secondary. Measure each from nose
 tangency to the last usable point. Zero disables one straight edge. The pink cross is the
 control point. In Bushing section, edit the button and toggle individual quadrants. Gold may

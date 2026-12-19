@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBox
 
 from ..designations import REFERENCES, lookup
 from ..domain import Kind
-from ..tooling import mount
+from ..tooling import EdgeLengthError, mount
 from .scene import Preview, path
 
 
@@ -151,6 +151,12 @@ class MountView(QWidget):
             m = mount(t)
             if kind in (Kind.TURN, Kind.BORE) and not (t.primary > 0 or t.secondary > 0):
                 raise ValueError("Enter at least one measured cutting length.")
+        except EdgeLengthError as exc:
+            u = self.form.u
+            self.status.setText(
+                f"Check dimensions. {exc.role.capitalize()} usable length must be between 0 and {u.display(exc.limit):.9g} {u.value}. Measure from nose tangency."
+            )
+            return
         except (ValueError, RuntimeError, OverflowError) as exc:
             self.status.setText("Check dimensions. " + str(exc))
             return

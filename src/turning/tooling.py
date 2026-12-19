@@ -80,9 +80,16 @@ class Mount:
         return (self.insert,) if self.holder is None else (self.insert, self.holder)
 
 
+class EdgeLengthError(GeometryError):
+    def __init__(self, role, limit):
+        super().__init__(f"Productive length outside straight side ({role})")
+        self.role = role
+        self.limit = limit
+
+
 def _label(c, amount, role, reverse=False):
     if amount < 0 or amount > c.length + EPS:
-        raise GeometryError("Productive length outside straight side")
+        raise EdgeLengthError(role, c.length)
     if amount == 0:
         return [Edge("body", c)]
     if abs(amount - c.length) < EPS:
