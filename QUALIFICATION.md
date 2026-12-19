@@ -501,3 +501,15 @@ The 1,440 timed updates stayed below 24 ms. Each tool midpoint matched. Moving v
 [Run 50534878653](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50534878653) on 0fdb139 passed 622 checks with three native skips on each Debian desktop runtime. The headless job passed 549 with 76 skips. This run predates the arc drawing change and guide.
 
 Windows Python 3.13.18 installed wheel e106cda6936310e292f2cd9f428bdef9c45c62fbe9761754d900e34e95faf69e passed 91 desktop, environment and review checks. Context help covered 57 operations across all 30 templates. A keyboard test opened help on a twin start, searched without opening the operation editor, recovered from an unsuccessful search and switched to mounted tool help without generating a plan.
+
+## Indexed entry and spindle hand
+
+[Twenty synthetic G33 cases](evidence/debian13-g33.json) ran in the isolated Debian 13 guest. Standalone rs274 and the gcode geometry callback processed each case in separate temporary directories. Both tools returned success for all cases. The callback environment warned about updating the missing variable file in a fresh directory. No user programs or machine data were provided. Checked the interpreter executable, librs274 and Python binding in the guest image against the 2.9.10 target package above.
+
+The [experiment](BUILD.md#indexed-entry-experiment) included both units and both spindle directions. The largest ideal axial registration error calculated from formatted K and geometry was below 2.28e-11 mm. This is arithmetic on interpreted endpoints. The guest supplied no spindle angle measurements. Reassigning an index, substituting axial lead for the taper drive word and introducing an extra turn into pullout all failed the comparison even with matching canonical words. The guest exercised fixed inputs only. No G33 conversion is available in the application.
+
+Windows Python 3.13.18 installed wheel c3c676bc833c9621558e1b09599678239115bade9066a3ec35ccf6338542f307 passed 106 focused tests with one native skip. A separate Windows check passed 30 native-comparator and thread checks with four interpreter skips. The draft now agrees with the assumed direction in the speed advisory. All 32 saved-project results matched prior evidence except the two bore_thread draft digests. Reverting exactly six S180 M4 lines to S180 M3 reproduced each previous digest.
+
+The installed 60-case template audit also matched every prior value except the two Metric ID thread draft hashes. Both references now reflect the hand correction. All 4,908 movements and 1,552 stock checkpoints were retained.
+
+[Run 50535768975](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50535768975) on 69a2d4d, before these spindle changes, verified the help and arc display updates. Both Debian desktop jobs passed 629 with three native skips. Headless passed 549 with 83 skips.

@@ -192,6 +192,10 @@ def setup(r, evidence=None):
 
             rows.append(f"{op.name}   {t.form.value}   synchronization unqualified")
             rows.extend(summary(t, op.internal, op.spring, u))
+            direction = "M4 reverse" if t.left else "M3 forward"
+            rows.append(
+                f"Draft assumes {direction} toward -Z. Verify spindle direction and tool mounting."
+            )
             tool = next(item for item in j.tools if item.number == (op.finish or op.rough).tool)
             rows.append(section_note(t, op.internal, tool, u))
             rows.append(

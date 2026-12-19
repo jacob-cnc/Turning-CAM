@@ -212,3 +212,32 @@ def test_sync_ownership_comes_from_authored_operation_ranges():
     gap = replace(plan, stroke_ranges=((0, end), (end + 1, stop)))
     with pytest.raises(k.GeometryError, match="Invalid operation stroke range"):
         replay(gap, draft(gap))
+
+
+@pytest.mark.parametrize("left", [False, True])
+def test_thread_spindle_matches_hand_including_infeed(left):
+    from turning.examples import bore_thread
+    from turning.replay import replay
+    from turning.report import setup
+
+    j = bore_thread()
+    op = j.operations[0]
+    op = replace(op, thread=replace(op.thread, left=left))
+    r = generate(replace(j, operations=(op,)))
+    listing = draft(r)
+    expected, other = ("M4", "M3") if left else ("M3", "M4")
+    assert listing.text.count(f"S180 {expected}") == len(r.strokes)
+    assert f"Draft assumes {expected}" in setup(r)
+    assert replay(r, listing).sync_segments == 2 * len(r.strokes)
+    with pytest.raises(ValueError, match="spindle sequence"):
+        verify(r, replace(listing, text=listing.text.replace(expected, other, 1)))
+
+    # Even if the emitted drive and pullout agree with one another, the
+    # authored hand must be checked separately.
+    records = list(r.stock.history)
+    for i, rec in enumerate(records):
+        cmd = rec.command
+        if cmd.sync:
+            records[i] = replace(rec, command=replace(cmd, sync=replace(cmd.sync, left=not left)))
+    with pytest.raises(ValueError, match="spindle sequence"):
+        draft(replace(r, stock=replace(r.stock, history=tuple(records))))

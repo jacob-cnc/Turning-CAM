@@ -90,7 +90,17 @@ def draft(result: Result):
             mapping.extend((len(lines), len(lines)))
             continue
         if not stroke.transfer:
-            lines.append(f"S{setting.rpm} M3")
+            # The radial infeed precedes the synchronized drive. Use the
+            # hand of the entire stroke, including for the first move.
+            directions = {
+                rec.command.sync.left
+                for rec in result.stock.history[stroke.first : stroke.stop]
+                if rec.command.sync
+            }
+            if len(directions) > 1:
+                raise ValueError("Inconsistent spindle hand within thread stroke")
+            spindle = "M4" if True in directions else "M3"
+            lines.append(f"S{setting.rpm} {spindle}")
         if stroke.cycle:
             plane, bottom, step = stroke.cycle
             word = f"G83 Z{fmt(bottom)} R{fmt(plane)} Q{fmt(step)} F{fmt(setting.feed)}"
@@ -234,7 +244,7 @@ def decode(text):
             tool = int(line[1:-3])
             p = None
             continue
-        if line.startswith("S") and line.endswith(" M3"):
+        if line.startswith("S") and line.endswith((" M3", " M4")):
             speed = int(line[1:-3])
             continue
         initial = line.startswith("(ASSUME ") and line.endswith(")")
@@ -304,6 +314,12 @@ def verify_transitions(result, listing):
     """Check tool and spindle events at the motion boundary where they belong."""
     tools = {t.number: t for t in result.job.tools}
     restored = {i for i, _, status, _ in result.events if status != "operator event"}
+    reverse = {
+        index
+        for op, (start, stop) in zip(result.job.operations, result.stroke_ranges, strict=True)
+        if op.thread and op.thread.left
+        for index in range(start, stop)
+    }
     previous = None
     expected = []
 
@@ -336,7 +352,8 @@ def verify_transitions(result, listing):
         else:
             lead = result.stock.history[stroke.first].command.sync
             if not lead or not lead.tap_reserve:
-                expected.append((stroke.first, f"S{stroke.settings.rpm} M3"))
+                direction = "M4" if i in reverse else "M3"
+                expected.append((stroke.first, f"S{stroke.settings.rpm} {direction}"))
         previous = number
     add_notes(len(result.strokes), len(result.stock.history))
 

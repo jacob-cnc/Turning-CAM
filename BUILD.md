@@ -435,3 +435,15 @@ Replace `--templates` with `--compare-templates evidence/template-boundaries.jso
 Exit 0 indicates completed requested offline checks. A template mismatch returns 1 with differences retained in the output. An invalid reference or unsupported INI is an error. A record with known differences cannot become a comparison baseline. Compare the application source digest, dependency versions, OS, INI digest and wheel verification separately. A match does not grant machine capabilities or replace native interpretation or physical checks.
 
 On pushes that already trigger Offline gates, the marker `[template audit]` in the head commit message adds the complete comparison to the 3.13 Trixie job only. This optional step uses the installed wheel and checked-in template reference. Routine pushes still exercise the template registry and comparison failures without duplicating all replay work.
+
+## Indexed entry experiment
+
+[Fixed G33 tests](tests/test_native_thread.py) and [guest observations](evidence/debian13-g33.json) cover two starts on a cylinder and three on a taper. All usable spans run from Z0 to Z−22 mm. Each start crosses the same diameter at Z0. Only the hypothetical air-side travel varies. The production planner keeps a common entry plane with explicit angular phase.
+
+The probes model an index at least 6.35 mm ahead of the face. The first start has a whole number of leads to reach Z0. The remaining starts add whole pitches in spindle order to register at 180° or 120° intervals at that same datum. These extensions have no mounted tool or clearance proof. Never apply them automatically.
+
+[LinuxCNC 2.9 G33](https://linuxcnc.org/docs/2.9/html/gcode/g-code.html#gcode:g33) defines K along the drive. The comparator derives ideal turns from callback geometry and formatted source K. It checks the standalone interpreter's rounded K separately. Only initial registration wraps at a whole revolution. The checks at drive end and pullout end preserve accumulated error.
+
+Both G33 blocks produced their own start and stop synchronization calls. The [LinuxCNC 2.9.10 trajectory planner](https://github.com/LinuxCNC/linuxcnc/blob/v2.9.10/src/emc/tp/tp.c) keeps spindle state beyond what these callbacks report. Verify actual index behavior, acceleration, signed phase at the datum on every pass, continuous pullout and the entire approach before any target qualification.
+
+For negative-Z threading the guarded draft assumes forward M3 for right-hand threads and reverse M4 for left-hand threads. The post reads the synchronized stroke including when its first move is radial. Verification independently reads the authored hand and operation stroke ranges. Check mounting and machine direction separately.
