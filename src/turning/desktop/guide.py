@@ -152,14 +152,16 @@ division and click two vertices. Zoom in if they overlap. A valid connection app
 Divisions. Remove its row to undo that draft division. Only accepting the editor changes the
 project.</p>
 
-<p><b>90° quadrant.</b> Select the row after the start. Enter a physical radius, choose the starting tangent and pick a quarter of the circle. Check the computed endpoint before applying. Arc by radius keeps both endpoints and offers the possible sweeps. Select an arc row to edit its center and G2/G3 direction or restore a line.</p>
+<p><b>90° quadrant.</b> Select the row after the start. Enter a physical radius, choose the starting tangent and pick a quarter of the circle. Check the computed endpoint before applying. Arc by radius keeps both endpoints. Its two choices stay inside their X and Z limits. Increase the radius for a shallower arc. Select an arc row to edit its center and G2/G3 direction or restore a line.</p>
 <p><b>Arcs and corners.</b> To keep both endpoints fixed, select the row at the end of the edge
 and choose Tangent arc. Previous and Next refer to the adjoining edges. Both means the same arc
 fits both sides. For example, use a radial face ending at X10 Z0, a line to X16 Z−2 and a
-cylinder toward −Z in mm. Replacing the line gives R3.25 tangent to the face or R2.166667
-tangent to the cylinder. For a known radius at a vertex, Round corner trims both neighbors.
-Chamfer measures equal distances along them. Reassign attached divisions first. Recheck
-tangencies after later edits.</p>
+cylinder toward −Z in mm. R3.25 stays within the endpoints and touches the face tangentially.
+Select the theoretical intersection and choose Radius blend or Chamfer. The Break column
+shows R for radius or C for equal distance along each edge. Double-click the value to edit
+or select Clear break. The original coordinates stay editable. Divisions attach at the start
+or end of a break. Show problem locates invalid geometry. Row 1 closes the wire, so omit
+a repeated last point.</p>
 
 <h2>Face and turn a journal</h2>
 
@@ -312,8 +314,7 @@ does not add a finish edge.</p>
 two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the
 next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert
 bounded corrective cuts. Try five equal levels in the OD recess template. Inspect shows where
-the second level needs a correction. To permit extra cuts while keeping five main levels, check
-Allow corrective layers beyond count. Review their X and Z bounds in Setup.</p>
+the second level needs a correction. Allow extra roughing cuts if needed is on by default when switching to counted roughing with cleanup. The five main levels stay equally spaced. Turn it off to stop for review when an extra layer is needed. Review their X and Z bounds in Setup.</p>
 
 <h2>Face groove · millimeters</h2>
 

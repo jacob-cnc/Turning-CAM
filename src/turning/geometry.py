@@ -68,6 +68,10 @@ class Region:
 
 
 def resolve(p: Profile) -> Region:
+    if len(p.vertices) >= 3 and p.vertices[0].point == p.vertices[-1].point:
+        raise k.GeometryError(
+            "Last row repeats the first. Row 1 closes the profile. Set its incoming role, then remove the duplicate last row."
+        )
     points = {v.id: v.point.zx for v in p.vertices}
     if (
         len(points) != len(p.vertices)
@@ -219,7 +223,22 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
         raise k.GeometryError("Reassign attached divider before trimming")
     i = next(i for i, v in enumerate(p.vertices) if v.id == key)
     j = (i + 1) % len(p.vertices)
-    a, b = incoming(p, i), incoming(p, j)
+    used = {p.id, *(v.id for v in p.vertices), *(d.id for d in p.divisions)}
+    pair = corner_vertices(
+        p.vertices[i - 1], p.vertices[i], p.vertices[j], size, rounded=rounded, used=used
+    )
+    out = replace(p, vertices=p.vertices[:i] + pair + p.vertices[i + 1 :])
+    resolve(out)
+    return out
+
+
+def corner_vertices(previous, tip, following, size, *, rounded, used):
+    """Local construction for a draft. Full profile validation still runs on acceptance."""
+    if not isfinite(size) or size <= k.EPS:
+        raise k.GeometryError("Select a positive size")
+    p = Profile("Corner", (previous, tip, following), id="draft")
+    key = tip.id
+    a, b = incoming(p, 1), incoming(p, 2)
     u, v = a.tangent(1), b.tangent(0)
     turn = u.conjugate() * v
     if abs(turn.imag) < 1e-10:
@@ -237,10 +256,9 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
         else:
             x, y = a.b - u * trim, b.a + v * trim
         center = x + u * 1j * (size if turn.imag > 0 else -size)
-    end = replace(p.vertices[i], point=Point(x.real, x.imag))
+    end = replace(tip, point=Point(x.real, x.imag))
     # A second trim at the same incoming edge must preserve the earlier
     # break's identity, even when the new edge precedes it in wire order.
-    used = {p.id, *(v.id for v in p.vertices), *(d.id for d in p.divisions)}
     name = key + ".break"
     suffix = 2
     while name in used:
@@ -248,14 +266,12 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
         suffix += 1
     arc = Vertex(
         Point(y.real, y.imag),
-        p.vertices[j].role,
+        following.role,
         Point(center.real, center.imag) if rounded else None,
         rounded and turn.imag < 0,
         id=name,
     )
-    out = replace(p, vertices=p.vertices[:i] + (end, arc) + p.vertices[i + 1 :])
-    resolve(out)
-    return out
+    return end, arc
 
 
 def with_arc(p, i, arc):
@@ -320,3 +336,39 @@ def arc_solutions(a, b, radius):
     )
     curves = [k.Curve.arc(a, b, c, cw) for c in centers for cw in (False, True)]
     return tuple(sorted(curves, key=lambda e: (abs(e.sweep), e.sweep)))
+
+
+def bounded_radius_min(a, b):
+    """Smallest circle whose minor arc is monotone in both Z and radius."""
+    d = b - a
+    short = min(abs(d.real), abs(d.imag))
+    if not isfinite(abs(d)) or short <= k.EPS:
+        raise k.GeometryError(
+            "A bounded arc needs a change in both X and Z. Use a line or add a vertex at the turning point."
+        )
+    # At the limit the center aligns with one endpoint along the shorter
+    # coordinate. Equating squared radii gives 2 R short = |chord|².
+    return (d.real**2 + d.imag**2) / (2 * short)
+
+
+def inside_endpoint_box(c):
+    """Test the whole sweep, including every interior cardinal point."""
+    z0, z1 = sorted((c.a.real, c.b.real))
+    r0, r1 = sorted((c.a.imag, c.b.imag))
+    return all(
+        z0 - k.EPS <= p.real <= z1 + k.EPS and r0 - k.EPS <= p.imag <= r1 + k.EPS
+        for p in k.curve_extrema(c)
+    )
+
+
+def bounded_arcs(a, b, radius):
+    """Both bulges between fixed vertices. No major or overhanging alternative."""
+    minimum = bounded_radius_min(a, b)
+    if not isfinite(radius) or radius < minimum - k.EPS:
+        raise k.GeometryError("Radius too small for these X and Z limits.")
+    curves = tuple(c for c in arc_solutions(a, b, max(radius, minimum)) if inside_endpoint_box(c))
+    if len(curves) != 2:
+        raise k.GeometryError(
+            "Cannot resolve both bounded arcs at this radius. Check the dimensions."
+        )
+    return tuple(sorted(curves, key=lambda c: c.sweep))

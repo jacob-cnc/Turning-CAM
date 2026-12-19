@@ -332,9 +332,12 @@ def test_corrective_layer_consent(desktop):
     assert f["allow_corrections"].isHidden()
     f["counted"].click()
     f["count"].setText("5")
-    assert not e.build().operations[0].allow_corrections
-    f["allow_corrections"].click()
     assert e.build().operations[0].allow_corrections
+    f["allow_corrections"].click()
+    assert not e.build().operations[0].allow_corrections
+    reopened = app.Editor(w, e.build(), "operations", 0)
+    assert not reopened.form.controls["allow_corrections"].isChecked()
+    f["allow_corrections"].click()
     f["cleanup"].click()
     assert f["allow_corrections"].isHidden()
     assert not e.build().operations[0].allow_corrections
@@ -1488,7 +1491,7 @@ def test_profile_preview_invalidation(desktop):
     e.grid.item(3, 1).setText("")
     assert s.pending is None and s.region is None and not s.view.points
     QTest.qWait(250)
-    assert s.region is None and not s.divide.isEnabled()
+    assert s.region is None and s.divide.isEnabled()
     assert 3 not in s.curves and 4 not in s.curves and 0 not in s.curves
     assert "Row 4" in s.message.text()
     e.grid.item(3, 1).setText(".25")
@@ -1496,7 +1499,7 @@ def test_profile_preview_invalidation(desktop):
     assert len(s.region.zones) == 3
     e.divisions.item(1, 1).setText("bad")
     s.refresh()
-    assert s.region is None and not s.divide.isEnabled()
+    assert s.region is None and s.divide.isEnabled()
     e.divisions.removeRow(1)
     s.refresh()
     assert len(s.region.zones) == 2
@@ -1521,7 +1524,7 @@ def test_trim_defers_scope_review(desktop, monkeypatch):
     calls = []
     monkeypatch.setattr(Reselect, "exec", lambda d: calls.append(d) or 0)
     monkeypatch.setattr(app.QInputDialog, "getDouble", lambda *a: (0.01, True))
-    next(b for b in e.findChildren(QPushButton) if b.text().startswith("Round corner")).click()
+    next(b for b in e.findChildren(QPushButton) if b.text().startswith("Radius blend")).click()
     e.section.refresh()
     assert e.section.curves[5].center is not None and not calls
     with pytest.raises(CancelledEdit):
@@ -2523,4 +2526,95 @@ def test_worker_reuses_only_verified_current_document(desktop, monkeypatch):
     assert w.prefix is None
     w.undo()
     assert w.job == job
+    w.close()
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+def test_edit_intersection(desktop, monkeypatch, rounded):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.arcs import RadiusSelector
+    from turning.desktop.scene import xy
+    from turning.domain import Point, Profile, Role, Units, Vertex
+    from turning.storage import dumps, loads
+
+    app, instance = desktop
+    w = app.Window()
+    u = Units.IN
+    points = [(2, 0.015), (1.95, -0.015), (1.95, -0.50), (1.70, -0.50), (1.70, 0.015), (2, 0.015)]
+    p = Profile(
+        "Demo",
+        tuple(
+            Vertex(
+                Point.display(x, z, u),
+                Role.BOUNDARY if i in (0, 4, 5) else Role.CONTOUR,
+                id=f"V{i + 1}",
+            )
+            for i, (x, z) in enumerate(points)
+        ),
+    )
+    job = replace(w.job, units=u, profiles=(replace(p, vertices=p.vertices[:-1]),), operations=())
+    e = app.Editor(w, job, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    from PySide6.QtWidgets import QPushButton
+
+    e.grid.setCurrentCell(4, 1)
+    next(
+        b for b in e.grid.parentWidget().findChildren(QPushButton) if b.text() == "Add row"
+    ).click()
+    for j, val in enumerate(["V6", "2", ".015", "boundary"]):
+        e.grid.item(5, j).setText(val)
+    s = e.section
+    e.apply()
+    assert "V6" in s.error and "V1" in s.error and e.grid.currentRow() == 5
+    s.merge.click()
+    s.blank.click()
+    s.ids.click()
+    instance.processEvents()
+    view = s.view
+    assert view.viewport().cursor().shape() == Qt.CursorShape.ArrowCursor
+
+    def click(i):
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(xy(view.points[i]))
+        )
+        instance.processEvents()
+
+    click(1)
+    assert view.highlight == 1 and e.grid.currentRow() == 1
+    arc = RadiusSelector(e, view.points[0], view.points[1], u)
+    arc.show()
+    instance.processEvents()
+    for thumbnail in arc.views:
+        assert thumbnail.viewport().rect().contains(thumbnail.mapFromScene(arc.rect).boundingRect())
+    assert float(arc.radius.text()) == pytest.approx(0.0305)
+    arc.radius.setText(".03")
+    assert not any(b.isEnabled() for b in arc.buttons)
+    arc.radius.setText(".05")
+    assert len(arc.curves) == 2
+    arc.close()
+    monkeypatch.setattr(app.QInputDialog, "getDouble", lambda *args: (0.01, True))
+    monkeypatch.setattr(app.QInputDialog, "getItem", lambda *args: (args[3][1], True))
+    (s.radius if rounded else s.chamfer).click()
+    assert e.grid.rowCount() == 5 and view.points[1] == p.vertices[1].point.zx
+    assert e.grid.item(1, 7).text() == ("R 0.01" if rounded else "C 0.01")
+    s.from_here.click()
+    click(4)
+    assert len(s.region.zones) == 2
+    saved = loads(dumps(e.build()))
+    q = saved.profiles[0]
+    assert len(q.vertices) == 6 and q.divisions[0].start == q.vertices[2].id
+    e.close()
+    f = app.Editor(w, saved, "profiles", 0)
+    assert f.grid.rowCount() == 5 and f.build() == saved
+    assert f.divisions.item(0, 1).text() == "V2"
+    f.section.pick(1)
+    f.grid.item(1, 2).setText("-.02")
+    f.section.refresh()
+    assert f.section.region and f.section.base.vertices[2].corner.original.z == u.mm(-0.02)
+    f.section.clear_break.click()
+    assert len(f.section.region.profile.vertices) == 5 and f.section.base.divisions[0].start == "V2"
+    f.close()
     w.close()

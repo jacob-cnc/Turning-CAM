@@ -152,7 +152,10 @@ def table(headers, rows, make_row=None):
         i = tab.rowCount()
         tab.insertRow(i)
         for j, v in enumerate(row):
-            tab.setItem(i, j, QTableWidgetItem(str(v)))
+            item = QTableWidgetItem(str(v))
+            if headers[j] == "Break":
+                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            tab.setItem(i, j, item)
 
     for row in rows:
         append(row)
@@ -489,7 +492,11 @@ class Editor(QDialog):
             pair.addWidget(self.mount_view, 2)
             page("Program tool", pair)
         elif group == "profiles":
-            p = job.profiles[index]
+            from ..domain import CornerBreak
+            from .corners import authored, expand
+
+            original = job.profiles[index]
+            p, initial_breaks = authored(original)
 
             def xy(pt):
                 return (
@@ -503,6 +510,7 @@ class Editor(QDialog):
                     v.role.value,
                     *xy(v.center),
                     "CW" if v.clockwise else "CCW" if v.center else "",
+                    "",
                 ]
                 for v in p.vertices
             ]
@@ -513,18 +521,26 @@ class Editor(QDialog):
             def vertex_row(tab):
                 current = used | {tab.item(i, 0).text() for i in range(tab.rowCount())}
                 number = next(n for n in range(1, len(current) + 2) if f"V{n}" not in current)
-                return [f"V{number}", "", "", "contour", "", "", ""]
+                return [f"V{number}", "", "", "contour", "", "", "", ""]
 
             vertices, _ = table(
-                ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows, vertex_row
+                ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn", "Break"],
+                rows,
+                vertex_row,
             )
 
-            from ..geometry import arc_solutions, corner, incoming, tangent_solutions
-            from .arcs import Quarter, Selector
+            from ..geometry import (
+                bounded_arcs,
+                corner_vertices,
+                incoming,
+                inside_endpoint_box,
+                tangent_solutions,
+            )
+            from .arcs import Quarter, RadiusSelector, Selector
 
             grid = vertices.itemAt(0).widget()
             self.grid = grid
-            for col, width in enumerate((64, 92, 92, 92, 92, 92, 63)):
+            for col, width in enumerate((53, 80, 80, 91, 92, 92, 63, 76)):
                 grid.setColumnWidth(col, width)
             for col in (3, 6):
                 grid.setItemDelegateForColumn(col, EdgeChoice(grid))
@@ -535,7 +551,40 @@ class Editor(QDialog):
 
             for column in (4, 5, 6):
                 grid.hideColumn(column)
-            grid.horizontalHeader().setStretchLastSection(True)
+            grid.horizontalHeader().setStretchLastSection(False)
+
+            def get_break(i):
+                cell = grid.item(i, 7)
+                return cell.data(Qt.ItemDataRole.UserRole) if cell else None
+
+            def set_break(i, entry):
+                if i < 0:
+                    return
+                cell = grid.item(i, 7)
+                cell.setData(Qt.ItemDataRole.UserRole, entry)
+                cell.setText(
+                    ("R " if entry[1].rounded else "C ") + f"{u.display(entry[1].size):.8g}"
+                    if entry
+                    else ""
+                )
+                cell.setToolTip(
+                    ("Radius" if entry[1].rounded else "Chamfer distance along each edge")
+                    + (" · divisions at end" if entry[1].attach_end else " · divisions at start")
+                    if entry
+                    else "Select a vertex and choose Radius blend or Chamfer."
+                )
+
+            for i, entry in initial_breaks.items():
+                set_break(i, entry)
+
+            self.set_break = set_break
+            self.get_break = get_break
+
+            def compiled():
+                return expand(
+                    draft_profile(), {i: b for i in range(grid.rowCount()) if (b := get_break(i))}
+                )
+
             details = QWidget()
             fields_layout = QHBoxLayout(details)
             fields_layout.setContentsMargins(0, 0, 0, 0)
@@ -552,7 +601,21 @@ class Editor(QDialog):
                 centers[j].textEdited.connect(lambda text, col=j + 4: update_cell(col, text))
             direction = QComboBox()
             direction.addItems(["G2", "G3"])
-            direction.activated.connect(lambda index: update_cell(6, ("CW", "CCW")[index]))
+
+            def change_side(index):
+                i = grid.currentRow()
+                try:
+                    a, b = arc_points(i)
+                    center = grid_point(grid, i, 4, u).zx
+                    set_arc(i, bounded_arcs(a, b, abs(a - center))[index])
+                except (ValueError, RuntimeError, OverflowError) as exc:
+                    show_arc()
+                    QMessageBox.warning(
+                        self, "Arc", f"{exc} Choose Arc by radius to set a new radius."
+                    )
+
+            direction.activated.connect(change_side)
+            self.arc_direction = direction
             fields_layout.addWidget(direction)
 
             def straighten():
@@ -624,7 +687,15 @@ class Editor(QDialog):
                     profile = draft_profile()
                     if len(profile.vertices) < 3:
                         raise ValueError("Enter three or more vertices first.")
-                    choices = tangent_solutions(profile, i)
+                    choices = tuple(
+                        pair
+                        for pair in tangent_solutions(profile, i)
+                        if inside_endpoint_box(pair[1])
+                    )
+                    if not choices:
+                        raise ValueError(
+                            "Neither tangent stays within the endpoint limits. Choose Arc by radius or add a vertex at the extreme."
+                        )
                     prev = incoming(profile, (i - 1) % len(profile.vertices))
                     following = incoming(profile, (i + 1) % len(profile.vertices))
                     span = 0.45 * abs(choices[0][1].b - choices[0][1].a)
@@ -637,40 +708,43 @@ class Editor(QDialog):
                 except (ValueError, RuntimeError) as exc:
                     QMessageBox.warning(self, "Tangent arc", str(exc))
 
+            def arc_points(i):
+                if i < 0 or grid.rowCount() < 2:
+                    raise ValueError("Enter two endpoints first.")
+                return tuple(
+                    grid_point(grid, row, 1, u).zx for row in ((i - 1) % grid.rowCount(), i)
+                )
+
             def edit_arc():
                 i = grid.currentRow()
                 if i < 0:
                     return
                 try:
-                    a, b = [
-                        grid_point(grid, row, 1, u).zx for row in ((i - 1) % grid.rowCount(), i)
-                    ]
-                    radius, ok = QInputDialog.getDouble(
-                        self,
-                        "Radius-defined arc",
-                        f"Physical radius ({u.value}) · minimum {u.display(abs(a - b) / 2):.10g}",
-                        u.display(abs(a - b) * 0.6),
-                        u.display(abs(a - b) / 2),
-                        1e6,
-                        8,
-                    )
-                    if not ok:
-                        return
-                    choose_arc(i, arc_solutions(a, b, u.mm(radius)))
-                except ValueError as exc:
+                    a, b = arc_points(i)
+                    current = None
+                    if grid.item(i, 6).text():
+                        try:
+                            current = abs(a - grid_point(grid, i, 4, u).zx)
+                        except ValueError:
+                            pass
+                    dlg = RadiusSelector(self, a, b, u, current)
+                    if dlg.exec() and dlg.choice:
+                        set_arc(i, dlg.choice)
+                except (ValueError, RuntimeError, OverflowError) as exc:
                     QMessageBox.warning(self, "Arc", str(exc))
 
             def trim(rounded):
                 i = grid.currentRow()
                 if i < 0:
                     return
+                old = get_break(i)
                 size, ok = QInputDialog.getDouble(
                     self,
                     "Radius" if rounded else "Chamfer",
                     f"Physical radius ({u.value})"
                     if rounded
                     else f"Distance along each edge ({u.value})",
-                    u.display(0.25),
+                    u.display(old[1].size if old else 0.25),
                     0,
                     1e6,
                     8,
@@ -678,23 +752,46 @@ class Editor(QDialog):
                 if not ok:
                     return
                 try:
-                    before = draft_profile()
-                    resolve(before)
-                    after = corner(before, before.vertices[i].id, u.mm(size), rounded=rounded)
-                    grid.insertRow(i + 1)
-                    for row in (i, i + 1):
-                        v = after.vertices[row]
-                        values = [
-                            v.id,
-                            *xy(v.point),
-                            v.role.value,
-                            *xy(v.center),
-                            "CW" if v.clockwise else "CCW" if v.center else "",
+                    if grid.rowCount() < 3:
+                        raise ValueError("Enter this vertex and both adjacent points first.")
+                    prev, tip, nxt = (
+                        draft_vertex(row % grid.rowCount()) for row in (i - 1, i, i + 1)
+                    )
+                    names = used | {
+                        grid.item(row, 0).text().strip() for row in range(grid.rowCount())
+                    }
+                    names.update(b[0] for r in range(grid.rowCount()) if (b := get_break(r)))
+                    pair = corner_vertices(prev, tip, nxt, u.mm(size), rounded=rounded, used=names)
+                    links = [
+                        (row, j)
+                        for row, values in enumerate(getdiv())
+                        for j in (1, 2)
+                        if values[j] == tip.id
+                    ]
+                    if links:
+                        options = [
+                            f"{label}   ·   XØ {xy(v.point)[0]}   Z {xy(v.point)[1]}"
+                            for v, label in zip(
+                                pair, ("Start of break", "End of break"), strict=True
+                            )
                         ]
-                        for col, val in enumerate(values):
-                            grid.setItem(row, col, QTableWidgetItem(val))
-                        remember_point(grid, row, 1, v.point)
-                        remember_point(grid, row, 4, v.center)
+                        selection, accepted = QInputDialog.getItem(
+                            self,
+                            "Division endpoint",
+                            f"Move divisions attached to {tip.id} to",
+                            options,
+                            int(bool(old and old[1].attach_end)),
+                            False,
+                        )
+                        if not accepted:
+                            return
+                        attach = bool(options.index(selection))
+                    else:
+                        attach = False
+                    spec = CornerBreak(tip.point, u.mm(size), rounded, attach)
+                    set_break(i, (old[0] if old else pair[1].id, spec))
+                    grid.selectRow(i)
+                    self.section.refresh()
                 except (ValueError, RuntimeError) as exc:
                     QMessageBox.warning(self, "Corner", str(exc))
 
@@ -703,16 +800,6 @@ class Editor(QDialog):
                 ("90° quadrant…", quarter),
                 ("Arc by radius…", edit_arc),
                 ("Tangent arc…", tangent),
-            ]:
-                button = QPushButton(title)
-                button.clicked.connect(fn)
-                bar.addWidget(button)
-            vertices.insertLayout(0, bar)
-            bar = QHBoxLayout()
-            bar.addWidget(QLabel("Selected vertex"))
-            for title, fn in [
-                ("Round corner…", lambda: trim(True)),
-                ("Chamfer…", lambda: trim(False)),
             ]:
                 button = QPushButton(title)
                 button.clicked.connect(fn)
@@ -773,19 +860,30 @@ class Editor(QDialog):
             layout.removeWidget(tabs)
             split = QSplitter()
             split.addWidget(tabs)
-            self.section = ProfilePreview(self, job, draft_profile, draft_vertex)
+            self.section = ProfilePreview(self, job, compiled, draft_vertex)
+
+            def clear_break():
+                set_break(grid.currentRow(), None)
+                self.section.refresh()
+
+            self.section.clear_break.clicked.connect(clear_break)
+            grid.cellDoubleClicked.connect(
+                lambda i, j: trim(get_break(i)[1].rounded) if j == 7 and get_break(i) else None
+            )
+            self.section.radius.clicked.connect(lambda: trim(True))
+            self.section.chamfer.clicked.connect(lambda: trim(False))
             split.addWidget(self.section)
             split.setSizes([430, 660])
             layout.addWidget(split)
 
             def build():
-                q = draft_profile()
+                q = compiled()
                 if not p.vertices:
                     if len(q.vertices) < 3:
                         raise ValueError("Enter at least three distinct vertices")
                     resolve(q)
                     return replace(job, profiles=splice(job.profiles, index, q))
-                return change_profile(self, job, p, q)
+                return change_profile(self, job, original, q)
         else:
             o = job.operations[index]
             p = next(p for p in job.profiles if p.id == o.profile)
@@ -856,7 +954,15 @@ class Editor(QDialog):
             f.add("doc", self.by_depth, o.doc or 1.27)
             f.add("count", self.by_count, o.count or 1, int)
             f.add("cleanup", "Rough cleanup", o.cleanup)
-            f.add("allow_corrections", "Allow corrective layers beyond count", o.allow_corrections)
+            saved_choice = o.family == Family.PROFILE and o.rough and o.count and o.cleanup
+            f.add(
+                "allow_corrections",
+                "Allow extra roughing cuts if needed",
+                o.allow_corrections if saved_choice else True,
+            )
+            tip = "Keep the requested levels evenly spaced. Allow extra cuts where leftover stock would make the next cut too deep. If off, generation stops for review."
+            f.controls["allow_corrections"].setToolTip(tip)
+            f.labelForField(f.controls["allow_corrections"]).setToolTip(tip)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
             page("Operation", f)
@@ -1524,6 +1630,11 @@ class Editor(QDialog):
         except CancelledEdit:
             return
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
+            if hasattr(self, "section"):
+                self.section.refresh()
+                if self.section.error:
+                    self.section.show_issue()
+                    return
             QMessageBox.warning(self, "Review inputs", str(exc))
             return
         self.result_job = candidate

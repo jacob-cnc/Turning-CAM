@@ -66,6 +66,14 @@ class Role(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class CornerBreak:
+    original: Point
+    size: float
+    rounded: bool
+    attach_end: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Vertex:
     """Role and optional arc center refer to the incoming edge, including the closing edge."""
 
@@ -74,6 +82,8 @@ class Vertex:
     center: Point | None = None
     clockwise: bool = False
     id: str = field(default_factory=uid)
+    # Only on the generated second endpoint, immediately after the trimmed vertex.
+    corner: CornerBreak | None = None
 
 
 @dataclass(frozen=True, slots=True)

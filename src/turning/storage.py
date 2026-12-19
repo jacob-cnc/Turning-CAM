@@ -12,7 +12,7 @@ from pathlib import Path
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from .domain import Block, GrooveFinish, Job, Motion, Operation, Tool, issues
+from .domain import Block, GrooveFinish, Job, Motion, Operation, Tool, Vertex, issues
 
 
 @cache
@@ -48,6 +48,8 @@ def _convert(t, v, where, reading):
                     "tap_left": False,
                     **v,
                 }
+            if t is Vertex and type(v) is dict:
+                v = {"corner": None, **v}
             if t is Block and type(v) is dict:
                 v = {"event": None, "keep_incoming": False, **v}
             if t is Job and type(v) is dict:
@@ -79,6 +81,8 @@ def _convert(t, v, where, reading):
         if not reading and t is Tool and v.first_cut_min is None and v.first_cut_max is None:
             values.pop("first_cut_min")
             values.pop("first_cut_max")
+        if not reading and t is Vertex and v.corner is None:
+            values.pop("corner")
         return t(**values) if reading else values
     if issubclass(t, StrEnum):
         if reading:

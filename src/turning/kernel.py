@@ -126,6 +126,17 @@ class Curve:
         return d / abs(d)
 
 
+def curve_extrema(c):
+    yield c.a
+    yield c.b
+    if c.center is None:
+        return
+    for unit in (1, -1, 1j, -1j):
+        angle = (phase(unit / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
+        if angle < abs(c.sweep):
+            yield c.center + unit * abs(c.a - c.center)
+
+
 def fraction(c, p):
     if abs(p - c.a) < EPS:
         return 0.0
@@ -588,3 +599,20 @@ def boundary_spans(curve, stock):
 def removed_spans(curve, stock):
     """Portions of an earlier boundary no longer contained in stock."""
     return tuple(_decode(edge) for edge in _walk(subtract(_edge(curve), stock), TopAbs_EDGE))
+
+
+def edge_conflict(a: Curve, b: Curve):
+    """Locate non-joint contact for diagnostics on a rejected wire."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
+
+    section = BRepAlgoAPI_Section(_edge(a), _edge(b))
+    if not section.IsDone():
+        raise GeometryError("Could not isolate edge contact")
+    shape = section.Shape()
+    if any(True for _ in _walk(shape, TopAbs_EDGE)):
+        return "overlap"
+    for v in _walk(shape, TopAbs_VERTEX):
+        p = _val(BRep_Tool.Pnt_s(TopoDS.Vertex(v)))
+        if min(abs(p - a.a), abs(p - a.b)) > EPS or min(abs(p - b.a), abs(p - b.b)) > EPS:
+            return "cross or touch"
+    return None

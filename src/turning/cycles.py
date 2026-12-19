@@ -10,7 +10,7 @@ from .domain import Family, GrooveFinish, Kind
 from .engagement import sweep
 from .finish import finish_levels
 from .geometry import resolve
-from .longitudinal import curve_extrema, extrema, limits
+from .longitudinal import extrema, limits
 from .planner import levels
 from .stock import Command, Rejected
 from .tooling import mount
@@ -188,7 +188,7 @@ def first_face_cut(b, first, opening, tool):
             path = rec.command.path
             # For a side feed the precise contact onset may be inside this
             # command. Require the whole move within the supplied range.
-            diameters = [2 * p.imag for p in curve_extrema(path)]
+            diameters = [2 * p.imag for p in k.curve_extrema(path)]
             low, high = min(diameters), max(diameters)
             if tool.first_cut_min is not None and (
                 low < tool.first_cut_min - k.EPS or high > tool.first_cut_max + k.EPS

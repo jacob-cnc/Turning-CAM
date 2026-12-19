@@ -36,7 +36,7 @@ from ..advisory import chuck_approaches
 from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
-from ..geometry import corner, insert_vertex, resolve
+from ..geometry import insert_vertex, resolve
 from ..planner import generate_cached
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
@@ -459,10 +459,8 @@ class Window(QMainWindow):
         # Queue the rebuild until the scene has finished handling the click.
         QTimer.singleShot(0, self.redraw)
         if key not in keys:
-            row = next(
-                i for i, v in enumerate(self.job.profiles[self.index].vertices) if v.id == key
-            )
             dlg = Editor(self, self.job, "profiles", self.index)
+            row = next(i for i, name in dlg.section.ids_by_row.items() if name == key)
             dlg.grid.setCurrentCell(row, 1)
             dlg.grid.selectRow(row)
             if dlg.exec():
@@ -741,9 +739,12 @@ class Window(QMainWindow):
             self.statusBar().showMessage(str(exc))
 
     def break_corner(self):
+        from .corners import authored
+
         p = self.job.profiles[self.index]
+        draft, breaks = authored(p)
         key, ok = QInputDialog.getItem(
-            self, "Geometry", "Vertex or incoming edge", [v.id for v in p.vertices], 0, False
+            self, "Geometry", "Vertex or incoming edge", [v.id for v in draft.vertices], 0, False
         )
         if not ok:
             return
@@ -752,24 +753,25 @@ class Window(QMainWindow):
         )
         if not ok:
             return
-        split = method == "Split edge"
+        if method != "Split edge":
+            dlg = Editor(self, self.job, "profiles", self.index)
+            dlg.section.pick(next(i for i, v in enumerate(draft.vertices) if v.id == key))
+            button = dlg.section.radius if method == "Radius" else dlg.section.chamfer
+            from PySide6.QtCore import QTimer
+
+            QTimer.singleShot(0, button.click)
+            if dlg.exec():
+                self.revise(dlg.result_job)
+            return
         value, ok = QInputDialog.getDouble(
-            self,
-            method,
-            "Fraction along edge" if split else self.job.units.value,
-            0.5 if split else self.job.units.display(0.25),
-            0.000001,
-            0.999999 if split else 10000,
-            6,
+            self, method, "Fraction along edge", 0.5, 0.000001, 0.999999, 6
         )
         if not ok:
             return
         try:
-            q = (
-                insert_vertex(p, key, value)
-                if split
-                else corner(p, key, self.job.units.mm(value), rounded=method == "Radius")
-            )
+            q = insert_vertex(p, key, value)
+            if breaks and not authored(q)[1]:
+                raise ValueError("This split changes a corner break. Clear that break first.")
             self.revise(change_profile(self, self.job, p, q))
         except (ValueError, RuntimeError) as exc:
             self.statusBar().showMessage(str(exc))

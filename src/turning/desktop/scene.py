@@ -139,7 +139,8 @@ class Preview(QGraphicsView):
         super().__init__()
         self.setScene(QGraphicsScene(self))
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self.setDragMode(self.DragMode.ScrollHandDrag)
+        self.pan_origin = None
+        self.viewport().setCursor(Qt.CursorShape.ArrowCursor)
         self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
         self.setBackgroundBrush(QColor("#0b151f"))
         self.grid = False
@@ -169,7 +170,16 @@ class Preview(QGraphicsView):
         return next(base * n for n in (1, 2, 5, 10) if base * n >= size)
 
     def mouseMoveEvent(self, event):
-        super().mouseMoveEvent(event)
+        if self.pan_origin is not None:
+            point = event.position().toPoint()
+            delta = point - self.pan_origin
+            self.pan_origin = point
+            self.auto = False
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - delta.x())
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - delta.y())
+            event.accept()
+        else:
+            super().mouseMoveEvent(event)
         if self.units:
             p = self.mapToScene(event.position().toPoint())
             u = self.units
@@ -200,6 +210,17 @@ class Preview(QGraphicsView):
                     else:
                         painter.drawLine(QPointF(rect.left(), v), QPointF(rect.right(), v))
             painter.restore()
+        if self.highlight in self.points:
+            painter.save()
+            painter.resetTransform()
+            at = self.mapFromScene(xy(self.points[self.highlight]))
+            painter.setBrush(QColor("#ffbd52"))
+            painter.setPen(QPen(QColor("#0b151f"), 2))
+            painter.drawEllipse(at, 6, 6)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor("#ffdb83"), 1.5))
+            painter.drawEllipse(at, 8, 8)
+            painter.restore()
         if not self.names:
             self.labels = {}
             return
@@ -216,7 +237,8 @@ class Preview(QGraphicsView):
             if not self.viewport().rect().contains(p):
                 continue
             painter.setPen(QColor("#53ffc8" if self.highlight == i else "#ffe2a8"))
-            painter.drawEllipse(p, 2, 2)
+            if self.highlight != i:
+                painter.drawEllipse(p, 2, 2)
             w, h = font.horizontalAdvance(text) + 4, font.height() + 2
             for x, y in ((6, 5), (-w - 6, 5), (6, -h - 5), (-w - 6, -h - 5)):
                 r = QRectF(p.x() + x, p.y() + y, w, h)
@@ -259,11 +281,23 @@ class Preview(QGraphicsView):
                     self.pick_vertex(hits[0])
                 event.accept()
                 return
-        for item in self.items(event.position().toPoint()):
-            if item.data(0):
-                self.picked.emit(item.data(0))
-                return
+            for item in self.items(at):
+                if item.data(0):
+                    self.picked.emit(item.data(0))
+                    event.accept()
+                    return
+        if event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton):
+            self.pan_origin = event.position().toPoint()
+            event.accept()
+            return
         super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.pan_origin is not None:
+            self.pan_origin = None
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
     def pick_vertex(self, key):
         self.picked.emit(key)
@@ -373,7 +407,10 @@ class Preview(QGraphicsView):
                         "Requested finish" if operation.finish_edges else "Profile in finish region"
                     )
                     edge_item.setToolTip(f"{title} · {p.vertices[i - 1].id} → {v.id}")
-                if labels:
+            if labels:
+                from .corners import authored
+
+                for i, v in enumerate(authored(p)[0].vertices):
                     self.names[v.id] = vertex_label(i, v)
                     self.points[v.id] = v.point.zx
             points = {v.id: v.point.zx for v in p.vertices}

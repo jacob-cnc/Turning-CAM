@@ -66,7 +66,7 @@ Click a point or its label to select the table row that ends there. Gold highlig
 
 ![Journal editor showing the selected land and three resolved zones](examples/profileedit.png)
 
-Choose **Pick division** and click two vertices. If points overlap, zoom in or select their labels. The editor checks each proposed division against the current profile before adding its row. Remove the row under **Divisions** to take it out. Canceling the editor discards all draft changes.
+Choose **Pick division** and click two vertices, or select one and choose **Divide from here**. If points overlap, zoom in or select their labels. The editor checks divisions against a resolved profile. Incomplete profiles show provisional divisions in red. **Show problem** selects the affected row. If the last point repeats the first, merge the closing row to transfer its incoming edge to row 1. Remove the row under **Divisions** to take it out. Canceling the editor discards all draft changes.
 
 ### Edit a shared profile
 
@@ -308,11 +308,11 @@ For a 90° arc, select the endpoint row and choose **90° quadrant**. With milli
 
 ![Quarter arc with computed endpoint](examples/quadrant.png)
 
-Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed. Choose the adjoining edge to match by clicking its picture. **Both** means the same circle fits both tangents. For example, in mm, join X10 Z0 to X16 Z−2 between a radial face and a cylinder running toward negative Z. Following the face gives R3.25 and following the cylinder gives R2.166667. X is diameter, R is physical radius.
+Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed. Choose the adjoining edge to match by clicking its picture. **Both** means the same circle fits both tangents. For example, in mm, join X10 Z0 to X16 Z−2 between a radial face and a cylinder running toward negative Z. R3.25 is tangent to the face. A smaller radius would overshoot an endpoint. **Arc by radius** offers both bounded sides and a calculated minimum. Increase the radius for a shallower arc. X is diameter, R is physical radius.
 
 ![Previous and next edge tangent choices](examples/tangency.png)
 
-Use **Round corner…** at the actual intersection when you know the radius and want the endpoints calculated. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Reassign any division attached to the corner first. Review the profile and apply the edit. These actions construct geometry once. Recheck tangency after changing adjacent edges.
+Click the theoretical corner and choose **Radius blend…** or **Chamfer…**. The **Break** column keeps R or C on the original row. Double-click that value to edit or use **Clear break** to remove it. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Choose which end of the break takes the division. Editing a neighboring point rebuilds the trimmed wire. Previously saved explicit edges stay explicit.
 
 ### Check face-groove entry
 

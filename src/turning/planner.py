@@ -75,9 +75,7 @@ def profile_floor(path):
         raise Rejected(
             "No axial wall remains after face compensation. Review stock, allowance and nose radius."
         )
-    from .longitudinal import curve_extrema
-
-    return min(p.imag for c in wall for p in curve_extrema(c))
+    return min(p.imag for c in wall for p in k.curve_extrema(c))
 
 
 def chain_between(shape, start, end, tangent, rear_corner=None, clear_r=None):
@@ -185,7 +183,7 @@ def contour_levels(builder, op, kept, leave, t, span, trace):
                 message = (
                     "Enable Rough cleanup"
                     if not op.cleanup
-                    else "Enable Allow corrective layers beyond count"
+                    else "Select ‘Allow extra roughing cuts if needed’"
                 )
                 error = Rejected(
                     f"Contour level {i} needs a corrective layer. {message} or plan separate rest work.",
@@ -221,7 +219,7 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
             return True
         if op.count and not op.allow_corrections:
             raise Rejected(
-                "Cleanup exceeds equal-pass band. Enable Allow corrective layers or plan separate rest work.",
+                "Cleanup exceeds equal-pass band. Select ‘Allow extra roughing cuts if needed’ or plan separate rest work.",
                 excess,
             )
         return False
