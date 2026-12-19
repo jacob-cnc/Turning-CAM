@@ -225,3 +225,38 @@ def face_groove():
         id="ring",
     )
     return Job(Stock(30, -20, 0), (t,), (p,), (o,), name="Face groove")
+
+
+def recesses(internal=False):
+    points = [(-3, 10), (-3, 7), (-9, 7), (-9, 9), (-14, 9), (-14, 7), (-22, 7), (-22, 10)]
+    vs = tuple(
+        Vertex(
+            Point(z, 15 - r if internal else r), Role.CONTOUR if i else Role.BOUNDARY, id=f"V{i}"
+        )
+        for i, (z, r) in enumerate(points)
+    )
+    name = "ID recesses" if internal else "OD recesses"
+    p = Profile(name, vs, id="windows")
+    t = (
+        Tool(3, "Boring button", Kind.ID_BUTTON, 8, 0.4, length=30, bar_diameter=3, projection=3.5)
+        if internal
+        else Tool(3, "Button", Kind.BUTTON, 6, 0.4)
+    )
+    s = Stock(24, -28, 0, 10) if internal else Stock(20, -28, 0)
+    return Job(
+        s,
+        (t,),
+        (p,),
+        (
+            Operation(
+                name,
+                p.id,
+                Cutting(3, 0.2, 400),
+                Cutting(3, 0.1, 500),
+                doc=0.6,
+                internal=internal,
+                id="recess",
+            ),
+        ),
+        name=name,
+    )

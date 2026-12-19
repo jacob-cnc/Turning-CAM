@@ -106,7 +106,7 @@ def mount(t: Tool) -> Mount:
     if t.kind == Kind.DRILL:
         raise GeometryError("Use drill point and axial tool model")
     holder = None
-    if t.kind in (Kind.BORE, Kind.ID_BLADE):
+    if t.kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON):
         d = t.bar_diameter
         z = t.projection
         if min(d, t.length, z) <= 0:
@@ -121,12 +121,13 @@ def mount(t: Tool) -> Mount:
         holder = Body(
             tuple(complex(x, y) for x, y in [(x0, low), (x1, low), (x1, high), (x0, high)]), fillet
         )
-    if t.kind == Kind.BUTTON:
+    if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
         body = Body((0j,), r)
         return Mount(
             body,
             tuple(Edge(f"quadrant{i}", e) for i, e in enumerate(body.outline())),
             q_shift(t.q, r),
+            holder,
         )
     if t.kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
         a = t.width / 2 - r

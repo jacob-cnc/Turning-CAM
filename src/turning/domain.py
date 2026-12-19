@@ -102,6 +102,7 @@ class Kind(StrEnum):
     TURN = "turn"
     BORE = "bore"
     BUTTON = "button"
+    ID_BUTTON = "id_button"
     BLADE = "blade"
     ID_BLADE = "id_blade"
     FACE_BLADE = "face_blade"
@@ -322,11 +323,11 @@ def issues(job: Job) -> tuple[Finding, ...]:
                 ref,
                 "Invalid blade dimensions",
             )
-        if t.kind == Kind.BUTTON:
+        if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
             require(t.nose > 0, "RADIUS", ref, "Button needs radius")
         if t.kind == Kind.DRILL:
             require(t.width > 0, "DRILL", ref, "Drill needs diameter")
-        if t.kind in (Kind.BORE, Kind.ID_BLADE):
+        if t.kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON):
             require(
                 t.bar_diameter > 0 and t.length > 0 and t.projection > 0,
                 "BAR",

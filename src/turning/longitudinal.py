@@ -83,6 +83,15 @@ def plan(builder, op, p):
         return
     rear, front, limit = limits(zone, side)
     datum = builder.job.stock
+    if front < datum.front - k.EPS and any(
+        v.role.value == "contour"
+        and abs(v.point.z - front) < k.EPS
+        and abs(p.vertices[i - 1].point.z - front) < k.EPS
+        for i, v in enumerate(p.vertices)
+    ):
+        from .recess import plan as recess_plan
+
+        return recess_plan(builder, op, p, zone)
     if front < datum.front - k.EPS:
         # A previously cleared approach is checked against actual current material.
         # A front construction return is not a physical wall.
@@ -108,7 +117,7 @@ def plan(builder, op, p):
 
     def stage(settings, leave):
         t = builder.tools[settings.tool]
-        if t.kind not in ((Kind.BORE, Kind.BUTTON) if op.internal else (Kind.TURN, Kind.BUTTON)):
+        if t.kind not in ((Kind.BORE, Kind.ID_BUTTON) if op.internal else (Kind.TURN, Kind.BUTTON)):
             raise Rejected("Wrong tool for selected side")
         m = mount(t)
         extra = t.nose + leave

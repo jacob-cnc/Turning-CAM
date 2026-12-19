@@ -89,7 +89,9 @@ def selected_runs(profile, keys, path, side, offset):
     return tuple(runs)
 
 
-def restricted(builder, op, profile, settings, m, path, mask, extra, home, clear_r, key):
+def restricted(
+    builder, op, profile, settings, m, path, mask, extra, home, clear_r, key, optional=False
+):
     side = -1 if op.internal else 1
     runs = selected_runs(profile, op.finish_edges, path, side, extra)
     for index, run in enumerate(runs, 1):
@@ -131,7 +133,7 @@ def restricted(builder, op, profile, settings, m, path, mask, extra, home, clear
                 move(point, "feed return")
             move(home, "return")
             try:
-                builder.commit(f"{op.id}/{key}/span-{index}", settings, cmds)
+                builder.commit(f"{op.id}/{key}/span-{index}", settings, cmds, optional)
                 break
             except Rejected as exc:
                 failures.append(exc)

@@ -30,7 +30,7 @@ def levels(span, doc=None, count=None):
 
 def schedule(span, op, t):
     depths = levels(span, op.doc, op.count)
-    if depths and t.kind == Kind.BUTTON and depths[0] > 2 * t.nose + k.EPS:
+    if depths and t.kind in (Kind.BUTTON, Kind.ID_BUTTON) and depths[0] > 2 * t.nose + k.EPS:
         action = (
             f"increase count to at least {ceil(span / (2 * t.nose))}"
             if op.count

@@ -230,7 +230,7 @@ class Editor(QDialog):
             def visible():
                 kind = f.readers["kind"]()
                 turn = kind in (Kind.TURN, Kind.BORE)
-                bar = kind in (Kind.BORE, Kind.ID_BLADE)
+                bar = kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON)
                 blade = kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE)
                 f.setRowVisible(picker, turn)
                 for key in ("ic", "included", "mount", "primary", "secondary"):
