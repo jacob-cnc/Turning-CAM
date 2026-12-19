@@ -268,6 +268,9 @@ class Window(QMainWindow):
         if key != "stock":
             menu.addAction("Duplicate", lambda: self.modify(key, i, "duplicate"))
             menu.addAction("Remove", lambda: self.modify(key, i, "remove"))
+        if key == "tools":
+            menu.addAction("Import from tool catalog", self.pull_tool)
+            menu.addAction("Save new catalog snapshot", self.publish_tools)
         if key == "profiles":
             menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
             menu.addAction("Split edge or break corner", self.break_corner)
@@ -277,6 +280,56 @@ class Window(QMainWindow):
             if i + 1 < len(self.job.operations):
                 menu.addAction("Move later", lambda: self.modify(key, i, "later"))
         menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def publish_tools(self):
+        from ..catalog import encode
+
+        name, _ = QFileDialog.getSaveFileName(
+            self, "Save new geometry snapshot", "", "Tool catalog (*.json)"
+        )
+        if not name:
+            return
+        try:
+            data = encode(self.job.tools)
+            with Path(name).open("x", encoding="utf-8") as stream:
+                stream.write(data)
+            self.statusBar().showMessage("Tool geometry saved. No offsets exported.")
+        except FileExistsError:
+            QMessageBox.warning(
+                self, "Occupied path", "Choose a fresh file name to preserve the prior snapshot."
+            )
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Cannot save", str(exc))
+
+    def pull_tool(self):
+        from ..catalog import decode, import_one, status
+
+        name, _ = QFileDialog.getOpenFileName(self, "Import one tool", "", "Tool catalog (*.json)")
+        if not name:
+            return
+        try:
+            tools = decode(Path(name).read_text(encoding="utf-8"))
+            if not tools:
+                raise ValueError("Empty catalog")
+            labels = [
+                f"T{t.number}   {t.name}   Q{t.q}   R{self.job.units.display(t.nose):g}   {status(self.job.tools, t)}"
+                for t in tools
+            ]
+            picked, ok = QInputDialog.getItem(
+                self, "Tool geometry", f"Review in {self.job.units.value}", labels, 0, False
+            )
+            if not ok:
+                return
+            t = tools[labels.index(picked)]
+            occupied = {x.number for x in self.job.tools}
+            target = t.number if t.number not in occupied else max(occupied) + 1
+            number, ok = QInputDialog.getInt(
+                self, "Add tool", f"Add {t.name} as project tool number", target, 1
+            )
+            if ok:
+                self.revise(import_one(self.job, t, number))
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Cannot import", str(exc))
 
     def modify(self, key, i, action):
         j = self.job

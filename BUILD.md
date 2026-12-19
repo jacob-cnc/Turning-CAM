@@ -45,3 +45,9 @@ P11 · Six targeted manual and desktop tests pass. Includes explicit controlled-
 P12 · Reinstalled a rebuilt 0.1.0a1 wheel into a separate Windows Python 3.11.9 environment. Qt 6.12.1 offscreen, OCCT semicircle, 191-motion report and all 86 tests passed with isolated Python. Screenshot in examples/desktop.png. See QUALIFICATION.md for release blockers. No hardware or controller activity.
 
 E8 follow-up. Rebuilt Windows wheel with 91 tests passing in the separate install. The stepped bushing's computed continuous formatting bound was 1.062e-14 mm in metric and 1.318e-11 mm in inches. Both formatted programs reproduced the final stock at OCCT resolution. The checks and their limitations are described in QUALIFICATION.md. Wheel availability checked on PyPI for Linux x86-64 CPython 3.11 and 3.13. Execution on Debian remains open.
+
+## Tool snapshots
+
+Right-click a program tool to save a fresh catalog file or pull one reviewed definition. The operator chooses what to put into a machine-specific Git repository and when to synchronize it. Files use physical millimeters independent of the project. Import compares direct T numbers, refuses occupied destinations and never edits offsets. To update a snapshot, preserve the original and review the difference in version control. See [sample catalog](examples/tools.json).
+
+Two editable presets use the specific published IC, angle and corner radius from [CNMG 12 04 08-MF 2220](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+08-MF++++2220&m=7231325) and [DCMT 11 T3 04-UM 235](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT11T304-UM235). Check the actual insert, mount angle, Q, reach and measured usable lengths. A designation cannot establish those measurements.

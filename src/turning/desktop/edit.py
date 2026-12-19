@@ -180,7 +180,12 @@ class Editor(QDialog):
             page("Stock", f)
             page("Advanced clearance", options)
         elif group == "tools":
+            from ..catalog import INSERT_DATA
+
             tool = job.tools[index]
+            picker = QComboBox()
+            picker.addItems(["Custom / current", *INSERT_DATA])
+            f.addRow("Editable insert preset", picker)
             for field in fields(tool):
                 key = field.name
                 mode = {
@@ -207,6 +212,39 @@ class Editor(QDialog):
                     getattr(tool, key),
                     mode,
                 )
+
+            def populate(name):
+                if name not in INSERT_DATA:
+                    return
+                ic, angle, nose = INSERT_DATA[name]
+                for key, x in [
+                    ("ic", u.display(ic)),
+                    ("nose", u.display(nose)),
+                    ("included", angle),
+                ]:
+                    f.controls[key].setText(f"{x:.14g}")
+                f.controls["name"].setText(name)
+
+            picker.currentTextChanged.connect(populate)
+
+            def visible():
+                kind = f.readers["kind"]()
+                turn = kind in (Kind.TURN, Kind.BORE)
+                bar = kind in (Kind.BORE, Kind.ID_BLADE)
+                blade = kind in (Kind.BLADE, Kind.ID_BLADE)
+                f.setRowVisible(picker, turn)
+                for key in ("ic", "included", "mount", "primary", "secondary"):
+                    f.setRowVisible(f.controls[key], turn)
+                for key in ("bar_diameter", "projection"):
+                    f.setRowVisible(f.controls[key], bar)
+                f.setRowVisible(f.controls["length"], bar or blade or kind == Kind.DRILL)
+                f.setRowVisible(f.controls["width"], blade or kind == Kind.DRILL)
+                f.setRowVisible(f.controls["lateral"], blade)
+                f.setRowVisible(f.controls["tip_angle"], kind == Kind.DRILL)
+                f.setRowVisible(f.controls["nose"], kind != Kind.DRILL)
+
+            f.controls["kind"].currentIndexChanged.connect(visible)
+            visible()
 
             def build():
                 t = replace(tool, **f.values())
