@@ -1,0 +1,319 @@
+"""Immutable authored data. Storage uses mm regardless of display or output units."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from decimal import Decimal
+from enum import StrEnum
+from math import isfinite
+from uuid import uuid4
+
+
+def uid() -> str:
+    return uuid4().hex
+
+
+class Units(StrEnum):
+    MM = "mm"
+    IN = "in"
+
+    def mm(self, n: float) -> float:
+        if not isfinite(n):
+            raise ValueError("nonfinite length")
+        return float(Decimal(str(n)) * (Decimal("25.4") if self == Units.IN else 1))
+
+    def display(self, mm: float) -> float:
+        return mm / self.mm(1)
+
+
+class Quantity(StrEnum):
+    X_DIAMETER = "diameter"
+    RADIAL = "radius"
+    AXIAL = "axial"
+    FEED = "length/rev"
+    LEAD = "lead"
+    TPI = "tpi"
+    RPM = "rpm"
+    DEGREES = "angle"
+
+    def physical(self, n: float, units: Units) -> float:
+        if not isfinite(n):
+            raise ValueError("nonfinite quantity")
+        if self in (Quantity.TPI, Quantity.RPM, Quantity.DEGREES):
+            return n
+        return units.mm(n) / (2 if self == Quantity.X_DIAMETER else 1)
+
+
+@dataclass(frozen=True, slots=True)
+class Point:
+    z: float
+    r: float
+
+    @classmethod
+    def display(cls, x_dia: float, z: float, units: Units = Units.MM):
+        return cls(units.mm(z), Quantity.X_DIAMETER.physical(x_dia, units))
+
+    @property
+    def zx(self) -> complex:
+        return complex(self.z, self.r)
+
+
+class Role(StrEnum):
+    CONTOUR = "contour"
+    BOUNDARY = "boundary"
+
+
+@dataclass(frozen=True, slots=True)
+class Vertex:
+    """Role and optional arc center refer to the incoming edge, including the closing edge."""
+
+    point: Point
+    role: Role = Role.CONTOUR
+    center: Point | None = None
+    clockwise: bool = False
+    id: str = field(default_factory=uid)
+
+
+@dataclass(frozen=True, slots=True)
+class Division:
+    start: str
+    end: str
+    id: str = field(default_factory=uid)
+
+
+@dataclass(frozen=True, slots=True)
+class Profile:
+    name: str
+    vertices: tuple[Vertex, ...]
+    divisions: tuple[Division, ...] = ()
+    id: str = field(default_factory=uid)
+
+
+@dataclass(frozen=True, slots=True)
+class Stock:
+    diameter: float
+    rear: float
+    front: float
+    pilot_diameter: float = 0
+    pilot_bottom: float | None = None
+
+
+class Kind(StrEnum):
+    TURN = "turn"
+    BORE = "bore"
+    BUTTON = "button"
+    BLADE = "blade"
+    ID_BLADE = "id_blade"
+    DRILL = "drill"
+
+
+@dataclass(frozen=True, slots=True)
+class Tool:
+    number: int
+    name: str
+    kind: Kind
+    q: int
+    nose: float = 0
+    ic: float = 0
+    included: float = 0
+    mount: float = 0
+    primary: float = 0
+    secondary: float = 0
+    width: float = 0
+    length: float = 0
+    bar_diameter: float = 0
+    projection: float = 0
+    lateral: bool = False
+
+
+class Strategy(StrEnum):
+    Z = "Z"
+    X = "X"
+    CONTOUR = "contour"
+
+
+@dataclass(frozen=True, slots=True)
+class Cutting:
+    tool: int
+    feed: float
+    rpm: int
+
+
+@dataclass(frozen=True, slots=True)
+class Operation:
+    name: str
+    profile: str
+    rough: Cutting | None
+    finish: Cutting | None
+    leave_dia: float = 0.254
+    doc: float | None = 1.27
+    count: int | None = None
+    strategy: Strategy = Strategy.Z
+    cleanup: bool = True
+    internal: bool = False
+    face: bool = False
+    early_face: bool = False
+    zones: tuple[str, ...] | None = None
+    finish_edges: tuple[str, ...] | None = None
+    spring: int = 0
+    finish_passes: int = 1
+    id: str = field(default_factory=uid)
+
+
+@dataclass(frozen=True, slots=True)
+class Job:
+    stock: Stock
+    tools: tuple[Tool, ...]
+    profiles: tuple[Profile, ...]
+    operations: tuple[Operation, ...]
+    units: Units = Units.MM
+    target: str = "offline"
+    name: str = "Untitled"
+    schema: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    code: str
+    source: str
+    reason: str
+
+
+def issues(job: Job) -> tuple[Finding, ...]:
+    errors = []
+
+    def require(test, code, src, msg):
+        if not test:
+            errors.append(Finding(code, src, msg))
+
+    require(job.schema == 1, "VERSION", "job", "Unsupported project revision")
+    s = job.stock
+    require(
+        0 <= s.pilot_diameter < s.diameter and s.rear < s.front,
+        "STOCK",
+        "stock",
+        "Invalid radial or axial extents",
+    )
+    if s.pilot_bottom is not None:
+        require(
+            s.pilot_diameter > 0 and s.rear <= s.pilot_bottom < s.front,
+            "PILOT",
+            "stock",
+            "Pilot bottom must be inside stock",
+        )
+    ids = set()
+
+    def register(key):
+        require(bool(key.strip()) and key not in ids, "ID", key, "Missing or duplicate identity")
+        ids.add(key)
+
+    catalog = set()
+    for t in job.tools:
+        ref = f"T{t.number}"
+        require(t.number > 0 and t.number not in catalog, "TOOL", ref, "Duplicate or invalid T")
+        catalog.add(t.number)
+        require(0 <= t.q <= 9 and t.nose >= 0, "MOUNT", ref, "Invalid Q or nose radius")
+        if t.kind in (Kind.TURN, Kind.BORE):
+            require(
+                0 < t.included < 180
+                and t.ic > 2 * t.nose
+                and t.nose > 0
+                and min(t.primary, t.secondary) >= 0
+                and max(t.primary, t.secondary) > 0,
+                "EDGE",
+                ref,
+                "Define the mounted insert and usable lengths",
+            )
+        if t.kind in (Kind.BLADE, Kind.ID_BLADE):
+            require(
+                t.width > 2 * t.nose > 0 and t.length > 2 * t.nose,
+                "BLADE",
+                ref,
+                "Invalid blade dimensions",
+            )
+        if t.kind == Kind.BUTTON:
+            require(t.nose > 0, "RADIUS", ref, "Button needs radius")
+        if t.kind == Kind.DRILL:
+            require(t.width > 0, "DRILL", ref, "Drill needs diameter")
+        if t.kind in (Kind.BORE, Kind.ID_BLADE):
+            require(
+                t.bar_diameter > 0 and t.length > 0 and t.projection > 0,
+                "BAR",
+                ref,
+                "Specify functional bar dimensions",
+            )
+    profiles = {}
+    for p in job.profiles:
+        register(p.id)
+        keys = {v.id for v in p.vertices}
+        profiles[p.id] = {v.id for v in p.vertices if v.role == Role.CONTOUR}
+        require(
+            len(keys) >= 3 and bool(profiles[p.id]),
+            "PROFILE",
+            p.id,
+            "Need a closed loop with a contour",
+        )
+        for i, v in enumerate(p.vertices):
+            register(v.id)
+            require(
+                v.point.r >= 0 and v.point != p.vertices[i - 1].point,
+                "VERTEX",
+                v.id,
+                "Negative radius or zero length edge",
+            )
+            require(
+                v.center is not None or not v.clockwise, "ARC", v.id, "Direction requires an arc"
+            )
+        pairs = set()
+        for d in p.divisions:
+            register(d.id)
+            pair = frozenset((d.start, d.end))
+            require(
+                len(pair) == 2 and pair <= keys and pair not in pairs,
+                "DIVISION",
+                d.id,
+                "Duplicate or unresolved endpoints",
+            )
+            pairs.add(pair)
+    for o in job.operations:
+        register(o.id)
+        require(o.profile in profiles, "PROFILE_REF", o.id, "Missing profile")
+        require(o.rough or o.finish, "STAGE", o.id, "Enable rough or finish")
+        require(
+            o.leave_dia >= 0 and o.spring >= 0 and o.finish_passes > 0,
+            "LEAVE",
+            o.id,
+            "Invalid finish settings",
+        )
+        if o.rough:
+            require(
+                (o.doc is None) != (o.count is None)
+                and (o.doc if o.doc is not None else o.count) > 0,
+                "SCHEDULE",
+                o.id,
+                "Choose positive DOC or count",
+            )
+        for c in (o.rough, o.finish):
+            if c:
+                require(
+                    c.tool in catalog and c.feed > 0 and c.rpm > 0,
+                    "CUTTING",
+                    o.id,
+                    "Missing program tool or nonpositive cutting data",
+                )
+        for refs in (o.zones, o.finish_edges):
+            if refs is not None:
+                require(
+                    refs and len(set(refs)) == len(refs),
+                    "SELECTION",
+                    o.id,
+                    "Empty or duplicate selection",
+                )
+        if o.finish_edges is not None:
+            require(
+                set(o.finish_edges) <= profiles.get(o.profile, set()),
+                "FINISH",
+                o.id,
+                "Unresolved contour edge",
+            )
+    return tuple(errors)

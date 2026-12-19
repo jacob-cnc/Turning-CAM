@@ -1,0 +1,94 @@
+"""Closed schema. No dynamic imports, executable data or legacy migration."""
+
+import json
+import math
+import os
+import tempfile
+from dataclasses import is_dataclass
+from enum import StrEnum
+from functools import cache
+from pathlib import Path
+from types import UnionType
+from typing import get_args, get_origin, get_type_hints
+
+from .domain import Job, issues
+
+
+@cache
+def _schema(cls):
+    return get_type_hints(cls)
+
+
+def _convert(t, v, where, reading):
+    origin = get_origin(t)
+    if origin is UnionType:
+        x, none = get_args(t)
+        if none is not type(None):
+            raise TypeError("Unsupported union")
+        return None if v is None else _convert(x, v, where, reading)
+    if origin is tuple:
+        if type(v) is not (list if reading else tuple):
+            raise ValueError(f"{where} requires an array")
+        tp = get_args(t)[0]
+        parts = [_convert(tp, x, f"{where}[{i}]", reading) for i, x in enumerate(v)]
+        return tuple(parts) if reading else parts
+    if is_dataclass(t):
+        spec = _schema(t)
+        if reading:
+            if type(v) is not dict or set(v) != set(spec):
+                raise ValueError(f"{where} fields do not match schema 1")
+        elif type(v) is not t:
+            raise ValueError(f"Expected {t.__name__} at {where}")
+        values = {
+            k: _convert(tp, v[k] if reading else getattr(v, k), where + "." + k, reading)
+            for k, tp in spec.items()
+        }
+        return t(**values) if reading else values
+    if issubclass(t, StrEnum):
+        if reading:
+            return t(v)
+        if type(v) is not t:
+            raise ValueError(f"{where} invalid enum")
+        return v.value
+    if t is float and type(v) in (int, float) and math.isfinite(v):
+        return float(v)
+    if type(v) is t and t in (str, bool, int):
+        return v
+    raise ValueError(f"Invalid {where}")
+
+
+def _unique(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"Duplicate JSON key {k}")
+        out[k] = v
+    return out
+
+
+def checked(job):
+    problems = issues(job)
+    if problems:
+        raise ValueError("; ".join(f"{v.source} {v.code} {v.reason}" for v in problems))
+    return job
+
+
+def dumps(job: Job) -> str:
+    raw = _convert(Job, job, "job", False)
+    checked(job)
+    return json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
+
+
+def loads(data: str) -> Job:
+    return checked(_convert(Job, json.loads(data, object_pairs_hook=_unique), "job", True))
+
+
+def save(path: Path, job: Job):
+    content = dumps(job)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        tmp = Path(handle.name)
+    try:
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
