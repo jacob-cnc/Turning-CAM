@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 TOKEN = re.compile(r"\([^)]*(?:\)|$)|;.*|[a-z]\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)", re.IGNORECASE)
+COMMENT_COLOR = "#e8e4d9"
 COLORS = {
     "G0": "#ff7878",
     "G1": "#76d698",
@@ -47,8 +48,8 @@ COLORS = {
     "S": "#e38bad",
     "T": "#ffb965",
     "N": "#91a4b8",
-    "(": "#82ae8a",
-    ";": "#82ae8a",
+    "(": COMMENT_COLOR,
+    ";": COMMENT_COLOR,
     **{f"G{i}": "#57caba" for i in range(40, 44)},
     **{f"G{i}": "#9daff1" for i in range(54, 60)},
 }

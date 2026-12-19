@@ -2988,3 +2988,22 @@ def test_step_lines_and_playback_focus(desktop):
     assert not w.navigator.isHidden()
     assert not w.next_line.isEnabled() and not w.clock.text()
     w.close()
+
+
+def test_comment_colors_in_preview_and_editor(desktop):
+    app, _ = desktop
+    w = app.Window()
+    for pane in (w.code, w.editor.text):
+        pane.setPlainText("G1 X2 (Feed along X) ; check F0.01")
+        pane.syntax.rehighlight()
+        block = pane.document().firstBlock()
+        colors = {
+            block.text()[span.start : span.start + span.length]: span.format.foreground()
+            .color()
+            .name()
+            for span in block.layout().formats()
+        }
+        assert colors["(Feed along X)"] == colors["; check F0.01"] == "#e8e4d9"
+        assert colors["G1"] == "#76d698" and colors["X2"] == "#edb85f"
+        pane.document().setModified(False)
+    w.close()
