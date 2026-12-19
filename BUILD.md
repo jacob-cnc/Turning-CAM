@@ -12,6 +12,8 @@ py -3.11 -m venv .venv
 
 On Debian use python3 -m venv .venv, then .venv/bin/python. For headless use omit desktop and --qt. The proposed workflow in offline-ci.yml.example uses isolated installs. GitHub requires workflow permission to activate it. Do not add a sibling project to PYTHONPATH. The initial desktop choice is PySide6 Essentials to keep a small Qt 6 dependency and allow a clean frontend port. Existing PyQt bindings are outside the boundary. Record native and Qt redistribution terms before packaging installers.
 
+Launch with `.venv/Scripts/python -m turning.desktop.app` or `turning-cam` after installing the desktop extra. The full test suite uses that extra. F5 generates a journal review. Right-click a tree item to duplicate or modify it. Playback runs at constant physical distance per preview second, independent of spindle speed. Cancel discards an in-progress result when the kernel returns. The draft listing is for inspection only.
+
 ## Gate evidence
 
 P0 Windows x64 Python 3.11.9, cadquery-ocp-novtk 8.0.1.1.0, Qt 6.12.1 offscreen. Semicircle area 1.5707963267948966 mm² and package import in an isolated subprocess. The proposed independent container jobs target Debian Bookworm/Python 3.11 and Trixie/Python 3.13. They do not establish which OS, LinuxCNC version, INI or remaps are installed on the lathe PC. Machine qualification remains unverified. Do not execute research output on machinery.
@@ -27,3 +29,5 @@ P3 · 27 tests passing on Windows. CNMG contact at Z -17.2 R10.8 limited by the 
 P4 · 49 tests pass. All 19 supplied bushing cases match reference section areas and stock differences within 1e-7 mm². Tests supply unlinked moves, pilot sections and bar guards. They do not establish generated machining. Convex leading ribbons, conservative corner disks on arcs and bounded chronological refinement reject unresolved interference. The journal regression will exercise links. Reversal, edge lengths, rollback, unknown stock and partial frames tested.
 
 P5 · 56 tests pass. P5 generates centerline face to OD shoulder, retains a G3 transition, reports 0.1373451754 mm² sharp-corner residual, skips air cleanup, and decodes both unit systems. See LinuxCNC stable Lathe User Information section 6 for diameter X and radius I. M2 precedes all draft motion. Initial poses and machine tool changes are assumptions. The decoder checks only our review dialect. Current Z strategy assumes one land and shoulder. Additional families, DOC correction, contour subsets, and changing stock datums are open.
+
+P6 · 58 tests including Windows Qt offscreen rendering, form round trips, duplicate, reorder, undo, cancellation and stale review invalidation. Verified the section display at 1180 by 750 using local fonts. The preview recomputes partial chronological sweeps, showing the insert silhouette. Full interaction and machine PC performance still need review.

@@ -1,0 +1,499 @@
+"""Project editor, revision-bound background planning and offline review."""
+
+from bisect import bisect_right
+from dataclasses import replace
+from hashlib import sha256
+from itertools import accumulate
+from pathlib import Path
+from time import monotonic
+
+from PySide6.QtCore import Qt, QThread, QTimer
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QSlider,
+    QSplitter,
+    QTabWidget,
+    QTextBrowser,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import kernel as k
+from ..domain import Cutting, Operation, uid
+from ..examples import bushing, journal
+from ..geometry import corner, insert_vertex, rebind, resolve
+from ..planner import generate
+from ..post import draft
+from ..storage import dumps, loads, save
+from .edit import Editor
+from .scene import Preview
+
+
+def setup(r):
+    j = r.job
+    u = j.units
+    s = j.stock
+    rows = [
+        j.name + "   /   " + u.value + "   /   Offline review",
+        sha256(dumps(j).encode()).hexdigest()[:16],
+        f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
+        "",
+    ]
+    for t in j.tools:
+        rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
+    for step in r.strokes:
+        c = step.settings
+        rows.append(
+            f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
+        )
+    for key, remaining in r.residuals:
+        rows.append(
+            f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"
+        )
+    rows.append("Initial poses, machine limits and offsets require separate qualification.")
+    return "\n".join(rows)
+
+
+class Worker(QThread):
+    def __init__(self, job):
+        super().__init__()
+        self.job = job
+        self.error = None
+        self.discard = False
+
+    def run(self):
+        try:
+            self.result = generate(self.job)
+            self.code = draft(self.result)
+        except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
+            self.error = str(e) or type(e).__name__
+
+
+class Window(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.resize(1180, 750)
+        self.setStyleSheet("""
+        QWidget {background:#101b27;color:#e0ebf6;font:10pt 'Segoe UI';}
+        QTreeWidget,QPlainTextEdit,QTextBrowser,QTableWidget {background:#121f2e;border:0;padding:8px;}
+        QTreeWidget::item {padding:7px 2px;}
+        QTreeWidget::item:selected {background:#195268;}
+        QScrollBar {background:#0e1824; width:10px;height:10px;}
+        QScrollBar::handle {background:#304760;border-radius:4px;}
+        QToolButton:checked {background:#20645f;}
+        QToolBar {spacing:4px;border:0;padding:7px;}
+        QToolButton,QPushButton,QLineEdit,QComboBox,QTabBar::tab {padding:6px 10px;background:#22364a;border:1px solid #344b61;border-radius:4px;}
+        QTabBar::tab:selected,QToolButton:hover,QPushButton:hover {background:#185764;}
+        QToolButton:disabled,QPushButton:disabled {color:#70869b;}
+        QPlainTextEdit {font:10pt Consolas;}
+        QStatusBar {padding:5px;color:#7cdecb;}
+        """)
+        self.job = self.saved = journal()
+        self.worker = None
+        self.undo_stack = []
+        self.redo_stack = []
+        self.index = 0
+        self.timer = QTimer(self)
+        self.timer.setInterval(24)
+        self.timer.timeout.connect(self.tick)
+        toolbar = self.addToolBar("Project")
+        toolbar.setMovable(False)
+
+        def action(name, callback, key=None, toggle=False):
+            a = QAction(name, self)
+            a.setCheckable(toggle)
+            if key:
+                a.setShortcut(key)
+            a.triggered.connect(callback)
+            toolbar.addAction(a)
+            return a
+
+        action("Templates", self.templates)
+        action("Open", self.open_file, "Ctrl+O")
+        action("Save as", self.save_file, "Ctrl+Shift+S")
+        action("Undo", self.undo, "Ctrl+Z")
+        action("Redo", self.redo, "Ctrl+Y")
+        toolbar.addSeparator()
+        action("Edit", self.edit, "Return")
+        self.ids = action("Vertex IDs", self.redraw, None, True)
+        self.focus = action("Focus", lambda on: self.tree.setVisible(not on), "F11", True)
+        action("Fit", lambda: self.preview.fit(), "F")
+        self.run_action = action("Generate", self.plan, "F5")
+        split = QSplitter()
+        self.setCentralWidget(split)
+        self.tree = QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self.context_menu)
+        self.tree.setMinimumWidth(210)
+        self.tree.itemDoubleClicked.connect(self.edit)
+        self.tree.currentItemChanged.connect(self.select)
+        split.addWidget(self.tree)
+        self.tabs = QTabWidget()
+        split.addWidget(self.tabs)
+        split.setSizes([265, 915])
+        page = QWidget()
+        col = QVBoxLayout(page)
+        self.preview = Preview()
+        self.preview.picked.connect(self.identify)
+        col.addWidget(self.preview)
+        row = QHBoxLayout()
+        col.addLayout(row)
+        self.play = QPushButton("Play")
+        row.addWidget(self.play)
+        self.play.clicked.connect(self.toggle)
+        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider.setRange(0, 100000)
+        self.slider.valueChanged.connect(self.seek)
+        row.addWidget(self.slider)
+        self.readout = QLabel("Z →    X Ø ↑")
+        row.addWidget(self.readout)
+        self.tabs.addTab(page, "Section")
+        self.sheet = QPlainTextEdit()
+        self.sheet.setReadOnly(True)
+        self.tabs.addTab(self.sheet, "Setup")
+        self.code = QPlainTextEdit()
+        self.code.setReadOnly(True)
+        self.tabs.addTab(self.code, "Draft listing")
+        helpbox = QTextBrowser()
+        helpbox.setHtml("""<h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
+        <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
+        <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. Current generation supports the full face and shoulder example. Other profiles may remain geometry only.</p>
+        <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p>
+        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
+        self.tabs.addTab(helpbox, "Info / Help")
+        self.refresh()
+
+    def refresh(self):
+        self.setWindowTitle(
+            f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
+            + (" *" if self.job != self.saved else "")
+        )
+        self.result = None
+        self.timer.stop()
+        self.play.setText("Play")
+        self.play.setEnabled(False)
+        self.slider.setEnabled(False)
+        self.slider.setValue(0)
+        self.code.clear()
+        self.sheet.clear()
+        self.readout.setText("Z →    X Ø ↑")
+        self.tree.clear()
+        self.index = 0
+        for key, title in [
+            ("stock", "Stock"),
+            ("tools", "Tools"),
+            ("profiles", "Geometry"),
+            ("operations", "Operations"),
+        ]:
+            root = QTreeWidgetItem(self.tree, [title])
+            entries = [self.job.stock] if key == "stock" else getattr(self.job, key)
+            for i, obj in enumerate(entries):
+                name = (
+                    f"Ø {self.job.units.display(obj.diameter):g}"
+                    if key == "stock"
+                    else (f"T{obj.number}   " if key == "tools" else "") + obj.name
+                )
+                child = QTreeWidgetItem(root, [name])
+                child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
+        self.tree.expandAll()
+        self.tabs.setCurrentIndex(0)
+        self.redraw()
+        self.statusBar().showMessage("Geometry only    ·    F5 to generate a review")
+
+    def redraw(self):
+        self.preview.show_job(self.job, self.index, self.ids.isChecked(), self.result)
+        if self.result:
+            self.seek(self.slider.value())
+
+    def identify(self, key):
+        keys = list(resolve(self.job.profiles[self.index]).zones)
+        self.statusBar().showMessage(
+            f"Zone {keys.index(key) + 1}" if key in keys else f"Vertex {key}"
+        )
+
+    def select(self, item, *args):
+        if item and (data := item.data(0, Qt.ItemDataRole.UserRole)) and data[0] == "profiles":
+            self.index = data[1]
+            self.redraw()
+
+    def revise(self, j):
+        if j == self.job:
+            return
+        dumps(j)
+        for p in j.profiles:
+            resolve(p)
+        self.undo_stack.append(self.job)
+        self.redo_stack.clear()
+        self.job = j
+        self.refresh()
+
+    def undo(self):
+        if self.undo_stack:
+            self.redo_stack.append(self.job)
+            self.job = self.undo_stack.pop()
+            self.refresh()
+
+    def redo(self):
+        if self.redo_stack:
+            self.undo_stack.append(self.job)
+            self.job = self.redo_stack.pop()
+            self.refresh()
+
+    def context_menu(self, pos):
+        item = self.tree.itemAt(pos)
+        if not item or not (data := item.data(0, Qt.ItemDataRole.UserRole)):
+            return
+        self.tree.setCurrentItem(item)
+        key, i = data
+        menu = QMenu(self)
+        menu.addAction("Edit", self.edit)
+        if key != "stock":
+            menu.addAction("Duplicate", lambda: self.modify(key, i, "duplicate"))
+            menu.addAction("Remove", lambda: self.modify(key, i, "remove"))
+        if key == "profiles":
+            menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
+            menu.addAction("Split edge or break corner", self.break_corner)
+        if key == "operations":
+            if i:
+                menu.addAction("Move earlier", lambda: self.modify(key, i, "earlier"))
+            if i + 1 < len(self.job.operations):
+                menu.addAction("Move later", lambda: self.modify(key, i, "later"))
+        menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def modify(self, key, i, action):
+        j = self.job
+        rows = list(getattr(j, key))
+        v = rows[i]
+        if action == "duplicate":
+            if key == "tools":
+                copy = replace(v, number=max(t.number for t in rows) + 1)
+            elif key == "profiles":
+                prefix = uid()[:6] + "."
+                copy = replace(
+                    v,
+                    id=uid(),
+                    vertices=tuple(replace(a, id=prefix + a.id) for a in v.vertices),
+                    divisions=tuple(
+                        replace(d, id=prefix + d.id, start=prefix + d.start, end=prefix + d.end)
+                        for d in v.divisions
+                    ),
+                )
+            else:
+                copy = replace(v, id=uid())
+            rows.insert(i + 1, replace(copy, name=v.name + " copy"))
+        elif action == "remove":
+            rows.pop(i)
+        elif action == "operation":
+            if not j.tools:
+                self.statusBar().showMessage("Add a program tool first")
+                return
+            c = Cutting(j.tools[0].number, 0.1, 500)
+            self.revise(
+                replace(j, operations=j.operations + (Operation(v.name, v.id, c, c, face=True),))
+            )
+            return
+        else:
+            rows.insert(i + (-1 if action == "earlier" else 1), rows.pop(i))
+        try:
+            if key in ("profiles", "tools") and not rows:
+                raise ValueError("Keep one editable template")
+            self.revise(replace(j, **{key: tuple(rows)}))
+        except ValueError as exc:
+            self.statusBar().showMessage(str(exc))
+
+    def break_corner(self):
+        p = self.job.profiles[self.index]
+        key, ok = QInputDialog.getItem(
+            self, "Geometry", "Vertex or incoming edge", [v.id for v in p.vertices], 0, False
+        )
+        if not ok:
+            return
+        method, ok = QInputDialog.getItem(
+            self, "Geometry", key, ["Radius", "Chamfer", "Split edge"], 0, False
+        )
+        if not ok:
+            return
+        split = method == "Split edge"
+        value, ok = QInputDialog.getDouble(
+            self,
+            method,
+            "Fraction along edge" if split else self.job.units.value,
+            0.5 if split else self.job.units.display(0.25),
+            0.000001,
+            0.999999 if split else 10000,
+            6,
+        )
+        if not ok:
+            return
+        try:
+            q = (
+                insert_vertex(p, key, value)
+                if split
+                else corner(p, key, self.job.units.mm(value), rounded=method == "Radius")
+            )
+            ops = tuple(
+                replace(o, zones=rebind(resolve(p), resolve(q), o.zones))
+                if o.profile == p.id
+                else o
+                for o in self.job.operations
+            )
+            self.revise(
+                replace(
+                    self.job,
+                    profiles=tuple(q if x == p else x for x in self.job.profiles),
+                    operations=ops,
+                )
+            )
+        except (ValueError, RuntimeError) as exc:
+            self.statusBar().showMessage(str(exc))
+
+    def edit(self, *args):
+        item = self.tree.currentItem()
+        if not item or not (data := item.data(0, Qt.ItemDataRole.UserRole)):
+            return
+        dlg = Editor(self, self.job, *data)
+        if dlg.exec():
+            self.revise(dlg.result_job)
+
+    def templates(self):
+        from PySide6.QtWidgets import QInputDialog
+
+        choice, ok = QInputDialog.getItem(
+            self,
+            "Templates",
+            "Replace working copy · Undo restores it",
+            ["Journal", "Bushing section"],
+            0,
+            False,
+        )
+        if ok:
+            self.revise(journal() if choice == "Journal" else bushing())
+
+    def open_file(self):
+        name, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Turning-CAM (*.json)")
+        if not name:
+            return
+        try:
+            j = loads(Path(name).read_text(encoding="utf-8"))
+            self.revise(j)
+            self.saved = j
+            self.refresh()
+        except (ValueError, RuntimeError, OSError, TypeError) as exc:
+            QMessageBox.warning(self, "Open failed", str(exc))
+
+    def save_file(self):
+        name, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Turning-CAM (*.json)")
+        if name:
+            try:
+                save(Path(name), self.job)
+                self.saved = self.job
+                self.setWindowTitle(self.windowTitle().removesuffix(" *"))
+            except (ValueError, RuntimeError, OSError, TypeError) as exc:
+                QMessageBox.warning(self, "Save failed", str(exc))
+
+    def plan(self):
+        if self.worker:
+            self.worker.discard = True
+            self.worker.requestInterruption()
+            self.statusBar().showMessage("Discarding pending result")
+            return
+        self.timer.stop()
+        self.play.setText("Play")
+        self.worker = Worker(self.job)
+        self.run_action.setText("Cancel")
+        self.worker.finished.connect(self.ready)
+        self.statusBar().showMessage("Checking stock and moves…")
+        self.worker.start()
+
+    def ready(self):
+        w = self.worker
+        self.worker = None
+        self.run_action.setText("Generate")
+        if w.discard or w.job != self.job:
+            self.statusBar().showMessage("Discarded pending plan")
+            return
+        if w.error:
+            self.statusBar().showMessage(w.error)
+            return
+        self.result = w.result
+        self.code.setPlainText(w.code.text)
+        self.sheet.setPlainText(setup(w.result))
+        self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
+        self.slider.setValue(0)
+        self.play.setEnabled(bool(self.times))
+        self.slider.setEnabled(bool(self.times))
+        self.redraw()
+        self.tabs.setCurrentIndex(0)
+        self.statusBar().showMessage(
+            f"{len(self.times)} moves    ·    Review residuals under Setup    ·    Offline only"
+        )
+
+    def toggle(self):
+        if self.timer.isActive():
+            self.timer.stop()
+            self.play.setText("Play")
+            return
+        if self.slider.value() == 100000:
+            self.slider.setValue(0)
+        self.last = monotonic()
+        self.timer.start()
+        self.play.setText("Pause")
+
+    def tick(self):
+        now = monotonic()
+        self.slider.setValue(
+            self.slider.value()
+            + max(1, int(100000 * min(0.06, now - self.last) * 12 / self.times[-1]))
+        )
+        self.last = now
+        if self.slider.value() == 100000:
+            self.toggle()
+
+    def seek(self, value):
+        if not self.result or not self.times:
+            return
+        d = self.times[-1] * value / 100000
+        i = min(len(self.times) - 1, bisect_right(self.times, d))
+        rec = self.result.stock.history[i]
+        f = max(0, min(1, 1 - (self.times[i] - d) / rec.command.path.length))
+        self.preview.frame(self.result, i, f)
+        self.readout.setText(f"{i + 1} / {len(self.times)}    {rec.command.label}")
+
+    def closeEvent(self, event):
+        if self.worker:
+            self.worker.discard = True
+            self.worker.requestInterruption()
+            event.ignore()
+            return
+        if (
+            self.saved != self.job
+            and QMessageBox.question(self, "Close", "Discard unsaved edits?")
+            != QMessageBox.StandardButton.Yes
+        ):
+            event.ignore()
+            return
+        super().closeEvent(event)
+
+
+def main():
+    app = QApplication([])
+    w = Window()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    main()

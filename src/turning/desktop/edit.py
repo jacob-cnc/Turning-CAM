@@ -1,0 +1,322 @@
+"""Draft edits become one immutable project revision on Apply."""
+
+from dataclasses import fields, replace
+
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..domain import Cutting, Division, Kind, Point, Role, Strategy, Vertex, uid
+from ..geometry import rebind, resolve
+from ..storage import dumps
+from ..tooling import mount
+
+
+def splice(items, i, v):
+    return items[:i] + (v,) + items[i + 1 :]
+
+
+class Form(QFormLayout):
+    def __init__(self, u):
+        super().__init__()
+        self.u = u
+        self.readers = {}
+        self.controls = {}
+
+    def add(self, key, label, value, mode="length"):
+        if type(mode) in (tuple, list):
+            w = QComboBox()
+            for text, data in mode:
+                w.addItem(text, data)
+            w.setCurrentIndex(next((i for i, (_, x) in enumerate(mode) if x == value), 0))
+
+            def read():
+                return mode[w.currentIndex()][1]
+        elif type(value) == bool:
+            w = QCheckBox()
+            w.setChecked(value)
+            read = w.isChecked
+        else:
+            numeric = mode == "length"
+            if numeric:
+                label += f" ({self.u.value})"
+            initial = (
+                "" if value is None else f"{self.u.display(value):.14g}" if numeric else str(value)
+            )
+            w = QLineEdit(initial)
+
+            def read():
+                raw = w.text().strip()
+                if raw == initial:
+                    return value
+                if not raw and value is None:
+                    return None
+                return self.u.mm(float(raw)) if numeric else mode(raw)
+
+        self.controls[key] = w
+        self.readers[key] = read
+        self.addRow(label, w)
+
+    def values(self):
+        return {key: reader() for key, reader in self.readers.items()}
+
+
+def table(headers, rows):
+    tab = QTableWidget(0, len(headers))
+    tab.setHorizontalHeaderLabels(headers)
+
+    def append(row):
+        i = tab.rowCount()
+        tab.insertRow(i)
+        for j, v in enumerate(row):
+            tab.setItem(i, j, QTableWidgetItem(str(v)))
+
+    for row in rows:
+        append(row)
+    tab.resizeColumnsToContents()
+    box = QVBoxLayout()
+    box.addWidget(tab)
+    buttons = QHBoxLayout()
+    box.addLayout(buttons)
+    for title, fn in [
+        ("Add row", lambda: append([""] * len(headers))),
+        ("Remove row", lambda: tab.removeRow(tab.currentRow())),
+    ]:
+        b = QPushButton(title)
+        buttons.addWidget(b)
+        b.clicked.connect(fn)
+
+    def read():
+        return [
+            [tab.item(i, j).text().strip() for j in range(tab.columnCount())]
+            for i in range(tab.rowCount())
+        ]
+
+    return box, read
+
+
+class Editor(QDialog):
+    def __init__(self, parent, job, group, index):
+        super().__init__(parent)
+        self.result_job = None
+        self.setWindowTitle(f"Edit {group}  ·  {job.units.value}")
+        self.resize(680, 620)
+        layout = QVBoxLayout(self)
+        tabs = QTabWidget()
+        layout.addWidget(tabs)
+
+        def page(title, form):
+            w = QWidget()
+            w.setLayout(form)
+            sc = QScrollArea()
+            sc.setWidgetResizable(True)
+            sc.setWidget(w)
+            tabs.addTab(sc, title)
+
+        u = job.units
+        f = Form(u)
+        self.form = f
+        if group == "stock":
+            v = job.stock
+            f.add("name", "Job", job.name, str)
+            f.add("units", "Display and post", u, [(x.value, x) for x in type(u)])
+            for key, title in [
+                ("diameter", "Blank Ø"),
+                ("rear", "Rear Z"),
+                ("front", "Front Z"),
+                ("pilot_diameter", "Pilot Ø"),
+                ("pilot_bottom", "Blind pilot bottom Z · blank through"),
+            ]:
+                f.add(key, title, getattr(v, key))
+
+            def build():
+                d = f.values()
+                return replace(job, name=d.pop("name"), units=d.pop("units"), stock=replace(v, **d))
+
+            page("Stock", f)
+        elif group == "tools":
+            tool = job.tools[index]
+            for field in fields(tool):
+                key = field.name
+                mode = {
+                    "number": int,
+                    "name": str,
+                    "kind": [(x.value, x) for x in Kind],
+                    "q": int,
+                    "mount": float,
+                    "included": float,
+                }.get(key, "length")
+                f.add(
+                    key,
+                    {
+                        "number": "T number",
+                        "q": "Q orientation",
+                        "primary": "Primary usable length",
+                        "secondary": "Secondary usable length",
+                        "ic": "Inscribed circle Ø",
+                        "mount": "Mount angle (°)",
+                        "included": "Included angle (°)",
+                        "projection": "Bar radial setback",
+                    }.get(key, key.replace("_", " ").capitalize()),
+                    getattr(tool, key),
+                    mode,
+                )
+
+            def build():
+                t = replace(tool, **f.values())
+                if t.kind != Kind.DRILL:
+                    mount(t)
+
+                def renumber(c):
+                    return replace(c, tool=t.number) if c and c.tool == tool.number else c
+
+                ops = tuple(
+                    replace(o, rough=renumber(o.rough), finish=renumber(o.finish))
+                    for o in job.operations
+                )
+                return replace(job, tools=splice(job.tools, index, t), operations=ops)
+
+            page("Program tool", f)
+        elif group == "profiles":
+            p = job.profiles[index]
+
+            def xy(pt):
+                return (
+                    [f"{u.display(2 * pt.r):.15g}", f"{u.display(pt.z):.15g}"] if pt else ["", ""]
+                )
+
+            rows = [
+                [
+                    v.id,
+                    *xy(v.point),
+                    v.role.value,
+                    *xy(v.center),
+                    "CW" if v.clockwise else "CCW" if v.center else "",
+                ]
+                for v in p.vertices
+            ]
+            vertices, read = table(
+                ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows
+            )
+            name = QLineEdit(p.name)
+            vertices.insertWidget(
+                0,
+                QLabel(
+                    "Incoming edge from previous row, including last to first. Use contour or boundary."
+                ),
+            )
+            vertices.insertWidget(0, name)
+            divs, getdiv = table(
+                ["ID", "From vertex", "To vertex"], [(d.id, d.start, d.end) for d in p.divisions]
+            )
+            page("Closed profile", vertices)
+            page("Divisions", divs)
+
+            def build():
+                def point(x, z):
+                    return Point.display(float(x), float(z), u)
+
+                vs = []
+                for key, x, z, role, cx, cz, turn in read():
+                    if turn not in ("CW", "CCW", "") or bool(turn) != bool(cx or cz):
+                        raise ValueError("Arc needs center and CW or CCW")
+                    vs.append(
+                        Vertex(
+                            point(x, z),
+                            Role(role),
+                            point(cx, cz) if turn else None,
+                            turn == "CW",
+                            key or uid(),
+                        )
+                    )
+                q = replace(
+                    p,
+                    name=name.text(),
+                    vertices=tuple(vs),
+                    divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv()),
+                )
+                new = resolve(q)
+                ops = tuple(
+                    replace(o, zones=rebind(resolve(p), new, o.zones)) if o.profile == p.id else o
+                    for o in job.operations
+                )
+                return replace(job, profiles=splice(job.profiles, index, q), operations=ops)
+        else:
+            o = job.operations[index]
+            p = next(p for p in job.profiles if p.id == o.profile)
+            f.add("name", "Operation", o.name, str)
+            f.add("internal", "Internal", o.internal)
+            f.add("face", "Include face", o.face)
+            f.add("early_face", "Finish face before profile roughing", o.early_face)
+            f.add("strategy", "Roughing direction", o.strategy, [(x.value, x) for x in Strategy])
+            f.add("leave_dia", "Leave on diameter", o.leave_dia)
+            f.add("counted", "Equal pass count", o.count is not None)
+            f.add("doc", "Physical DOC", o.doc or 1.27)
+            f.add("count", "Pass count", o.count or 1, int)
+            f.add("cleanup", "Rough cleanup", o.cleanup)
+            f.add("finish_passes", "Finish passes", o.finish_passes, int)
+            f.add("spring", "Spring passes", o.spring, int)
+            page("Profile", f)
+            stages = []
+            for label, c in [("Rough", o.rough), ("Finish", o.finish)]:
+                h = Form(u)
+                h.add("active", "Enabled", bool(c))
+                c = c or o.rough or o.finish
+                h.add(
+                    "tool",
+                    "Tool",
+                    c.tool,
+                    [(f"T{t.number}   {t.name}", t.number) for t in job.tools],
+                )
+                h.add("feed", "Feed / rev", c.feed)
+                h.add("rpm", "RPM", c.rpm, int)
+                page(label, h)
+                stages.append(h)
+            z = Form(u)
+            z.add("all", "Whole profile", o.zones is None)
+            for i, key in enumerate(resolve(p).zones):
+                z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
+            page("Zones", z)
+
+            def build():
+                d = f.values()
+                d["doc" if d.pop("counted") else "count"] = None
+                for key, h in zip(("rough", "finish"), stages, strict=True):
+                    params = h.values()
+                    d[key] = Cutting(**params) if params.pop("active") else None
+                sel = z.values()
+                d["zones"] = None if sel.pop("all") else tuple(k for k, v in sel.items() if v)
+                return replace(job, operations=splice(job.operations, index, replace(o, **d)))
+
+        self.build = build
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        layout.addWidget(buttons)
+        buttons.accepted.connect(self.apply)
+        buttons.rejected.connect(self.reject)
+
+    def apply(self):
+        try:
+            candidate = self.build()
+            dumps(candidate)
+        except (ValueError, RuntimeError, OSError, TypeError) as exc:
+            QMessageBox.warning(self, "Review inputs", str(exc))
+            return
+        self.result_job = candidate
+        self.accept()
