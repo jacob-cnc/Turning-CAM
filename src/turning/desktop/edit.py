@@ -472,7 +472,7 @@ class Editor(QDialog):
                 number = next(n for n in range(1, len(current) + 2) if f"V{n}" not in current)
                 return [f"V{number}", "", "", "contour", "", "", ""]
 
-            vertices, read = table(
+            vertices, _ = table(
                 ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows, vertex_row
             )
 
@@ -540,7 +540,8 @@ class Editor(QDialog):
                 if not ok:
                     return
                 try:
-                    before = build().profiles[index]
+                    before = draft_profile()
+                    resolve(before)
                     after = corner(before, before.vertices[i].id, u.mm(size), rounded=rounded)
                     grid.insertRow(i + 1)
                     for row in (i, i + 1):
@@ -588,26 +589,49 @@ class Editor(QDialog):
             )
             page("Divisions", divs)
 
-            def build():
-                vs = []
-                for row, (key, _x, _z, role, cx, cz, turn) in enumerate(read()):
-                    if turn not in ("CW", "CCW", "") or bool(turn) != bool(cx or cz):
-                        raise ValueError("Arc needs center and CW or CCW")
-                    vs.append(
-                        Vertex(
-                            grid_point(grid, row, 1, u),
-                            Role(role),
-                            grid_point(grid, row, 4, u) if turn else None,
-                            turn == "CW",
-                            key or uid(),
-                        )
+            def draft_vertex(row):
+                key, x, z, role, cx, cz, turn = (grid.item(row, j).text().strip() for j in range(7))
+                if not x or not z:
+                    raise ValueError(f"Row {row + 1} needs X and Z.")
+                if (
+                    turn not in ("CW", "CCW", "")
+                    or bool(turn) != bool(cx or cz)
+                    or bool(cx) != bool(cz)
+                ):
+                    raise ValueError(
+                        f"Row {row + 1} needs both center values and CW or CCW for an arc."
                     )
-                q = replace(
+                return Vertex(
+                    grid_point(grid, row, 1, u),
+                    Role(role),
+                    grid_point(grid, row, 4, u) if turn else None,
+                    turn == "CW",
+                    key or uid(),
+                )
+
+            def draft_profile():
+                return replace(
                     p,
                     name=name.text(),
-                    vertices=tuple(vs),
+                    vertices=tuple(draft_vertex(row) for row in range(grid.rowCount())),
                     divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv()),
                 )
+
+            from PySide6.QtWidgets import QSplitter
+
+            from .profile import ProfilePreview
+
+            self.resize(1120, 660)
+            layout.removeWidget(tabs)
+            split = QSplitter()
+            split.addWidget(tabs)
+            self.section = ProfilePreview(self, job, draft_profile, draft_vertex)
+            split.addWidget(self.section)
+            split.setSizes([670, 420])
+            layout.addWidget(split)
+
+            def build():
+                q = draft_profile()
                 if not p.vertices:
                     if len(q.vertices) < 3:
                         raise ValueError("Enter at least three distinct vertices")

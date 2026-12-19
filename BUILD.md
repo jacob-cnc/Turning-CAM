@@ -64,6 +64,12 @@ The navigator creates independent project, tool, profile and operation candidate
 
 Tool examples provide editable starting dimensions and use the first available positive project number. The loaded machine catalog remains advisory. The profile editor starts with four unfilled coordinate pairs, suggests unused vertex IDs and validates the closed section before committing. The operation chooser filters starting tools by family. The full editor controls the final settings, including separate rough and finish tools. New operations go before an existing terminal part-off. Use the operation context menu to insert a custom block. Each accepted creation is one undoable revision. Canceling the editor discards the candidate.
 
+## Draft section
+
+The profile editor shares a drawing across the contour and division tabs. Editing a table clears the old resolved region and cancels any unfinished endpoint selection. After a short delay the drawing reads the same physical point and arc data used by Apply. Only a resolved section receives zone fill. Incomplete rows permit separate edge previews without bridging missing vertices. A graphical division must pass the kernel partition checks before insertion. ID labels use viewport space. Ambiguous hits require zoom or an explicit label. Long IDs use a row number for display and retain their complete references in the table.
+
+Corner commands operate on a draft profile. They do not invoke operation scope review until the editor is accepted. Nothing in the viewport assigns an operation to a particular zone.
+
 ## Editing shared profiles
 
 The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
@@ -145,6 +151,12 @@ Intersect the inactive patches with incoming material. The existing chronologica
 The navigator creates independent project, tool, profile and operation candidates. A new job inherits display units and starts with example stock of 25.4 mm diameter, front Z0 and rear Z−50.8 mm. Confirm stock before the blank job replaces the working copy. Loading defaults remains optional. An empty job can be saved. Generation needs an operation.
 
 Tool examples provide editable starting dimensions and use the first available positive project number. The loaded machine catalog remains advisory. The profile editor starts with four unfilled coordinate pairs, suggests unused vertex IDs and validates the closed section before committing. The operation chooser filters starting tools by family. The full editor controls the final settings, including separate rough and finish tools. New operations go before an existing terminal part-off. Use the operation context menu to insert a custom block. Each accepted creation is one undoable revision. Canceling the editor discards the candidate.
+
+## Draft section
+
+The profile editor shares a drawing across the contour and division tabs. Editing a table clears the old resolved region and cancels any unfinished endpoint selection. After a short delay the drawing reads the same physical point and arc data used by Apply. Only a resolved section receives zone fill. Incomplete rows permit separate edge previews without bridging missing vertices. A graphical division must pass the kernel partition checks before insertion. ID labels use viewport space. Ambiguous hits require zoom or an explicit label. Long IDs use a row number for display and retain their complete references in the table.
+
+Corner commands operate on a draft profile. They do not invoke operation scope review until the editor is accepted. Nothing in the viewport assigns an operation to a particular zone.
 
 ## Editing shared profiles
 

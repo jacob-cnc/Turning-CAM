@@ -38,6 +38,14 @@ In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank fo
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
+### Check geometry as you draw
+
+Click a point or its label to select the table row that ends there. Gold highlights the incoming edge. Toggle **Stock** and **Vertex IDs** to reduce clutter. The section updates once you finish editing a cell. An incomplete profile shows individual edges without a filled region.
+
+![Journal editor showing the selected land and three resolved zones](examples/profileedit.png)
+
+Choose **Pick division** and click two vertices. If points overlap, zoom in or select their labels. The editor checks each proposed division against the current profile before adding its row. Remove the row under **Divisions** to take it out. Canceling the editor discards all draft changes.
+
 ### Edit a shared profile
 
 Split a selected finish line or arc using **Split edge or break corner**. Both pieces remain selected when they follow the original curve. If you merge a selected zone with an unselected one, the editor asks you to review each affected operation before changing the job.

@@ -769,6 +769,13 @@ def test_all_saved_jobs_editor_roundtrip(desktop):
         for group in ("stock", "tools", "profiles", "operations"):
             for i in range(1 if group == "stock" else len(getattr(j, group))):
                 e = app.Editor(w, j, group, i)
+                if group == "profiles":
+                    assert e.section.region is not None, source.name
+                    assert set(e.section.region.zones) == set(app.resolve(j.profiles[i]).zones)
+                    e.section.ids.click()
+                    e.section.blank.click()
+                    e.section.view.fit()
+                    assert not e.grab().isNull()
                 assert e.build() == j, (source.name, group, i)
         w.close()
 
@@ -1353,3 +1360,122 @@ def test_remove_last_and_recreate(desktop, monkeypatch):
     w.revise(replace(j, tools=(*j.tools, replace(j.tools[0], number=3))))
     app.create.tool(w)
     assert [t.number for t in w.job.tools] == [1, 3, 2]
+
+
+def test_live_profile_picking(desktop):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.scene import xy
+
+    app, instance = desktop
+    j = app.journal()
+    p = replace(j.profiles[0], divisions=())
+    j = replace(j, profiles=(p,))
+    w = app.Window(j)
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    sec = e.section
+    view = sec.view
+
+    def click(row, by_label=False):
+        instance.processEvents()
+        at = (
+            view.labels[row].center().toPoint()
+            if by_label
+            else view.mapFromScene(xy(view.points[row]))
+        )
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=at)
+        instance.processEvents()
+
+    assert len(sec.region.zones) == 1
+    click(3)
+    assert e.grid.currentRow() == 3 and "Row 4" in sec.message.text()
+    sec.ids.click()
+    instance.processEvents()
+    assert not view.names
+    sec.ids.click()
+    instance.processEvents()
+    for i, r in view.labels.items():
+        assert not any(r.intersects(s) for n, s in view.labels.items() if n != i)
+    sec.divide.click()
+    # A and B are closer than the pick tolerance in this view.
+    view.auto = False
+    view.scale(0.5, 0.5)
+    click(0)
+    assert sec.pending is None and "Zoom" in sec.message.text()
+    view.fit()
+    click(2)
+    click(3)
+    assert sec.pending == 2 and not e.divisions.rowCount()
+    click(7, True)
+    assert len(sec.region.zones) == 2 and e.pages.currentIndex() == 1
+    sec.divide.click()
+    click(3)
+    click(6)
+    assert len(sec.region.zones) == 3
+    assert [(d.start, d.end) for d in e.build().profiles[0].divisions] == [("C", "H"), ("J", "K")]
+    sec.divide.click()
+    click(3)
+    sec.divide.click()
+    assert sec.pending is None and e.divisions.rowCount() == 2
+    e.reject()
+    assert w.job == j and not w.undo_stack
+
+
+def test_profile_preview_invalidation(desktop):
+    from PySide6.QtTest import QTest
+
+    app, instance = desktop
+    j = app.journal()
+    w = app.Window(j)
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    s = e.section
+    s.divide.click()
+    s.pick(2)
+    e.grid.item(3, 1).setText("")
+    assert s.pending is None and s.region is None and not s.view.points
+    QTest.qWait(250)
+    assert s.region is None and not s.divide.isEnabled()
+    assert 3 not in s.curves and 4 not in s.curves and 0 not in s.curves
+    assert "Row 4" in s.message.text()
+    e.grid.item(3, 1).setText(".25")
+    s.refresh()
+    assert len(s.region.zones) == 3
+    e.divisions.item(1, 1).setText("bad")
+    s.refresh()
+    assert s.region is None and not s.divide.isEnabled()
+    e.divisions.removeRow(1)
+    s.refresh()
+    assert len(s.region.zones) == 2
+    s.blank.click()
+    assert len(s.region.zones) == 2 and not s.blank.isChecked()
+    e.close()
+
+
+def test_trim_defers_scope_review(desktop, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+
+    from turning.desktop.edit import CancelledEdit, Reselect
+
+    app, instance = desktop
+    base = app.journal()
+    j = replace(base, operations=(replace(base.operations[0], finish_edges=("D",)),))
+    w = app.Window(j)
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    e.grid.setCurrentCell(4, 1)
+    calls = []
+    monkeypatch.setattr(Reselect, "exec", lambda d: calls.append(d) or 0)
+    monkeypatch.setattr(app.QInputDialog, "getDouble", lambda *a: (0.01, True))
+    next(b for b in e.findChildren(QPushButton) if b.text().startswith("Round corner")).click()
+    e.section.refresh()
+    assert e.section.curves[5].center is not None and not calls
+    with pytest.raises(CancelledEdit):
+        e.build()
+    assert len(calls) == 1 and w.job == j
+    e.close()
