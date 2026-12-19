@@ -127,10 +127,26 @@ def prepared(stock, zone, t, internal):
         )
 
 
+def diameter_rows(t, internal, u):
+    """Ideal diameters at full-form limits, excluding entry and pullout."""
+
+    def row(where, z):
+        delta = (t.z_start - z) * t.taper
+        crest = t.diameter + delta
+        root = crest + (2 if internal else -2) * t.depth
+        return (
+            f"{where} Z{u.display(z):.9g} · Crest Ø{u.display(crest):.9g} · "
+            f"Pitch Ø{u.display(t.pitch_diameter + delta):.9g} · Root Ø{u.display(root):.9g} {u.value}"
+        )
+
+    if not t.taper:
+        return (row("Usable start", t.z_start),)
+    return row("Usable start", t.z_start), row("Usable end", t.z_end)
+
+
 def summary(t, internal, spring, u):
     check(t, internal)
     flats = widths(t, internal)
-    root = t.diameter + (2 if internal else -2) * t.depth
     schedule = depths(t, spring)
     hand = "Left" if t.left else "Right"
     side = "ID" if internal else "OD"
@@ -143,7 +159,8 @@ def summary(t, internal, spring, u):
     return (
         f"{side} · {hand} hand · {25.4 / t.pitch:.7g} TPI · Lead {u.display(lead):.8g} {u.value}/rev",
         f"Entry Z{u.display(t.z_start + t.entry):.8g} · Usable Z{u.display(t.z_start):.8g} to Z{u.display(t.z_end):.8g} · Pullout ends at Z{u.display(t.z_end - t.runout):.8g}",
-        f"{label(t, internal)} · Root Ø{u.display(root):.8g} · Crest / root flats {u.display(flats.crest):.7g} / {u.display(flats.root):.7g} {u.value}",
+        *diameter_rows(t, internal, u),
+        f"{label(t, internal)} · Crest / root flats {u.display(flats.crest):.7g} / {u.display(flats.root):.7g} {u.value}",
         f"{spacing} · Cutting passes {t.passes} · Spring passes {spring} per start",
         f"Total strokes {len(schedule) * t.starts} · First radial depth {u.display(schedule[0]):.8g} {u.value} · Final {u.display(schedule[-1]):.8g} {u.value}",
     )

@@ -198,7 +198,7 @@ def setup(r, evidence=None):
                 "Check tool form and fit. Root depth drives motion. Pitch diameter alone does not change the cut."
             )
             rows.append(
-                f"Crest Ø{u.display(t.diameter):.8g}   Pitch Ø{u.display(t.pitch_diameter):.8g}   Pitch {u.display(t.pitch):.8g}   {t.angle:g}°   Diameter taper {t.taper:g}"
+                f"Pitch {u.display(t.pitch):.8g} {u.value}   {t.angle:g}°   Diameter taper {t.taper:g} per unit toward -Z"
             )
     if evidence and evidence.sync_segments:
         rows.append(

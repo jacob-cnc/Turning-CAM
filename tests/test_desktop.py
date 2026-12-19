@@ -1593,6 +1593,8 @@ def test_thread_size_calculator(desktop, monkeypatch):
     d.entries["z"].setText("-.5")
     d.basic.click()
     assert d.candidate.pitch_diameter == pytest.approx((0.8 - 0.5 / 16) * 25.4)
+    assert "Pitch Ø0.76875 " in d.result_text.text()
+    assert "Pitch Ø0.83125 " in d.result_text.text()
     d.entries["top"].setText("nan")
     assert d.candidate is None and not d.apply.isEnabled()
     w.close()

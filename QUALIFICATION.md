@@ -471,3 +471,7 @@ The isolated Debian 13 guest running Python 3.13.5 read the same installed modul
 [Run 50532676059](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50532676059) on 3c5c99f passed 608 tests on each Debian desktop runtime with three native skips and 540 headless with 71 skips. This predates the playback source changes.
 
 Windows 11 Python 3.13.18 installed wheel baccdb93c1ada968b06345adeb004c5983abc5c85c46806fc1dc23f7e0e41f33 passed 86 desktop, environment, G83 and review checks. Playback displays the one-based draft line under Section and highlights the same block in Draft listing. Tests covered an arc, G83 child moves, both directions of nominal tapping and invalidation. Reviewed a 1090 × 660 Windows render. This is a reference into the inert draft only. It does not predict controller line numbers.
+
+## Usable thread limits
+
+Windows Python 3.13.18 wheel 9af07df1ca1bdf2ce60978b0d0b6e24f2e18b36433e3464d2145d8026fff281a passed 60 thread, review, editor and environment checks. For the OD taper example a 1 inch usable span adds .0625 inch to each diameter. An opposite ID taper from Z2 to Z-14 mm removes 1 mm from each diameter. The calculator also recovered the end diameters from a pitch measurement between limits. These values describe the requested form, independent of insert fit and synchronization.

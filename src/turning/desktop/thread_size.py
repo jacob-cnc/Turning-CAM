@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from ..domain import FormType
 from ..thread_form import Flats, basic_flats, from_flats, label, section_note, widths
-from ..threading import check
+from ..threading import check, diameter_rows
 
 
 class Section(QWidget):
@@ -194,9 +194,13 @@ class ThreadSize(QDialog):
             )
             check(t, self.internal)
             self.candidate = t
-            root = t.diameter + (2 if self.internal else -2) * t.depth
             self.result_text.setText(
-                f"{label(t, self.internal)} at usable start ({u.value})\nCrest Ø{u.display(t.diameter):.9g}    Pitch Ø{u.display(t.pitch_diameter):.9g}\nRoot Ø{u.display(root):.9g}    Radial depth {u.display(t.depth):.9g}"
+                "\n".join(
+                    (
+                        f"{label(t, self.internal)} · Radial depth {u.display(t.depth):.9g} {u.value}",
+                        *diameter_rows(t, self.internal, u),
+                    )
+                )
             )
         except (ValueError, ArithmeticError) as e:
             self.result_text.setText(str(e))

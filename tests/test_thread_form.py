@@ -114,8 +114,34 @@ def test_section_note_is_advisory_and_never_retargets_depth():
     sheet = setup(r)
     assert "Difference -0.00624664 in" in sheet
     assert "Root depth drives motion" in sheet
+    assert sheet.count("Usable start Z") == 1 and "Usable end Z" not in sheet
     other = replace(op, thread=replace(t, pitch_diameter=t.pitch_diameter + 0.01))
     changed = generate(replace(j, operations=(other,)))
     assert [s.command.path for s in r.stock.history] == [
         s.command.path for s in changed.stock.history
     ]
+
+
+def test_usable_end_diameters_exclude_entry_and_runout():
+    from turning.domain import Units
+    from turning.planner import generate
+    from turning.report import setup
+    from turning.threading import summary
+
+    job = tapered_thread()
+    sheet = setup(generate(job))
+    assert (
+        "Usable end Z-1 · Crest Ø0.849901575 · Pitch Ø0.814468504 · Root Ø0.779035433 in" in sheet
+    )
+    t = replace(
+        job.operations[-1].thread,
+        z_start=2,
+        z_end=-14,
+        diameter=20,
+        pitch_diameter=20.9,
+        depth=0.9,
+        taper=-1 / 16,
+    )
+    rows = summary(t, True, 0, Units.MM)
+    assert "Usable start Z2 · Crest Ø20 · Pitch Ø20.9 · Root Ø21.8 mm" in rows
+    assert "Usable end Z-14 · Crest Ø19 · Pitch Ø19.9 · Root Ø20.8 mm" in rows
