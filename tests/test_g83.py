@@ -55,3 +55,19 @@ def test_clearance():
     j = pilot(Units.MM, 5)
     with pytest.raises(Rejected, match="explicit pecks"):
         generate(replace(j, clearance=replace(j.clearance, cushion=0.3)))
+
+
+def test_inherited_cycle_feed_requires_known_feed():
+    j = pilot(Units.MM, 5)
+    original = draft(generate(j)).text
+    first = original.index("G17 G98")
+    last = original.index("G80 G18") + len("G80 G18")
+    cycle = original[first:last]
+    no_feed = cycle.split(" F")[0] + "\nG80 G18"
+    again = original[:last] + "\n" + no_feed + original[last:]
+    rows = list(decode(again))
+    rates = [f for _, _, _, f, _ in rows if f is not None]
+    assert len(rows) == 2 * len(list(decode(original)))
+    assert set(rates) == {j.operations[0].rough.feed}
+    with pytest.raises(ValueError):
+        list(decode(original.replace(cycle, no_feed)))

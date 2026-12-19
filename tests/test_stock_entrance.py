@@ -143,3 +143,54 @@ def test_distinct_tool_keeps_bore_return():
     assert history[finish.first - 1].command.path.b.imag == 0
     assert history[finish.first].command.path.a.imag == 0
     assert replay(result, draft(result)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("entry,park", [(True, True), (True, False), (False, True)])
+def test_bore_station_skips_axis_only_at_specified_ends(entry, park):
+    from turning.post import decode, verify
+
+    j = make(True, False, 0.35)
+    op = j.operations[0]
+    op = replace(op, rough=replace(op.rough, feed=0.22), finish=replace(op.finish, feed=0.07))
+    station = Point(30, 7)
+    job = replace(
+        j,
+        operations=(op,),
+        change_position=station if entry else None,
+        park=station if park else None,
+    )
+    result = generate(job)
+    h = result.stock.history
+    assert all(rec.command.path.b.imag > 0 for rec in h[:-1])
+    first, last = h[0].command, h[-1].command
+    if entry:
+        assert first.path.a + first.tool.control == pytest.approx(station.zx)
+        assert first.path.b.real == station.z - first.tool.control.real
+    else:
+        assert first.path.a.imag == 0
+    if park:
+        assert last.path.b + last.tool.control == pytest.approx(station.zx)
+        assert last.path.a.real == station.z - last.tool.control.real
+    else:
+        assert last.path.b.imag == 0
+    assert all(
+        rec.command.path.a.real == rec.command.path.b.real
+        or rec.command.path.a.imag == rec.command.path.b.imag
+        for rec in h
+        if not rec.command.feed_motion
+    )
+    out = draft(result)
+    assert "Rough pass 1 along Z" in out.text and "Finish pass 1" in out.text
+    assert [
+        word
+        for line in out.text.splitlines()
+        if line.startswith(("G1 ", "G2 ", "G3 "))
+        for word in line.partition(" (")[0].split()
+        if word.startswith("F")
+    ] == ["F0.22", "F0.07"]
+    assert {row[3] for row in decode(out.text)} == {None, 0.22, 0.07}
+    assert replay(result, out).difference_mm2 == 0
+    for token in [" F0.22", " F0.07", " (Approach)"]:
+        assert token in out.text
+        with pytest.raises(ValueError):
+            verify(result, replace(out, text=out.text.replace(token, "", 1)))

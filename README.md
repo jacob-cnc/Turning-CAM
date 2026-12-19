@@ -18,6 +18,8 @@ Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and ge
 
 **Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to control it manually. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead, assuming 1500 mm/min rapids. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate.
 
+The draft labels operations, passes and individual moves. Feed per revolution carries through positioning moves. Read the most recent F in that sequence. A tool change, custom event or synchronized stroke requires a fresh feed on the next ordinary cut. A new speed alone does not change feed per revolution.
+
 Generated numeric words drop trailing fractional zeros and normalize negative zero. A compensated arc can still have a long decimal to preserve its geometry. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
 
 If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
@@ -224,7 +226,7 @@ After finishing, use **Inspect** and choose an amber section. Read **Stock conta
 
 For an already faced blank, choose **ID** or **OD** and leave **Include face** off. Draw the entrance as part of the contour. The chamfer or blend can cross the stock front. Keep the theoretical corner where it belongs, even in air. The planner uses the intersection with stock and follows the compensated contour onto the axial land. Review the entrance and any remaining material at the bottom in **Inspect**.
 
-For successive passes of one ID profile with the same tool, the planner checks for radial backtracking at the front clearance plane. After withdrawing from the bore it can move directly to the next pass diameter there. The shorter rapid goes through the same stock and tool checks. The operation keeps its original entry, tool-change returns and final exit.
+For successive passes of one ID profile with the same tool, the planner checks for radial backtracking at the front clearance plane. After withdrawing from the bore it can move directly to the next pass diameter there. The shorter rapid goes through the same stock and tool checks. When a tool station or final park is defined, the corresponding transfer can connect directly to the bore clearance point using checked single-axis moves. Without an explicit station at that end, the original entry or return is retained.
 
 ### Face and bore in one operation
 

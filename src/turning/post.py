@@ -1,5 +1,6 @@
 """Inert LinuxCNC review listing. The setup and initial position are unqualified."""
 
+import re
 from dataclasses import dataclass
 from math import isfinite
 
@@ -7,6 +8,7 @@ from .cancellation import checkpoint
 from .controller import signature
 from .domain import Units
 from .kernel import Curve
+from .operator_notes import headings, motion_note
 from .planner import Result
 
 
@@ -53,6 +55,7 @@ def draft(result: Result):
     ]
     previous = None
     mapping = []
+    active_feed = None
 
     def notes(i):
         recovery = False
@@ -63,9 +66,13 @@ def draft(result: Result):
                 lines.extend("; | " + part for part in text.splitlines())
         return recovery
 
-    for i, stroke in enumerate(result.strokes):
+    event_starts = {pos for pos, *_ in result.events}
+    for i, (stroke, heading) in enumerate(zip(result.strokes, headings(result), strict=True)):
         checkpoint()
         recovery = notes(i)
+        if i in event_starts or stroke.transfer or stroke.settings.tool != previous:
+            active_feed = None
+        lines.append(heading)
         setting = stroke.settings
         t = tools[setting.tool]
         if t.number != previous:
@@ -89,6 +96,7 @@ def draft(result: Result):
             lines.append("M5")
         first = result.stock.history[stroke.first].command
         if first.sync and first.sync.tap_reserve:
+            active_feed = None
             s = first.sync
             lines.append(
                 f"(TAP Z{fmt(first.path.b.real)} K{fmt(s.lead)} R{fmt(s.tap_reserve)} H{int(s.left)} S{setting.rpm})"
@@ -109,11 +117,14 @@ def draft(result: Result):
             lines.append(f"S{setting.rpm} {spindle}")
         if stroke.cycle:
             plane, bottom, step = stroke.cycle
-            word = f"G83 Z{fmt(bottom)} R{fmt(plane)} Q{fmt(step)} F{fmt(setting.feed)}"
+            word = f"G83 Z{fmt(bottom)} R{fmt(plane)} Q{fmt(step)}"
+            if fmt(setting.feed) != active_feed:
+                word += f" F{fmt(setting.feed)}"
             records = result.stock.history[stroke.first : stroke.stop]
             try:
                 initial = complex(units.mm(float(fmt(records[0].command.path.a.real))))
-                expanded = tuple(expand83(word, initial, units.mm(1)))
+                previous_feed = units.mm(float(active_feed)) if active_feed else None
+                expanded = tuple(expand83(word, initial, units.mm(1), previous_feed))
                 matches = len(records) == len(expanded) and all(
                     (child[0] is None) == (rec.command.allowed is None)
                     and deviation(child[1], rec.command.path) < 0.0001
@@ -122,6 +133,7 @@ def draft(result: Result):
             except ValueError:
                 matches = False
             if matches:
+                active_feed = fmt(setting.feed)
                 lines.extend(["G17 G98", word, "G80 G18"])
                 mapping.extend([len(lines) - 1] * len(records))
                 continue
@@ -136,14 +148,20 @@ def draft(result: Result):
                 word = "G3" if path.sweep > 0 else "G2"
                 delta = path.center - path.a
                 center = f" I{fmt(delta.imag)} K{fmt(delta.real)}"
-            feed = "" if word == "G0" else f" F{fmt(setting.feed)}"
+            feed = ""
             if cmd.sync:
+                active_feed = None
                 sync = cmd.sync
                 lines.append(
                     f"(SYNC X{fmt(2 * path.b.imag)} Z{fmt(path.b.real)} K{fmt(sync.distance(path))} P{decimal_word(sync.phase, 9)} H{int(sync.left)})"
                 )
             else:
-                lines.append(f"{word} {coords(path.b)}{center}{feed}")
+                if word != "G0" and fmt(setting.feed) != active_feed:
+                    active_feed = fmt(setting.feed)
+                    feed = f" F{active_feed}"
+                note = motion_note(cmd)
+                tail = f" ({note})" if note else ""
+                lines.append(f"{word} {coords(path.b)}{center}{feed}{tail}")
             mapping.append(len(lines))
     notes(len(result.strokes))
     lines.extend(["M5", "M2"])
@@ -152,9 +170,11 @@ def draft(result: Result):
     return output
 
 
-def expand83(word, initial, scale):
+def expand83(word, initial, scale, previous_feed=None):
     """Expand a single G17 G98 Z peck in the formatted controller units."""
     cycle, *words = word.split()
+    if "".join(w[0] for w in words) == "ZRQ" and previous_feed is not None:
+        words.append(f"F{previous_feed / scale}")
     if cycle != "G83" or "".join(w[0] for w in words) != "ZRQF":
         raise ValueError("Unsupported cycle")
     bottom, plane, step, rate = (float(w[1:]) for w in words)
@@ -199,10 +219,15 @@ def decode(text):
     if mode[-1] not in ("G20", "G21"):
         raise ValueError("Invalid unit word")
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
-    p = tool = speed = None
+    p = tool = speed = active_feed = None
     for n, line in enumerate(lines[3:-2], 4):
         checkpoint()
+        if re.fullmatch(r"\(Op [0-9]+ - [a-zA-Z0-9 -]+\)", line):
+            continue
+        if line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
+            line = re.sub(r" \([a-zA-Z ]+\)$", "", line)
         if line.startswith("(TAP "):
+            active_feed = None
             fields = line.removesuffix(")").split()[1:]
             if (
                 not line.endswith(")")
@@ -228,7 +253,9 @@ def decode(text):
         if line == "G17 G98":
             if n + 1 >= len(lines) or lines[n + 1] != "G80 G18":
                 raise ValueError("Missing G83 cancellation")
-            for feed, c in expand83(lines[n], p, scale):
+            for feed, c in expand83(lines[n], p, scale, active_feed):
+                if feed is not None:
+                    active_feed = feed
                 yield n + 1, tool, speed, feed, c
             continue
         if n >= 6 and lines[n - 3] == "G17 G98" and line == "G80 G18":
@@ -239,16 +266,18 @@ def decode(text):
             line.startswith(("; BLOCK ", "; | "))
             or line == "; Cycle expansion differs. Explicit reference retained."
         ):
+            if line.startswith("; BLOCK "):
+                active_feed = None
             continue
         if line.startswith("(TC_TOOL ") and line.endswith(")"):
             continue
         if line in ("M5", "G43"):
             if line == "M5":
-                speed = None
+                speed = active_feed = None
             continue
         if line.startswith("T") and line.endswith(" M6"):
             tool = int(line[1:-3])
-            p = None
+            p = active_feed = None
             continue
         if line.startswith("S") and line.endswith((" M3", " M4")):
             speed = int(line[1:-3])
@@ -272,6 +301,10 @@ def decode(text):
         }.get(op)
         if keys is None or (op.startswith("(") and not annotation):
             raise ValueError(f"Unknown motion at line {n}")
+        if keys.endswith("F") and (not words or words[-1][0] != "F"):
+            if active_feed is None:
+                raise ValueError("Feed not established before cutting motion")
+            keys = keys[:-1]
         if "".join(w[0] for w in words) != keys:
             raise ValueError("Unexpected motion words")
         v = {w[0]: float(w[1:]) * scale for w in words}
@@ -285,9 +318,14 @@ def decode(text):
                 else Curve.arc(p, q, p + complex(v["K"], v["I"]), op == "G2")
             )
             if op == "(SYNC":
+                active_feed = None
                 yield n, tool, speed, (v["K"], v["P"] / scale, v["H"] / scale), curve
             else:
-                yield n, tool, speed, v.get("F"), curve
+                if "F" in v:
+                    if v["F"] <= 0:
+                        raise ValueError("Feed must be positive")
+                    active_feed = v["F"]
+                yield n, tool, speed, None if op == "G0" else active_feed, curve
         p = q
 
 
@@ -335,9 +373,10 @@ def verify_transitions(result, listing):
                 expected.append((index, "; BLOCK " + status))
                 expected.extend((index, "; | " + part) for part in body.splitlines())
 
-    for i, stroke in enumerate(result.strokes):
+    for i, (stroke, heading) in enumerate(zip(result.strokes, headings(result), strict=True)):
         checkpoint()
         add_notes(i, stroke.first)
+        expected.append((stroke.first, heading))
         number = stroke.settings.tool
         if number != previous:
             t = tools[number]
@@ -370,7 +409,9 @@ def verify_transitions(result, listing):
             index += 1
         if line.startswith("(ASSUME ") and line.endswith(")"):
             observed.append((index, "ASSUME"))
-        elif line in ("M5", "G43") or line.startswith(("(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")):
+        elif line in ("M5", "G43") or line.startswith(
+            ("(Op ", "(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")
+        ):
             observed.append((index, line))
     if observed != expected:
         raise ValueError(
@@ -393,6 +434,11 @@ def verify(result, listing):
         for i in range(stroke.first, stroke.stop):
             n, t, s, f, path = rows[i]
             cmd = result.stock.history[i].command
+            if lines[n - 1].startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
+                note = motion_note(cmd)
+                actual = lines[n - 1].partition(" (")[2]
+                if actual != (note + ")" if note else ""):
+                    raise ValueError(f"Movement comment changed at line {n}")
             target = cmd.path.translate(cmd.tool.control)
             feed = stroke.settings.feed if cmd.feed_motion else None
             if cmd.sync and cmd.sync.tap_reserve:

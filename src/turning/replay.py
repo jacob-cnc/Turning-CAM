@@ -10,6 +10,7 @@ from .accuracy import boundary_bound
 from .cancellation import checkpoint
 from .domain import Family
 from .geometry import resolve, stock_face
+from .planner import operation_ranges
 from .post import TapWords, decode, verify
 from .stock import Diagnostic, Rejected, StockState
 from .storage import dumps
@@ -148,15 +149,9 @@ def registration(thread, start_index, command, anchor, words):
 
 def stroke_owners(result):
     """Use authored operation ranges even when an ID resembles a generated stroke key."""
-    index = 0
-    for op, (start, end) in zip(result.job.operations, result.stroke_ranges, strict=True):
-        if start != index or not start <= end <= len(result.strokes):
-            raise k.GeometryError("Invalid operation stroke range")
+    for op, (start, end) in operation_ranges(result):
         for _ in range(start, end):
             yield op
-        index = end
-    if index != len(result.strokes):
-        raise k.GeometryError("Unassigned strokes")
 
 
 def tap_intent(job, op, tool, stroke, records, rows):

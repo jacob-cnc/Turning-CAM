@@ -140,6 +140,20 @@ class Result:
     rough_skips: tuple[tuple[str, str], ...] = ()
 
 
+def operation_ranges(result):
+    """Validate the complete ownership partition before labeling any strokes."""
+    if len(result.job.operations) != len(result.stroke_ranges):
+        raise k.GeometryError("Invalid operation stroke range")
+    index = 0
+    for start, end in result.stroke_ranges:
+        if start != index or not start <= end <= len(result.strokes):
+            raise k.GeometryError("Invalid operation stroke range")
+        index = end
+    if index != len(result.strokes):
+        raise k.GeometryError("Unassigned strokes")
+    return zip(result.job.operations, result.stroke_ranges, strict=True)
+
+
 def _band_trial(builder, kept, distance, trace):
     """Commit the whole stroke group or restore the prior stock and entry contract."""
     before = builder.state

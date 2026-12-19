@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from . import kernel as k
-from .domain import Point
+from .domain import Family, Point
 from .planner import Stroke
 from .stock import Command, Rejected, StockState
 
@@ -85,6 +85,28 @@ def plan(result):
         for i in range(start, end)
     }
 
+    bores = {o.id for o in job.operations if o.family == Family.PROFILE and o.internal}
+
+    def trim_home(i, stroke, target, inbound):
+        """Let the checked transfer reach the bore clearance instead of the axis."""
+        if target is None or owners[i] not in bores or stroke.stop - stroke.first < 2:
+            return stroke
+        index = stroke.first if inbound else stroke.stop - 1
+        cmd = history[index].command
+        path = cmd.path if inbound else cmd.path.reversed()
+        if (
+            cmd.label != ("position" if inbound else "return")
+            or cmd.feed_motion
+            or path.a.imag != 0
+            or path.a.real != path.b.real
+            or path.a.real < job.stock.front + job.clearance.axial
+            or path.b.imag <= 0
+        ):
+            return stroke
+        if inbound:
+            return replace(stroke, first=stroke.first + 1)
+        return replace(stroke, stop=stroke.stop - 1)
+
     def completed(i, label):
         # Inbound and outbound routes belong to the operation using the tool.
         # Park is separate, after every cutting operation. Preserve stock only.
@@ -124,22 +146,23 @@ def plan(result):
 
     for i, stroke in enumerate(result.strokes):
         station = stations.get(i)
-        if station and station.position:
-            add(i, stroke, station.position, "change in")
-        elif not i and job.change_position and i not in opaque:
-            add(i, stroke, job.change_position, "change in")
+        entry = station.position if station else None
+        if not i and i not in opaque:
+            entry = job.change_position
+        next_station = stations.get(i + 1)
+        final = i + 1 == len(result.strokes)
+        exit_point = job.park if final else next_station.position if next_station else None
+        if exit_point and i + 1 in opaque:
+            if final:
+                raise Rejected("Final park requires known motion after a custom block")
+            raise Rejected("Cannot bridge a custom block with an automatic manual-change route")
+        stroke = trim_home(i, stroke, entry, True)
+        stroke = trim_home(i, stroke, exit_point, False)
+        add(i, stroke, entry, "change in")
         first = len(records)
         records.extend(history[stroke.first : stroke.stop])
         strokes.append(replace(stroke, first=first, stop=len(records)))
-        next_station = stations.get(i + 1)
-        if next_station and next_station.position:
-            if i + 1 in opaque:
-                raise Rejected("Cannot bridge a custom block with an automatic manual-change route")
-            add(i, stroke, next_station.position, "change out")
-        if i + 1 == len(result.strokes) and job.park:
-            if i + 1 in opaque:
-                raise Rejected("Final park requires known motion after a custom block")
-            add(i, stroke, job.park, "park")
+        add(i, stroke, exit_point, "park" if final else "change out")
         boundaries.append(len(strokes))
 
     return replace(
