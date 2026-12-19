@@ -66,8 +66,6 @@ def test_reject_blocked_bar_missing_pilot_and_partial_authority():
     assert err.value.witness is not None
     with pytest.raises(Rejected, match="Pilot required"):
         generate(replace(j, stock=replace(j.stock, pilot_diameter=0)))
-    with pytest.raises(Rejected, match="full finish"):
-        generate(replace(j, operations=(replace(op, finish_edges=("v3",)),)))
     p = j.profiles[0]
     for idx, msg in [(2, "radial face"), (3, "axial bore")]:
         v = list(p.vertices)
@@ -90,4 +88,114 @@ def test_stage_variations(mode):
         assert sum("/face-rough-" in s.key for s in r.strokes) == 8
         assert sum("/z-" in s.key for s in r.strokes) == 8
     assert k.area(r.residuals[-1][1]) == pytest.approx(0.4**2 * (1 - pi / 4), abs=1e-8)
+    assert replay(r, draft(r)).difference_mm2 == 0
+
+
+def surfaces(result, stroke):
+    return [
+        r.command.path
+        for r in result.stock.history[stroke.first : stroke.stop]
+        if r.command.label == "finish surface"
+    ]
+
+
+@pytest.mark.parametrize(
+    "edges",
+    [("v2",), ("v3",), ("v4",), ("v2", "v3"), ("v2", "v4"), ("v3", "v4"), ("v2", "v3", "v4")],
+)
+def test_annulus_partial_finish_ownership(edges):
+    j = faced_bore()
+    op = replace(j.operations[0], finish_edges=edges)
+    r = generate(replace(j, operations=(op,)))
+    runs = [surfaces(r, s) for s in r.strokes if "finish-" in s.key]
+    assert len(runs) == (2 if edges == ("v2", "v4") else 1)
+    join = "v2" in edges and "v3" in edges
+    cuts = [c for run in runs for c in run]
+    assert len(cuts) == len(edges) + int(join)
+    assert [c.center for c in cuts if c.center is not None] == ([9j] if join else [])
+    for key, point in (("v2", 0.06 + 14j), ("v3", -6 + 8.94j), ("v4", -11.94 + 7j)):
+        assert k.location(r.stock.shape, point) == ("free" if key in edges else "inside")
+    assert all(not k.faces(t.removed) for t in r.stock.history if t.command.allowed is None)
+    assert replay(r, draft(r)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("strategy", list(Strategy))
+def test_early_selected_face_and_late_connector(strategy):
+    j = faced_bore()
+    t = replace(j.tools[0], number=7)
+    op = j.operations[0]
+    op = replace(
+        op,
+        finish_edges=("v3", "v2"),
+        early_face=True,
+        finish=replace(op.finish, tool=7),
+        strategy=strategy,
+    )
+    r = generate(replace(j, tools=(*j.tools, t), operations=(op,)))
+    assert [(s.previous, s.incoming) for _, s in sites(r)] == [(2, 7), (7, 2), (2, 7)]
+    early = r.strokes[2]
+    assert early.key == "bore/face-finish-1/span-1"
+    (face,) = surfaces(r, early)
+    assert face.a == pytest.approx(0.4 + 20j) and face.b == pytest.approx(0.4 + 9j)
+    connector, wall = surfaces(r, r.strokes[-1])
+    assert connector.center == pytest.approx(9j)
+    assert connector.a == pytest.approx(face.b)
+    assert connector.b == pytest.approx(wall.a)
+    assert k.location(r.stock.shape, -11.94 + 7j) == "inside"
+    assert replay(r, draft(r)).difference_mm2 == 0
+
+
+def test_early_split_face_and_bore_with_spring():
+    from turning.geometry import insert_vertex
+
+    j = faced_bore()
+    p = insert_vertex(insert_vertex(j.profiles[0], "v2", 0.5), "v3", 0.5)
+    # Select the inner half of the face and the front half of the bore.
+    op = replace(
+        j.operations[0],
+        finish_edges=("v2", p.vertices[4].id),
+        early_face=True,
+        finish_passes=2,
+        spring=1,
+    )
+    r = generate(replace(j, profiles=(p,), operations=(op,)))
+    early = [s for s in r.strokes if "face-finish" in s.key]
+    late = [s for s in r.strokes if "/finish-" in s.key]
+    assert len(early) == len(late) == 3
+    assert [surfaces(r, s)[0].a for s in early] == pytest.approx(
+        [0.4635 + 14.5j, 0.4 + 14.5j, 0.4 + 14.5j]
+    )
+    for s in (early[-1], late[-1]):
+        assert all(not k.faces(m.removed) for m in r.stock.history[s.first : s.stop])
+    assert surfaces(r, late[-1])[-1].b == pytest.approx(-6 + 8.6j)
+    for pt in (0.06 + 17j, -9 + 8.94j):
+        assert k.location(r.stock.shape, pt) == "inside"
+    for pt in (0.06 + 11j, -3 + 8.94j):
+        assert k.location(r.stock.shape, pt) == "free"
+    assert replay(r, draft(r)).difference_mm2 == 0
+
+
+def test_early_checkbox_without_face_selection_has_no_effect():
+    j = faced_bore()
+    op = replace(j.operations[0], strategy=Strategy.X, finish_edges=("v3",))
+    plans = [
+        generate(replace(j, operations=(replace(op, early_face=flag),))) for flag in (False, True)
+    ]
+    assert [s.key for s in plans[0].strokes] == [s.key for s in plans[1].strokes]
+    assert [m.command.path for m in plans[0].stock.history] == [
+        m.command.path for m in plans[1].stock.history
+    ]
+
+
+def test_bore_finish_cannot_enter_through_raw_cap():
+    j = faced_bore()
+    op = replace(j.operations[0], rough=None, finish_edges=("v3",))
+    with pytest.raises(Rejected, match="No verified entry") as err:
+        generate(replace(j, operations=(op,)))
+    assert err.value.witness is not None
+    assert err.value.diagnostic.stage == "bore/finish-1/span-1"
+    rough = replace(j.operations[0], id="prep", finish=None)
+    r = generate(replace(j, operations=(rough, op)))
+    assert k.location(r.stock.shape, -6 + 8.94j) == "free"
+    assert k.location(r.stock.shape, 0.06 + 14j) == "inside"
     assert replay(r, draft(r)).difference_mm2 == 0

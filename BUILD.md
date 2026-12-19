@@ -233,12 +233,16 @@ Replay records a SHA-256 digest of the canonical serialized project and one of t
 
 ## Annular face and bore
 
-**Include face** on an ID profile requires an authored radial contour from stock OD inward to a straight axial bore. The selected region must contain the annular cap from the current pilot to OD. Keep the stock front as the safe approach reference, and use the authored face Z as the start of the compensated wall. Reject a missing pilot, incomplete cap, selected finish edges or missing entrance. All positioning, bar, opposite-wall and contact checks still apply. The example bar limits axial facing depth even when button spacing permits the requested DOC.
+**Include face** on an ID profile requires an authored radial contour from stock OD inward to a straight axial bore. The selected region must contain the annular cap from the current pilot to OD. Keep the stock front as the safe approach reference, and use the authored face Z as the start of the compensated wall. Reject a missing pilot, incomplete cap or missing entrance. The face may be split at authored vertices. Follow adjacent inward radial contour edges up to the first axial wall. All positioning, bar, opposite-wall and contact checks still apply. The example bar limits axial facing depth even when button spacing permits the requested DOC.
 
 1. Rough the cap from outside down to the pilot in axial levels using the roughing tool and the shared normal allowance.
 2. If requested, finish the face now and return to the entrance tangency on subsequent profile traces. Otherwise join the offset face to the wall continuously during finishing.
 3. Rough the bore with Z, X or contour levels. Bound X levels by the face already cut. If a large offset consumes the pilot shoulder, end the wall at its intersection with the offset arc centered on that shoulder.
 4. Use the same stock history and tool-change logic for independent stages, finish passes and repeats. Inspect the actual residual at the floor corner.
+
+For selected edges, resolve ownership on the combined compensated chain before scheduling the face. Project contact onto each authored segment and split the compensated path at its endpoints. Include the entrance arc only if both incident edges are selected. At the default timing it connects the face and wall in one feed. With early face finish, extract only the radial prefix for each requested finish and spring pass. Keep the connector in the later wall run. An unselected face cannot change the schedule through the early option. If only a portion was finished early, retain the rough allowance datum for X passes.
+
+The selected runs use the existing local footprint rule for feed entry and the stock validator for each attempted withdrawal. The selection specifies surface contact. The insert footprint near the endpoints can remove neighboring stock inside the zone. Do not infer that a neighboring edge was finished. Treat disjoint runs as separate strokes.
 
 ## Combined face and OD roughing depth
 

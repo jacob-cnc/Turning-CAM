@@ -84,7 +84,24 @@ def undercut_fixtures():
     )
 
 
+def scope_fixtures():
+    from turning.examples import faced_bore
+
+    j = faced_bore()
+    o = j.operations[0]
+    yield from fixture_rows(
+        {
+            "scope_gap": replace(j, operations=(replace(o, finish_edges=("v2", "v4")),)),
+            "scope_late": replace(j, operations=(replace(o, finish_edges=("v2", "v3")),)),
+            "scope_early": replace(
+                j, operations=(replace(o, finish_edges=("v2", "v3"), early_face=True),)
+            ),
+        }
+    )
+
+
 def fixtures():
+    yield from scope_fixtures()
     yield from undercut_fixtures()
     yield from tangent_fixtures()
     yield from annulus_fixtures()

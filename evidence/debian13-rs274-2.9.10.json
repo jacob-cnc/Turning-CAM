@@ -735,6 +735,54 @@
     "moves": 69,
     "trace_sha256": "4bab277a730147314f12607b6d2a02e8ff8f5bf914e16f41471b9fc87653bc9c"
   },
+  "scope_early_IN": {
+    "arcs": 2,
+    "canonical_moves": 105,
+    "fixture_sha256": "af0e4c0be62c99ef6eb4b7b2200908a39352cb50b36b8eb282e418999f318a25",
+    "max_path_bound_mm": 6.44014864873298e-12,
+    "moves": 104,
+    "trace_sha256": "aa1b65f6289b9c46d3aeac7ae0612d54c286b92db5e6786f9f8bfcd8590d9dd7"
+  },
+  "scope_early_MM": {
+    "arcs": 2,
+    "canonical_moves": 105,
+    "fixture_sha256": "cb800a61ab982a84f28af6649daf39c3ab4c9cc0f03b6235378ac820e88e98ca",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 104,
+    "trace_sha256": "eb34cef5beb0a7957286c5d9577535849794e78e00f9fe47173975721f369103"
+  },
+  "scope_gap_IN": {
+    "arcs": 1,
+    "canonical_moves": 106,
+    "fixture_sha256": "e4d101d85ca80ca40525365234294880b694c52ff36e44a91f831814c97a40c2",
+    "max_path_bound_mm": 6.44014864873298e-12,
+    "moves": 105,
+    "trace_sha256": "36055e064023a03cc3422baefeaa21386b2215f2bc21c3b322dfcc79d87e1424"
+  },
+  "scope_gap_MM": {
+    "arcs": 1,
+    "canonical_moves": 106,
+    "fixture_sha256": "5bc3a34ffd2de2da3496ef401d133cd64e8996ed73b55bacb39f9d92dd9cd063",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 105,
+    "trace_sha256": "dd52bd3460e6d18bbf426257924c93b79d9c42748009447ebfcf9b8978e9ba1a"
+  },
+  "scope_late_IN": {
+    "arcs": 2,
+    "canonical_moves": 102,
+    "fixture_sha256": "bebb6c03b2cd1f44895a58a1bc0648143d6e57017ad1d800d40407322a2c4feb",
+    "max_path_bound_mm": 6.44014864873298e-12,
+    "moves": 101,
+    "trace_sha256": "53bc3e748c53200ebd2e74ab0f8b0493a1454ebddc047b748da71f1eb788f417"
+  },
+  "scope_late_MM": {
+    "arcs": 2,
+    "canonical_moves": 102,
+    "fixture_sha256": "61af1e64fa406252b4899cbd3aa684d2c2f35a2002fc5ec0d9c1c300baa7b13a",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 101,
+    "trace_sha256": "3b3e59d41d6a1cbff34bf5df1e02d81810b8a7cc3c2a5814547c5fe0c3c83fac"
+  },
   "shelf_face_IN": {
     "arcs": 12,
     "canonical_moves": 95,

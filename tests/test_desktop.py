@@ -1753,3 +1753,34 @@ def test_use_template_and_undo(desktop, monkeypatch):
     w.undo()
     assert w.job == original
     w.close()
+
+
+def test_annulus_scope_picker_keeps_floor_unselected(desktop):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.scene import xy
+    from turning.examples import faced_bore
+    from turning.storage import dumps, loads
+
+    app, instance = desktop
+    j = faced_bore()
+    w = app.Window(j)
+    dlg = app.Editor(w, j, "operations", 0)
+    dlg.show()
+    tabs = dlg.findChild(app.QTabWidget)
+    tabs.setCurrentIndex(4)
+    view = dlg.coverage.maps[1]
+    instance.processEvents()
+    for point in (14j, -6 + 9j):
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(xy(point))
+        )
+        instance.processEvents()
+    dlg.form.controls["early_face"].setChecked(True)
+    op = loads(dumps(dlg.build())).operations[0]
+    assert op.finish_edges == ("v2", "v3") and op.early_face and op.internal and op.face
+    assert not dlg.coverage.conflicts
+    dlg.reject()
+    assert w.job == j
+    w.close()

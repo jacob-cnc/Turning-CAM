@@ -120,6 +120,16 @@ def restricted(
     runs = selected_runs(profile, op.finish_edges, path, side, extra, require_all=not intermediate)
     if outer is not None:
         runs = clip_runs(runs, side, outer)
+    return follow_runs(
+        builder, op, settings, m, runs, mask, home, clear_r, key, optional, outer=outer
+    )
+
+
+def follow_runs(
+    builder, op, settings, m, runs, mask, home, clear_r, key, optional=False, *, outer=None
+):
+    """Route already resolved finish spans, validating all entries and withdrawals."""
+    side = -1 if op.internal else 1
     for index, run in enumerate(runs, 1):
         # Entry can remove the terminal footprint, but it cannot silently
         # traverse an unrelated land to approach a selected edge.

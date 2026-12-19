@@ -219,7 +219,7 @@ Run `python -I research/boundaries.py` with the wheel installed. The [32 results
 
 ### Annular face and bore
 
-Windows wheel `590e125f248cc036291c0b0d13b24db3f20c8f9fd4e9757dbe71dc82e72b621b` passed 138 focused tests across three runs. Three native tests skipped on Windows. The [combined ID tests](tests/test_faced_bore.py) verify both face sequences in Z, X and contour roughing. They measure the cap before boring, check the compensated quarter circle, verify the exact expected residual of (1 − π/4) × 0.4² mm² and compare replay stock. Separate stages, equal count, zero leave, repeated finish and tool changes are covered. A missing pilot, missing authored face or wall, partial finish and bar interference reject. This scope is limited to a full annular face leading directly into a straight bore.
+Windows wheel `590e125f248cc036291c0b0d13b24db3f20c8f9fd4e9757dbe71dc82e72b621b` passed 138 focused tests across three runs. Three native tests skipped on Windows. The [combined ID tests](tests/test_faced_bore.py) verify both face sequences in Z, X and contour roughing. They measure the cap before boring, check the compensated quarter circle, verify the exact expected residual of (1 − π/4) × 0.4² mm² and compare replay stock. Separate stages, equal count, zero leave, repeated finish and tool changes are covered. That build rejected a missing pilot, missing authored face or wall, partial finish and bar interference. See the later selected annular finish tests for the expanded scope.
 
 Eight new [LinuxCNC 2.9.10 fixtures](evidence/debian13-rs274-2.9.10.json) cover standard Z, early face finish, X and contour in both units. They have 102, 106, 240 and 228 movements respectively. Contour retained 24 arcs per case, the others two each. Across 106 ordinary cases there are 8,714 movements, 476 arcs and 8,878 canonical movements. Maximum callback bound is below 7.40e-11 mm. These are offline checks with zero machine offsets.
 
@@ -332,3 +332,9 @@ All 16 previously saved example jobs matched an authored template. For those 32 
 |[Headless 3.11](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50519220463/job/155880566671)|427|57|Desktop and native LinuxCNC|
 
 These container and hosted-runner results cover offline behavior. Repeat the display and controller checks on the target PC before release.
+
+## Selected annular finish
+
+Windows wheel `e426e35f19375b3522949bc504fa6380f91b462413e66363af5590900a690824` passed 112 focused tests and the additional [desktop selection test](tests/test_desktop.py). The [picker](examples/face-scope.png) selected face and bore while leaving the floor unchecked. [Planner tests](tests/test_faced_bore.py) check all seven nonempty combinations of those three surfaces against mid-surface stock samples, plus contact ownership of the transition arc, separated strokes and replay. Early finishing covers Z, X and contour roughing, distinct tools, split edges, repeated finish and spring passes. An attempt through the untouched cap rejects with a witness. A prior roughing operation admits the same wall-only finish.
+
+The [six new offline LinuxCNC 2.9.10 cases](evidence/debian13-rs274-2.9.10.json) exercise face plus floor without the bore (105 movements, one arc), joined face plus bore (101, two arcs) and the early sequence (104, two arcs) in each unit system. The installed build regenerated 120 ordinary inputs byte for byte and matched the recorded standalone and geometry traces. The previous 114 records were unchanged. This covers a complete annular target with a straight entrance wall and selected finishing spans. Compound entrances and machine access require separate verification.

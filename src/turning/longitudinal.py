@@ -108,37 +108,57 @@ def has_front_wall(p, zone, front):
     return False
 
 
-def bore_face(p, op, zone, datum, rear, rim):
+def bore_face(p, zone, datum, rear, rim):
     """Find the authored annular face and check the entire selected cap."""
     from .geometry import incoming
 
-    if op.finish_edges:
-        raise Rejected("Use a full finish for a combined ID face or separate the operations")
     R = datum.diameter / 2
-    edges = [incoming(p, i) for i, v in enumerate(p.vertices) if v.role == Role.CONTOUR]
+    edges = [incoming(p, i) for i in range(len(p.vertices))]
     candidates = [
-        e
-        for e in edges
-        if e.center is None
+        i
+        for i, e in enumerate(edges)
+        if p.vertices[i].role == Role.CONTOUR
+        and e.center is None
         and abs(e.a.imag - R) < k.EPS
         and abs(e.tangent(0) + 1j) < k.EPS
-        and -rim + k.EPS < e.b.imag
         and rear + k.EPS < e.a.real < datum.front - k.EPS
     ]
     if len(candidates) != 1:
         raise Rejected(
             "Define one radial face from stock OD inward to the bore, behind the stock front"
         )
-    face = candidates[0]
-    if not any(
-        abs(edge.a - face.b) < k.EPS and edge.center is None and abs(edge.tangent(0) + 1) < k.EPS
-        for edge in edges
-    ):
+    first = candidates[0]
+    face = None
+    keys = set()
+    for step in range(len(edges)):
+        i = (first + step) % len(edges)
+        edge = edges[i]
+        if p.vertices[i].role != Role.CONTOUR or edge.center is not None:
+            break
+        if abs(edge.tangent(0) + 1j) < k.EPS:
+            keys.add(p.vertices[i].id)
+            continue
+        if abs(edge.tangent(0) + 1) < k.EPS and edge.a.imag > -rim + k.EPS:
+            face = k.Curve(edges[first].a, edge.a)
+        break
+    if face is None:
         raise Rejected("Follow the radial face directly with an axial bore wall")
     z = face.a.real
     if k.faces(k.subtract(k.box(z, -rim, datum.front, R), zone)):
         raise Rejected("Include the entire annular face and bore in the selected zones")
-    return face
+    return face, keys
+
+
+def face_runs(runs, z, early):
+    for run in runs:
+        count = 0
+        for edge in run:
+            if edge.center is not None or max(abs(edge.a.real - z), abs(edge.b.real - z)) > k.EPS:
+                break
+            count += 1
+        selected = run[:count] if early else run[count:]
+        if selected:
+            yield selected
 
 
 def plan(builder, op, p):
@@ -184,10 +204,17 @@ def plan(builder, op, p):
         if k.faces(entry) and limits(entry, side)[2] > rim + k.EPS:
             raise Rejected("Front access obstructed")
 
-    face = bore_face(p, op, zone, datum, rear, rim) if op.face else None
+    face, face_keys = bore_face(p, zone, datum, rear, rim) if op.face else (None, set())
+    early = bool(
+        face
+        and op.early_face
+        and op.finish
+        and (op.finish_edges is None or face_keys.intersection(op.finish_edges))
+    )
+    early_complete = early and (op.finish_edges is None or face_keys.issubset(op.finish_edges))
     wall_front = face.a.real if face else front
 
-    def stage(settings, leave):
+    def stage(settings, leave, *, finishing=False):
         t = builder.tools[settings.tool]
         if t.kind not in ((Kind.BORE, Kind.ID_BUTTON) if op.internal else (Kind.TURN, Kind.BUTTON)):
             raise Rejected("Wrong tool for selected side")
@@ -276,23 +303,28 @@ def plan(builder, op, p):
                 True,
             )
 
-        def trace(key, optional):
-            if op.finish_edges and key.startswith("finish-"):
-                from .finish import restricted
+        def face_lead():
+            from .planner import chain_between
 
-                return restricted(
-                    builder,
-                    op,
-                    p,
-                    settings,
-                    m,
-                    finish_path(),
-                    allowed,
-                    extra,
-                    home,
-                    side * ysafe,
-                    key,
-                )
+            z = wall_front + extra
+            lead = chain_between(centerline, complex(z, datum.diameter / 2), walls[0].a, -1j)
+            if abs(lead[0].b.imag - face.b.imag) > k.EPS:
+                raise Rejected("ID face offset no longer meets the authored bore entrance")
+            return lead
+
+        def trace(key, optional, *, early_pass=False):
+            if finishing and op.finish_edges:
+                from .finish import follow_runs, selected_runs
+
+                path = finish_path()
+                if face:
+                    path = (*face_lead(), *path)
+                runs = selected_runs(p, op.finish_edges, path, side, extra)
+                if early:
+                    # Resolve both adjoining owners before separating stages. The
+                    # constant-contact connector belongs with the bore pass.
+                    runs = face_runs(runs, wall_front + extra, early_pass)
+                return follow_runs(builder, op, settings, m, runs, allowed, home, side * ysafe, key)
             y = target
             seq = [
                 (pos(zsafe, y), "position"),
@@ -300,13 +332,9 @@ def plan(builder, op, p):
                 (walls[0].a, "cut"),
             ]
             if face:
-                from .planner import chain_between
-
                 z = wall_front + extra
-                lead = chain_between(centerline, complex(z, datum.diameter / 2), walls[0].a, -1j)
-                if abs(lead[0].b.imag - face.b.imag) > k.EPS:
-                    raise Rejected("ID face offset no longer meets the authored bore entrance")
-                if op.early_face and op.finish:
+                lead = face_lead()
+                if early_complete:
                     r = lead[0].b.imag
                     seq = [
                         (complex(zsafe, r), "position"),
@@ -352,7 +380,7 @@ def plan(builder, op, p):
                 rotated = [c.quarter_turn() for c in walls]
                 z0 = limits(initial, side)[1] if k.faces(initial) else front
                 if face:
-                    z0 = min(z0, wall_front + (0 if op.early_face and op.finish else leave))
+                    z0 = min(z0, wall_front + (0 if early_complete else leave))
                 for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
                     z = z0 + t.nose - d
                     hits = [-side * x for c in rotated for x in crossings(c, z)]
@@ -396,12 +424,23 @@ def plan(builder, op, p):
             t = builder.tools[op.rough.tool]
             for i, d in enumerate(schedule(max(0, front - wall_front - leave), op, t)):
                 face_pass(front - d + t.nose, f"face-rough-{i + 1}")
-    if face and op.early_face and op.finish:
-        stage(op.finish, 0)[2](wall_front + builder.tools[op.finish.tool].nose, "face-finish")
-    if op.rough:
-        rough()
-    if op.finish:
+
+    def finish_levels():
         for i in range(op.finish_passes + op.spring):
             left = max(0, op.finish_passes - i - 1) * leave / op.finish_passes
-            stage(op.finish, left)[1](f"finish-{i + 1}", False)
+            yield i + 1, left
+
+    if early:
+        if op.finish_edges:
+            for index, left in finish_levels():
+                stage(op.finish, left, finishing=True)[1](
+                    f"face-finish-{index}", False, early_pass=True
+                )
+        else:
+            stage(op.finish, 0)[2](wall_front + builder.tools[op.finish.tool].nose, "face-finish")
+    if op.rough:
+        rough()
+    if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
+        for index, left in finish_levels():
+            stage(op.finish, left, finishing=True)[1](f"finish-{index}", False)
     builder.residuals.append((op.id, k.common(builder.state.shape, zone)))

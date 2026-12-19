@@ -155,7 +155,11 @@ Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through
 
 Watch the first two strokes. They remove 0.350 and 0.123 mm axially, leaving 0.127 mm for finishing. The final feed runs across the face, around the opening and down the bore. **Finish face before profile roughing** moves the facing cut ahead of boring. The later finish still follows the entrance arc without recutting the whole face.
 
-Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate operations for a partial finish or an entrance without a straight axial wall.
+Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate operations for an entrance without a straight axial wall.
+
+For a partial finish, open **Finish extent** and click the face and bore wall. Leave the floor unchecked. The two selected edges meet in one compensated arc. With **Finish face before profile roughing**, only the face runs early and the arc stays with the wall. Select just the wall to retain face and floor stock. Split edges in the profile to select shorter spans. Use **Inspect** to check the remaining stock near the ends.
+
+![Selected face and bore wall with the floor unchecked](examples/face-scope.png)
 
 ### Turn a taper without a straight lead
 
