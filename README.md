@@ -230,6 +230,8 @@ The tool line compares the axial span of the mounted insert at final depth with 
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.
 
+In **Setup**, compare the radial thread depth error with the axial-equivalent phase error. Replay checks each start, pass and spring repeat against the requested schedule. It compares both ends of each straight drive, including the nose correction on tapered threads. For tapping, it checks hand, pitch, reserve and programmed reversal against the operation. These are comparisons of the draft with the job. They cannot establish physical thread fit, spindle tracking or actual reversal travel.
+
 ![Tapered thread inspection after the preparation pass](examples/thread-section.png)
 
 ## Planning baseline 0.1

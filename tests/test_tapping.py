@@ -169,3 +169,34 @@ def test_translated_reserve_boundary(units, left, front):
         evidence = replay(result, listing)
         assert evidence.tap_cycles == 1 and evidence.max_path_bound_mm < 1e-8
         assert abs(list(decode(listing.text))[-1][-1].b.real - front - 1.27) < 1e-8
+
+
+@pytest.mark.parametrize("change", ["hand", "pitch", "reserve", "travel"])
+def test_tap_replay_checks_requested_conditions(change):
+    job = piloted()
+    plan = generate(job)
+    op = job.operations[0]
+    if change == "travel":
+        # Internally consistent but ends 0.02 mm short of the requested reversal.
+        a, b = plan.stock.history
+        down = replace(a.command.path, b=a.command.path.b + 0.02)
+        records = (
+            replace(a, command=replace(a.command, path=down)),
+            replace(b, command=replace(b.command, path=down.reversed())),
+        )
+        bad = replace(plan, stock=replace(plan.stock, history=records))
+    elif change == "reserve":
+        bad = replace(
+            plan, job=replace(job, operations=(replace(op, tap_reserve=op.tap_reserve + 0.5),))
+        )
+    else:
+        tools = tuple(
+            replace(t, tap_left=not t.tap_left)
+            if change == "hand"
+            else replace(t, tap_pitch=t.tap_pitch + 0.01)
+            for t in job.tools
+        )
+        bad = replace(plan, job=replace(job, tools=tools))
+    listing = draft(bad)
+    with pytest.raises(k.GeometryError, match="tap pitch, hand, reserve or extent"):
+        replay(bad, listing)

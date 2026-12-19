@@ -182,6 +182,9 @@ def setup(r, evidence=None):
         rows.append(
             f"{evidence.sync_segments} synchronized segments · Maximum axial-equivalent phase error in draft {evidence.max_registration_error_mm:.5g} mm"
         )
+        rows.append(
+            f"Maximum radial thread depth error in draft {evidence.max_thread_depth_error_mm:.5g} mm"
+        )
     blocks = {o.id: o for o in j.operations if o.block}
     for index, key, status, text in r.events:
         op = blocks[key]

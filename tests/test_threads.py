@@ -98,6 +98,7 @@ def test_all_forms_posted_and_reswept(form):
         evidence = replay(plan, draft(plan))
         assert evidence.sync_segments == 18
         assert evidence.max_registration_error_mm < 1e-7
+        assert evidence.max_thread_depth_error_mm < 1e-7
         assert evidence.difference_mm2 is None
     if form == FormType.NPT:
         # The preparation stroke runs before the nominal thread feature.
@@ -157,3 +158,57 @@ def test_replay_does_not_skip_work_after_threads():
     )
     with pytest.raises(k.GeometryError, match="final stock"):
         replay(broken, draft(broken))
+
+
+@pytest.mark.parametrize("fault", ["shallow", "entry", "end", "spring", "rpm", "insert"])
+def test_replay_measures_thread_depth_independently_of_the_planned_path(fault):
+    from turning.replay import replay
+    from turning.report import setup
+
+    job = twin_start()
+    op = job.operations[0]
+    op = replace(op, thread=replace(op.thread, passes=2, equal_depth=True), spring=1)
+    plan = generate(replace(job, operations=(op,)))
+    if fault == "shallow":
+        proof = replay(plan, draft(plan))
+        assert proof.max_thread_depth_error_mm < 1e-7
+        assert "Maximum radial thread depth error" in setup(plan, proof)
+    if fault == "rpm":
+        stroke = plan.strokes[0]
+        change = replace(stroke, settings=replace(stroke.settings, rpm=stroke.settings.rpm + 1))
+        bad = replace(plan, strokes=(change, *plan.strokes[1:]))
+    elif fault == "insert":
+        tools = tuple(replace(tool, nose=tool.nose + 0.001) for tool in job.tools)
+        bad = replace(plan, job=replace(plan.job, tools=tools))
+    else:
+        records = list(plan.stock.history)
+        start = plan.strokes[-1 if fault == "spring" else 0].first
+        # Make adjacent legs agree. Program and path now describe the same wrong cut.
+        a = 0 if fault == "end" else 0.02j
+        b = 0 if fault == "entry" else 0.02j
+        for i, (da, db) in enumerate(((0, a), (a, b), (b, 0)), start):
+            rec = records[i]
+            original = rec.command.path
+            path = replace(original, a=original.a + da, b=original.b + db)
+            records[i] = replace(rec, command=replace(rec.command, path=path))
+        bad = replace(plan, stock=replace(plan.stock, history=tuple(records)))
+    listing = draft(bad)
+    reason = "tool or speed" if fault in ("insert", "rpm") else "radial depth differs"
+    with pytest.raises(k.GeometryError, match=reason):
+        replay(bad, listing)
+
+
+def test_sync_ownership_comes_from_authored_operation_ranges():
+    from turning.examples import tapered_thread
+    from turning.replay import replay
+
+    plan = generate(tapered_thread())
+    assert len(plan.stroke_ranges) == 2
+    (_, end), (_, stop) = plan.stroke_ranges
+    # The display keys still name the thread. Its first stroke was assigned to preparation.
+    wrong = replace(plan, stroke_ranges=((0, end + 1), (end + 1, stop)))
+    with pytest.raises(k.GeometryError, match="Unexpected synchronized operation"):
+        replay(wrong, draft(wrong))
+    gap = replace(plan, stroke_ranges=((0, end), (end + 1, stop)))
+    with pytest.raises(k.GeometryError, match="Invalid operation stroke range"):
+        replay(gap, draft(gap))

@@ -8,10 +8,11 @@ from math import remainder
 from . import kernel as k
 from .accuracy import boundary_bound
 from .domain import Family
-from .geometry import stock_face
-from .post import decode, verify
+from .geometry import resolve, stock_face
+from .post import TapWords, decode, verify
 from .stock import StockState
 from .storage import dumps
+from .tooling import mount
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,35 @@ class Evidence:
     draft_sha256: str = ""
     assumed_starts: int = 0
     peck_cycles: int = 0
+    max_thread_depth_error_mm: float = 0.0
+
+
+def thread_depth_error(op, step, tool, path):
+    """Measure radial infeed against the specified crest at both ends of the feed.
+
+    Signed line-to-nose distance is affine over a straight tapered cut. Recover
+    radial penetration from perpendicular distance, independently of the planner.
+    """
+    from math import hypot, sqrt
+
+    t = op.thread
+    if path.center is not None:
+        raise k.GeometryError("Thread depth replay requires a straight drive")
+    side = -1 if op.internal else 1
+    progress = min(step + 1, t.passes) / t.passes
+    expected = t.depth * (progress if t.equal_depth else sqrt(progress))
+    slope = t.taper / 2
+    scale = hypot(1, slope)
+
+    def measured(point):
+        crest = t.diameter / 2 + (t.z_start - point.real) * slope
+        separation = side * (point.imag - crest) / scale
+        return (tool.nose - separation) * scale
+
+    error = max(abs(measured(p) - expected) for p in (path.a, path.b))
+    if not error <= 0.0001:
+        raise k.GeometryError(f"Thread radial depth differs by {error:.8g} mm at pass {step + 1}")
+    return error
 
 
 def registration(thread, start_index, command, anchor, words):
@@ -67,6 +97,47 @@ def registration(thread, start_index, command, anchor, words):
     return bound
 
 
+def stroke_owners(result):
+    """Use authored operation ranges even when an ID resembles a generated stroke key."""
+    index = 0
+    for op, (start, end) in zip(result.job.operations, result.stroke_ranges, strict=True):
+        if start != index or not start <= end <= len(result.strokes):
+            raise k.GeometryError("Invalid operation stroke range")
+        for _ in range(start, end):
+            yield op
+        index = end
+    if index != len(result.strokes):
+        raise k.GeometryError("Unassigned strokes")
+
+
+def tap_intent(job, op, tool, stroke, records, rows):
+    from .center import CenterMount, Tap
+    from .longitudinal import limits
+
+    profile = next(p for p in job.profiles if p.id == op.profile)
+    bottom = limits(resolve(profile).select(op.zones), 1)[0]
+    home = job.stock.front + job.clearance.axial
+    reversal = bottom + op.tap_reserve
+    expected = CenterMount(Tap(tool.width / 2, tool.tap_pilot / 2, tool.tap_lead, tool.length))
+    if stroke.settings != op.finish or any(rec.command.tool != expected for rec in records):
+        raise k.GeometryError("Tap settings or geometry differ from operation")
+    for index, (a, b) in enumerate(((home, reversal), (reversal, home)), stroke.first):
+        n, number, rpm, words, path = rows[index]
+        if (
+            number != tool.number
+            or rpm != op.finish.rpm
+            or not isinstance(words, TapWords)
+            or words.left != tool.tap_left
+            or abs(words.pitch - tool.tap_pitch) > 1e-9
+            or abs(words.reserve - op.tap_reserve) > 1e-9
+            or abs(path.a - a) > 0.0001
+            or abs(path.b - b) > 0.0001
+        ):
+            raise k.GeometryError(
+                f"Replay line {n} differs from tap pitch, hand, reserve or extent"
+            )
+
+
 def replay(result, listing):
     bound = verify(result, listing)
     original = result.stock.history
@@ -80,12 +151,16 @@ def replay(result, listing):
     counts = defaultdict(int)
     sync_count = 0
     registration_error = 0.0
+    depth_error = 0.0
+    tools = {tool.number: tool for tool in result.job.tools}
     processed = 0
     checkpoints = 0
     boundary_error = 0.0
     checked = None
     taps = set()
-    for index, stroke in enumerate(result.strokes):
+    for index, (stroke, owner) in enumerate(
+        zip(result.strokes, stroke_owners(result), strict=True)
+    ):
         for block, status in events[index]:
             if status == "operator event":
                 continue
@@ -104,19 +179,27 @@ def replay(result, listing):
         records = original[stroke.first : stroke.stop]
         synchronized = any(rec.command.sync for rec in records)
         nominal = shape
-        tap = None if stroke.transfer else operations.get(stroke.key)
-        if tap and tap.family == Family.TAP:
+        if not stroke.transfer and owner.family == Family.TAP:
+            tap = owner
             if (
-                tap.id in taps
+                stroke.key != tap.id
+                or tap.id in taps
                 or [r.command.label for r in records] != ["tap in", "tap return"]
                 or not all(r.command.sync and r.command.sync.tap_reserve for r in records)
                 or rows[stroke.first][0] != rows[stroke.first + 1][0]
             ):
                 raise k.GeometryError("Invalid tapping stroke")
+            tap_intent(result.job, tap, tools[tap.finish.tool], stroke, records, rows)
             taps.add(tap.id)
-        elif synchronized:
-            key, _, _ = stroke.key.rsplit("/", 2)
-            op = operations[key]
+        elif synchronized or (owner.family == Family.THREAD and not stroke.transfer):
+            if (
+                stroke.transfer
+                or owner.family != Family.THREAD
+                or any(rec.command.sync and rec.command.sync.tap_reserve for rec in records)
+            ):
+                raise k.GeometryError("Unexpected synchronized operation")
+            op = owner
+            key = op.id
             t = op.thread
             ordinal = counts[key]
             start, step = divmod(ordinal, t.passes + op.spring)
@@ -126,6 +209,15 @@ def replay(result, listing):
                 or [bool(r.command.sync) for r in records] != [False, True, True, False]
             ):
                 raise k.GeometryError("Unexpected thread schedule")
+            requested = op.finish or op.rough
+            tool = tools[requested.tool]
+            mounted = mount(tool)
+            if (
+                stroke.settings.tool != requested.tool
+                or stroke.settings.rpm != requested.rpm
+                or any(rec.command.tool != mounted for rec in records)
+            ):
+                raise k.GeometryError("Thread tool or speed differs from operation")
             counts[key] += 1
         for i in range(stroke.first, stroke.stop):
             n, _, _, words, path = rows[i]
@@ -142,6 +234,10 @@ def replay(result, listing):
                     )
                 elif cmd.sync:
                     sync_count += 1
+                    if cmd.label == "thread":
+                        depth_error = max(
+                            depth_error, thread_depth_error(op, step, tool, decoded.path)
+                        )
                     registration_error = max(
                         registration_error, registration(t, start, cmd, decoded.path, words)
                     )
@@ -209,4 +305,5 @@ def replay(result, listing):
         sha256(listing.text.encode()).hexdigest(),
         sum(line.startswith("(ASSUME ") for line in listing.text.splitlines()),
         sum(line.startswith("G83 ") for line in listing.text.splitlines()),
+        depth_error,
     )
