@@ -41,6 +41,17 @@ def setup(r, evidence=None):
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )
+        if "/correction-" in step.key:
+            records = r.stock.history[step.first : step.stop]
+            from .longitudinal import extrema
+
+            pts = [p for rec in records for p in extrema(rec.removed)]
+            if pts:
+                zs = [u.display(p.real) for p in pts]
+                xs = [u.display(2 * p.imag) for p in pts]
+                rows.append(
+                    f"    Extra corrective cut · XØ {min(xs):.7g} to {max(xs):.7g}   Z {min(zs):.7g} to {max(zs):.7g} {u.value}"
+                )
         if part and step.key.rsplit("/", 1)[0] == part.id:
             blade = next(t for t in j.tools if t.number == c.tool)
             bottom = min(

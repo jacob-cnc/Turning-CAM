@@ -85,3 +85,39 @@ def test_trial():
     assert any("exit-" in s.key for s in runs[1].strokes)
     assert k.area(runs[0].stock.shape) > k.area(runs[1].stock.shape)
     assert k.symmetric_area(runs[2].stock.shape, runs[3].stock.shape) < 1e-7
+
+
+def test_cleanup_rollback_discards_every_failed_span():
+    from types import SimpleNamespace
+
+    from turning.planner import cleanup
+    from turning.stock import StockState
+
+    op = journal().operations[0]
+    kept = k.box(0, 0, 1, 1)
+    b = SimpleNamespace(state=StockState(k.box(0, 0, 4, 1)), strokes=["prior"])
+
+    def trace_at(extra):
+        def trace(_key, _optional):
+            b.state = StockState(k.box(0, 0, 1 + extra, 1))
+            b.strokes.extend([(extra, 1), (extra, 2)])
+
+        return trace
+
+    cleanup(b, op, kept, 0, 1, trace_at)
+    assert b.strokes == ["prior", (2, 1), (2, 2), (1, 1), (1, 2), (0, 1), (0, 2)]
+    assert k.symmetric_area(b.state.shape, kept) == 0
+
+
+def test_pre_consent_documents_never_opt_in():
+    import json
+
+    from turning.storage import dumps, loads
+
+    j = journal()
+    document = json.loads(dumps(j))
+    del document["operations"][0]["allow_corrections"]
+    assert loads(json.dumps(document)) == j
+    del document["operations"][0]["cleanup"]
+    with pytest.raises(ValueError, match="schema"):
+        loads(json.dumps(document))

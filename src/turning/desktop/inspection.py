@@ -128,7 +128,11 @@ class Inspection(QWidget):
         self.draw_stock(error.stock)
         lines = [error.reason]
         if error.mount is None and error.stock is not None:
-            lines.append("Stock at operation entry. No specific tool contact was identified.")
+            lines.append(
+                "Stock before the proposed level."
+                if error.stage
+                else "Stock at operation entry. No specific tool contact was identified."
+            )
         if error.mount and error.curve:
             m, c = error.mount, error.curve
             self.view.draw(path([c]), "#ffc77f", 2, z=2)

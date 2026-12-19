@@ -217,6 +217,7 @@ class Operation:
     count: int | None = None
     strategy: Strategy = Strategy.Z
     cleanup: bool = True
+    allow_corrections: bool = False
     internal: bool = False
     face: bool = False
     early_face: bool = False
@@ -446,6 +447,13 @@ def issues(job: Job) -> tuple[Finding, ...]:
             "LEAVE",
             o.id,
             "Invalid finish settings",
+        )
+        require(
+            not o.allow_corrections
+            or (o.family == Family.PROFILE and o.rough and o.count and o.cleanup),
+            "CORRECTIONS",
+            o.id,
+            "Corrective layer permission requires counted profile roughing with cleanup",
         )
         if o.rough:
             require(

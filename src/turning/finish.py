@@ -26,7 +26,7 @@ def _fraction(c, p):
     return angle / abs(c.sweep) if angle < abs(c.sweep) else None
 
 
-def selected_runs(profile, keys, path, side, offset):
+def selected_runs(profile, keys, path, side, offset, *, require_all=True):
     """Split merged OCCT edges at projected authored vertices.
 
     A convex connector belongs to a pair of adjacent selected surfaces.
@@ -84,16 +84,56 @@ def selected_runs(profile, keys, path, side, offset):
     if run:
         runs.append(tuple(run))
     missing = set(keys) - found
-    if missing:
+    if missing and require_all:
         raise Rejected("No reachable finish span for " + ", ".join(sorted(missing)))
     return tuple(runs)
 
 
+def clip_runs(runs, side, outer):
+    """Keep the portion of each anchor run within radial reach of stock."""
+    from .planner import crossings
+
+    for run in runs:
+        kept = []
+        for c in run:
+            splits = {0.0, 1.0}
+            for z in crossings(c, side * outer):
+                fraction = _fraction(c, complex(z, side * outer))
+                if fraction is not None:
+                    splits.add(fraction)
+            for a, b in pairwise(sorted(splits)):
+                if (b - a) * c.length <= k.EPS:
+                    continue
+                if side * c.point((a + b) / 2).imag < outer - k.EPS:
+                    kept.append(c.portion(a, b))
+                elif kept:
+                    yield tuple(kept)
+                    kept = []
+        if kept:
+            yield tuple(kept)
+
+
 def restricted(
-    builder, op, profile, settings, m, path, mask, extra, home, clear_r, key, optional=False
+    builder,
+    op,
+    profile,
+    settings,
+    m,
+    path,
+    mask,
+    extra,
+    home,
+    clear_r,
+    key,
+    optional=False,
+    *,
+    intermediate=False,
+    outer=None,
 ):
     side = -1 if op.internal else 1
-    runs = selected_runs(profile, op.finish_edges, path, side, extra)
+    runs = selected_runs(profile, op.finish_edges, path, side, extra, require_all=not intermediate)
+    if outer is not None:
+        runs = clip_runs(runs, side, outer)
     for index, run in enumerate(runs, 1):
         # Entry can remove the terminal footprint, but it cannot silently
         # traverse an unrelated land to approach a selected edge.
@@ -126,8 +166,11 @@ def restricted(
 
             for point in entry:
                 move(point, "position")
-            move(run[0].a, "finish entry", approach)
-            cmds.extend(Command(c, m, mask, "finish surface") for c in run)
+            move(run[0].a, "contour entry" if outer is not None else "finish entry", approach)
+            cmds.extend(
+                Command(c, m, mask, "contour surface" if outer is not None else "finish surface")
+                for c in run
+            )
             prev = run[-1].b
             for point in reversed(exit_points):
                 move(point, "feed return")

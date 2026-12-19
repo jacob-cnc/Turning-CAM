@@ -132,6 +132,7 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
 
     def attempt(extra):
         before = builder.state
+        start_index = len(builder.strokes)
         trace_at(extra)(
             "cleanup" if extra == leave else f"correction-{len(builder.strokes) - index}", True
         )
@@ -142,10 +143,10 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
         if not k.faces(excess):
             return True
         builder.state = before
-        builder.strokes.pop()
-        if op.count:
+        del builder.strokes[start_index:]
+        if op.count and not op.allow_corrections:
             raise Rejected(
-                "Cleanup exceeds equal-pass band. Increase count or authorize another level.",
+                "Cleanup exceeds equal-pass band. Enable Allow corrective layers or plan separate rest work.",
                 excess,
             )
         return False
@@ -439,7 +440,7 @@ def generate(job: Job, clearance: Clearance | None = None):
             _operation(b, op, profiles)
         except Rejected as error:
             error.describe(operation=op.id)
-            if error.diagnostic.mount is None:
+            if error.diagnostic.stock is None:
                 error.describe(stock=entry_stock)
             raise
         if len(b.residuals) > count:

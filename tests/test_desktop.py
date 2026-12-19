@@ -300,3 +300,22 @@ def test_radial_doc_editor(desktop):
     assert not e.radial_note.isHidden()
     assert f.labelForField(f.controls["doc"]).text() == "Axial DOC (mm)"
     assert e.build().operations[0].strategy == Strategy.X
+
+
+def test_corrective_layer_consent(desktop):
+    from turning.examples import recesses
+
+    app, _ = desktop
+    w = app.Window()
+    e = app.Editor(w, recesses(), "operations", 0)
+    f = e.form.controls
+    f["strategy"].setCurrentText("contour")
+    assert f["allow_corrections"].isHidden()
+    f["counted"].click()
+    f["count"].setText("5")
+    assert not e.build().operations[0].allow_corrections
+    f["allow_corrections"].click()
+    assert e.build().operations[0].allow_corrections
+    f["cleanup"].click()
+    assert f["allow_corrections"].isHidden()
+    assert not e.build().operations[0].allow_corrections

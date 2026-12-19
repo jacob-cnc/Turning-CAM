@@ -458,6 +458,7 @@ class Editor(QDialog):
             f.add("doc", "Physical DOC", o.doc or 1.27)
             f.add("count", "Pass count", o.count or 1, int)
             f.add("cleanup", "Rough cleanup", o.cleanup)
+            f.add("allow_corrections", "Allow corrective layers beyond count", o.allow_corrections)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
             page("Operation", f)
@@ -637,6 +638,10 @@ class Editor(QDialog):
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
                     "cleanup": surface,
+                    "allow_corrections": surface
+                    and counted
+                    and f.readers["cleanup"]()
+                    and stages[0].readers["active"](),
                     "counted": surface,
                     "doc": surface and not counted,
                     "count": surface and counted,
@@ -679,6 +684,7 @@ class Editor(QDialog):
             f.controls["grooving"].currentIndexChanged.connect(toggle)
             f.controls["spacing"].currentIndexChanged.connect(toggle)
             f.controls["counted"].toggled.connect(toggle)
+            f.controls["cleanup"].toggled.connect(toggle)
             f.controls["face"].toggled.connect(toggle)
             toggle()
 
@@ -713,6 +719,10 @@ class Editor(QDialog):
                 for key, h in zip(("rough", "finish"), stages, strict=True):
                     params = h.values()
                     d[key] = Cutting(**params) if params.pop("active") else None
+                if not (
+                    d["family"] == Family.PROFILE and d["rough"] and d["count"] and d["cleanup"]
+                ):
+                    d["allow_corrections"] = False
                 if d["family"] != Family.DRILL:
                     d["cycle83"] = False
                 d["thread"] = Thread(**th.values()) if d["family"] == Family.THREAD else None

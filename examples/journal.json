@@ -9,6 +9,7 @@
   "name": "Journal",
   "operations": [
     {
+      "allow_corrections": false,
       "block": null,
       "chip_break": 0.0,
       "cleanup": true,

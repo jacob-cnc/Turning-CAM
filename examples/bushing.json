@@ -9,6 +9,7 @@
   "name": "Bushing • profile subset",
   "operations": [
     {
+      "allow_corrections": false,
       "block": null,
       "chip_break": 0.0,
       "cleanup": true,
@@ -49,6 +50,7 @@
       "zones": null
     },
     {
+      "allow_corrections": false,
       "block": null,
       "chip_break": 0.0,
       "cleanup": true,
@@ -89,6 +91,7 @@
       "zones": null
     },
     {
+      "allow_corrections": false,
       "block": null,
       "chip_break": 0.0,
       "cleanup": true,

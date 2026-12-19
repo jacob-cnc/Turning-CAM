@@ -84,3 +84,7 @@ Added a full-cap operation followed by a land-only profile, plus an explicit par
 ### X roughing across recessed profiles
 
 The two templates now also run with X stationing in both units. The 2.9.10 report covers 32 cases, 2,418 planned movements including 60 arcs and 2,474 canonical calls involving movement. The 28 previous metrics are unchanged. Both strategies yielded the same kernel section for each example. Tests include tangency, a .0001 mm land, a disconnected interval behind a wall, equal station count, fixed DOC remainder, missing pilot and oversized boring bar. No result certifies suitability of the opening engagement or actual chip evacuation.
+
+### Recess contour levels
+
+Both recesses now run with contour roughing in G20 and G21. Each new program retains 18 arcs. All 36 fixtures passed both comparisons in LinuxCNC 2.9.10, with 2,978 planned movements, 132 arcs and 3,038 canonical movements including fixture positioning. Maximum whole-path comparison bound was below 5.13e-11 mm. The 32 previous case metrics stayed unchanged. Numeric replay concerns the commanded geometry only. The native contour fixtures use fixed DOC. The count-mode permission and rollback checks run in the planner suite.

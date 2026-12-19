@@ -35,6 +35,9 @@ def fixtures():
         jobs[key + "_x"] = replace(
             job, operations=(replace(job.operations[0], strategy=Strategy.X),)
         )
+        jobs[key + "_contour"] = replace(
+            job, operations=(replace(job.operations[0], strategy=Strategy.CONTOUR),)
+        )
     sample = jobs["journal"]
     owners = resolve(sample.profiles[0]).contour_owners()
     cap = replace(sample.operations[0], id="cap", zones=(owners["C"],))

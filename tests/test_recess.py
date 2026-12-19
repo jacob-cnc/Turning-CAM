@@ -132,3 +132,65 @@ def test_radial_arc_tangent_and_thin_land():
     land = k.box(-5, 1, -1, 1.0001)
     edges = [c.quarter_turn() for c in k.boundary(land)]
     assert radial_stop(land, edges, -3, 8, 0, 1) == pytest.approx(1.0001)
+
+
+@pytest.mark.parametrize("internal", [False, True])
+def test_contour_recess(internal):
+    from turning.domain import Strategy
+    from turning.geometry import resolve, stock_face
+    from turning.report import setup
+
+    j = recesses(internal)
+    op = replace(j.operations[0], strategy=Strategy.CONTOUR)
+    r = generate(replace(j, operations=(op,)))
+    listing = draft(r)
+    assert replay(r, listing).difference_mm2 == 0
+    assert "Extra corrective cut" in setup(r)
+    kept = k.subtract(stock_face(j.stock), resolve(j.profiles[0]).section)
+    contours = []
+    arcs = 0
+    last = 0
+    for stroke in r.strokes:
+        assert stroke.first == last
+        last = stroke.stop
+        name = stroke.key.split("/")[1]
+        if name.startswith("finish"):
+            continue
+        records = r.stock.history[stroke.first : stroke.stop]
+        paths = [rec.command.path for rec in records if rec.command.label == "contour surface"]
+        arcs += sum(c.center is not None for c in paths)
+        if name.startswith("contour"):
+            contours.append(name)
+            # Before cleanup, depths reference the programmed main levels.
+            floor = max(0.127, 3 - int(name.split("-")[1]) * 0.6)
+            removed = k.subtract(records[0].before, records[-1].after)
+            assert not k.faces(k.common(removed, k.offset(kept, floor)))
+            assert not k.faces(k.subtract(removed, k.offset(kept, floor + 0.6)))
+    assert contours[:2] == ["contour-1", "contour-1"]
+    assert set(contours) == {f"contour-{i}" for i in range(1, 6)}
+    assert arcs > 4 and last == len(r.stock.history)
+    assert k.symmetric_area(r.stock.shape, generate(j).stock.shape) < 1e-7
+
+
+def test_contour_correction_consent():
+    from turning.domain import Strategy
+    from turning.storage import dumps, loads
+
+    j = recesses()
+    op = replace(j.operations[0], strategy=Strategy.CONTOUR, doc=None, count=5)
+    job = replace(j, operations=(op,))
+    with pytest.raises(Rejected, match="level 2") as blocked:
+        generate(job)
+    assert k.faces(blocked.value.witness)
+    assert blocked.value.diagnostic.stage == "recess/contour-2"
+    consent = replace(job, operations=(replace(op, allow_corrections=True),))
+    r = generate(loads(dumps(consent)))
+    main = {s.key.split("/")[1] for s in r.strokes if "/contour-" in s.key}
+    assert len(main) == 5
+    assert any("/correction-" in s.key for s in r.strokes)
+    with pytest.raises(Rejected, match="Rough cleanup"):
+        generate(
+            replace(
+                j, operations=(replace(j.operations[0], strategy=Strategy.CONTOUR, cleanup=False),)
+            )
+        )
