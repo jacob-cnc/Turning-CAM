@@ -443,7 +443,8 @@ def test_offline_project_launch_and_snapshot_reload(desktop, tmp_path, monkeypat
     app.save(p, job)
     write_snapshot(catalog, job.tools[:1])
     args = [str(p), "--catalog", str(catalog)]
-    loaded, reference = app.startup(args)
+    loaded, reference, machine_path = app.startup(args)
+    assert machine_path is None
     w = app.Window(loaded)
     w.attach_snapshot(reference)
     assert w.job == w.saved == job and not w.undo_stack
@@ -990,3 +991,55 @@ def test_station_editor_and_typed_renumber(desktop):
     w.undo()
     w.undo()
     w.close()
+
+
+def test_machine_defaults_workflow(desktop, monkeypatch, tmp_path):
+    from turning.desktop import machine
+    from turning.examples import manual_changes
+    from turning.machine import read
+
+    app, _ = desktop
+    source = manual_changes()
+    w = app.Window(source)
+    path = tmp_path / "machine.json"
+    monkeypatch.setattr(app.QInputDialog, "getText", lambda *a, **kw: ("Lathe", True))
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *a: (str(path), ""))
+    machine.save(w)
+    original = path.read_bytes()
+    assert w.job == source and w.machine == (path, read(path))
+    assert "Check defaults" in w.tree.topLevelItem(0).text(0)
+    project = tmp_path / "part.json"
+    app.save(project, app.journal())
+    job, _, machine_path = app.startup([str(project), "--machine", str(path)])
+    assert job.target == "offline" and job.change_position is None
+    assert machine_path == path
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(project), ""))
+    w.open_file()
+    assert w.job == job and w.saved == job and w.machine[0] == path
+    buttons = app.QMessageBox.StandardButton
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *a: buttons.No)
+    assert machine.choose(w, job) == job
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *a: buttons.Yes)
+    w.revise(machine.choose(w, job))
+    assert "Check defaults" not in w.tree.topLevelItem(0).text(0)
+    assert w.job.target == "Lathe" and w.job.park == source.park
+    w.undo()
+    assert w.job == job
+    monkeypatch.setattr(app.QInputDialog, "getItem", lambda *a: ("Manual changes", True))
+    w.templates()
+    assert w.job.target == "Lathe" and w.job.changes[0].position == source.changes[0].position
+    notes = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda p, title, msg: notes.append(title))
+    w.save_file()
+    machine.attach(w, project)
+    assert notes == ["Save failed", "Cannot load machine"]
+    assert path.read_bytes() == original and w.machine[0] == path
+    machine.disconnect(w)
+    assert w.machine is None and w.job.target == "Lathe"
+    assert "Lathe" in w.windowTitle()
+    menu = app.QMenu(w)
+    machine.menu(w, menu)
+    menu.actions()[-1].trigger()
+    assert w.job.target == "offline" and w.job.park == source.park
+    w.undo()
+    assert w.job.target == "Lathe"

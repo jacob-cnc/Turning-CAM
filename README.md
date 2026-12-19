@@ -24,6 +24,14 @@ Open **Templates → Manual changes**, generate with **F5**, then open **Stock �
 
 Enter both coordinates or clear both. A blank change row inherits the default. Leaving the default blank assumes a separate starting position for each unspecified change. Generate again to review the travel and starting positions in **Setup**. Confirm the first position and re-establish the incoming tool position after every manual change. The preview cannot verify physical offsets or the swap itself.
 
+### Reuse machine defaults
+
+In **Stock → Tool changes and park**, set a change default and an optional final park. Right-click **Stock** and choose **Save project positions as new machine defaults**. Enter the lathe name and pick a new JSON file. The file excludes individual overrides, chuck position and tool offsets.
+
+Load that file from **Stock** or launch with `turning-cam examples/stepped.json --machine lathe.json`. Hover over **Stock** to compare, then choose **Review and apply defaults**. Confirm that the work origin fits this setup. The dialog shows positions in project units. A blank in the machine file clears that project default on approval. Individual overrides remain in place. Press **F5** to regenerate and check Setup.
+
+Templates offer the loaded defaults. Opening a saved project keeps its own positions. Disconnecting leaves copied values intact. Use **Clear project machine name and keep positions** to remove the association. Both applying and clearing a name support undo.
+
 ### Check an optional chuck face
 
 In **Stock**, set **Chuck face Z** in work coordinates. Leaving this field blank disables the reminder. In the inch Journal template try −.600. The solid amber line marks the chuck face and the dashed line marks the .125 in margin. Generate and open **Setup**. T1 reaches Z−.500 at move 31, leaving a .100 in axial gap. Motion stays unchanged. Check the actual jaws, spindle opening and tool assembly separately.

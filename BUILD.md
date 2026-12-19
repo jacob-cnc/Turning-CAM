@@ -172,6 +172,12 @@ The `turning-advisory-1` JSON includes the supplied mode, literal unit and sync 
 
 The caller must correlate an actual tracking fault with the same source revision, line and active synchronized move before passing an axis. A unique literal G33, G33.1 or G76 on that line enables specific advice. A bare synchronization fault does not implicate an axis. Live event capture and machine qualification remain separate.
 
+## Machine defaults
+
+The controller shortcut or PC launcher can supply a local `--machine` file independently of `--catalog`. The closed `turning-machine-1` format stores a name, fixed mm units, and nullable change and park positions. Each position uses work X diameter and Z. The project stores physical radius and Z. Copying a profile converts diameter once and leaves job display units alone. The name selects no capabilities.
+
+The desktop keeps one comparison snapshot in memory. Reload to pick up file changes. Only explicit approval copies the name and both defaults into the job as one undoable revision. Loading a file, opening a job, declining the template prompt and disconnecting never rewrite positions. Export uses a new path. The project remains self-contained, with the target name and copied values covered by the project digest. Later edits are project-local. Append requires matching target names and uses the destination defaults. Setup shows the actual project values. No file contains a machine-axis transformation, tool offsets or evidence of target qualification.
+
 ## Manual tool changes and park
 
 The project stores an optional work-coordinate default, overrides and an independent final park. The editor uses diameter X and Z. The domain stores Z and radius in mm. Resolve adjacent T-number changes after planning so early face finishing can visit the same pair twice. Key overrides by receiving operation ID, change ordinal within it and both T numbers. Reject stale assignments. Preserve these references through renumbering and namespace them on append. Rebuild transfers when detaching motions.

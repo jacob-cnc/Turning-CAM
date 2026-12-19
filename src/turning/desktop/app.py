@@ -40,6 +40,7 @@ from ..post import draft
 from ..report import setup, unfinished_grooves
 from ..stock import Rejected
 from ..storage import dumps, loads, save
+from . import machine as defaults
 from .edit import Editor
 from .inspection import Inspection
 from .scene import Preview
@@ -89,6 +90,7 @@ class Window(QMainWindow):
         """)
         self.job = self.saved = job if job is not None else journal()
         self.snapshot = None
+        self.machine = None
         self.worker = None
         self.undo_stack = []
         self.redo_stack = []
@@ -207,6 +209,7 @@ class Window(QMainWindow):
         <p>For a named routine choose Handwritten block, enter its text, then name it under Operation. Duplicate to make an independent copy. Confirm each occurrence separately. Rewriting text clears recovery. After a unit change rewrite or explicitly verify the text before enabling it. No automatic conversion is attempted.</p>
         <p>A final unknown block needs no recovery. To continue, confirm the unchanged setup, modes, work coordinates and tool pose at the next entry. Confirm the conservative blank or select Removal only to retain the incoming material envelope. Use that option only when the routine cannot move the work or add material. No credit is taken for unverified cuts. An unknown incoming envelope cannot be retained.</p>""")
         helpbox.append("""<h2>Manual changes and final park</h2>
+        <p>Right-click Stock to save the change default and park under a machine name. Load a file to compare. Review and apply copies those work positions in one undoable edit, preserving individual overrides. New templates offer the same choice. Saved projects retain their own values when opened. Disconnecting leaves copied positions in place.</p>
         <p>Generate a Stepped bushing. Open Stock → Tool changes and park. Try work X diameter 70, Z20 mm as the change default, and X72, Z24 as final park. The example is for review only. Leave individual rows blank to inherit the default. Fill both coordinates to override one change. Same-number stages do not require a change.</p>
         <p>Generate again. The first tool is assumed at the stated work position. The outgoing tool travels to the change point. After the manual swap, the operator must establish that work position with the new tool. Inspect both legs and check actual offsets, machine limits and physical clearance. No machine-coordinate or offset motion is inferred. Blank defaults leave new-tool entry positions unconnected.</p>""")
         helpbox.append("""<h2>Optional chuck reminder</h2>
@@ -217,6 +220,7 @@ class Window(QMainWindow):
     def refresh(self):
         self.setWindowTitle(
             f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
+            + (f"    ·    {self.job.target}" if self.job.target != "offline" else "")
             + (" *" if self.job != self.saved else "")
         )
         self.clear_review()
@@ -264,6 +268,7 @@ class Window(QMainWindow):
                 )
                 child = QTreeWidgetItem(root, [name])
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
+        defaults.update(self)
         self.update_catalog()
         self.tree.expandAll()
         if len(self.job.operations) > 4:
@@ -346,6 +351,10 @@ class Window(QMainWindow):
         if not item:
             return
         menu = QMenu(self)
+        if item is self.tree.topLevelItem(0):
+            defaults.menu(self, menu)
+            menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         if item is self.tree.topLevelItem(1):
             self.catalog_menu(menu)
             menu.exec(self.tree.viewport().mapToGlobal(pos))
@@ -355,6 +364,8 @@ class Window(QMainWindow):
         self.tree.setCurrentItem(item)
         key, i = data
         menu.addAction("Edit", self.edit)
+        if key == "stock":
+            defaults.menu(self, menu)
         if key != "stock":
             menu.addAction("Duplicate", lambda: self.modify(key, i, "duplicate"))
             menu.addAction("Remove", lambda: self.modify(key, i, "remove"))
@@ -662,7 +673,7 @@ class Window(QMainWindow):
             self, "Templates", "Replace working copy · Undo restores it", list(choices), 0, False
         )
         if ok:
-            self.revise(choices[choice]())
+            self.revise(defaults.choose(self, choices[choice]()))
 
     def export(self):
 
@@ -750,6 +761,10 @@ class Window(QMainWindow):
         if name:
             try:
                 path = Path(name)
+                if self.machine and path.resolve() == self.machine[0].resolve():
+                    raise ValueError(
+                        "Choose a project file separate from the loaded machine defaults."
+                    )
                 if self.snapshot and path.resolve() == self.snapshot[0].resolve():
                     raise ValueError(
                         "Choose a project file separate from the loaded tool snapshot."
@@ -891,6 +906,9 @@ def startup(argv=None):
     )
     parser.add_argument("project", type=Path, nargs="?", help="Turning-CAM project JSON")
     parser.add_argument("--catalog", type=Path, help="Read-only geometry snapshot for comparison")
+    parser.add_argument(
+        "--machine", type=Path, help="Read-only work position defaults for comparison"
+    )
     options = parser.parse_args(argv)
     job = None
     if options.project:
@@ -900,15 +918,17 @@ def startup(argv=None):
                 resolve(profile)
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             parser.error(f"Cannot open {options.project} · {exc}")
-    return job, options.catalog
+    return job, options.catalog, options.machine
 
 
 def main(argv=None):
-    job, snapshot = startup(argv)
+    job, snapshot, machine_path = startup(argv)
     app = QApplication([])
     w = Window(job)
     if snapshot:
         w.attach_snapshot(snapshot)
+    if machine_path:
+        defaults.attach(w, machine_path)
     w.show()
     return app.exec()
 

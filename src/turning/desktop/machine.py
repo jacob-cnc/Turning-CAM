@@ -1,0 +1,100 @@
+"""Stock menu and explicit copy of machine defaults to a project."""
+
+from dataclasses import replace
+from pathlib import Path
+
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
+
+from ..machine import capture, describe, read
+
+
+def update(w):
+    root = w.tree.topLevelItem(0)
+    root.setText(0, root.text(0).removesuffix("   ·   Check defaults"))
+    hint = "Right-click for machine defaults"
+    if w.machine:
+        path, machine = w.machine
+        same = machine.apply(w.job) == w.job
+        hint += f"\nLoaded {path}\n" + ("Matches project" if same else "Different from project")
+        if not same:
+            root.setText(0, root.text(0) + "   ·   Check defaults")
+    root.setToolTip(0, describe(w.job) + "\n" + hint)
+
+
+def attach(w, path):
+    try:
+        machine = read(path)
+    except (OSError, ValueError, OverflowError) as exc:
+        QMessageBox.warning(w, "Cannot load machine", str(exc))
+        return
+    w.machine = (path, machine)
+    update(w)
+    w.statusBar().showMessage(f"{machine.name} defaults loaded. Right-click Stock to apply.")
+
+
+def choose(w, job):
+    if w.machine is None:
+        return job
+    proposed = w.machine[1].apply(job)
+    if proposed == job:
+        return job
+    buttons = QMessageBox.StandardButton
+    message = (
+        "Current work positions\n"
+        + describe(job)
+        + "\n\nProposed work positions\n"
+        + describe(proposed)
+        + f"\n\nKeep {len(job.changes)} individual overrides. Confirm the work origin and incoming tool positions. Apply these defaults?"
+    )
+    answer = QMessageBox.question(
+        w, "Machine defaults", message, buttons.Yes | buttons.No, buttons.No
+    )
+    return proposed if answer == buttons.Yes else job
+
+
+def load(w):
+    path, _ = QFileDialog.getOpenFileName(
+        w, "Load machine defaults", "", "Machine defaults (*.json)"
+    )
+    if path:
+        attach(w, Path(path))
+
+
+def save(w):
+    name, ok = QInputDialog.getText(
+        w,
+        "Save machine defaults",
+        "Machine name",
+        text="" if w.job.target == "offline" else w.job.target,
+    )
+    if not ok:
+        return
+    try:
+        defaults = capture(w.job, name.strip())
+        path, _ = QFileDialog.getSaveFileName(
+            w, "Save new machine defaults", "", "Machine defaults (*.json)"
+        )
+        if path:
+            defaults.save(Path(path))
+            attach(w, Path(path))
+    except (OSError, ValueError) as exc:
+        QMessageBox.warning(w, "Cannot save machine", str(exc))
+
+
+def disconnect(w):
+    w.machine = None
+    update(w)
+    w.statusBar().showMessage("Machine defaults disconnected. Project retained.")
+
+
+def menu(w, m):
+    m.addAction("Load machine defaults…", lambda: load(w))
+    m.addAction("Save project positions as new machine defaults…", lambda: save(w))
+    if w.machine:
+        m.addAction("Review and apply defaults…", lambda: w.revise(choose(w, w.job)))
+        m.addAction("Disconnect machine defaults", lambda: disconnect(w))
+    if w.job.target != "offline":
+        m.addAction(
+            "Clear project machine name and keep positions",
+            lambda: w.revise(replace(w.job, target="offline")),
+        )
