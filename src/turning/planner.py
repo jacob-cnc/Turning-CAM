@@ -120,6 +120,7 @@ class Result:
     strokes: tuple[Stroke, ...]
     residuals: tuple[tuple[str, k.Shape], ...]
     events: tuple[tuple[int, str, str, str], ...] = ()
+    end_stock: tuple[tuple[str, k.Shape], ...] = ()
 
 
 def cleanup(builder, op, kept, leave, spacing, trace_at):
@@ -191,7 +192,11 @@ class Builder:
             and abs(self.state.history[-1].command.path.b - commands[0].path.a) > k.EPS
         ):
             raise Rejected("Missing inter-stroke transfer")
-        candidate = self.state.apply(commands)
+        try:
+            candidate = self.state.apply(commands)
+        except Rejected as error:
+            error.describe(stage=key, tool=settings.tool)
+            raise
         if optional and not any(k.faces(r.removed) for r in candidate.history[begin:]):
             return
         self.state = candidate
@@ -433,43 +438,58 @@ def generate(job: Job, clearance: Clearance | None = None):
         raise Rejected(errors[0].reason)
     b = Builder(job, clearance or job.clearance)
     profiles = {p.id: p for p in job.profiles}
+    ends = []
     for op in job.operations:
-        from . import cycles, manual
+        count = len(b.residuals)
+        entry_stock = b.state.shape
+        try:
+            _operation(b, op, profiles)
+        except Rejected as error:
+            error.describe(operation=op.id)
+            if error.diagnostic.mount is None:
+                error.describe(stock=entry_stock)
+            raise
+        if len(b.residuals) > count:
+            ends.append((op.id, b.state.shape))
+    return Result(job, b.state, tuple(b.strokes), tuple(b.residuals), tuple(b.events), tuple(ends))
 
-        if op.family == Family.BLOCK:
-            manual.block(b, op)
-            continue
-        if b.state.shape is None:
-            raise Rejected("Restore stock, position and modes after custom block")
-        if op.family == Family.QUICK:
-            manual.quick(b, op, profiles[op.profile])
-            continue
 
-        if op.family == Family.THREAD:
-            from .threading import plan as thread_plan
+def _operation(b, op, profiles):
+    from . import cycles, manual
 
-            thread_plan(b, op, profiles[op.profile])
-        elif op.family in (Family.SPOT, Family.DRILL, Family.REAM):
-            cycles.center(b, op, profiles[op.profile])
-        elif op.family in (Family.GROOVE, Family.RELIEF, Family.PART):
-            cycles.groove(b, op, profiles[op.profile])
-        elif (
-            not op.rough
-            and len(
-                arcs := [
-                    incoming(profiles[op.profile], i)
-                    for i, v in enumerate(profiles[op.profile].vertices)
-                    if v.role == Role.CONTOUR
-                ]
-            )
-            == 1
-            and arcs[0].center is not None
-        ):
-            cycles.lip(b, op, profiles[op.profile], arcs[0])
-        elif op.face:
-            b.outside(op, profiles[op.profile])
-        else:
-            from .longitudinal import plan
+    if op.family == Family.BLOCK:
+        manual.block(b, op)
+        return
+    if b.state.shape is None:
+        raise Rejected("Restore stock, position and modes after custom block")
+    if op.family == Family.QUICK:
+        manual.quick(b, op, profiles[op.profile])
+        return
 
-            plan(b, op, profiles[op.profile])
-    return Result(job, b.state, tuple(b.strokes), tuple(b.residuals), tuple(b.events))
+    if op.family == Family.THREAD:
+        from .threading import plan as thread_plan
+
+        thread_plan(b, op, profiles[op.profile])
+    elif op.family in (Family.SPOT, Family.DRILL, Family.REAM):
+        cycles.center(b, op, profiles[op.profile])
+    elif op.family in (Family.GROOVE, Family.RELIEF, Family.PART):
+        cycles.groove(b, op, profiles[op.profile])
+    elif (
+        not op.rough
+        and len(
+            arcs := [
+                incoming(profiles[op.profile], i)
+                for i, v in enumerate(profiles[op.profile].vertices)
+                if v.role == Role.CONTOUR
+            ]
+        )
+        == 1
+        and arcs[0].center is not None
+    ):
+        cycles.lip(b, op, profiles[op.profile], arcs[0])
+    elif op.face:
+        b.outside(op, profiles[op.profile])
+    else:
+        from .longitudinal import plan
+
+        plan(b, op, profiles[op.profile])

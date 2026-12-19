@@ -222,3 +222,66 @@ def test_pick_true_arc_after_zoom(desktop):
     assert view.hit(view.mapFromScene(xy(curve.point(0.5)))) == p.vertices[1].id
     assert view.hit(view.mapFromScene(xy((curve.a + curve.b) / 2))) is None
     dlg.reject()
+
+
+def test_inspect_success_error_cancel(desktop):
+    from turning import kernel as k
+    from turning.geometry import resolve
+
+    app, instance = desktop
+    w = app.Window()
+    w.show()
+    instance.processEvents()
+    j = w.job
+    m = resolve(j.profiles[0]).contour_owners()
+    op = j.operations[0]
+    cap = replace(op, name="Cap", id="cap", zones=(m["C"],))
+    land = replace(op, name="Land", face=False, zones=(m["J"], m["D"]), finish_edges=("J", "D"))
+
+    def run():
+        w.plan()
+        worker = w.worker
+        assert worker.wait(30000)
+        instance.processEvents()
+        return worker
+
+    w.revise(replace(j, operations=(cap, land)))
+    review = w.inspection
+    run()
+    assert len(review.records) == 2 and w.export_action.isEnabled()
+    assert k.area(review.records["cap"][0]) > k.area(review.records[op.id][0])
+    assert not review.zoom.isEnabled()
+    w.tree.setCurrentItem(w.tree.topLevelItem(3).child(1))
+    assert review.choice.currentData() == op.id
+    w.plan()
+    assert not review.records and not w.result and not w.export_action.isEnabled()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert not w.result and not w.code.toPlainText() and not w.times
+
+    partial = replace(cap, finish_edges=("C",))
+    w.revise(replace(j, operations=(partial,)))
+    run()
+    assert review.zoom.isEnabled() and "Section bounds" in review.info.text()
+    cap_end = review.records["cap"][0]
+    w.revise(replace(j, operations=(partial, land)))
+    assert not review.records
+    diagnostic = run().diagnostic
+    assert w.tabs.currentWidget() == review and not w.result
+    assert not w.export_action.isEnabled() and not w.slider.isEnabled()
+    assert not w.code.toPlainText() and not w.sheet.toPlainText()
+    assert diagnostic.operation == op.id and diagnostic.tool == 1
+    assert k.symmetric_area(diagnostic.stock, cap_end) < 1e-7
+    assert k.faces(diagnostic.witness)
+    assert "Outside stage permission" in review.info.text()
+    assert "Land" in review.choice.currentText()
+    original = review.view.transform().m11()
+    review.zoom.click()
+    assert review.view.transform().m11() > original
+    w.undo()
+    assert not review.zoom.isEnabled() and not review.view.scene().items()
+    w.undo()
+    w.undo()
+    assert w.job == w.saved
+    w.close()

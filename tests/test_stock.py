@@ -30,6 +30,10 @@ def test_rollback():
         s.apply([a, b])
     assert k.area(err.value.witness) == pytest.approx(0.8)
     assert not s.history
+    # The diagnostic belongs to move B after A, even though neither is committed.
+    assert k.area(err.value.diagnostic.stock) == pytest.approx(92)
+    assert err.value.diagnostic.curve == b.path
+    assert k.area(s.shape) == pytest.approx(100)
     with pytest.raises(Rejected, match="Unknown"):
         s.unknown().apply([a])
     with pytest.raises(Rejected, match="Travel"):
@@ -44,9 +48,31 @@ def test_lengths_and_secondary():
     cmd = Command(k.Curve(2 + 8j, -6 + 8j), mount(t), block)
     s = StockState(block)
     s.apply([cmd])
-    with pytest.raises(Rejected, match="Nonproductive"):
-        s.apply([replace(cmd, tool=mount(replace(t, primary=0.2)))])
+    short = mount(replace(t, primary=0.2))
+    with pytest.raises(Rejected, match="Nonproductive") as failure:
+        s.apply([replace(cmd, tool=short)])
+    d = failure.value.diagnostic
+    assert d.curve == cmd.path and d.stock is block and d.mount is short
+    assert d.limiting_edge in [
+        e.curve.translate(cmd.path.a) for e in short.edges if e.role == "body"
+    ]
+    assert k.faces(d.witness) and not s.history
     face = Command(k.Curve(-1 + 12j, -1 + 0j), mount(t), block)
     s.apply([face])
     with pytest.raises(Rejected, match="Nonproductive"):
         s.apply([replace(face, tool=mount(replace(t, secondary=0.1)))])
+
+
+def test_rejection_retains_exact_subsegment_entry():
+    tool = replace(disk, holder=Body((1 + 0.5j,), 0.2))
+    state = StockState(block)
+    cmd = Command(k.Curve(2 + 6j, -12 + 6j), tool, block, "rough")
+    with pytest.raises(Rejected, match="Bar") as failure:
+        state.apply([cmd])
+    d = failure.value.diagnostic
+    assert d.curve.length < 0.001 and d.curve.a != cmd.path.a
+    prefix = replace(cmd, path=k.Curve(cmd.path.a, d.curve.a))
+    expected = state.apply([prefix])
+    assert k.symmetric_area(d.stock, expected.shape) < 1e-7
+    assert k.area(d.stock) < k.area(block)
+    assert not state.history and state.shape is block

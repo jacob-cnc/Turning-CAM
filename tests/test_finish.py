@@ -68,8 +68,11 @@ def test_face_zone_explicit_edge_vs_whole_face():
     owners = resolve(j.profiles[0]).contour_owners()
     face = replace(op, id="cap", zones=(owners["C"],))
     land = replace(op, zones=(owners["J"], owners["D"]), finish_edges=("J", "D"))
-    with pytest.raises(Rejected, match="Disable Include face"):
+    with pytest.raises(Rejected, match="Disable Include face") as problem:
         generate(replace(j, operations=(land,)))
+    failure = problem.value.diagnostic
+    assert failure.operation == land.id and failure.mount is None and failure.witness is None
+    assert k.faces(failure.stock)
     land = replace(land, face=False)
     full = generate(replace(j, operations=(face, land)))
     assert not k.faces(full.residuals[0][1])

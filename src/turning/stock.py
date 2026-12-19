@@ -1,6 +1,6 @@
 """Immutable, chronological material transactions. All masks are analytic OCCT faces."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from . import kernel as k
@@ -9,11 +9,29 @@ from .engagement import _stations, sweep
 from .tooling import Body, Mount, dot
 
 
+@dataclass(frozen=True)
+class Diagnostic:
+    reason: str
+    witness: k.Shape | None = None
+    curve: k.Curve | None = None
+    stock: k.Shape | None = None
+    mount: Mount | CenterMount | None = None
+    movement: str = ""
+    stage: str = ""
+    tool: int | None = None
+    operation: str = ""
+    limiting_edge: k.Curve | None = None
+
+
 class Rejected(k.GeometryError):
     def __init__(self, reason, witness=None, curve=None):
+        super().__init__(reason)
         self.witness = witness
         self.curve = curve
-        super().__init__(reason)
+        self.diagnostic = Diagnostic(reason, witness, curve)
+
+    def describe(self, **context):
+        self.diagnostic = replace(self.diagnostic, **context)
 
 
 @dataclass(frozen=True)
@@ -92,6 +110,16 @@ def _leading(edge, path):
 
 
 def _ordered(stock, cmd, depth=0):
+    try:
+        return _cut_segment(stock, cmd, depth)
+    except Rejected as error:
+        # Keep the innermost failed subsegment after its successful siblings.
+        if error.diagnostic.stock is None:
+            error.describe(stock=stock, mount=cmd.tool, movement=cmd.label)
+        raise
+
+
+def _cut_segment(stock, cmd, depth):
     c = cmd.path
     m = cmd.tool
     if not k.faces(stock):
@@ -145,6 +173,7 @@ def _ordered(stock, cmd, depth=0):
                 witness = k.common(stock, ribbon)
                 if k.faces(witness):
                     issue = Rejected("Nonproductive edge contacts stock", witness, c)
+                    issue.describe(limiting_edge=e.curve.translate(c.a))
                     break
             if issue:
                 break

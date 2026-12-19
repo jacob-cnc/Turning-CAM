@@ -138,8 +138,9 @@ def restricted(
             except Rejected as exc:
                 failures.append(exc)
         else:
-            raise Rejected(
-                "No verified entry and exit for selected finish. " + str(failures[0]),
-                failures[0].witness,
-                failures[0].curve,
-            )
+            first = failures[0]
+            reason = "No verified entry and exit for selected finish. First attempt · " + str(first)
+            error = Rejected(reason, first.witness, first.curve)
+            error.diagnostic = first.diagnostic
+            error.describe(reason=reason)
+            raise error from first

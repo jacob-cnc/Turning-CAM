@@ -35,8 +35,10 @@ from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
 from ..post import draft
 from ..report import setup
+from ..stock import Rejected
 from ..storage import dumps, loads, save
 from .edit import Editor
+from .inspection import Inspection
 from .scene import Preview
 
 
@@ -45,6 +47,7 @@ class Worker(QThread):
         super().__init__()
         self.job = job
         self.error = None
+        self.diagnostic = None
         self.discard = False
 
     def run(self):
@@ -55,8 +58,11 @@ class Worker(QThread):
             self.code = draft(self.result)
             if not self.discard:
                 self.evidence = replay(self.result, self.code)
+                self.setup_text = setup(self.result, self.evidence)
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
             self.error = str(e) or type(e).__name__
+            if isinstance(e, Rejected):
+                self.diagnostic = e.diagnostic
 
 
 class Window(QMainWindow):
@@ -145,6 +151,8 @@ class Window(QMainWindow):
         self.readout.setMinimumWidth(320)
         row.addWidget(self.readout)
         self.tabs.addTab(page, "Section")
+        self.inspection = Inspection()
+        self.tabs.addTab(self.inspection, "Inspect")
         self.sheet = QPlainTextEdit()
         self.sheet.setReadOnly(True)
         self.tabs.addTab(self.sheet, "Setup")
@@ -153,6 +161,7 @@ class Window(QMainWindow):
         self.tabs.addTab(self.code, "Draft listing")
         helpbox = QTextBrowser()
         helpbox.setHtml("""<h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
+        <h3>Inspect</h3><p>Generate with F5. Inspect shows the stock immediately after each modeled operation. Select an operation from its list. Amber shows stock remaining in the target, including intentional allowance. Focus area enlarges small remnants. After a rejected stock check, red marks the conflicting section where available. The insert is shown at segment start. Edit the tool, zone or sequence and regenerate. No rejected move becomes part of the listing.</p>
         <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
         <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent, gold marks authored contour edges within the region or the explicit finish request. The first click replaces All. Click again to toggle or use the checkboxes. At a shared corner, zoom or pick the middle of an edge. Red marks an explicit request outside permission. These maps show intent. Check generated moves and remaining material separately.</p>
         <p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on Zones and keep Include face and Follow entire selected region enabled. This faces the full blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock obstructing the next pass. In the second operation disable Include face and select both land zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish enabled. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
@@ -175,6 +184,17 @@ class Window(QMainWindow):
             f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
             + (" *" if self.job != self.saved else "")
         )
+        self.clear_review()
+        self.active_operation = None
+        self.preview.highlight = None
+        self.tree.clear()
+        self.index = 0
+        self.populate_tree()
+
+    def clear_review(self):
+        self.inspection.reset()
+        self.export_action.setEnabled(False)
+        self.times = []
         self.result = None
         self.timer.stop()
         self.play.setText("Play")
@@ -184,10 +204,8 @@ class Window(QMainWindow):
         self.code.clear()
         self.sheet.clear()
         self.readout.setText("Z →    X Ø ↑")
-        self.active_operation = None
-        self.preview.highlight = None
-        self.tree.clear()
-        self.index = 0
+
+    def populate_tree(self):
         for key, title in [
             ("stock", "Stock"),
             ("tools", "Tools"),
@@ -251,6 +269,10 @@ class Window(QMainWindow):
             else:
                 return
             self.preview.highlight = None
+            if self.active_operation and self.active_operation.id in self.inspection.records:
+                self.inspection.choice.setCurrentIndex(
+                    self.inspection.choice.findData(self.active_operation.id)
+                )
             self.redraw()
 
     def revise(self, j):
@@ -540,8 +562,8 @@ class Window(QMainWindow):
             self.worker.requestInterruption()
             self.statusBar().showMessage("Discarding pending result")
             return
-        self.timer.stop()
-        self.play.setText("Play")
+        self.clear_review()
+        self.redraw()
         self.worker = Worker(self.job)
         self.run_action.setText("Cancel")
         self.worker.finished.connect(self.ready)
@@ -556,12 +578,16 @@ class Window(QMainWindow):
             self.statusBar().showMessage("Discarded pending plan")
             return
         if w.error:
+            if w.diagnostic:
+                self.inspection.rejected(self.job, w.diagnostic)
+                self.tabs.setCurrentWidget(self.inspection)
             self.statusBar().showMessage(w.error)
             return
         self.result = w.result
+        self.inspection.snapshots(w.result, self.active_operation)
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
-        self.sheet.setPlainText(setup(w.result, w.evidence))
+        self.sheet.setPlainText(w.setup_text)
         self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
         self.slider.setValue(0)
         self.play.setEnabled(bool(self.times))
@@ -569,7 +595,7 @@ class Window(QMainWindow):
         self.redraw()
         self.tabs.setCurrentIndex(0)
         self.statusBar().showMessage(
-            f"{len(self.times)} moves    ·    Review residuals under Setup    ·    Offline only"
+            f"{len(self.times)} moves    ·    Review remaining stock under Inspect    ·    Offline only"
         )
 
     def toggle(self):
