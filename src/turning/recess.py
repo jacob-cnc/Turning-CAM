@@ -138,8 +138,17 @@ def plan(builder, op, region, zone):
             )
 
         def rough():
-            eligible = k.common(material, allowed)
-            if not k.faces(eligible):
+            exclusion = None
+            if builder.state.history and t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
+                # Do not hide an inaccessible, untouched opening behind a rest check.
+                try:
+                    if k.faces(k.subtract(k.common(blank, allowed), material)):
+                        exclusion = k.offset(kept, extra)
+                except (k.GeometryError, RuntimeError):
+                    # The optional shortcut must not replace the normal access test.
+                    exclusion = None
+            eligible = builder.rough_remaining(op, allowed, t, exclusion)
+            if eligible is None:
                 return
             outer = limits(eligible, sign)[2]
             floor = min(sign * v.imag for v in extrema(eligible))

@@ -221,3 +221,49 @@ def test_reject_finish_on_reserved_land():
     op = replace(job.operations[0], finish_edges=("V4",))
     with pytest.raises(Rejected, match="outside selected recess zones"):
         generate(replace(job, operations=(op,)))
+
+
+@pytest.mark.parametrize("internal", [False, True])
+@pytest.mark.parametrize("radius", [0.4, 0.2])
+def test_rest_plunge_respects_existing_pocket_corners(internal, radius):
+    from turning.domain import Strategy
+    from turning.transfers import sites
+
+    job = recesses(internal)
+    first = job.operations[0]
+    spare = replace(job.tools[0], number=4, nose=radius)
+    second = replace(
+        first,
+        id="repeat",
+        strategy=Strategy.X,
+        leave_dia=0,
+        rough=replace(first.rough, tool=4),
+        doc=0.25,
+        finish=first.finish if radius == 0.4 else None,
+    )
+    r = generate(replace(job, operations=(first, second), tools=(*job.tools, spare)))
+    start, stop = r.stroke_ranges[1]
+    assert k.area(r.residuals[-1][1]) == pytest.approx(4 * (1 - pi / 4) * radius**2)
+    if radius == 0.4:
+        assert len(r.rough_skips) == 1 and "button" in r.rough_skips[0][1]
+        assert not list(sites(r))
+        assert stop - start == 1 and "finish" in r.strokes[start].key
+    else:
+        assert not r.rough_skips and len(list(sites(r))) == 1
+        assert any("/x-" in s.key for s in r.strokes[start:stop])
+    assert replay(r, draft(r)).difference_mm2 < 1e-7
+
+
+def test_button_reach_does_not_hide_submicron_stock():
+    from turning.geometry import resolve
+    from turning.planner import Builder
+
+    job = recesses()
+    b = Builder(job)
+    b.state = generate(job).stock
+    zone = resolve(job.profiles[0]).section
+    kept = k.subtract(b.blank, zone)
+    for radius in (0.401, 0.4, 0.399, 0.3995, 0.3999):
+        t = replace(job.tools[0], nose=radius)
+        eligible = b.rough_remaining(job.operations[0], zone, t, k.offset(kept, radius))
+        assert (eligible is None) == (radius >= 0.4)
