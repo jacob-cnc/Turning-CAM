@@ -52,7 +52,23 @@ def cone_fixtures():
     yield from fixture_rows({"cone_front": face_taper(), "cone_reverse": face_taper(True)})
 
 
+def annulus_fixtures():
+    from turning.examples import faced_bore
+
+    j = faced_bore()
+    op = j.operations[0]
+    yield from fixture_rows(
+        {
+            "annulus_z": j,
+            "annulus_early": replace(j, operations=(replace(op, early_face=True),)),
+            "annulus_x": replace(j, operations=(replace(op, strategy=Strategy.X),)),
+            "annulus_contour": replace(j, operations=(replace(op, strategy=Strategy.CONTOUR),)),
+        }
+    )
+
+
 def fixtures():
+    yield from annulus_fixtures()
     yield from cone_fixtures()
     yield from shelf_fixtures()
     yield from pair_fixtures()

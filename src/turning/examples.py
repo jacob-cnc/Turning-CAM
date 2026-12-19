@@ -126,6 +126,32 @@ def bushing() -> Job:
     )
 
 
+def faced_bore():
+    """Annular face and a square counterbore over an existing through pilot."""
+    j = bushing()
+    points = [(0.6, 20), (0, 20), (0, 9), (-12, 9), (-12, 5), (-12, 0), (0.6, 0)]
+    p = Profile(
+        "Annular face and bore",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i in (2, 3, 4) else Role.BOUNDARY, id=f"v{i}")
+            for i, (z, r) in enumerate(points)
+        ),
+        id="annulus",
+    )
+    t = Tool(2, "ID button", Kind.ID_BUTTON, 3, 0.4, length=40, bar_diameter=8, projection=1)
+    op = Operation(
+        "Face and bore",
+        p.id,
+        Cutting(2, 0.1, 500),
+        Cutting(2, 0.06, 700),
+        doc=0.35,
+        internal=True,
+        face=True,
+        id="bore",
+    )
+    return Job(j.stock, (t,), (p,), (op,), name="Face and bore")
+
+
 def stepped():
     """Full bushing from dimensions. Every operation owns an independent section."""
     from dataclasses import replace

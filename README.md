@@ -122,6 +122,14 @@ Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply th
 
 A controller front end can request `--json` and display the returned summary. For a reported sync problem, supply the one-based source line with `--sync-line 42`. Only add `--tracking-axis Z` or `X` when the controller independently confirms that axis failed to track the synchronized move on that line. The utility reads files only. It cannot establish readiness for cycle start.
 
+### Face and bore in one operation
+
+Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through pilot and 0.6 mm on the face. The contour starts at Ø40 Z0, faces inward to Ø18, bores to Z−12 and returns to Ø10. The closing edges run to the axis, up to the stock front and back to the OD. Use the full region and full finish.
+
+Watch the first two strokes. They remove 0.350 and 0.123 mm axially, leaving 0.127 mm for finishing. The final feed runs across the face, around the opening and down the bore. **Finish face before profile roughing** moves the facing cut ahead of boring. The later finish still follows the entrance arc without recutting the whole face.
+
+Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate operations for a partial finish or an entrance without a straight axial wall.
+
 ### Turn a taper without a straight lead
 
 In **Templates → Face to taper**, the wall starts at diameter .100 in and reaches .330 in at Z−.500 in. The middle vertex divides a straight taper. Roughing follows the programmed radial depth down to the nose-center tangency at the front. The last cut takes the remainder. Compare **Reverse taper**, where X passes enter from the outside. A straight Z pass on that example would cut through the wider front end. The planner checks that path against the protected stock and rejects it.

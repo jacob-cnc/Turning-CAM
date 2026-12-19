@@ -209,6 +209,15 @@ Visit openings in descending Z for OD and ID or descending physical radius for f
 
 For a connected pocket with a raised land, intersect a straight probe at each traverse level with the allowed blade reference region. Keep coincident boundary spans and join only touching or overlapping intervals. Visit the front or outer span first. Each interval requires its own checked entry and withdrawal. Complete roughing with the compensated contour, preserving arcs. A geometric interval alone cannot establish access to an undercut. The blade must still pass the approach and chronological contact checks.
 
+## Annular face and bore
+
+**Include face** on an ID profile requires an authored radial contour from stock OD inward to a straight axial bore. The selected region must contain the annular cap from the current pilot to OD. Keep the stock front as the safe approach reference, and use the authored face Z as the start of the compensated wall. Reject a missing pilot, incomplete cap, selected finish edges or missing entrance. All positioning, bar, opposite-wall and contact checks still apply. The example bar limits axial facing depth even when button spacing permits the requested DOC.
+
+1. Rough the cap from outside down to the pilot in axial levels using the roughing tool and the shared normal allowance.
+2. If requested, finish the face now and return to the entrance tangency on subsequent profile traces. Otherwise join the offset face to the wall continuously during finishing.
+3. Rough the bore with Z, X or contour levels. Bound X levels by the face already cut. If a large offset consumes the pilot shoulder, end the wall at its intersection with the offset arc centered on that shoulder.
+4. Use the same stock history and tool-change logic for independent stages, finish passes and repeats. Inspect the actual residual at the floor corner.
+
 ## Combined face and OD roughing depth
 
 Measure the radial floor from the compensated wall. Exclude the radial face and its leading tangent blend. Compare both endpoints and interior radial extrema on circular supports. A straight taper needs no cylindrical lead or threshold on its angle. Report a missing wall if compensation consumed the axial span. Reversing the taper can obstruct a Z approach. Never infer access from the measured floor or silently change the requested cutting direction.

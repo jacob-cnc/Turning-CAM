@@ -267,8 +267,6 @@ class Builder:
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history), cycle))
 
     def outside(self, op: Operation, p):
-        if op.internal:
-            raise Rejected("Internal face requires a bore approach")
         if op.finish_edges and op.early_face:
             raise Rejected("Use separate operations for early face finish and selected surfaces")
         region = resolve(p)
@@ -560,7 +558,7 @@ def _operation(b, op, profiles):
         and arcs[0].center is not None
     ):
         cycles.lip(b, op, profiles[op.profile], arcs[0])
-    elif op.face:
+    elif op.face and not op.internal:
         b.outside(op, profiles[op.profile])
     else:
         from .longitudinal import plan

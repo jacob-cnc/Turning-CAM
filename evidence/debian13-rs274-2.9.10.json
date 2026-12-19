@@ -1,4 +1,68 @@
 {
+  "annulus_contour_IN": {
+    "arcs": 24,
+    "canonical_moves": 229,
+    "fixture_sha256": "67df5a3902fe655cc19fde6ae9281ae3d266af43224d6900bcd423f09f2e48b6",
+    "max_path_bound_mm": 7.390540869448717e-11,
+    "moves": 228,
+    "trace_sha256": "9c68003fe3facc66bbbfe9c920cb70197d38e3bf721c1ea556abc156af60e502"
+  },
+  "annulus_contour_MM": {
+    "arcs": 24,
+    "canonical_moves": 229,
+    "fixture_sha256": "f77aa3978df2840591af29be49556ed46525ebce04e38f2ce100b16af0f60fd1",
+    "max_path_bound_mm": 3.19745464670804e-13,
+    "moves": 228,
+    "trace_sha256": "25d1a75584c2c2fde7ed28d920a79439f59ab2aa91386523ebd628483576e463"
+  },
+  "annulus_early_IN": {
+    "arcs": 2,
+    "canonical_moves": 107,
+    "fixture_sha256": "bb914495cb84710339a0257a18ec35d9ae2468716bd0819a378d9ac19d1ff228",
+    "max_path_bound_mm": 6.44014864873298e-12,
+    "moves": 106,
+    "trace_sha256": "16d1aabb126dccae406bfdd07d98939e0a3abb4c60cd9a785caa9668e9373750"
+  },
+  "annulus_early_MM": {
+    "arcs": 2,
+    "canonical_moves": 107,
+    "fixture_sha256": "942760c0c47b794eeab707d7a308d87b582898666c3f0849448397dfe49005ff",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 106,
+    "trace_sha256": "e592d68928cfbc080f93e76aef1ab600a6785570d124a124af2a2cd88e57a935"
+  },
+  "annulus_x_IN": {
+    "arcs": 2,
+    "canonical_moves": 241,
+    "fixture_sha256": "31602040f447648440b389ad0859d49dccb789e0fb60ad27118662478712fa10",
+    "max_path_bound_mm": 1.3707814284436516e-11,
+    "moves": 240,
+    "trace_sha256": "cd3c681aa4f066bd726d6d1a2fdf4fd0a98ec57019103832febc744f67fcac9d"
+  },
+  "annulus_x_MM": {
+    "arcs": 2,
+    "canonical_moves": 241,
+    "fixture_sha256": "412baaa9236bc04fd18a204d59a4cc697f07baee3babb90a4989a0a856953cf1",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 240,
+    "trace_sha256": "c66c45805ff9f7317da535234b703d963b152ca3510f3064da983d9058453d91"
+  },
+  "annulus_z_IN": {
+    "arcs": 2,
+    "canonical_moves": 103,
+    "fixture_sha256": "d4c72b0d9cd987b7d2d1c216682710da1e8246ddbf1147dcb05a1ae8526fd13f",
+    "max_path_bound_mm": 6.44014864873298e-12,
+    "moves": 102,
+    "trace_sha256": "9c462c7c999ea785f60017794b7caf2c43d25f91f932028a7f12896a9fd19f57"
+  },
+  "annulus_z_MM": {
+    "arcs": 2,
+    "canonical_moves": 103,
+    "fixture_sha256": "d0274776256ed556031ad955f5d05ad0bdb633f8649c5c81b2fe2071fcc7ce23",
+    "max_path_bound_mm": 3.5596458096434965e-15,
+    "moves": 102,
+    "trace_sha256": "a6b4b1af244823c508c9bb96a03c27d774954e5dccc8ad20154a3d6497bca341"
+  },
   "blade_cleanup_face_IN": {
     "arcs": 12,
     "canonical_moves": 83,

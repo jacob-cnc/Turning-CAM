@@ -61,7 +61,7 @@ The Windows test for [Spot, drill and ream](examples/center.json) replays 21 mov
 |Area|Repeatable offline example|Remaining work|
 |---|---|---|
 |Section|Journal divisions, shared shoulder, .0001 mm strip, analytic fillets, measured edges and reflected obstacles|Prove topology edits through more complex splits, multiple holes and narrow offsets. Conservative rejection remains possible on compound contacts.|
-|Planning|Face-first journal, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. A rejected generation may discard the whole candidate.|
+|Planning|Face-first journal, annular face and bore, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. A rejected generation may discard the whole candidate.|
 |Bushing|Compare supplied-motion matrix with the generated stepped bushing and ID groove first. Inspect the kerf and the discarded floor deviation in BUILD.md.|Qualify alternate tools and entry variants. Preserve both full-stock and part-only comparisons.|
 |Center and blade|Centerline spot, drill, explicit peck, flat ream, nominal rigid tapping, rectangular and profiled ID/OD and face grooves, independent finish paths, side-cutting traverse, terminal cutoff|Check inaccessible undercuts and qualify tapping reversal distances independently. Verify chip breaks and G83 on the intended setup.|
 |Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
@@ -202,6 +202,12 @@ The isolated Windows wheel passed 184 tests with two native interpreter checks s
 ### Static import review
 
 Windows wheel `3cad936272a686f454dceb1b421f471137ecdd201bccfeb79ac1bcf697515d5d` passed 82 focused tests across import, manual operations, desktop, transfers and catalog. Each of the 16 saved jobs generated literal units and signatures and returned no conflict against its own tools and mode. The installed `turning-import` command identified metric units at line 3 of the stepped draft, prompted for a switch from inches and reported T1 through T5. [Import tests](tests/test_import_check.py) cover an unchanged file pair, signature conflicts, spaced words, comments, ambiguous sync lines and explicit tracking evidence. These tests exercise caller-supplied inputs only. They provide no live event or machine qualification.
+
+### Annular face and bore
+
+Windows wheel `590e125f248cc036291c0b0d13b24db3f20c8f9fd4e9757dbe71dc82e72b621b` passed 138 focused tests across three runs. Three native tests skipped on Windows. The [combined ID tests](tests/test_faced_bore.py) verify both face sequences in Z, X and contour roughing. They measure the cap before boring, check the compensated quarter circle, verify the exact expected residual of (1 − π/4) × 0.4² mm² and compare replay stock. Separate stages, equal count, zero leave, repeated finish and tool changes are covered. A missing pilot, missing authored face or wall, partial finish and bar interference reject. This scope is limited to a full annular face leading directly into a straight bore.
+
+Eight new [LinuxCNC 2.9.10 fixtures](evidence/debian13-rs274-2.9.10.json) cover standard Z, early face finish, X and contour in both units. They have 102, 106, 240 and 228 movements respectively. Contour retained 24 arcs per case, the others two each. Across 106 ordinary cases there are 8,714 movements, 476 arcs and 8,878 canonical movements. Maximum callback bound is below 7.40e-11 mm. These are offline checks with zero machine offsets.
 
 ### Tapers from the face
 
