@@ -14,6 +14,9 @@ class Listing:
     text: str
     motion_lines: tuple[int, ...]
 
+    def children(self, line):
+        return tuple(i for i, n in enumerate(self.motion_lines) if n == line)
+
     def motion(self, line):
         return self.motion_lines.index(line) if line in self.motion_lines else None
 
@@ -60,6 +63,25 @@ def draft(result: Result):
             )
             previous = t.number
         lines.append(f"S{setting.rpm} M3")
+        if stroke.cycle:
+            plane, bottom, step = stroke.cycle
+            word = f"G83 Z{fmt(bottom)} R{fmt(plane)} Q{fmt(step)} F{fmt(setting.feed)}"
+            records = result.stock.history[stroke.first : stroke.stop]
+            try:
+                initial = complex(units.mm(float(fmt(records[0].command.path.a.real))))
+                expanded = tuple(expand83(word, initial, units.mm(1)))
+                matches = len(records) == len(expanded) and all(
+                    (child[0] is None) == (rec.command.allowed is None)
+                    and deviation(child[1], rec.command.path) < 0.0001
+                    for child, rec in zip(expanded, records, strict=True)
+                )
+            except ValueError:
+                matches = False
+            if matches:
+                lines.extend(["G17 G98", word, "G80 G18"])
+                mapping.extend([len(lines) - 1] * len(records))
+                continue
+            lines.append("; Cycle expansion differs. Explicit reference retained.")
         for record in result.stock.history[stroke.first : stroke.stop]:
             cmd = record.command
             path = cmd.path.translate(cmd.tool.control)
@@ -86,6 +108,37 @@ def draft(result: Result):
     return output
 
 
+def expand83(word, initial, scale):
+    """Expand a single G17 G98 Z peck in the formatted controller units."""
+    cycle, *words = word.split()
+    if cycle != "G83" or "".join(w[0] for w in words) != "ZRQF":
+        raise ValueError("Unsupported cycle")
+    bottom, plane, step, rate = (float(w[1:]) for w in words)
+    if not all(isfinite(x) for x in (bottom, plane, step, rate)) or not (
+        step > 0 and rate > 0 and bottom < plane
+    ):
+        raise ValueError("Invalid cycle parameters")
+    if initial is None or initial.imag != 0 or initial.real < plane * scale - 1e-7:
+        raise ValueError("Unresolved cycle entry")
+    current = initial
+    if abs(current.real - plane * scale) > 1e-7:
+        yield None, Curve(current, complex(plane * scale))
+        current = complex(plane * scale)
+    depth = plane - step
+    for _ in range(10000):
+        if depth <= bottom:
+            break
+        yield rate * scale, Curve(current, complex(depth * scale))
+        yield None, Curve(complex(depth * scale), complex(plane * scale))
+        current = complex((depth + 0.254 / scale) * scale)
+        yield None, Curve(complex(plane * scale), current)
+        depth -= step
+    else:
+        raise ValueError("Excessive cycle length")
+    yield rate * scale, Curve(current, complex(bottom * scale))
+    yield None, Curve(complex(bottom * scale), initial)
+
+
 def decode(text):
     """Read only the closed review dialect. An unknown word invalidates the listing."""
     lines = text.splitlines()
@@ -102,6 +155,16 @@ def decode(text):
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
     p = tool = speed = None
     for n, line in enumerate(lines[3:-2], 4):
+        if line == "G17 G98":
+            if n + 1 >= len(lines) or lines[n + 1] != "G80 G18":
+                raise ValueError("Missing G83 cancellation")
+            for feed, c in expand83(lines[n], p, scale):
+                yield n + 1, tool, speed, feed, c
+            continue
+        if n >= 6 and lines[n - 3] == "G17 G98" and line == "G80 G18":
+            continue
+        if lines[n - 2] == "G17 G98" and line.startswith("G83 "):
+            continue
         if line.startswith("; "):
             continue
         if line.startswith("(TC_TOOL ") and line.endswith(")"):

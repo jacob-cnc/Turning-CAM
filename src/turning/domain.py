@@ -226,6 +226,7 @@ class Operation:
     finish_passes: int = 1
     family: Family = Family.PROFILE
     peck: float = 0
+    cycle83: bool = False
     step: float = 0
     grooving: Grooving = Grooving.PLUNGE
     thread: Thread | None = None
@@ -369,6 +370,12 @@ def issues(job: Job) -> tuple[Finding, ...]:
             pairs.add(pair)
     for o in job.operations:
         register(o.id)
+        require(
+            not o.cycle83 or (o.family == Family.DRILL and o.peck > 0),
+            "G83",
+            o.id,
+            "G83 requires a positive drill peck",
+        )
         require(
             (o.family == Family.QUICK) == bool(o.moves),
             "QUICK",

@@ -417,6 +417,7 @@ class Editor(QDialog):
             f.add("name", "Operation", o.name, str)
             f.add("family", "Operation type", o.family, [(x.value, x) for x in Family])
             f.add("internal", "Internal", o.internal)
+            f.add("cycle83", "G83 draft · peck from R plane", o.cycle83)
             f.add("peck", "Peck · 0 continuous", o.peck)
             f.add(
                 "grooving", "Groove pattern", o.grooving, [(x.value, x) for x in type(o.grooving)]
@@ -570,6 +571,7 @@ class Editor(QDialog):
                     "leave_dia": surface or groove,
                     "finish_passes": surface or groove,
                     "spring": surface or groove or thread,
+                    "cycle83": active == Family.DRILL,
                     "peck": groove or active in (Family.DRILL, Family.SPOT),
                 }.items():
                     f.setRowVisible(f.controls[key], visible)
@@ -597,6 +599,8 @@ class Editor(QDialog):
                 for key, h in zip(("rough", "finish"), stages, strict=True):
                     params = h.values()
                     d[key] = Cutting(**params) if params.pop("active") else None
+                if d["family"] != Family.DRILL:
+                    d["cycle83"] = False
                 d["thread"] = Thread(**th.values()) if d["family"] == Family.THREAD else None
                 if d["thread"]:
                     from ..threading import contour

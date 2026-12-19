@@ -51,13 +51,30 @@ def center(b, op, profile):
                 )
                 current = z
 
-        start = s.front
-        for d in levels(start - bottom, op.peck or start - bottom):
-            move(start + cl.approach, "approach")
-            start = s.front - d
-            move(start, "cut")
-            move(home, "feed return" if op.family == Family.REAM else "return")
-        b.commit(op.id + "/" + stage, setting, commands)
+        cycle = None
+        if op.cycle83:
+            if cl.cushion > 0.254 or op.peck <= 0.254:
+                raise Rejected(
+                    "G83 uses 0.254 mm re-entry. Choose explicit pecks for this clearance or step."
+                )
+            plane = s.front + cl.approach
+            cycle = (plane, bottom, op.peck)
+            move(plane, "approach")
+            cuts = levels(plane - bottom, op.peck)
+            for i, d in enumerate(cuts):
+                move(plane - d, "cut")
+                if i + 1 < len(cuts):
+                    move(plane, "return")
+                    move(plane - d + 0.254, "approach")
+            move(home, "return")
+        else:
+            start = s.front
+            for d in levels(start - bottom, op.peck or start - bottom):
+                move(start + cl.approach, "approach")
+                start = s.front - d
+                move(start, "cut")
+                move(home, "feed return" if op.family == Family.REAM else "return")
+        b.commit(op.id + "/" + stage, setting, commands, cycle=cycle)
     b.residuals.append((op.id, k.common(b.state.shape, zone)))
 
 

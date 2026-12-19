@@ -12,6 +12,7 @@
       "block": null,
       "cleanup": true,
       "count": null,
+      "cycle83": false,
       "doc": 0.6,
       "early_face": false,
       "face": false,

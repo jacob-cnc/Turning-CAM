@@ -110,6 +110,7 @@ class Stroke:
     settings: Cutting
     first: int
     stop: int
+    cycle: tuple[float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -175,7 +176,7 @@ class Builder:
         self.pose = None
         self.barrier = False
 
-    def commit(self, key, settings, commands, optional=False):
+    def commit(self, key, settings, commands, optional=False, cycle=None):
         begin = len(self.state.history)
         prior = self.strokes[-1] if self.strokes else None
         if self.barrier and (
@@ -196,7 +197,7 @@ class Builder:
         self.state = candidate
         self.barrier = False
         self.pose = None
-        self.strokes.append(Stroke(key, settings, begin, len(candidate.history)))
+        self.strokes.append(Stroke(key, settings, begin, len(candidate.history), cycle))
 
     def outside(self, op: Operation, p):
         if op.internal:
