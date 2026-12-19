@@ -183,3 +183,30 @@ def test_inspect(seq, r, total, part):
     b = stage(base + "X").shape
     assert k.symmetric_area(a, b) == pytest.approx(total, abs=1e-7)
     assert k.symmetric_area(product(a), product(b)) == pytest.approx(part, abs=1e-7)
+
+
+def test_generated_bushing():
+    from dataclasses import replace
+
+    from turning.examples import stepped
+    from turning.planner import generate
+    from turning.post import draft
+
+    job = stepped()
+    result = generate(job)
+    draft(result)
+    supplied = stage(base + "X").shape
+    actual = result.stock.shape
+    assert k.symmetric_area(product(actual), product(supplied)) < 1e-7
+    assert sum(c.center is not None for c in k.boundary(product(actual))) == 10
+    # Generated withdrawal squares the blind floor in discarded stock.
+    diff = k.subtract(supplied, actual)
+    assert k.area(diff) == pytest.approx(0.05388092076, abs=1e-7)
+    assert not k.faces(k.subtract(diff, box(-37, 5, -36.8, 5.6)))
+    assert not k.faces(k.subtract(actual, supplied))
+    ops = list(job.operations)
+    groove = next(o for o in ops if o.name == "ID groove")
+    ops.remove(groove)
+    ops.insert(3, groove)
+    other = generate(replace(job, operations=tuple(ops)))
+    assert k.symmetric_area(other.stock.shape, actual) < 1e-7

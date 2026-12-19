@@ -54,7 +54,7 @@ def draft(result: Result):
             cmd = record.command
             path = cmd.path.translate(cmd.tool.control)
             if path.center is None:
-                word = "G0" if cmd.allowed is None else "G1"
+                word = "G0" if cmd.allowed is None and cmd.label != "feed return" else "G1"
                 center = ""
             else:
                 word = "G3" if path.sweep > 0 else "G2"
@@ -119,7 +119,9 @@ def verify(result, listing):
             target = cmd.path.translate(cmd.tool.control)
             feed = (
                 stroke.settings.feed
-                if cmd.allowed is not None or target.center is not None
+                if cmd.allowed is not None
+                or cmd.label == "feed return"
+                or target.center is not None
                 else None
             )
             if (

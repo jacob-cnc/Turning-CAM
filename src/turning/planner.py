@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import ceil, pi, sqrt
 
 from . import kernel as k
-from .domain import Cutting, Job, Kind, Operation, Role, Strategy, issues
+from .domain import Cutting, Family, Job, Kind, Operation, Role, Strategy, issues
 from .geometry import incoming, resolve, stock_face
 from .stock import Command, Rejected, StockState
 from .tooling import mount
@@ -423,7 +423,26 @@ def generate(job: Job, clearance=Clearance()):
     b = Builder(job, clearance)
     profiles = {p.id: p for p in job.profiles}
     for op in job.operations:
-        if op.face:
+        from . import cycles
+
+        if op.family in (Family.SPOT, Family.DRILL, Family.REAM):
+            cycles.center(b, op, profiles[op.profile])
+        elif op.family in (Family.GROOVE, Family.RELIEF, Family.PART):
+            cycles.groove(b, op, profiles[op.profile])
+        elif (
+            not op.rough
+            and len(
+                arcs := [
+                    incoming(profiles[op.profile], i)
+                    for i, v in enumerate(profiles[op.profile].vertices)
+                    if v.role == Role.CONTOUR
+                ]
+            )
+            == 1
+            and arcs[0].center is not None
+        ):
+            cycles.lip(b, op, profiles[op.profile], arcs[0])
+        elif op.face:
             b.outside(op, profiles[op.profile])
         else:
             from .longitudinal import plan

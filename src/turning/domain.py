@@ -124,6 +124,17 @@ class Tool:
     bar_diameter: float = 0
     projection: float = 0
     lateral: bool = False
+    tip_angle: float = 118
+
+
+class Family(StrEnum):
+    PROFILE = "profile"
+    SPOT = "spot"
+    DRILL = "drill"
+    REAM = "ream"
+    GROOVE = "groove"
+    RELIEF = "relief"
+    PART = "part"
 
 
 class Strategy(StrEnum):
@@ -157,6 +168,9 @@ class Operation:
     finish_edges: tuple[str, ...] | None = None
     spring: int = 0
     finish_passes: int = 1
+    family: Family = Family.PROFILE
+    peck: float = 0
+    step: float = 0
     id: str = field(default_factory=uid)
 
 
@@ -277,6 +291,12 @@ def issues(job: Job) -> tuple[Finding, ...]:
             pairs.add(pair)
     for o in job.operations:
         register(o.id)
+        require(
+            o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"
+        )
+        require(
+            o.family != Family.PART or o == job.operations[-1], "PART", o.id, "Place parting last"
+        )
         require(o.profile in profiles, "PROFILE_REF", o.id, "Missing profile")
         require(o.rough or o.finish, "STAGE", o.id, "Enable rough or finish")
         require(

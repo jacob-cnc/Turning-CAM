@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from . import kernel as k
+from .center import CenterMount
 from .engagement import _stations, sweep
 from .tooling import Body, Mount, dot
 
@@ -18,7 +19,7 @@ class Rejected(k.GeometryError):
 @dataclass(frozen=True)
 class Command:
     path: k.Curve
-    tool: Mount
+    tool: Mount | CenterMount
     allowed: k.Shape | None  # None requires travel through air
     label: str = ""
 
@@ -38,6 +39,8 @@ class Record:
         c = self.command.path
         if t * c.length <= k.EPS or not k.faces(self.removed):
             return self.before
+        if isinstance(self.command.tool, CenterMount):
+            return k.subtract(self.before, self.command.tool.insert.sweep(c.portion(0, t)))
         return k.subtract(self.before, sweep(self.command.tool.insert, c.portion(0, t)))
 
 
@@ -74,6 +77,19 @@ def _ordered(stock, cmd, depth=0):
     m = cmd.tool
     if not k.faces(stock):
         return stock
+    if isinstance(m, CenterMount):
+        sw = m.insert.sweep(c)
+        hit = k.common(stock, sw)
+        if not k.faces(hit):
+            return stock
+        if cmd.allowed is None or c.b.real >= c.a.real:
+            raise Rejected("Axial transfer meets material", hit, c)
+        if k.faces(k.common(stock, m.insert.at(c.a))):
+            raise Rejected("Drill starts embedded", hit, c)
+        leak = k.subtract(hit, cmd.allowed)
+        if k.faces(leak):
+            raise Rejected("Drill exceeds selected section", leak, c)
+        return k.subtract(stock, sw)
     sw = sweep(m.insert, c)
     hit = k.common(stock, sw)
     cut = bool(k.faces(hit))

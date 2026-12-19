@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 
 from .. import kernel as k
 from ..domain import Cutting, Operation, uid
-from ..examples import bushing, journal
+from ..examples import bushing, journal, stepped
 from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
 from ..post import draft
@@ -375,12 +375,18 @@ class Window(QMainWindow):
             self,
             "Templates",
             "Replace working copy · Undo restores it",
-            ["Journal", "Bushing section"],
+            ["Journal", "Stepped bushing", "Bushing section"],
             0,
             False,
         )
         if ok:
-            self.revise(journal() if choice == "Journal" else bushing())
+            self.revise(
+                journal()
+                if choice == "Journal"
+                else stepped()
+                if choice == "Stepped bushing"
+                else bushing()
+            )
 
     def open_file(self):
         name, _ = QFileDialog.getOpenFileName(self, "Open project", "", "Turning-CAM (*.json)")

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain import Cutting, Division, Kind, Point, Role, Strategy, Vertex, uid
+from ..domain import Cutting, Division, Family, Kind, Point, Role, Strategy, Vertex, uid
 from ..geometry import rebind, resolve
 from ..storage import dumps
 from ..tooling import mount
@@ -159,6 +159,7 @@ class Editor(QDialog):
                     "kind": [(x.value, x) for x in Kind],
                     "q": int,
                     "mount": float,
+                    "tip_angle": float,
                     "included": float,
                 }.get(key, "length")
                 f.add(
@@ -260,7 +261,10 @@ class Editor(QDialog):
             o = job.operations[index]
             p = next(p for p in job.profiles if p.id == o.profile)
             f.add("name", "Operation", o.name, str)
+            f.add("family", "Operation type", o.family, [(x.value, x) for x in Family])
             f.add("internal", "Internal", o.internal)
+            f.add("peck", "Peck · 0 continuous", o.peck)
+            f.add("step", "Groove step · 0 automatic", o.step)
             f.add("face", "Include face", o.face)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
             f.add("strategy", "Roughing direction", o.strategy, [(x.value, x) for x in Strategy])

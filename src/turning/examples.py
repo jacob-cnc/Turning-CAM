@@ -91,3 +91,86 @@ def bushing() -> Job:
     return Job(
         Stock(40, -46, 0.6), tools, tuple(profiles), tuple(ops), name="Bushing • profile subset"
     )
+
+
+def stepped():
+    """Full bushing from dimensions. Every operation owns an independent section."""
+    from dataclasses import replace
+    from math import atan, degrees
+
+    from .domain import Family
+
+    j = bushing()
+    tools = (
+        *j.tools[:3],
+        replace(j.tools[3], length=50, tip_angle=degrees(2 * atan(5 / 3))),
+        Tool(
+            5,
+            "Inside blade",
+            Kind.ID_BLADE,
+            8,
+            0.2,
+            width=3,
+            length=6,
+            projection=6.45,
+            bar_diameter=2,
+        ),
+    )
+    profiles = []
+    ops = []
+
+    def section(name, points, tool, family, inside=False, face=False, peck=0):
+        vs = tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i == 1 else Role.BOUNDARY, id=f"{name}.{i}")
+            for i, (z, r) in enumerate(points)
+        )
+        profiles.append(Profile(name, vs, id=name))
+        finish = family not in (Family.SPOT, Family.DRILL)
+        c = Cutting(tool, 0.08, 650)
+        ops.append(
+            Operation(
+                name,
+                name,
+                c if not finish or face else None,
+                c if finish else None,
+                doc=0.6,
+                internal=inside,
+                face=face,
+                family=family,
+                peck=peck,
+                id="op." + name,
+            )
+        )
+
+    section("Face", [(0, 0), (0, 20), (0.6, 20), (0.6, 0)], 1, Family.PROFILE, face=True)
+
+    def turning(i):
+        profiles.append(j.profiles[i])
+        ops.append(replace(j.operations[i], doc=0.6))
+
+    turning(0)
+    section("Pilot", [(-42, 0), (-39, 5), (0.6, 5), (0.6, 0)], 4, Family.DRILL, peck=5)
+    turning(1)
+    turning(2)
+
+    def groove(name, z, a, b, kind=Family.GROOVE, inside=False):
+        section(
+            name,
+            [(z - 1.5, a), (z + 1.5, a), (z + 1.5, b), (z - 1.5, b)],
+            5 if inside else 3,
+            kind,
+            inside,
+        )
+
+    for name, y, sign in [("OD lip", 15, 1), ("ID lip", 10, -1)]:
+        section(name, [(0, y), (-1, y + sign), (0, y + sign)], 1, Family.PROFILE, sign < 0)
+        p = profiles[-1]
+        a, b, c = p.vertices
+        profiles[-1] = replace(
+            p, vertices=(a, replace(b, center=Point(-1, y), clockwise=sign < 0), c)
+        )
+    groove("ID groove", -8, 0, 10.25, inside=True)
+    groove("OD groove", -25, 15.5, 20)
+    groove("Relief", -15, 14.8, 20, Family.RELIEF)
+    groove("Kerf", -33.5, 5.2, 20, Family.PART)
+    return Job(j.stock, tools, tuple(profiles), tuple(ops), name="Stepped bushing")
