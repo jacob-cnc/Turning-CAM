@@ -171,3 +171,33 @@ def test_repeated_pair_in_early_face_rough_and_finish():
         (1, 2, override),
     ]
     assert replay(result, draft(result)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("stop,invalid", [(1, False), (2, False), (2, True)])
+def test_rejected_operation_retains_only_completed_stock_views(monkeypatch, stop, invalid):
+    from turning import planner
+
+    job = configured()
+    expected = generate(job)
+    if invalid:
+        # An override in the completed portion can no longer be routed.
+        job = replace(job, changes=(replace(job.changes[0], position=Point(-2, 4)),))
+    original = planner._operation
+
+    def fail_after_commit(builder, op, profiles):
+        original(builder, op, profiles)
+        if op == job.operations[stop]:
+            raise Rejected("late rejection")
+
+    monkeypatch.setattr(planner, "_operation", fail_after_commit)
+    with pytest.raises(Rejected, match="late rejection") as caught:
+        generate(job)
+    d = caught.value.diagnostic
+    assert d.operation == job.operations[stop].id
+    if invalid:
+        assert not d.completed
+        return
+    assert [key for key, _, _ in d.completed] == [op.id for op in job.operations[:stop]]
+    for key, stock, residual in d.completed:
+        assert k.symmetric_area(stock, dict(expected.end_stock)[key]) < 1e-7
+        assert k.symmetric_area(residual, dict(expected.residuals)[key]) < 1e-7

@@ -47,6 +47,7 @@ class Inspection(QWidget):
 
     def reset(self):
         self.view.scene().clear()
+        self.failure = None
         self.records = {}
         self.clear_sections()
         self.detail = None
@@ -92,6 +93,10 @@ class Inspection(QWidget):
             return
         self.clear_sections()
         key = self.choice.itemData(index)
+        if key is None and self.failure is not None:
+            self.view.scene().clear()
+            self.show_failure(self.job, self.failure)
+            return
         stock, residual = self.records[key]
         u = self.units
         self.view.scene().clear()
@@ -170,16 +175,11 @@ class Inspection(QWidget):
 
     def snapshots(self, result, selected):
         self.reset()
-        self.job = result.job
-        self.units = result.job.units
-        self.operations = {op.id: op for op in result.job.operations}
         residuals = dict(result.residuals)
-        lookup = {o.id: (i, o.name) for i, o in enumerate(result.job.operations, 1)}
+        self.add_records(
+            result.job, ((key, stock, residuals.get(key)) for key, stock in result.end_stock)
+        )
         with QSignalBlocker(self.choice):
-            for key, stock in result.end_stock:
-                i, name = lookup[key]
-                self.records[key] = stock, residuals.get(key)
-                self.choice.addItem(f"{i}   {name}", key)
             if selected and selected.id in self.records:
                 self.choice.setCurrentIndex(self.choice.findData(selected.id))
         if self.records:
@@ -208,14 +208,32 @@ class Inspection(QWidget):
         )
         self.view.fit()
 
+    def add_records(self, job, records):
+        self.job = job
+        self.units = job.units
+        self.operations = {op.id: op for op in job.operations}
+        lookup = {o.id: (i, o.name) for i, o in enumerate(job.operations, 1)}
+        with QSignalBlocker(self.choice):
+            for key, stock, residual in records:
+                i, name = lookup[key]
+                self.records[key] = stock, residual
+                tag = "Partial plan · " if self.failure else ""
+                self.choice.addItem(f"{tag}{i}   {name}", key)
+
     def rejected(self, job, error):
         self.reset()
+        self.failure = error
+        self.add_records(job, error.completed)
         op = next((o for o in job.operations if o.id == error.operation), None)
         title = op.name if op else "Plan"
         if error.tool is not None:
             title += f"   ·   T{error.tool}   ·   {error.stage.removeprefix(error.operation + '/')}   ·   {error.movement}"
         with QSignalBlocker(self.choice):
             self.choice.addItem("Rejected   ·   " + title)
+            self.choice.setCurrentIndex(self.choice.count() - 1)
+        self.show_snapshot(self.choice.currentIndex())
+
+    def show_failure(self, job, error):
         self.draw_stock(error.stock)
         lines = [error.reason]
         if error.mount is None and error.stock is not None:

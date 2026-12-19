@@ -544,6 +544,39 @@ class Builder:
         self.residuals.append((op.id, k.common(self.state.shape, zone)))
 
 
+def _completed(job, b, entry, ends, ranges, count, event_count):
+    """Only retain stock views. A rejected operation never supplies a draft or motion."""
+    if not ends:
+        return ()
+    if job.change_position or job.changes:
+        from .transfers import plan
+
+        ops = job.operations[: len(ranges)]
+        ids = {op.id for op in ops}
+        prefix = replace(
+            job,
+            operations=ops,
+            park=None,
+            changes=tuple(c for c in job.changes if c.operation in ids),
+        )
+        candidate = Result(
+            prefix,
+            entry,
+            tuple(b.strokes[: ranges[-1][1]]),
+            tuple(b.residuals[:count]),
+            tuple(b.events[:event_count]),
+            tuple(ends),
+            tuple(ranges),
+        )
+        try:
+            plan(candidate)
+        except k.GeometryError:
+            # An earlier transfer is unresolved. Preserve the original rejection.
+            return ()
+    residuals = dict(b.residuals[:count])
+    return tuple((key, stock, residuals.get(key)) for key, stock in ends)
+
+
 def generate(job: Job, clearance: Clearance | None = None):
     if clearance is not None:
         job = replace(job, clearance=clearance)
@@ -558,13 +591,15 @@ def generate(job: Job, clearance: Clearance | None = None):
     for op in job.operations:
         first = len(b.strokes)
         count = len(b.residuals)
-        entry_stock = b.state.shape
+        entry = b.state
+        event_count = len(b.events)
         try:
             _operation(b, op, profiles)
         except Rejected as error:
             error.describe(operation=op.id)
             if error.diagnostic.stock is None:
-                error.describe(stock=entry_stock)
+                error.describe(stock=entry.shape)
+            error.describe(completed=_completed(job, b, entry, ends, ranges, count, event_count))
             raise
         ranges.append((first, len(b.strokes)))
         if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK, Family.TAP):

@@ -23,6 +23,7 @@ class Diagnostic:
     tool: int | None = None
     operation: str = ""
     limiting_edge: k.Curve | None = None
+    completed: tuple[tuple[str, k.Shape, k.Shape | None], ...] = ()
 
 
 class Rejected(k.GeometryError):

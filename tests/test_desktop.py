@@ -287,7 +287,16 @@ def test_inspect_success_error_cancel(desktop):
     original = review.view.transform().m11()
     review.zoom.click()
     assert review.view.transform().m11() > original
+    assert list(review.records) == ["cap"] and review.choice.count() == 2
+    review.choice.setCurrentIndex(0)
+    assert "Partial plan" in review.choice.currentText()
+    assert "Section bounds" in review.info.text()
+    assert k.symmetric_area(review.records["cap"][0], cap_end) < 1e-7
+    review.choice.setCurrentIndex(1)
+    assert "Outside stage permission" in review.info.text() and review.zoom.isEnabled()
+    assert not w.export_action.isEnabled() and not w.times and not w.result
     w.undo()
+    assert not review.records and review.failure is None
     assert not review.zoom.isEnabled() and not review.view.scene().items()
     w.undo()
     w.undo()
