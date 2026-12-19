@@ -62,7 +62,22 @@ def crossings(c, r):
             yield p.real
 
 
-def chain_between(shape, start, end, tangent):
+def local_exit(path, contact, previous):
+    """Trial B follows one uphill taper only. Never cross a branch or extension."""
+    for e in path:
+        v = e.b - e.a
+        if e.center is not None or v.real >= -k.EPS or v.imag <= k.EPS:
+            continue
+        f = (contact - e.a) / v
+        if abs(f.imag) * e.length > k.EPS or not -1e-10 <= f.real < 1:
+            continue
+        end = e.point(min(1, (previous - e.a.imag) / v.imag))
+        if end.imag > contact.imag + k.EPS:
+            return k.Curve(contact, end)
+    return None
+
+
+def chain_between(shape, start, end, tangent, rear_corner=None, clear_r=None):
     """Find an oriented, connected path between two named, resolved tangent points."""
     for loop in k.loops(shape):
         for edges in (loop, tuple(c.reversed() for c in reversed(loop))):
@@ -71,6 +86,18 @@ def chain_between(shape, start, end, tangent):
                     continue
                 path = []
                 for e in edges[i:] + edges[:i]:
+                    if (
+                        rear_corner is not None
+                        and e.center is not None
+                        and abs(e.center - rear_corner) < k.EPS
+                        and e.b.imag >= clear_r
+                    ):
+                        if e.a.imag < clear_r - k.EPS:
+                            x = next(x for x in crossings(e, clear_r))
+                            path.append(
+                                k.Curve.arc(e.a, complex(x, clear_r), e.center, e.sweep < 0)
+                            )
+                        return tuple(path)
                     path.append(e)
                     if abs(e.b - end) < k.EPS:
                         return tuple(path)
@@ -99,6 +126,7 @@ class Clearance:
     axial: float = 1.27
     approach: float = 0.635
     cushion: float = 0.254
+    trial_exit: bool = False
 
     def __post_init__(self):
         if (
@@ -107,6 +135,47 @@ class Clearance:
             or self.cushion < 0.254
         ):
             raise ValueError("Need positioning >= approach >= cushion >= 0.254 mm")
+
+
+def cleanup(builder, op, kept, leave, spacing, trace_at):
+    """Bound actual removal by the normal band, including material at a corner."""
+    if spacing <= k.EPS:
+        return
+    saved = builder.state
+    index = len(builder.strokes)
+
+    def attempt(extra):
+        before = builder.state
+        trace_at(extra)(
+            "cleanup" if extra == leave else f"correction-{len(builder.strokes) - index}", True
+        )
+        if builder.state is before:
+            return True
+        removed = k.subtract(before.shape, builder.state.shape)
+        excess = k.subtract(removed, k.offset(kept, extra + spacing))
+        if not k.faces(excess):
+            return True
+        builder.state = before
+        builder.strokes.pop()
+        if op.count:
+            raise Rejected(
+                "Cleanup exceeds equal-pass band. Increase count or authorize another level.",
+                excess,
+            )
+        return False
+
+    try:
+        for n in range(5):
+            if attempt(leave + n * spacing):
+                for i in reversed(range(n)):
+                    if not attempt(leave + i * spacing):
+                        raise Rejected("Intermediate cleanup left excess stock")
+                return
+        raise Rejected("Cleanup exceeds four corrective levels")
+    except Exception:
+        builder.state = saved
+        del builder.strokes[index:]
+        raise
 
 
 class Builder:
@@ -135,8 +204,8 @@ class Builder:
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history)))
 
     def outside(self, op: Operation, p):
-        if op.internal or op.strategy != Strategy.Z or op.finish_edges is not None:
-            raise Rejected("This planner requires full external Z turning")
+        if op.internal or op.finish_edges is not None:
+            raise Rejected("This face planner requires the entire external contour")
         region = resolve(p)
         zone = region.select(op.zones)
         kept = k.subtract(self.blank, zone)
@@ -179,7 +248,14 @@ class Builder:
             path = (
                 ()
                 if face_only
-                else chain_between(k.offset(kept, extra), start, complex(rear + extra, R), 1j)
+                else chain_between(
+                    k.offset(kept, extra),
+                    start,
+                    complex(rear + extra, R),
+                    1j,
+                    complex(rear, R),
+                    R + t.nose,
+                )
             )
             if path:
                 end = path[-1].b
@@ -232,24 +308,84 @@ class Builder:
             def rough():
                 floor = min(c.b.imag for c in path if c.tangent(0.5).real < -0.99)
                 span = max(0, R + t.nose - floor)
+                if op.strategy == Strategy.CONTOUR:
+                    for i, d in enumerate(schedule(span, op, t)):
+                        _, parallel, _, _ = stage(settings, leave + span - d)
+                        parallel(f"contour-{i + 1}", True)
+                    return
+                if op.strategy == Strategy.X:
+                    for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
+                        z = z0 + t.nose - d
+                        hits = []
+                        for c in path:
+                            rot = k.Curve(
+                                1j * c.a,
+                                1j * c.b,
+                                None if c.center is None else 1j * c.center,
+                                c.sweep,
+                            )
+                            hits.extend(-x for x in crossings(rot, z))
+                        r = max(hits, default=floor)
+                        stroke(
+                            f"x-{i + 1}",
+                            [
+                                (complex(z, rsafe), "position"),
+                                (complex(z, rsafe - cl.radial + cl.approach), "approach"),
+                                (complex(z, r), "cut"),
+                                (complex(z, rsafe), "return"),
+                            ],
+                            True,
+                        )
+                    if op.cleanup:
+                        cleanup(
+                            self,
+                            op,
+                            kept,
+                            leave,
+                            op.doc or max(0, z0 - rear - leave) / op.count,
+                            lambda x: stage(settings, x)[1],
+                        )
+                    return
+                previous = R + t.nose
                 for i, d in enumerate(schedule(span, op, t)):
                     r = R + t.nose - d
-                    hits = [end.real] if r > R else [z for c in path for z in crossings(c, r)]
+                    hits = [z for c in path for z in crossings(c, r)] or (
+                        [end.real] if r > R else []
+                    )
                     if not hits:
                         raise Rejected("No terminus for depth")
                     z = max(hits) if r > floor + k.EPS else min(hits)
-                    stroke(
-                        f"rough-{i + 1}",
-                        [
-                            (complex(zsafe, r), "position"),
-                            (complex(zsafe - cl.axial + cl.approach, r), "approach"),
-                            (complex(z, r), "cut"),
-                            (complex(z, rsafe), "withdraw"),
-                        ],
-                        True,
-                    )
+                    base = [
+                        (complex(zsafe, r), "position"),
+                        (complex(zsafe - cl.axial + cl.approach, r), "approach"),
+                        (complex(z, r), "cut"),
+                    ]
+                    exit_path = local_exit(path, complex(z, r), previous) if cl.trial_exit else None
+                    previous = r
+                    if exit_path:
+                        try:
+                            stroke(
+                                f"exit-{i + 1}",
+                                [
+                                    *base,
+                                    (exit_path, "cut"),
+                                    (complex(exit_path.b.real, rsafe), "withdraw"),
+                                ],
+                                True,
+                            )
+                            continue
+                        except Rejected:
+                            pass
+                    stroke(f"rough-{i + 1}", [*base, (complex(z, rsafe), "withdraw")], True)
                 if op.cleanup:
-                    trace("cleanup", True)
+                    cleanup(
+                        self,
+                        op,
+                        kept,
+                        leave,
+                        op.doc or span / op.count,
+                        lambda x: stage(settings, x)[1],
+                    )
 
             return face, trace, rough, t.nose
 

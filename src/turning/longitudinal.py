@@ -46,6 +46,22 @@ def wall_path(shape, zfront, zrear, side, limit):
                 for e in chain[i:] + chain[:i]:
                     if e.tangent(0.5).real > k.EPS or side * e.tangent(0.5).imag < -k.EPS:
                         break
+                    if side * e.b.imag > limit + k.EPS:
+                        # Clip the true arc at the first station outside material.
+                        if side * e.a.imag >= limit - k.EPS:
+                            return tuple(out)
+                        if e.center is None:
+                            fraction = (side * limit - e.a.imag) / (e.b.imag - e.a.imag)
+                        else:
+                            from .planner import crossings
+
+                            x = next(x for x in crossings(e, side * limit))
+                            fraction = (
+                                phase((complex(x, side * limit) - e.center) / (e.a - e.center))
+                                / e.sweep
+                            )
+                        out.append(e.portion(0, fraction))
+                        return tuple(out)
                     out.append(e)
                     if abs(e.b.real - zrear) < k.EPS:
                         return tuple(out)
@@ -53,7 +69,7 @@ def wall_path(shape, zfront, zrear, side, limit):
 
 
 def plan(builder, op, p):
-    from .planner import crossings, schedule
+    from .planner import cleanup, crossings, schedule
 
     if op.face or op.finish_edges is not None:
         raise Rejected("Select a longitudinal profile without a face or restricted finish")
@@ -186,9 +202,20 @@ def plan(builder, op, p):
                         True,
                     )
             else:
-                raise Rejected("Contour roughing requires separate offset levels")
+                span = max(0, rim + t.nose - target)
+                for i, d in enumerate(schedule(span, op, t)):
+                    stage(settings, leave + span - d)[1](f"contour-{i + 1}", True)
+                return
             if op.cleanup:
-                trace("cleanup", True)
+                amount = span if op.strategy == Strategy.Z else max(0, z0 - rear - leave)
+                cleanup(
+                    builder,
+                    op,
+                    kept,
+                    leave,
+                    op.doc or amount / op.count,
+                    lambda x: stage(settings, x)[1],
+                )
 
         return rough, trace
 
