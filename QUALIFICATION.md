@@ -71,3 +71,7 @@ Repeated the standalone and geometry-only runs with [LinuxCNC's Trixie amd64 dis
 ### Blade spacing and chip withdrawals
 
 Extended the 2.9.10 run to 18 cases, including the face groove and stepped bushing with chip withdrawals in both units. All 1,572 planned movements including 44 arcs passed both comparisons. The 1,614 canonical movements include synthetic poses and stationary G83 positioning. The original 14 fixture results were unchanged. The four additions have only been replayed on 2.9.10. The maximum full-precision path bound remained below 4.56e-11 mm. The earlier Python callback limitation still applies.
+
+### Parting datums
+
+Added six 2.9.10 cases for a 2 mm wide blade in a 3 mm kerf with a Ø12 stop over a Ø10 pilot. Q1, Q2 and Q6 each ran in G20 and G21 with dummy zero offsets. Independent tests assert the controlled Z at −32, −34 and −33 mm respectively for the same +Z edge at −32. All 24 cases passed both interpreter comparisons. The 1,608 planned movements include 44 arcs. There were 1,656 canonical movements including synthetic poses and same-position traverses. Results for the earlier 18 cases stayed identical. This verifies coordinate conversion for the stated touch conventions. Verify real tool touch and active offsets separately.

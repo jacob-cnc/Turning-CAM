@@ -78,7 +78,7 @@ class Form(QFormLayout):
                 raw = w.text().strip()
                 if raw == initial:
                     return value
-                if not raw and value is None:
+                if not raw and (value is None or key == "part_stop"):
                     return None
                 return self.u.mm(float(raw)) if numeric else mode(raw)
 
@@ -439,6 +439,10 @@ class Editor(QDialog):
             f.add("step_percent", "Blade width %", o.step_percent or 50.0, float)
             f.add("overlap", "Minimum overlap", o.overlap)
             f.add("plunges", "Plunge count", o.plunges or 2, int)
+            f.add("part_stop", "Stop Ø · blank follows kerf", o.part_stop)
+            self.kerf = QLabel()
+            self.kerf.setWordWrap(True)
+            f.addRow(self.kerf)
             f.add("chip_break", "Chip withdrawal · 0 full return", o.chip_break)
             f.add("face", "Include face", o.face)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
@@ -568,11 +572,54 @@ class Editor(QDialog):
             )
             page("Quick Moves", moves)
 
+            def show_kerf():
+                from ..cycles import groove_limits, part_center, part_floor
+
+                part = f.readers["family"]() == Family.PART
+                f.setRowVisible(self.kerf, part)
+                if not part:
+                    return
+                try:
+                    keys = (
+                        None
+                        if z.readers["all"]()
+                        else tuple(
+                            key for key, read in z.readers.items() if key != "all" and read()
+                        )
+                    )
+                    rear, face, low, high = groove_limits(resolve(p).select(keys))
+                    stop = 2 * part_floor(low, high, f.readers["part_stop"]())
+                    lines = [
+                        f"Retained face Z{u.display(face):.6g} · stop Ø{u.display(stop):.6g} {u.value}"
+                    ]
+                    for idx, stage in enumerate(stages):
+                        if not stage.readers["active"]():
+                            continue
+                        t = next(
+                            (t for t in job.tools if t.number == stage.readers["tool"]()), None
+                        )
+                        if not t or t.kind != Kind.BLADE:
+                            raise ValueError("Choose an external blade")
+                        leave = 0 if idx else f.readers["leave_dia"]() / 2
+                        center = part_center(rear, face, t, leave)
+                        control = center + mount(t).control.real
+                        label = "Final finish" if idx else "Rough"
+                        lines.append(
+                            f"{label} T{t.number} · center Z{u.display(center):.6g} · Q{t.q} program Z{u.display(control):.6g}"
+                        )
+                    self.kerf.setText("\n".join(lines))
+                except (ValueError, ArithmeticError) as exc:
+                    self.kerf.setText(str(exc))
+                    return str(exc)
+                return None
+
             def toggle():
+                show_kerf()
                 active = f.readers["family"]()
                 surface = active == Family.PROFILE
                 groove = active in (Family.GROOVE, Family.RELIEF, Family.PART)
-                plunge = groove and f.readers["grooving"]().value != "traverse"
+                part = active == Family.PART
+                plunge = groove and not part and f.readers["grooving"]().value != "traverse"
                 thread = active == Family.THREAD
                 counted = f.readers["counted"]()
                 for key, visible in {
@@ -585,9 +632,10 @@ class Editor(QDialog):
                     "doc": surface and not counted,
                     "count": surface and counted,
                     "spacing": plunge,
-                    "chip_break": plunge,
+                    "chip_break": plunge or part,
+                    "part_stop": part,
                     **{k: plunge and f.readers["spacing"]() == k for _, k in spacing if k},
-                    "grooving": groove,
+                    "grooving": groove and not part,
                     "leave_dia": surface or groove,
                     "finish_passes": surface or groove,
                     "spring": surface or groove or thread,
@@ -606,6 +654,13 @@ class Editor(QDialog):
                 for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
                     tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
+            for stage in stages:
+                stage.controls["tool"].currentIndexChanged.connect(show_kerf)
+                stage.controls["active"].toggled.connect(show_kerf)
+            for field in ("part_stop", "leave_dia"):
+                f.controls[field].textChanged.connect(show_kerf)
+            for check in z.controls.values():
+                check.toggled.connect(show_kerf)
             stages[1].controls["active"].toggled.connect(toggle)
             f.controls["family"].currentIndexChanged.connect(toggle)
             f.controls["grooving"].currentIndexChanged.connect(toggle)
@@ -619,15 +674,26 @@ class Editor(QDialog):
                     f.readers["family"]() in (Family.GROOVE, Family.RELIEF, Family.PART)
                     and f.readers["grooving"]().value != "traverse"
                 )
-                choice = f.readers["spacing"]() if plunge else None
+                part = f.readers["family"]() == Family.PART
+                choice = f.readers["spacing"]() if plunge and not part else None
                 inactive = {key for _, key in spacing if key and key != choice}
-                if not plunge:
+                if not plunge and not part:
                     inactive.add("chip_break")
+                if not part:
+                    inactive.add("part_stop")
                 d = {
                     key: 0 if key in inactive else read()
                     for key, read in f.readers.items()
                     if key != "spacing"
                 }
+                if part:
+                    error = show_kerf()
+                    if error:
+                        raise ValueError(error)
+                    d["internal"] = d["face"] = False
+                    d["grooving"] = type(o.grooving).PLUNGE
+                else:
+                    d["part_stop"] = None
                 if plunge and choice and d[choice] <= 0:
                     raise ValueError("Enter a positive spacing value or choose Automatic")
                 d["doc" if d.pop("counted") else "count"] = None

@@ -145,3 +145,56 @@ def test_radial_chip_breaks():
                 assert not k.faces(rec.removed)
     assert directions == {-1, 1}
     assert replay(r, draft(r)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("q,program_z", [(1, -32), (2, -34), (6, -33)])
+def test_part_datum_and_web(q, program_z):
+    from turning.replay import replay
+    from turning.report import setup
+
+    j = stepped()
+    tool = replace(j.tools[2], q=q, width=2)
+    op = replace(j.operations[-1], part_stop=12.0)
+    j = replace(j, stock=replace(j.stock, pilot_diameter=10), tools=(tool,), operations=(op,))
+    r = generate(loads(dumps(j)))
+    listing = draft(r)
+    assert len(r.strokes) == 1
+    cuts = [c for _, _, _, f, c in decode(listing.text) if f]
+    assert len(cuts) == 1 and cuts[0].b == pytest.approx(complex(program_z, 6))
+    assert replay(r, listing).difference_mm2 == 0
+    assert "Retained edge Z-32   blade center Z-33" in setup(r)
+    assert "Material under blade flat 1.6 mm²" in setup(r)
+    assert k.location(r.stock.shape, complex(-34.5, 10)) == "inside"
+    assert k.location(r.stock.shape, complex(-33, 10)) == "free"
+    assert k.location(r.stock.shape, complex(-33, 5.5)) == "inside"
+    assert k.area(r.residuals[-1][1]) < 0.02
+    for x in (0, 9, 40):
+        with pytest.raises(Rejected, match="Stop diameter"):
+            generate(replace(j, operations=(replace(op, part_stop=x),)))
+
+
+def test_web_follows_actual_pilot_depth():
+    from turning.report import setup
+
+    j = stepped()
+    pilot = j.profiles[2]
+    operations = (replace(j.operations[2], peck=0), replace(j.operations[-1], part_stop=12))
+    for shift, area in ((0, 2.6), (15, 15.6)):
+        vs = tuple(
+            replace(v, point=replace(v.point, z=v.point.z + shift)) if i < 2 else v
+            for i, v in enumerate(pilot.vertices)
+        )
+        job = replace(
+            j, operations=operations, profiles=(replace(pilot, vertices=vs), j.profiles[-1])
+        )
+        assert f"Material under blade flat {area} mm²" in setup(generate(job))
+
+
+def test_two_stage_parting():
+    j = stepped()
+    op = j.operations[-1]
+    rough = replace(j.tools[2], number=9, width=2)
+    op = replace(op, rough=replace(op.finish, tool=9), leave_dia=0.4)
+    result = generate(replace(j, operations=(op,), tools=(*j.tools, rough)))
+    cuts = [(tool, c.b) for _, tool, _, f, c in decode(draft(result).text) if f]
+    assert cuts == [(9, complex(-33.2, 5.4)), (3, complex(-33.5, 5.2))]

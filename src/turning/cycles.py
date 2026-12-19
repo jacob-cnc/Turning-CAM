@@ -106,14 +106,34 @@ def plunge_count(op, tool, span):
     return count
 
 
-def groove(b, op, profile):
-    zone = resolve(profile).select(op.zones)
+def groove_limits(zone):
     l, h, _ = limits(zone, 1)
     radii = [v.imag for v in extrema(zone)]
     low, high = min(radii), max(radii)
     if k.faces(k.subtract(k.box(l, low, h, high), zone)):
         raise Rejected("Plunge requires a rectangular groove section")
+    return l, h, low, high
+
+
+def part_floor(low, high, stop):
+    if stop is None:
+        return low
+    if not low <= stop / 2 < high:
+        raise Rejected("Stop diameter outside selected kerf")
+    return stop / 2
+
+
+def part_center(rear, face, tool, leave):
+    if tool.width + 2 * leave > face - rear + k.EPS:
+        raise Rejected("Blade too wide for kerf and leave. Widen the rear boundary.")
+    return face - leave - tool.width / 2
+
+
+def groove(b, op, profile):
     from .domain import Grooving
+
+    zone = resolve(profile).select(op.zones)
+    l, h, low, high = groove_limits(zone)
 
     inside = op.internal
     axial = op.face
@@ -121,6 +141,9 @@ def groove(b, op, profile):
         raise Rejected("Choose either ID or face groove")
     if (inside or axial) and op.family == Family.PART:
         raise Rejected("Part from the OD")
+    part = op.family == Family.PART
+    if part:
+        low = part_floor(low, high, op.part_stop)
     sign = -1 if inside else 1
     cl = b.clearance
     stock = b.job.stock
@@ -148,16 +171,27 @@ def groove(b, op, profile):
             raise Rejected("Select a blade for the chosen side")
         m = mount(t)
         span = end - start - t.width - 2 * leave
-        if span < -k.EPS:
+        if part:
+            station = part_center(l, h, t, leave)
+        elif span < -k.EPS:
             raise Rejected("Blade too wide for groove plus wall leave")
         floor = l + leave if axial else high - leave if inside else low + leave
+        if leave >= (h - l if axial else high - low):
+            raise Rejected("Leave consumes the groove depth")
         if axial:
             mask = k.box(floor, low + leave, h, high - leave)
             entry = stock.front
             first = stock.diameter / 2 + t.width / 2 + cl.radial
             safe = entry + t.nose + cl.axial
         else:
-            mask = k.box(l + leave, low if inside else floor, h - leave, floor if inside else high)
+            if part:
+                # The +Z edge faces the retained work. A narrower blade shifts
+                # its center toward this edge and leaves the rear stock alone.
+                mask = k.box(station - t.width / 2, floor, station + t.width / 2, high)
+            else:
+                mask = k.box(
+                    l + leave, low if inside else floor, h - leave, floor if inside else high
+                )
             entry = stock.diameter / 2
             if inside:
                 section = k.common(b.state.shape, k.box(l, 0, stock.front, stock.diameter / 2))
@@ -179,12 +213,14 @@ def groove(b, op, profile):
         traverse = op.grooving == Grooving.TRAVERSE and span > k.EPS
         if traverse and not t.lateral:
             raise Rejected("Traverse requires lateral cutting capability")
-        n = 1 if traverse else plunge_count(op, t, span) - 1
+        n = 0 if part else 1 if traverse else plunge_count(op, t, span) - 1
         stations = (
             [(start + end) / 2]
             if not n
             else [start + leave + t.width / 2 + span * i / n for i in range(n + 1)]
         )
+        if part:
+            stations = [station]
         if op.grooving == Grooving.STAGGER:
             stations = stations[::2] + stations[1::2]
         for i, z in enumerate(stations[:1] if traverse else stations):
@@ -232,6 +268,11 @@ def groove(b, op, profile):
             move(pose(first, clear), "return")
             move(home, "return")
             b.commit(f"{op.id}/{name}-{i + 1}", setting, cmds, name == "rough")
+    if part:
+        # Residuals reference the intended final track, including stock left
+        # by a rough-only operation and any material under the corner radii.
+        blade = b.tools[(op.finish or op.rough).tool]
+        zone = k.box(h - blade.width, low, h, high)
     b.residuals.append((op.id, k.common(b.state.shape, zone)))
 
 

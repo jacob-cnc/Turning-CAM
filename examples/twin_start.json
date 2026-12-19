@@ -32,6 +32,7 @@
       "moves": [],
       "name": "Two start",
       "overlap": 0.0,
+      "part_stop": null,
       "peck": 0.0,
       "plunges": 0,
       "profile": "window",

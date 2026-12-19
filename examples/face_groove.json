@@ -32,6 +32,7 @@
       "moves": [],
       "name": "Face groove",
       "overlap": 0.0,
+      "part_stop": null,
       "peck": 2.0,
       "plunges": 0,
       "profile": "groove",

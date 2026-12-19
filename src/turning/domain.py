@@ -232,6 +232,7 @@ class Operation:
     overlap: float = 0
     plunges: int = 0
     chip_break: float = 0
+    part_stop: float | None = None  # physical diameter, blank follows the selected region
     grooving: Grooving = Grooving.PLUNGE
     thread: Thread | None = None
     moves: tuple[Motion, ...] = ()
@@ -405,6 +406,19 @@ def issues(job: Job) -> tuple[Finding, ...]:
         )
         blade = o.family in (Family.GROOVE, Family.RELIEF, Family.PART)
         widths = (o.step, o.step_percent, o.overlap, o.plunges)
+        require(
+            o.part_stop is None
+            or (o.family == Family.PART and isfinite(o.part_stop) and o.part_stop >= 0),
+            "PART_STOP",
+            o.id,
+            "Stop diameter requires parting and a nonnegative diameter",
+        )
+        require(
+            o.family != Family.PART or (not any(widths) and o.grooving == Grooving.PLUNGE),
+            "PART_WIDTH",
+            o.id,
+            "Parting uses one blade track per stage. Use Groove for multiple stations.",
+        )
         require(
             min(widths) >= 0
             and o.step_percent <= 100

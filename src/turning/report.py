@@ -1,6 +1,7 @@
 from hashlib import sha256
 
 from . import kernel as k
+from .domain import Family
 from .storage import dumps
 
 
@@ -34,11 +35,40 @@ def setup(r, evidence=None):
             )
     for _, key, status, _ in r.events:
         rows.append(f"Block {key} · {status}")
+    part = next((o for o in j.operations if o.family == Family.PART), None)
     for step in r.strokes:
         c = step.settings
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )
+        if part and step.key.rsplit("/", 1)[0] == part.id:
+            blade = next(t for t in j.tools if t.number == c.tool)
+            bottom = min(
+                (
+                    rec.command
+                    for rec in r.stock.history[step.first : step.stop]
+                    if rec.command.label == "cut"
+                ),
+                key=lambda cmd: cmd.path.b.imag,
+            )
+            anchor = bottom.path.b
+            face = anchor.real + blade.width / 2
+            stop = max(0.0, anchor.imag - blade.nose)
+            core = (
+                k.common(
+                    r.stock.history[step.stop - 1].after,
+                    k.box(face - blade.width + blade.nose, 0, face - blade.nose, stop),
+                )
+                if stop > k.EPS
+                else None
+            )
+            rows.append(
+                f"    Retained edge Z{u.display(face):.8g}   blade center Z{u.display(anchor.real):.8g}   Q{blade.q} program Z{u.display(anchor.real + bottom.tool.control.real):.8g}   stop Ø{u.display(2 * stop):.8g}"
+            )
+            area = k.area(core) if core is not None else 0.0
+            rows.append(
+                f"    Material under blade flat {area / u.mm(1) ** 2:.8g} {u.value}² in section. Operator determines separation."
+            )
     for key, remaining in r.residuals:
         rows.append(
             f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"

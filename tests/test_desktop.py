@@ -114,3 +114,26 @@ def test_blade_controls(desktop):
     c["grooving"].setCurrentText("traverse")
     op = editor.build().operations[0]
     assert not op.plunges and not op.chip_break
+
+
+def test_part_editor(desktop):
+    from turning.examples import stepped
+
+    app, _ = desktop
+    w = app.Window()
+    j = stepped()
+    e = app.Editor(w, j, "operations", len(j.operations) - 1)
+    assert "Retained face Z-32" in e.kerf.text()
+    assert "Q6 program Z-33.5" in e.kerf.text()
+    assert e.build() == j
+    e.form.controls["part_stop"].setText("12")
+    assert e.build().operations[-1].part_stop == 12
+    e.form.controls["part_stop"].setText("9")
+    assert "outside" in e.kerf.text()
+    with pytest.raises(ValueError, match="outside"):
+        e.build()
+    e.form.controls["part_stop"].setText("12")
+    modified = e.build()
+    edit = app.Editor(w, modified, "operations", len(j.operations) - 1)
+    edit.form.controls["part_stop"].clear()
+    assert edit.build() == j

@@ -42,6 +42,13 @@ def fixtures():
             for o in j.operations
         ),
     )
+    for q in (1, 2, 6):
+        jobs[f"kerf_q{q}"] = replace(
+            j,
+            stock=replace(j.stock, pilot_diameter=10),
+            tools=(replace(j.tools[2], q=q, width=2),),
+            operations=(replace(j.operations[-1], part_stop=12),),
+        )
     for step in (5, 6):
         jobs[f"peck{step}"] = replace(
             j, operations=(replace(j.operations[2], cycle83=True, peck=step),)

@@ -32,6 +32,7 @@
       "moves": [],
       "name": "Face and turn",
       "overlap": 0.0,
+      "part_stop": null,
       "peck": 0.0,
       "plunges": 0,
       "profile": "journal",

@@ -63,6 +63,54 @@
     "moves": 33,
     "trace_sha256": "59974161879ca0c1089e05dd6c7b4c5dae98bd5ea42c79d8fd1c8ab420402111"
   },
+  "kerf_q1_IN": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "48240fa597d711d907fa1df060fd4a98128fd03ce16515455794aaf904cb3245",
+    "max_path_bound_mm": 1.1073087821192074e-11,
+    "moves": 6,
+    "trace_sha256": "7b47ae468ec7877ccd3882affa1a04a64c8773f0043321ca68c7da7c22d9c5f7"
+  },
+  "kerf_q1_MM": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "9df84d1969bb6d79bd0a0d49196436988e3864ad1e5db452c1c360daaf45ea25",
+    "max_path_bound_mm": 3.66205343881779e-15,
+    "moves": 6,
+    "trace_sha256": "d24cb69bc4e09cd64c60eacc06cd8b7c1c303ae357a7e60b242959e9a01a4a01"
+  },
+  "kerf_q2_IN": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "0e2fa137fe9b2553599077ffdbb7e67e7f0693c5bbfee59c8675f56f598f1f81",
+    "max_path_bound_mm": 9.772259337625352e-12,
+    "moves": 6,
+    "trace_sha256": "82091bf6b2d293547aede73ee48d51bce9d3a0a16a033ed9127393a2f53ea445"
+  },
+  "kerf_q2_MM": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "dcb590965d570b622a4bcc6b4f4d6b6447f13b818536bc2ec515f34f31684476",
+    "max_path_bound_mm": 8.881784197001252e-16,
+    "moves": 6,
+    "trace_sha256": "031e6b0b7a07199743ef11b2cebdb6882826acc778d3b0a22f80b8942ade092c"
+  },
+  "kerf_q6_IN": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "a2ec1c946c8d31394c8b6c174407301fef0366b4d7d57097c172b4f0f6b40e38",
+    "max_path_bound_mm": 7.444018062448634e-12,
+    "moves": 6,
+    "trace_sha256": "4aa6c4b744f51bdad4204f6c228c6d820cbaefc45dfb174e3bc76fc47e90f3ab"
+  },
+  "kerf_q6_MM": {
+    "arcs": 0,
+    "canonical_moves": 7,
+    "fixture_sha256": "7349606cbe73e1fccaf2617d6298a9f2e4f7e61fa2b91e45a5f7071bf27fb7f9",
+    "max_path_bound_mm": 8.881784197001252e-16,
+    "moves": 6,
+    "trace_sha256": "f262676d1ca3c96d4efc2067306f05469af317990e08f284ff7c6f51b28a2afd"
+  },
   "od_IN": {
     "arcs": 4,
     "canonical_moves": 72,
