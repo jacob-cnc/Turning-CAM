@@ -6,7 +6,7 @@ from math import pi
 from . import kernel as k
 from .domain import Kind, Role, Strategy
 from .finish import finish_levels
-from .geometry import resolve
+from .geometry import incoming, resolve
 from .stock import Command, Rejected
 from .tooling import mount
 
@@ -90,7 +90,7 @@ def wall_path(shape, zfront, rear, extra, side, limit, pilot=None):
     raise Rejected("No continuous front-accessible offset to the rear boundary")
 
 
-def has_front_wall(p, zone, front):
+def has_front_wall(p, zone, front, side):
     """A shared vertex alone never turns an adjacent authored face into a wall."""
     radial = [
         sorted([e.a.imag, e.b.imag])
@@ -106,13 +106,34 @@ def has_front_wall(p, zone, front):
         lo, hi = sorted((a.r, b.r))
         if any(min(hi, top) - max(lo, bottom) > k.EPS for bottom, top in radial):
             return True
+    # A taper or round can reach a longitudinal stock return at a single
+    # front vertex. Require the selected contour itself, together with an
+    # axial return on the opening side. A divider touching the vertex or
+    # an open land behind a radial construction line is not a pocket wall.
+    for i, v in enumerate(p.vertices):
+        if abs(v.point.z - front) > k.EPS:
+            continue
+        following = (i + 1) % len(p.vertices)
+        if v.role == p.vertices[following].role:
+            continue
+        previous = incoming(p, i).reversed()
+        onward = incoming(p, following)
+        wall, closure = (previous, onward) if v.role == Role.CONTOUR else (onward, previous)
+        if (
+            closure.center is not None
+            or abs(closure.a.imag - closure.b.imag) > k.EPS
+            or closure.b.real >= front - k.EPS
+            or wall.b.real >= front - k.EPS
+            or side * (wall.a.imag - wall.b.imag) <= k.EPS
+        ):
+            continue
+        if k.boundary_spans(wall, zone):
+            return True
     return False
 
 
 def bore_face(p, zone, datum, rear, rim):
     """Find the authored annular face and check the entire selected cap."""
-    from .geometry import incoming
-
     R = datum.diameter / 2
     edges = [incoming(p, i) for i in range(len(p.vertices))]
     candidates = [
@@ -179,7 +200,7 @@ def plan(builder, op, p):
     datum = builder.job.stock
     if op.face and abs(front - datum.front) > k.EPS:
         raise Rejected("Include the stock front in the selected ID face")
-    if front < datum.front - k.EPS and has_front_wall(p, zone, front):
+    if front < datum.front - k.EPS and has_front_wall(p, zone, front, side):
         from .recess import plan as recess_plan
 
         return recess_plan(builder, op, region, zone)

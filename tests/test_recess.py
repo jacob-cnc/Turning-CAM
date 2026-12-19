@@ -365,3 +365,44 @@ def test_full_retrace_when_no_shorter_exit_is_available(monkeypatch):
     for a, b in zip(moves[:2], reversed(moves[2:]), strict=True):
         assert a.path.reversed() == b.path and b.allowed is None
     assert replay(result, draft(result)).difference_mm2 < 1e-7
+
+
+@pytest.mark.parametrize("internal", [False, True])
+@pytest.mark.parametrize("rounded", [False, True])
+@pytest.mark.parametrize("strategy", ["Z", "X", "CONTOUR"])
+def test_taper_and_round_enter_a_closed_recess(internal, rounded, strategy):
+    from math import atan2, tan
+
+    from turning.domain import Point, Strategy
+    from turning.geometry import resolve, stock_face
+    from turning.longitudinal import has_front_wall
+
+    j = recesses(internal)
+    p = j.profiles[0]
+    v, w = p.vertices[:2]
+    v = replace(v, point=Point(-1 if rounded else -1.5, v.point.r))
+    if rounded:
+        w = replace(
+            w, point=Point(-4, w.point.r), center=Point(-4, v.point.r), clockwise=not internal
+        )
+    profile = replace(p, vertices=(v, w, *p.vertices[2:]))
+    zone = resolve(profile).section
+    side = -1 if internal else 1
+    assert has_front_wall(profile, zone, v.point.z, side)
+    assert not has_front_wall(profile, zone, v.point.z, -side)
+    op = replace(j.operations[0], strategy=Strategy[strategy])
+    result = generate(replace(j, profiles=(profile,), operations=(op,)))
+    protected = k.subtract(stock_face(j.stock), zone)
+    assert not k.faces(k.subtract(protected, result.stock.shape))
+    # Three square internal corners plus the fourth at the end of the taper.
+    # A tangent quarter-circle contributes no corner stock.
+    half_turn = atan2(3, 1.5) / 2
+    corner = 0 if rounded else tan(half_turn) - half_turn
+    expected = (3 * (1 - pi / 4) + corner) * j.tools[0].nose ** 2
+    assert k.area(result.residuals[0][1]) == pytest.approx(expected, abs=1e-7)
+    if rounded:
+        assert any(
+            c.center is not None and abs(c.center - w.center.zx) < k.EPS
+            for c in k.boundary(result.stock.shape)
+        )
+    assert replay(result, draft(result)).difference_mm2 < 1e-7
