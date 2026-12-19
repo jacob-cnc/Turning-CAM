@@ -520,7 +520,11 @@ def offset(region, distance):
     if len(ws) != 1:
         raise GeometryError("Offset vanished or inward topology changed")
     result = valid(BRepBuilderAPI_MakeFace(TopoDS.Wire(ws[0]), True).Face())
-    if (area(result) - area(region)) * distance <= 0:
+    # OCCT can report a valid wire at the exact collapse of an inward offset.
+    size = area(result)
+    if not isfinite(size) or size <= 0:
+        raise GeometryError("Offset vanished or has invalid area")
+    if (size - area(region)) * distance <= 0:
         raise GeometryError("Offset changed direction")
     return result
 

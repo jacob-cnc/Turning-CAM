@@ -168,3 +168,42 @@ def test_split_finish_stock_and_output(key):
             assert sum(c.center is not None for c in curves) >= len(edges)
         results.append(result.stock.shape)
     assert not k.symmetric_area(*results)
+
+
+def test_offset_at_exact_collapse_and_resolved_strip():
+    strip = k.box(0, 0, 3, 1)
+    assert k.area(k.offset(strip, -0.49995)) == pytest.approx(2.0001e-4)
+    for distance in (-0.5, -0.50005):
+        with pytest.raises(k.GeometryError, match="vanished"):
+            k.offset(strip, distance)
+    assert k.area(strip) == pytest.approx(3)
+
+
+def test_divider_between_two_arc_vertices():
+    from turning.domain import Point, Profile, Role, Vertex
+    from turning.geometry import rebind_edges
+
+    center = Point(0, 4)
+    p = Profile(
+        "Disc",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR, center, False, id=key)
+            for key, z, r in (("E", 2, 4), ("N", 0, 6), ("W", -2, 4), ("S", 0, 2))
+        ),
+        id="disc",
+    )
+    p = insert_vertex(insert_vertex(p, "N", 0.5), "W", 0.5)
+    a, b = p.vertices[1].id, p.vertices[3].id
+    f = resolve(replace(p, divisions=(Division(a, b, "chord"),)))
+    g = resolve(replace(p, divisions=(Division(b, a, "chord"),)))
+    top = f.contour_owners()["N"]
+    assert top and f.contour_owners()[b] == top
+    assert f.contour_owners()[a] != top
+    assert k.area(f.select((top,))) == pytest.approx(math.pi - 2)
+    assert k.symmetric_area(f.section, resolve(p).section) == 0
+    assert rebind(f, g, (top,)) == (top,)
+    assert rebind_edges(resolve(p), g, ("N", b), (top,)) == ("N", b)
+    with pytest.raises(k.GeometryError, match="permission"):
+        rebind_edges(resolve(p), g, (a,), (top,))
+    with pytest.raises(k.GeometryError):
+        rebind(f, resolve(p), (top,))
