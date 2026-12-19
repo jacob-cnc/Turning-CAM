@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 RAPID_MM_MIN = 1500.0
+TIME_BASIS = (
+    f"Programmed feed, RPM and synchronized lead. Rapids assume {RAPID_MM_MIN:g} mm/min. "
+    "Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks."
+)
 
 
 def clock_text(seconds):
@@ -42,6 +46,11 @@ class Timeline:
         if len(history) != len(tools):
             raise ValueError("Unmapped playback movement")
         return cls(tuple(accumulate(durations)), tuple(tools))
+
+    def duration(self, stroke):
+        """Seconds of modeled motion in this half-open movement range."""
+        start = self.ends[stroke.first - 1] if stroke.first else 0.0
+        return self.ends[stroke.stop - 1] - start
 
     def locate(self, elapsed):
         if elapsed >= self.ends[-1]:

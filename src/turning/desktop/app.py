@@ -40,7 +40,7 @@ from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import insert_vertex, resolve
 from ..planner import generate_cached
-from ..playback import RAPID_MM_MIN, Timeline, clock_text
+from ..playback import TIME_BASIS, Timeline, clock_text
 from ..post import draft
 from ..replay import ReplayDivergence
 from ..report import assemble, corrective_strokes, setup, unfinished_grooves, with_catalog
@@ -213,14 +213,17 @@ class Window(QMainWindow):
         )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
-        self.playback_sizes = None
+        self.auto_focus = False
+        self.navigator_width = 265
         self.focus = action("Focus", self.manual_focus, "F11", True)
+        self.focus.setToolTip("Hide or restore the project column (F11)")
         self.fit_action = action("Fit", lambda: self.preview.fit(), "F")
         self.paths = action("Paths", self.redraw, None, True)
         self.paths.setChecked(True)
         toolbar.addSeparator()
         action("Append", self.append)
         split = QSplitter()
+        split.setChildrenCollapsible(False)
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
@@ -251,7 +254,11 @@ class Window(QMainWindow):
         split.addWidget(self.navigator)
         self.tabs = QTabWidget()
         split.addWidget(self.tabs)
-        split.setSizes([265, 915])
+        # The handle reappears after the show event. Charge its width to
+        # the workspace so repeated focus changes cannot shrink the tree.
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setSizes([self.navigator_width, 915])
         page = QWidget()
         col = QVBoxLayout(page)
         self.preview = Preview()
@@ -298,9 +305,7 @@ class Window(QMainWindow):
         for rate in (0.25, 0.5, 1, 2, 5, 10):
             self.speed.addItem(f"{rate}×", rate)
         self.speed.setCurrentIndex(2)
-        self.speed.setToolTip(
-            f"Nominal feed and RPM. Preview rapids assume {RAPID_MM_MIN:g} mm/min. Excludes acceleration, waits and tool changes."
-        )
+        self.speed.setToolTip(TIME_BASIS)
         row.addWidget(self.speed)
         grid = QPushButton("Grid")
         grid.setCheckable(True)
@@ -327,16 +332,16 @@ class Window(QMainWindow):
         status.addWidget(self.clock)
         self.tabs.addTab(page, "Section")
         self.inspection = Inspection()
-        self.tabs.addTab(self.inspection, "Inspect")
         self.sheet = QPlainTextEdit()
         self.sheet.setReadOnly(True)
-        self.tabs.addTab(self.sheet, "Setup")
         self.editor = EditTab(self)
+        self.guide = Guide()
         self.tabs.addTab(self.editor, "Edit")
+        self.tabs.addTab(self.sheet, "Setup")
+        self.tabs.addTab(self.inspection, "Inspect")
+        self.tabs.addTab(self.guide, "Info/Help")
         self.tabs.currentChanged.connect(self.follow_source)
         self.tabs.currentChanged.connect(self.editor_focus)
-        self.guide = Guide()
-        self.tabs.addTab(self.guide, "Info / Help")
         self.help_action = QAction("Help for selection", self)
         self.help_action.setShortcut("F1")
         self.help_action.triggered.connect(self.open_help)
@@ -1021,18 +1026,28 @@ class Window(QMainWindow):
             f"{len(self.times)} moves{extra}{reuse}    ·    {review}    ·    Offline only"
         )
 
+    def set_focus_mode(self, on, *, automatic=False):
+        split = self.centralWidget()
+        self.auto_focus = automatic
+        self.focus.setChecked(on)
+        if on:
+            width = split.sizes()[0]
+            if not self.navigator.isHidden() and width >= self.tree.minimumWidth():
+                self.navigator_width = width
+            self.navigator.hide()
+        else:
+            self.navigator.show()
+            # Visibility alone cannot recover a splitter pane collapsed to zero.
+            split.moveSplitter(self.navigator_width, 1)
+
     def manual_focus(self, on):
-        self.playback_sizes = None
-        self.navigator.setVisible(not on)
+        self.set_focus_mode(on)
 
     def stop_clock(self):
         self.timer.stop()
         self.play.setText("Play")
-        if self.playback_sizes is not None:
-            self.navigator.show()
-            self.centralWidget().setSizes(self.playback_sizes)
-            self.playback_sizes = None
-            self.focus.setChecked(False)
+        if self.auto_focus:
+            self.set_focus_mode(False)
 
     def step_line(self, direction):
         if not self.times:
@@ -1066,10 +1081,8 @@ class Window(QMainWindow):
             self.slider.setValue(0)
         if not self.times:
             return
-        if not self.navigator.isHidden() and self.centralWidget().sizes()[0]:
-            self.playback_sizes = self.centralWidget().sizes()
-            self.focus.setChecked(True)
-            self.navigator.hide()
+        if not self.navigator.isHidden():
+            self.set_focus_mode(True, automatic=True)
         self.last = monotonic()
         self.timer.start()
         self.play.setText("Pause")

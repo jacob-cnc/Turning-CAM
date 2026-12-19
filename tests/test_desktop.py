@@ -3007,3 +3007,60 @@ def test_comment_colors_in_preview_and_editor(desktop):
         assert colors["G1"] == "#76d698" and colors["X2"] == "#edb85f"
         pane.document().setModified(False)
     w.close()
+
+
+def test_project_column_recovers_after_focus_and_playback(desktop):
+    app, instance = desktop
+    w = app.Window()
+    w.resize(1220, 740)
+    w.show()
+    w.show_code.click()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    split = w.centralWidget()
+    split.moveSplitter(0, 1)
+    assert split.sizes()[0] >= w.tree.minimumWidth()
+    split.moveSplitter(340, 1)
+    wanted = split.sizes()[0]
+    w.play.click()
+    assert w.navigator.isHidden()
+    w.resize(1350, 760)
+    instance.processEvents()
+    w.focus.trigger()
+    instance.processEvents()
+    assert split.sizes()[0] == wanted
+    w.pause()
+    assert not w.focus.isChecked() and w.navigator.width() == wanted
+
+    # Reproduce an already collapsed pane independently of the drag guard.
+    split.setCollapsible(0, True)
+    split.setSizes([0, 1200])
+    assert not w.navigator.isHidden() and split.sizes()[0] == 0
+    w.focus.trigger()
+    w.focus.trigger()
+    assert w.navigator.width() == wanted
+    w.play.click()
+    w.focus.trigger()
+    w.focus.trigger()
+    w.pause()
+    assert w.navigator.isHidden() and w.focus.isChecked()
+    w.focus.trigger()
+    instance.processEvents()
+    assert split.sizes()[0] == wanted
+    w.close()
+
+
+def test_workspace_tab_order(desktop):
+    app, _ = desktop
+    w = app.Window()
+    assert [w.tabs.tabText(i) for i in range(w.tabs.count())] == [
+        "Section",
+        "Edit",
+        "Setup",
+        "Inspect",
+        "Info/Help",
+    ]
+    assert [w.tabs.widget(i) for i in range(1, 5)] == [w.editor, w.sheet, w.inspection, w.guide]
+    assert w.tabs.currentIndex() == 0
+    w.close()

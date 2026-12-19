@@ -6,6 +6,7 @@ from .advisory import chuck_notes
 from .build_info import source_id
 from .center import axial_depths
 from .domain import Family, GrooveFinish, Kind
+from .playback import TIME_BASIS, Timeline, clock_text
 from .remaining import extent_text, sections
 from .storage import dumps
 from .tooling import arc_names
@@ -119,6 +120,14 @@ def sequence_rows(r):
     if r.events:
         yield "Check custom blocks separately for handwritten tool calls."
     yield ""
+    timeline = Timeline.build(r)
+    if timeline.ends:
+        yield f"Estimated motion time   {clock_text(timeline.ends[-1])}"
+        travel = sum(timeline.duration(s) for s in r.strokes if s.transfer)
+        if travel:
+            yield f"    Includes {travel:.2f} s of tool station and park travel"
+        yield "    " + TIME_BASIS
+        yield ""
     yield "Operation order · excludes manual-change travel and park"
     faces = {s.operation: s for s in r.face_schedules}
     skips = dict(r.rough_skips)
@@ -136,6 +145,8 @@ def sequence_rows(r):
         else:
             run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
             yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+            elapsed = sum(timeline.duration(s) for s in cuts)
+            yield f"    Operation motion   {elapsed:.2f} s"
         if op.family == Family.PROFILE and op.rough:
             count = sum(i in extra for i in range(first, stop))
             if op.count:
