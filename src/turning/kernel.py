@@ -326,3 +326,18 @@ def split_region(region, dividers: dict[str, Curve]):
                     sides.append((key, edge.Orientation() == TopAbs_FORWARD))
         result.append((part, tuple(sorted(sides))))
     return result
+
+
+def clearance(region, curve):
+    d = BRepExtrema_DistShapeShape(region, _edge(curve))
+    if not d.IsDone():
+        raise GeometryError("Distance query failed")
+    return d.Value()
+
+
+def mirrored(s):
+    from OCP.gp import gp_Ax1, gp_Dir
+
+    t = gp_Trsf()
+    t.SetMirror(gp_Ax1(_pt(0), gp_Dir(1, 0, 0)))
+    return valid(BRepBuilderAPI_Transform(s, t, True).Shape())

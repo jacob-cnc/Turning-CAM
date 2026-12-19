@@ -21,3 +21,5 @@ No application modules have been imported from predecessor repositories. See REU
 P1 · 15 local tests including Windows/Qt smoke and strict schema round trips for the journal and bushing profile subset. Fixtures are operator inputs only. Headless and desktop clients share physical mm records. Existing stock and bushing studies have no runtime role.
 
 P2 · 21 tests pass locally. Run python -m turning.inspect --file examples/journal.json --svg section.svg with a new output name. Geometry only. Equal-setback breaks are explicit edits on straight neighbors. Curved-neighbor edits, revision-aware remapping beyond equivalent coverage and guide overlays remain to be qualified.
+
+P3 · 27 tests passing on Windows. CNMG contact at Z -17.2 R10.8 limited by the nose. Direct physical placements checked against reflected obstacles for shoulder, semicircles and signed bore. Trapped pocket and opposite wall checked. Q translations follow latheorigin_x and latheorigin_z in LinuxCNC src/emc/rs274ngc/interp_queue.cc. Bar starts at anchor Z and extends positive Z for measured length. Projection is radial setback from tip. Custom edge editing remains open.
