@@ -1,0 +1,272 @@
+"""Standalone LinuxCNC interpreter checks. Only fixed synthetic fixtures."""
+
+import hashlib
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from turning.domain import Units
+from turning.examples import face_groove, journal, recesses, stepped
+from turning.kernel import Curve
+from turning.planner import generate
+from turning.post import decode, deviation, draft
+
+
+def fixtures():
+    j = stepped()
+    jobs = {
+        "journal": journal(),
+        "stepped": j,
+        "face": face_groove(),
+        "od": recesses(),
+        "id": recesses(True),
+    }
+    for step in (5, 6):
+        jobs[f"peck{step}"] = replace(
+            j, operations=(replace(j.operations[2], cycle83=True, peck=step),)
+        )
+    for name, job in jobs.items():
+        for unit in (Units.MM, Units.IN):
+            result = generate(replace(job, units=unit))
+            listing = draft(result)
+            lines = listing.text.splitlines()
+            assert lines[1] == "M2" and "(SYNC" not in listing.text
+            body = []
+            for i, line in enumerate(lines[2:], 3):
+                if line.startswith("(ASSUME "):
+                    line = "G0 " + line[8:-1]
+                body.append(f"N{i} {line}")
+            yield (
+                name + "_" + unit.name,
+                "\n".join(body) + "\n",
+                [
+                    (n, t, s, f, rec.command.path.translate(rec.command.tool.control))
+                    for (n, t, s, f, _), rec in zip(
+                        decode(listing.text), result.stock.history, strict=True
+                    )
+                ],
+            )
+
+
+def expectations(body, rows):
+    lines = {int(s[1:].split()[0]): s.split(" ", 1)[1] for s in body.splitlines()}
+    scale = 25.4 if lines[3].endswith("G20") else 1
+    expected = []
+    last = 2
+    for n, tool, rpm, feed, c in rows:
+        if last != n:
+            for i in range(last + 1, n):
+                if lines[i].startswith("G0 "):
+                    expected.append((i, None, None, None, c.a, None, None))
+            if lines[n].startswith("G83 "):
+                # Canonical XY positioning at the same location before Z pecking.
+                expected.append((n, tool, rpm, None, c.a, None, None))
+        expected.append((n, tool, rpm, feed, c.b, c.center, c.sweep))
+        last = n
+
+    return lines, scale, expected
+
+
+def compare(body, rows, trace):
+    lines, scale, expected = expectations(body, rows)
+    actual = []
+    active = rpm = feed = mode = plane = units = None
+    finished = False
+    for line in trace.splitlines():
+        m = re.fullmatch(r"\s*\d+ N([.\d]+)\s+(\w+)\((.*)\)\s*", line)
+        if not m:
+            assert line.strip() in ("", "executing"), line
+            continue
+        num, op, data = m.groups()
+        if op == "CHANGE_TOOL":
+            active = int(data)
+        elif op == "SET_SPINDLE_SPEED":
+            rpm = float(data.split(",")[1])
+        elif op == "STOP_SPINDLE_TURNING":
+            rpm = None
+        elif op == "SET_FEED_RATE":
+            feed = float(data)
+        elif op == "SET_FEED_MODE":
+            mode = int(data.split(",")[1])
+        elif op == "SELECT_PLANE":
+            plane = data
+        elif op == "USE_LENGTH_UNITS":
+            units = data
+        elif op == "PROGRAM_END":
+            assert int(num) == max(lines)
+            finished = True
+        elif op in ("STRAIGHT_TRAVERSE", "STRAIGHT_FEED", "ARC_FEED"):
+            assert not finished
+            n = int(num)
+            assert mode == 1
+            assert units == ("CANON_UNITS_MM" if scale == 1 else "CANON_UNITS_INCHES")
+            assert plane == ("CANON_PLANE_XY" if lines[n].startswith("G83 ") else "CANON_PLANE_XZ")
+            values = list(map(float, data.split(",")))
+            if op == "ARC_FEED":
+                z, r, cz, cr, turn, y, a, b, d = values
+                center = complex(cz, cr)
+            else:
+                r, y, z, a, b, d = values
+                turn = center = None
+            assert y == a == b == d == 0
+            actual.append(
+                (
+                    n,
+                    active,
+                    rpm,
+                    None if op == "STRAIGHT_TRAVERSE" else feed,
+                    complex(z, r),
+                    center,
+                    turn,
+                )
+            )
+        else:
+            assert not op.startswith(("ARC_", "STRAIGHT_", "RIGID_TAP", "NURBS_")), op
+    assert finished and len(expected) == len(actual), (len(expected), len(actual))
+
+    def check(got, want):
+        # The standalone canonical text stream prints just four decimals.
+        assert abs(got - want / scale) <= 0.0000500001, (n, got, want / scale)
+
+    for exp, obs in zip(expected, actual, strict=True):
+        n, t, s, f, end, center, sweep = exp
+        num, tool, speed, rate, p, origin, turn = obs
+        assert num == n, (n, num)
+        if t is not None:
+            assert (tool, speed) == (t, s), (n, tool, speed, t, s)
+        if f is None:
+            assert rate is None
+        else:
+            check(rate, f)
+        check(p.real, end.real)
+        check(p.imag, end.imag)
+        if center is None:
+            assert origin is None
+        else:
+            assert turn == (1 if sweep > 0 else -1)
+            check(origin.real, center.real)
+            check(origin.imag, center.imag)
+    return {
+        "moves": len(rows),
+        "arcs": sum(c.center is not None for *_, c in rows),
+        "canonical_moves": len(actual),
+        "fixture_sha256": hashlib.sha256(body.encode()).hexdigest(),
+        "trace_sha256": hashlib.sha256(trace.encode()).hexdigest(),
+    }
+
+
+@pytest.mark.skipif(not shutil.which("rs274"), reason="LinuxCNC standalone interpreter absent")
+def test_native():
+    for name, body, rows in fixtures():
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            (path / "tool.tbl").write_text("".join(f"T{i} P{i} Z0 X0\n" for i in range(1, 11)))
+            (path / "probe.ngc").write_text(body)
+            proc = subprocess.run(
+                ["rs274", "-n", "2", "-g", "-t", "tool.tbl", "probe.ngc"],
+                check=False,
+                cwd=root,
+                timeout=30,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            assert proc.returncode == 0, (name, proc.stdout[-500:])
+            compare(body, rows, proc.stdout)
+
+
+def compare_geometry(body, rows, trace):
+    lines, _, expected = expectations(body, rows)
+    cycles = {i for i, s in lines.items() if s.startswith("G83 ")}
+    moves = json.loads(next(x[6:] for x in trace.splitlines() if x.startswith("TRACE ")))
+    paths = iter(row[-1] for row in rows)
+    start = None
+    worst = 0.0
+    for exp, move in zip(expected, moves, strict=True):
+        n, t, _, feed, end, center, _sweep = exp
+        kind, *v = move
+        assert kind == ("rapid" if feed is None else "arc" if center is not None else "line")
+        if kind == "arc":
+            z, r, cz, cr, turn, *extra = v
+            assert turn in (-1, 1)
+        else:
+            r, y, z, *extra = v
+            assert y == 0
+        assert len(extra) == (7 if kind == "arc" else 6) and not any(extra)
+        point = complex(z, r) * 25.4
+        if t is None or (feed is None and n in cycles):
+            error = abs(point - end)
+            if t is not None:
+                assert start == point
+                cycles.remove(n)
+        else:
+            native = (
+                Curve.arc(start, point, complex(cz, cr) * 25.4, turn < 0)
+                if kind == "arc"
+                else Curve(start, point)
+            )
+            error = deviation(next(paths), native)
+        assert error <= 0.001, (n, error)
+        worst = max(worst, error)
+        start = point
+    assert next(paths, None) is None and not cycles
+    return worst
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("gcode") is None, reason="LinuxCNC Python binding absent"
+)
+def test_native_geometry():
+    probe = Path(__file__).with_name("native_geometry.py").resolve()
+    for name, body, rows in fixtures():
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "probe.ngc").write_text(body)
+            proc = subprocess.run(
+                [sys.executable, str(probe)],
+                check=False,
+                cwd=root,
+                timeout=30,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            assert proc.returncode == 0, (name, proc.stdout[-500:])
+            compare_geometry(body, rows, proc.stdout)
+
+
+def test_native_comparators_reject_drift_and_missing_motion():
+    body = "N3 G21\nN4 G0 X0 Z0\nN5 G1 X0 Z25.4 F1\nN6 M2\n"
+    rows = [(5, 1, 100, 1, Curve(0j, 25.4 + 0j))]
+    trace = """1 N3 USE_LENGTH_UNITS(CANON_UNITS_MM)
+2 N3 SELECT_PLANE(CANON_PLANE_XZ)
+3 N3 SET_FEED_MODE(0, 1)
+4 N4 CHANGE_TOOL(1)
+5 N4 STRAIGHT_TRAVERSE(0,0,0,0,0,0)
+6 N5 SET_SPINDLE_SPEED(0, 100)
+7 N5 SET_FEED_RATE(1)
+8 N5 STRAIGHT_FEED(0,0,25.4,0,0,0)
+9 N6 PROGRAM_END()
+"""
+    assert compare(body, rows, trace)["moves"] == 1
+    for corrupt in (
+        trace.replace("25.4", "25.41"),
+        trace.replace("N5 STRAIGHT_FEED", "N4 STRAIGHT_FEED"),
+        trace.split("9 N6")[0],
+    ):
+        with pytest.raises(AssertionError):
+            compare(body, rows, corrupt)
+    moves = [["rapid"] + [0] * 9, ["line", 0, 0, 1] + [0] * 6]
+    assert compare_geometry(body, rows, "TRACE " + json.dumps(moves)) == 0
+    moves[1][3] += 0.002 / 25.4
+    with pytest.raises(AssertionError):
+        compare_geometry(body, rows, "TRACE " + json.dumps(moves))
+    with pytest.raises(ValueError):
+        compare_geometry(body, rows, "TRACE " + json.dumps(moves[:1]))
