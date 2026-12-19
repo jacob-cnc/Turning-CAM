@@ -369,13 +369,23 @@ def plan(builder, op, p):
             stroke(key, seq, optional)
 
         def rough():
+            remaining = builder.rough_remaining(op, allowed, t, centerline)
+            if remaining is None:
+                return
+            # Schedule against the live roughable stock after the face stages.
+            # Keep original entry clearance for withdrawals and repeat finishes.
+            _, current_front, current_rim = limits(remaining, side)
             stations = (*face_lead()[1:], *walls) if compound else walls
             if op.strategy == Strategy.Z:
                 finish_y = extra - face.b.imag if compound else target
-                span = max(0, rim + t.nose - finish_y)
-                previous = rim + t.nose
+                if compound:
+                    # The flared entrance may already be finished. End at the
+                    # farthest remaining material, never past the contour limit.
+                    finish_y = max(finish_y, t.nose - limits(remaining, -side)[2])
+                span = max(0, current_rim + t.nose - finish_y)
+                previous = current_rim + t.nose
                 for i, d in enumerate(schedule(span, op, t)):
-                    y = rim + t.nose - d
+                    y = current_rim + t.nose - d
                     hits = [
                         x
                         for c in stations
@@ -410,9 +420,7 @@ def plan(builder, op, p):
             elif op.strategy == Strategy.X:
                 # Rotate +90 degrees to reuse exact line/arc station queries.
                 rotated = [c.quarter_turn() for c in stations]
-                z0 = limits(initial, side)[1] if k.faces(initial) else front
-                if face:
-                    z0 = min(z0, wall_front + (0 if early_complete else leave))
+                z0 = current_front
                 for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
                     z = z0 + t.nose - d
                     hits = [-side * x for c in rotated for x in crossings(c, z)]
@@ -429,7 +437,7 @@ def plan(builder, op, p):
                         True,
                     )
             else:
-                span = max(0, rim + t.nose - target)
+                span = max(0, current_rim + t.nose - target)
 
                 def follow(gap, key):
                     stage(settings, leave + gap)[1](key, True)

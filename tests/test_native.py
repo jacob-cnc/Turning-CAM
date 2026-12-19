@@ -148,6 +148,32 @@ def entrance_fixtures():
     )
 
 
+def button_rest_fixtures():
+    from turning.examples import blended_bore
+
+    job = blended_bore()
+    first = job.operations[0]
+    for name, nose, strategy in (
+        ("repeat", 0.4, Strategy.Z),
+        ("smaller_x", 0.2, Strategy.X),
+        ("smaller_z", 0.2, Strategy.Z),
+    ):
+        spare = replace(job.tools[0], number=3, nose=nose)
+        again = replace(
+            first,
+            id="again",
+            strategy=strategy,
+            rough=replace(first.rough, tool=3),
+            doc=None,
+            count=1,
+            leave_dia=0,
+            finish=first.finish if nose == 0.4 else None,
+        )
+        yield from fixture_rows(
+            {"button_" + name: replace(job, operations=(first, again), tools=(*job.tools, spare))}
+        )
+
+
 def rest_fixtures():
     from turning.examples import faced_bore
 
@@ -171,6 +197,7 @@ def rest_fixtures():
 
 
 def fixtures():
+    yield from button_rest_fixtures()
     yield from rest_fixtures()
     yield from entrance_fixtures()
     yield from timing_fixtures()

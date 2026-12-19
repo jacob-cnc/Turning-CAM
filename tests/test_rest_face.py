@@ -161,3 +161,88 @@ def test_terminal_x_pass_stops_at_blend_not_cylinder():
     # Shoulder plane offset by nose and leave. Radial tangency is at the fillet center.
     assert cut.path.b == pytest.approx(complex(-12.7 + 0.8 + 0.127, 3.175 + 1.15))
     assert replay(plan, draft(plan)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("strategy", ["X", "Z"])
+@pytest.mark.parametrize("nose", [0.4, 0.2])
+def test_repeated_blended_bore_remnant_by_button_size(strategy, nose):
+    from math import pi
+
+    from turning.domain import Strategy
+    from turning.examples import blended_bore
+
+    job = blended_bore()
+    first = job.operations[0]
+    spare = replace(job.tools[0], number=3, nose=nose)
+    again = replace(
+        first,
+        id="again",
+        strategy=Strategy(strategy),
+        rough=replace(first.rough, tool=3),
+        doc=None,
+        count=1,
+        leave_dia=0,
+        finish=first.finish if nose == 0.4 else None,
+    )
+    r = generate(replace(job, operations=(first, again), tools=(*job.tools, spare)))
+    start, stop = r.stroke_ranges[1]
+    strokes = r.strokes[start:stop]
+    assert k.area(r.residuals[0][1]) == pytest.approx((1 - pi / 4) * 0.4**2)
+    assert k.area(r.residuals[1][1]) == pytest.approx((1 - pi / 4) * nose**2)
+    if nose == 0.4:
+        assert [s.key for s in strokes] == ["again/finish-1"]
+        assert "remaining stock beyond button reach" in setup(r)
+        assert not list(sites(r))
+    else:
+        assert strokes[0].key == f"again/{strategy.lower()}-1"
+        assert not r.rough_skips
+        assert len(list(sites(r))) == 1
+    assert replay(r, draft(r)).difference_mm2 < 1e-7
+
+
+def test_roughing_skip_needs_positive_proof(monkeypatch):
+    from turning.examples import blended_bore
+    from turning.planner import Builder
+
+    j = blended_bore()
+    first = j.operations[0]
+    again = replace(first, id="again", count=1, doc=None, leave_dia=0)
+
+    attempted = []
+    original = Builder.commit
+
+    def record(self, key, *args, **kwargs):
+        attempted.append(key)
+        return original(self, key, *args, **kwargs)
+
+    def failed(*args):
+        attempted.append("unresolved")
+        raise k.GeometryError("unresolved button sweep")
+
+    monkeypatch.setattr(k, "dilate", failed)
+    monkeypatch.setattr(Builder, "commit", record)
+    result = generate(replace(j, operations=(first, again)))
+    assert attempted.index("unresolved") < attempted.index("again/z-1")
+    assert not result.rough_skips
+    assert result.strokes[-1].key == "again/finish-1"
+
+
+def test_early_finished_face_clips_last_id_station_at_allowance_arc():
+    from math import sqrt
+
+    from turning.geometry import corner
+
+    j = faced_bore()
+    op = replace(j.operations[0], early_face=True)
+    p = corner(j.profiles[0], "v2", 1, rounded=True)
+    r = generate(replace(j, operations=(op,), profiles=(p,)))
+    # R1 centered at Z-1, radius 10. The early finish removed the cap to Z0.
+    limit = 10 - sqrt((1 + op.leave_dia / 2) ** 2 - 1)
+    levels = [
+        r.stock.history[s.first].command.path.b.imag + j.tools[0].nose
+        for s in r.strokes
+        if s.key.startswith("bore/z-")
+    ]
+    assert levels == pytest.approx([5 + i * op.doc for i in range(1, 13)] + [limit])
+    assert 0 < levels[-1] - levels[-2] < op.doc
+    assert replay(r, draft(r)).difference_mm2 < 1e-7

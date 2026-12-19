@@ -391,3 +391,9 @@ Select the later operation to see pink spans where its cut removed part of an ea
 Only selected contour edges coinciding with a stock boundary at the end of a profile, relief or groove with finishing enabled are tracked. A span must still be on the incoming boundary and be missing after the new cut. Isolated point contact has no length. Coincident definitions may name the same span twice under different operations. These lengths should not be summed across source operations. Unknown or operator-redeclared stock clears prior comparisons. Plain pauses preserve them. Parting is excluded.
 
 Wall check denotes a change in the number of planar stock faces. Verify the section visually. It does not determine physical attachment, rigidity or minimum wall thickness. Overlap views apply to successful generation only and never modify removal permission, posted motion, replay or the setup sheet.
+
+## Repeat boring and narrow corner stock
+
+Use the incoming stock and the current allowance mask after facing to set the longitudinal roughing grid. Keep clearance based on the entry geometry. On an ID entrance blend the outermost Z-cut station is limited by the remaining radial extent as well as the compensated profile. A previous finish can remove the entire wide end of the entrance. The operator's fixed DOC still applies up to the last smaller step.
+
+For a circular button, a center that touches remaining stock must lie within one nose radius of it. If all such centers lie in the protected region expanded by allowance plus nose radius, there is no positive-area cut at that stage. Skip profile roughing, record the reason in Setup, preserve the residual in Inspect and run requested finish passes. A failed geometric proof falls back to ordinary stroke validation. Other insert forms never use this disk-only shortcut. The check cannot certify that a candidate is safe to reach. Each actual stroke still requires complete insert and modeled holder checks.

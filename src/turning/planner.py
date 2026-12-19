@@ -137,6 +137,7 @@ class Result:
     # Half-open stroke ranges in operation order. Never infer ownership from display keys.
     stroke_ranges: tuple[tuple[int, int], ...] = ()
     face_schedules: tuple[FaceSchedule, ...] = ()
+    rough_skips: tuple[tuple[str, str], ...] = ()
 
 
 def _band_trial(builder, kept, distance, trace):
@@ -246,6 +247,7 @@ class Builder:
         self.state = StockState(self.blank)
         self.strokes = []
         self.face_schedules = []
+        self.rough_skips = []
         self.residuals = []
         self.clearance = job.clearance
         self.events = []
@@ -278,6 +280,28 @@ class Builder:
         self.barrier = False
         self.pose = None
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history), cycle))
+
+    def rough_remaining(self, op, mask, tool, center_exclusion):
+        """A round button can only touch stock within one radius of a legal center."""
+        remaining = k.common(self.state.shape, mask)
+        if not k.faces(remaining):
+            self.rough_skips.append((op.id, "no stock within roughing permission"))
+            return None
+        if tool.kind in (Kind.BUTTON, Kind.ID_BUTTON) and center_exclusion is not None:
+            # Any material outside the exclusion already gives a possible center.
+            # Only try the more expensive disk sum for narrow remnants. Failure
+            # of this optional proof must leave normal stroke validation intact.
+            try:
+                if not k.faces(k.subtract(remaining, center_exclusion)):
+                    centers = k.dilate(remaining, tool.nose)
+                    if not k.faces(k.subtract(centers, center_exclusion)):
+                        self.rough_skips.append(
+                            (op.id, "remaining stock beyond button reach at this allowance")
+                        )
+                        return None
+            except (k.GeometryError, RuntimeError):
+                pass
+        return remaining
 
     def rough_face(self, op, initial, target, face_pass):
         """Freeze the level grid at the current material front in the authorized zone."""
@@ -339,11 +363,12 @@ class Builder:
             extra = t.nose + leave
             start = z0 + extra + 0j
             end = complex(last.b.real + extra, R)
+            center_exclusion = None if face_only else k.offset(kept, extra)
             path = (
                 (k.Curve(start, complex(start.real, R)),)
                 if face_only
                 else chain_between(
-                    k.offset(kept, extra),
+                    center_exclusion,
                     start,
                     complex(rear + extra, R),
                     1j,
@@ -431,8 +456,8 @@ class Builder:
                 floor = profile_floor(path)
                 # Rebase once after facing and any early finish. An earlier
                 # operation may have reduced the OD or left only a short band.
-                remaining = k.common(self.state.shape, mask)
-                if not k.faces(remaining):
+                remaining = self.rough_remaining(op, mask, t, center_exclusion)
+                if remaining is None:
                     return
                 _, current_front, rim = limits(remaining, 1)
                 span = max(0, rim + t.nose - floor)
@@ -613,6 +638,7 @@ def generate(job: Job, clearance: Clearance | None = None):
         tuple(ends),
         tuple(ranges),
         tuple(b.face_schedules),
+        tuple(b.rough_skips),
     )
     if job.change_position or job.changes or job.park:
         from .transfers import plan

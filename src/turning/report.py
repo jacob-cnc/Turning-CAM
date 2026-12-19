@@ -109,6 +109,7 @@ def sequence_rows(r):
     yield ""
     yield "Operation order · excludes manual-change travel and park"
     faces = {s.operation: s for s in r.face_schedules}
+    skips = dict(r.rough_skips)
     for index, (op, (first, stop)) in enumerate(zip(j.operations, r.stroke_ranges, strict=True), 1):
         prefix = f"{index}. {op.name}   ·   {op.family.value}"
         if op.family == Family.BLOCK:
@@ -121,6 +122,8 @@ def sequence_rows(r):
         else:
             run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
             yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+        if reason := skips.get(op.id):
+            yield "    Profile roughing skipped · " + reason
         if face := faces.get(op.id):
             d = j.units.display
             if not face.levels:
