@@ -654,3 +654,25 @@ def test_failed_partial_frame_hides_old_stock_and_recovers(desktop, monkeypatch)
     assert w.preview.stock_item.isVisible()
     assert w.preview.tool_items[0].isVisible()
     w.close()
+
+
+def test_groove_finish_editor(desktop):
+    from turning.domain import GrooveFinish
+    from turning.examples import face_groove
+
+    app, _ = desktop
+    j = face_groove()
+    w = app.Window(j)
+    e = app.Editor(w, j, "operations", 0)
+    assert e.build() == j
+    control = e.form.controls["groove_finish"]
+    control.setCurrentIndex(list(GrooveFinish).index(GrooveFinish.SPLIT))
+    assert e.build().operations[0].groove_finish == GrooveFinish.SPLIT
+    assert "center" in e.finish_note.text()
+    o = replace(j.operations[0], rough=None, peck=0, groove_finish=GrooveFinish.FLOOR)
+    candidate = replace(j, operations=(o,))
+    f = app.Editor(w, candidate, "operations", 0)
+    assert f.build() == candidate
+    assert not f.form.isRowVisible(f.form.controls["peck"])
+    assert f.form.isRowVisible(f.form.controls["groove_finish"])
+    w.close()

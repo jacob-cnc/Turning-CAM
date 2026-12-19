@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from turning import kernel as k
 from turning.desktop.app import Window
 from turning.desktop.scene import section, xy
-from turning.examples import journal, stepped, twin_start
+from turning.examples import journal, split_relief, stepped, twin_start
 
 
 def compare(w):
@@ -51,12 +51,16 @@ def sample(app, job, count=240):
     w.show()
     app.processEvents()
     w.plan()
-    worker = w.worker
-    worker.wait()
-    app.processEvents()
-    if worker.error or not w.result:
-        raise RuntimeError(worker.error or "Generation did not finish")
     try:
+        worker = w.worker
+        worker.wait()
+        app.processEvents()
+        if worker.error or not w.result or not w.export_action.isEnabled():
+            raise RuntimeError(worker.error or "Generation did not finish")
+        if count == 0:
+            if job.operations[0].internal and "split at center" not in w.sheet.toPlainText():
+                raise RuntimeError("ID relief finish not in setup")
+            return {"moves": len(w.times), "comparison": compare(w)}
         # The normal slider slot chooses the moving mask while the timer is active.
         # Supply deterministic sample positions without any automatic intervening ticks.
         w.timer.start(600_000)
@@ -84,20 +88,34 @@ def sample(app, job, count=240):
 
 
 if __name__ == "__main__":
+    import argparse
     import os
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--midpoints", action="store_true", help="Check journal and ID split relief without timing"
+    )
+    options = parser.parse_args()
 
     if Path("C:/Windows/Fonts").exists():
         os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
     application = QApplication(["preview-cost", "-platform", "offscreen"])
+    if options.midpoints:
+        records = {
+            name: sample(application, job, 0)
+            for name, job in (("journal", journal()), ("id_relief", split_relief(True)))
+        }
+    else:
+        records = {
+            example.__name__: sample(application, example())
+            for example in (journal, stepped, twin_start)
+        }
     print(
         json.dumps(
             {
                 "qt": qVersion(),
                 "platform": application.platformName(),
-                "samples": {
-                    example.__name__: sample(application, example())
-                    for example in (journal, stepped, twin_start)
-                },
+                "samples": records,
             },
             indent=2,
         )

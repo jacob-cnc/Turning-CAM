@@ -28,6 +28,10 @@ def setup(r, evidence=None):
     for t in j.tools:
         rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
     for op in j.operations:
+        if op.family in (Family.GROOVE, Family.RELIEF) and op.finish:
+            rows.append(
+                f"{op.name}   Groove finish · {op.groove_finish.value}   T{op.finish.tool}   shared leave {u.display(op.leave_dia / 2):g} {u.value} per surface"
+            )
         if op.thread:
             t = op.thread
             from .threading import summary

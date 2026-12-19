@@ -142,6 +142,15 @@ class Family(StrEnum):
     BLOCK = "custom block"
 
 
+class GrooveFinish(StrEnum):
+    PATTERN = "repeat pattern"
+    WALLS = "walls only"
+    FLOOR = "floor only"
+    CONTINUOUS = "continuous"
+    SPLIT = "split at center"
+    SEPARATE = "separate walls and floor"
+
+
 class Grooving(StrEnum):
     PLUNGE = "progressive"
     STAGGER = "staggered"
@@ -235,6 +244,7 @@ class Operation:
     chip_break: float = 0
     part_stop: float | None = None  # physical diameter, blank follows the selected region
     grooving: Grooving = Grooving.PLUNGE
+    groove_finish: GrooveFinish = GrooveFinish.PATTERN
     thread: Thread | None = None
     moves: tuple[Motion, ...] = ()
     block: Block | None = None
@@ -406,7 +416,25 @@ def issues(job: Job) -> tuple[Finding, ...]:
             o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"
         )
         blade = o.family in (Family.GROOVE, Family.RELIEF, Family.PART)
+        require(
+            isinstance(o.groove_finish, GrooveFinish)
+            and (
+                o.groove_finish == GrooveFinish.PATTERN
+                or (o.family in (Family.GROOVE, Family.RELIEF) and o.finish is not None)
+            ),
+            "GROOVE_FINISH",
+            o.id,
+            "Groove finish requires an enabled groove or relief finisher",
+        )
         widths = (o.step, o.step_percent, o.overlap, o.plunges)
+        require(
+            o.rough is not None
+            or o.groove_finish == GrooveFinish.PATTERN
+            or not (any(widths) or o.peck or o.chip_break),
+            "GROOVE_SPACING",
+            o.id,
+            "Pecks and spacing apply only to the groove pattern",
+        )
         require(
             o.part_stop is None
             or (o.family == Family.PART and isfinite(o.part_stop) and o.part_stop >= 0),

@@ -13,8 +13,16 @@ from pathlib import Path
 
 import pytest
 
-from turning.domain import Family, Strategy, Units
-from turning.examples import divided_recesses, face_groove, journal, recesses, stepped, taper_trial
+from turning.domain import Family, GrooveFinish, Strategy, Units
+from turning.examples import (
+    divided_recesses,
+    face_groove,
+    journal,
+    recesses,
+    split_relief,
+    stepped,
+    taper_trial,
+)
 from turning.geometry import resolve
 from turning.kernel import Curve
 from turning.planner import generate
@@ -59,6 +67,13 @@ def fixtures():
     jobs["split"] = replace(sample, operations=(cap, land))
     jobs["partial"] = replace(sample, operations=(replace(cap, finish_edges=("C",)),))
     face = jobs["face"]
+    for style in GrooveFinish:
+        if style != GrooveFinish.PATTERN:
+            jobs["face_" + style.name.lower()] = replace(
+                face, operations=(replace(face.operations[0], groove_finish=style),)
+            )
+    jobs["relief_od"] = split_relief()
+    jobs["relief_id"] = split_relief(True)
     jobs["face_break"] = replace(
         face, operations=(replace(face.operations[0], step_percent=75, chip_break=0.2),)
     )

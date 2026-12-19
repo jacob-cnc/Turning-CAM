@@ -63,6 +63,86 @@
     "moves": 46,
     "trace_sha256": "9dd177e41940be9826ae993c2ad904300453c66e17585ad43d3e6be531e9d854"
   },
+  "face_continuous_IN": {
+    "arcs": 0,
+    "canonical_moves": 35,
+    "fixture_sha256": "97c574638e8317c27837e4d4b4630957ab8701763996a0e5775f751efffdf021",
+    "max_path_bound_mm": 1.0254801453431935e-11,
+    "moves": 34,
+    "trace_sha256": "098676075174a145b10edf29d6a1a11cef5315059443c499bb1ad9707d76e19f"
+  },
+  "face_continuous_MM": {
+    "arcs": 0,
+    "canonical_moves": 35,
+    "fixture_sha256": "acb2231a062ae75cd5c62830110f43f51e6d7dc5ba376fde1c0d1c5903e3e64e",
+    "max_path_bound_mm": 4.440892098500626e-16,
+    "moves": 34,
+    "trace_sha256": "ce3979a706318875dbb537e50f5d44e767313284ca95069aec787189d1a9c942"
+  },
+  "face_floor_IN": {
+    "arcs": 0,
+    "canonical_moves": 35,
+    "fixture_sha256": "ee69ae47f19b53b57b4f21ea4092eb8d531b3a567d27937d811faf79b38c2643",
+    "max_path_bound_mm": 1.0254801453431935e-11,
+    "moves": 34,
+    "trace_sha256": "77f1b7260ddd64e29e52086e0e0d843a62ab81a3424b6b4eaea3b079aad7f5ef"
+  },
+  "face_floor_MM": {
+    "arcs": 0,
+    "canonical_moves": 35,
+    "fixture_sha256": "e853a400c28a7c670f304c3b4d0f811489f95da0c1bb5dd9623dab67d0bad8e4",
+    "max_path_bound_mm": 4.440892098500626e-16,
+    "moves": 34,
+    "trace_sha256": "9bb14d8a58b582451133828689ae8a341fbf0ba2b17f70eec48b4e57a4426c87"
+  },
+  "face_separate_IN": {
+    "arcs": 0,
+    "canonical_moves": 47,
+    "fixture_sha256": "0cea6fa7fdee5dc77cfac42cbc37d5d41e907bd65917cb8c8ed2064b21d4a33b",
+    "max_path_bound_mm": 1.0254801453431935e-11,
+    "moves": 46,
+    "trace_sha256": "7334cc43db31fa8e5bc19a89f0fc128eff40ee5dfd1d7d2417e12674fef1b533"
+  },
+  "face_separate_MM": {
+    "arcs": 0,
+    "canonical_moves": 47,
+    "fixture_sha256": "3a17f57bf69b9a05d5e0108c1b9abfe28d2ddc32d3ae171eb1fe03db6565ac25",
+    "max_path_bound_mm": 4.440892098500626e-16,
+    "moves": 46,
+    "trace_sha256": "9ab9388585912b76b914ef019940d86543c793fea8a841be35273073a320e30f"
+  },
+  "face_split_IN": {
+    "arcs": 0,
+    "canonical_moves": 42,
+    "fixture_sha256": "b12d1346a7d5c6e903b22f1bb1d52d0f6f3825fb785b8048242d1f4e3b46e06f",
+    "max_path_bound_mm": 1.0255615567487431e-11,
+    "moves": 41,
+    "trace_sha256": "529a4ae77f68c425c7ceaca4b4c7075e83b90fd328bc1e80d34e1414e2b85c09"
+  },
+  "face_split_MM": {
+    "arcs": 0,
+    "canonical_moves": 42,
+    "fixture_sha256": "81299ccececc9716f7ac3907de2c42dda4744955ce77e4ed52864f7edf14e531",
+    "max_path_bound_mm": 4.440892098500626e-16,
+    "moves": 41,
+    "trace_sha256": "1aeb775055891a75a0893d70da9f859285f66774090acb3cddfde7507f8c928e"
+  },
+  "face_walls_IN": {
+    "arcs": 0,
+    "canonical_moves": 40,
+    "fixture_sha256": "b3d53bd113c2ee0dcc99e9205a26d0a5307f1a9191e28044dd35cfd97c2ca8ec",
+    "max_path_bound_mm": 1.0254801453431935e-11,
+    "moves": 39,
+    "trace_sha256": "a9040e14f2bfddabb385e37a805a0c9c496143f47e12d3e3e1658bd50fa67772"
+  },
+  "face_walls_MM": {
+    "arcs": 0,
+    "canonical_moves": 40,
+    "fixture_sha256": "f1ab7e2485ed08f81e3735ab81299498b60188602078ea6cc52213498345e123",
+    "max_path_bound_mm": 2.220446049250313e-16,
+    "moves": 39,
+    "trace_sha256": "7ca8173b7f86df1d380c6f4ab50e67267d1d76052d2d1659c58efe5aad4c8f74"
+  },
   "id_IN": {
     "arcs": 4,
     "canonical_moves": 94,
@@ -318,6 +398,38 @@
     "max_path_bound_mm": 1.0615952561465754e-14,
     "moves": 247,
     "trace_sha256": "3d679aa89f43423e4852b8bf6e615bc426ad4af13af34d7da4742e4db9c3d39b"
+  },
+  "relief_id_IN": {
+    "arcs": 0,
+    "canonical_moves": 71,
+    "fixture_sha256": "64c76352f949e3fd12f75a0e678ef54cd17afde39e6e53b7396afa423fac1f0e",
+    "max_path_bound_mm": 1.2229471185274222e-11,
+    "moves": 69,
+    "trace_sha256": "afa953861e2246c67766be05832acc1665e139a117841b97b0b14378490b45d7"
+  },
+  "relief_id_MM": {
+    "arcs": 0,
+    "canonical_moves": 71,
+    "fixture_sha256": "1604dca807978657d8cf71fae4196b8c83ba53aebb3a753fe721a0d0b821ea4d",
+    "max_path_bound_mm": 1.9860273225978185e-15,
+    "moves": 69,
+    "trace_sha256": "7e87d712ede4556403112879635dca6f5057d437809d80ec3307ce047dee115e"
+  },
+  "relief_od_IN": {
+    "arcs": 0,
+    "canonical_moves": 71,
+    "fixture_sha256": "e90c98a92c45bddeba13912664dbf6ea128bd88b1039abe93f30e1b460454fdc",
+    "max_path_bound_mm": 1.2229028189799844e-11,
+    "moves": 69,
+    "trace_sha256": "6bb482b154e0833d8ea3e6cdae932e9639e513f8bf56ab6d44dde7c94ceb6349"
+  },
+  "relief_od_MM": {
+    "arcs": 0,
+    "canonical_moves": 71,
+    "fixture_sha256": "03e40b5f8889c951175c9c8bf04167c4a7fcbab16513eeb9f37586cf34b0fb7c",
+    "max_path_bound_mm": 1.9860273225978185e-15,
+    "moves": 69,
+    "trace_sha256": "4bab277a730147314f12607b6d2a02e8ff8f5bf914e16f41471b9fc87653bc9c"
   },
   "split_IN": {
     "arcs": 0,

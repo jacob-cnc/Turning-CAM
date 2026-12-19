@@ -135,3 +135,19 @@ An operation uses one Thread tool and RPM. Set pitch or enter TPI. The latter co
 The selected zone and existing material must contain the entire crest-to-root band across the declared usable span. This deliberately treats usable length as uninterrupted. Put relief and end breaks outside those limits. Excess stock on the free side of the crest must be prepared first. The complete insert and modeled bar are checked on each candidate stroke. The return must clear the original nominal material. Spring passes and later operations get no assumed clearance inside a helix. The ideal profile clips the last partial pitch and reports excessive preview size instead of silently truncating it.
 
 The draft stores synchronized drives in comments. The replay reader derives their axial-equivalent registration error from the posted distance per revolution and phase relative to each start at the usable datum. It checks the unwrapped drift across each straight drive, including withdrawal, with a .0001 mm rejection threshold. It resweeps each decoded pass on scratch material and restores the incoming section before return. It then checks any later moves and final nominal stock. The physical thread stock difference stays unspecified. A manual recovery supplies an explicit start assumption even when retaining the same T number. Opaque text itself is never executed. These checks cannot qualify encoder phase, tracking, pullout timing, thread fit, tool orientation at the machine or tapping.
+
+
+## Rectangular grooves and relief
+
+Enable Finish and choose a finish path on the Operation tab. A separate finish tool keeps its own width, Q datum, radius, reach, feed, RPM and lateral capability. Every path uses the selected closed zone and current stock. A single shared leave is entered on diameter and applied at half that value on each surface. On a face groove, the smaller radius is the first wall. On an OD or ID groove, the more negative Z is first.
+
+| Finish path | Blade travel |
+|---|---|
+| Repeat pattern | Retain the pattern, spacing and pecks with the finish tool. This remains the default for earlier saved projects. |
+| Walls only | Plunge at each wall, stopping one shared leave above the nominal floor. |
+| Floor only | Traverse the floor with the shared leave retained on the walls. |
+| Continuous | Plunge at the first wall, traverse to the second and feed out. |
+| Split at center | Plunge at each wall and feed toward the same blade-center midpoint. |
+| Separate walls and floor | Plunge both walls to depth individually, then traverse from first to last. |
+
+Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.

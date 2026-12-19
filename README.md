@@ -24,6 +24,12 @@ Right-click **Tools** to compare snapshots, copy additions in either direction o
 
 ![Operator comparison of tool geometry and destination numbers](examples/catalog.png)
 
+### Finish a groove
+
+Try [OD split relief](examples/od_split_relief.json) or [ID split relief](examples/id_split_relief.json). T7 roughs with a 2 mm blade. T8 finishes from both walls toward the center and repeats the last layer as a spring pass. Under **Operation → Finish path**, switch to **Continuous** for one feed across the floor. Choose **Repeat pattern** to use the roughing strategy and pecks with the finish tool.
+
+![Two-stage internal relief with split finishing](examples/groove-finish.png)
+
 ### Review thread geometry
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.

@@ -28,6 +28,7 @@ from ..domain import (
     Division,
     Family,
     FormType,
+    GrooveFinish,
     Kind,
     Motion,
     Point,
@@ -414,6 +415,15 @@ class Editor(QDialog):
             f.add(
                 "grooving", "Groove pattern", o.grooving, [(x.value, x) for x in type(o.grooving)]
             )
+            f.add(
+                "groove_finish",
+                "Finish path",
+                o.groove_finish,
+                [(x.value.capitalize(), x) for x in GrooveFinish],
+            )
+            self.finish_note = QLabel()
+            self.finish_note.setWordWrap(True)
+            f.addRow(self.finish_note)
             spacing = [
                 ("Automatic", None),
                 ("Maximum step", "step"),
@@ -675,13 +685,38 @@ class Editor(QDialog):
                     0 if stages[0].readers["active"]() and not stages[1].readers["active"]() else 1
                 )
 
+            def groove_style():
+                if (
+                    f.readers["family"]() in (Family.GROOVE, Family.RELIEF)
+                    and stages[1].readers["active"]()
+                ):
+                    return f.readers["groove_finish"]()
+                return GrooveFinish.PATTERN
+
             def toggle():
                 show_kerf()
                 active = f.readers["family"]()
                 surface = active == Family.PROFILE
                 groove = active in (Family.GROOVE, Family.RELIEF, Family.PART)
                 part = active == Family.PART
-                plunge = groove and not part and f.readers["grooving"]().value != "traverse"
+                style = groove_style()
+                patterned = groove and (
+                    stages[0].readers["active"]() or style == GrooveFinish.PATTERN
+                )
+                plunge = patterned and not part and f.readers["grooving"]().value != "traverse"
+                self.finish_note.setText(
+                    {
+                        GrooveFinish.PATTERN: "Repeat the pattern and peck settings with the finish tool.",
+                        GrooveFinish.WALLS: "Plunge each wall. Keep the shared leave on the floor.",
+                        GrooveFinish.FLOOR: "Traverse the floor. Keep the shared leave on both walls.",
+                        GrooveFinish.CONTINUOUS: "Plunge the first wall, traverse the floor and feed out along the other wall.",
+                        GrooveFinish.SPLIT: "Plunge at each wall and feed toward the center from both sides.",
+                        GrooveFinish.SEPARATE: "Plunge both walls separately, then traverse the floor.",
+                    }[style]
+                )
+                f.setRowVisible(
+                    self.finish_note, groove and not part and stages[1].readers["active"]()
+                )
                 thread = active == Family.THREAD
                 counted = f.readers["counted"]()
                 radial = surface and f.readers["strategy"]() == Strategy.X
@@ -706,12 +741,13 @@ class Editor(QDialog):
                     "chip_break": plunge or part,
                     "part_stop": part,
                     **{k: plunge and f.readers["spacing"]() == k for _, k in spacing if k},
-                    "grooving": groove and not part,
+                    "grooving": patterned and not part,
+                    "groove_finish": groove and not part and stages[1].readers["active"](),
                     "leave_dia": surface or groove,
                     "finish_passes": surface or groove,
                     "spring": surface or groove or thread,
                     "cycle83": active == Family.DRILL,
-                    "peck": groove or active in (Family.DRILL, Family.SPOT),
+                    "peck": patterned or active in (Family.DRILL, Family.SPOT),
                 }.items():
                     f.setRowVisible(f.controls[key], visible)
                 f.labelForField(f.controls["face"]).setText(
@@ -747,6 +783,7 @@ class Editor(QDialog):
             f.controls["strategy"].currentIndexChanged.connect(toggle)
             f.controls["family"].currentIndexChanged.connect(toggle)
             f.controls["grooving"].currentIndexChanged.connect(toggle)
+            f.controls["groove_finish"].currentIndexChanged.connect(toggle)
             f.controls["spacing"].currentIndexChanged.connect(toggle)
             f.controls["counted"].toggled.connect(toggle)
             f.controls["cleanup"].toggled.connect(toggle)
@@ -754,8 +791,12 @@ class Editor(QDialog):
             toggle()
 
             def build():
+                finish_only = (
+                    groove_style() != GrooveFinish.PATTERN and not stages[0].readers["active"]()
+                )
                 plunge = (
-                    f.readers["family"]() in (Family.GROOVE, Family.RELIEF, Family.PART)
+                    not finish_only
+                    and f.readers["family"]() in (Family.GROOVE, Family.RELIEF, Family.PART)
                     and f.readers["grooving"]().value != "traverse"
                 )
                 part = f.readers["family"]() == Family.PART
@@ -763,6 +804,8 @@ class Editor(QDialog):
                 inactive = {key for _, key in spacing if key and key != choice}
                 if not plunge and not part:
                     inactive.add("chip_break")
+                if finish_only:
+                    inactive.add("peck")
                 if not part:
                     inactive.add("part_stop")
                 d = {
@@ -770,6 +813,7 @@ class Editor(QDialog):
                     for key, read in f.readers.items()
                     if key != "spacing"
                 }
+                d["groove_finish"] = groove_style()
                 if part:
                     error = show_kerf()
                     if error:

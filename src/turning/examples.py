@@ -400,3 +400,50 @@ def tapered_thread():
         Units.IN,
         name="Tapered OD review",
     )
+
+
+def split_relief(inside=False):
+    """Separate rough and finish blades with two finish cuts and a spring pass."""
+    from .domain import Family, GrooveFinish
+
+    j = face_groove()
+    t = replace(
+        j.tools[0],
+        name="Rough blade",
+        kind=Kind.ID_BLADE if inside else Kind.BLADE,
+        q=8 if inside else 6,
+        length=6,
+        projection=6.45,
+        bar_diameter=2,
+        lateral=False,
+    )
+    f = replace(t, name="Finish blade", number=8, width=1.6, lateral=True)
+    p = j.profiles[0]
+    corners = [(-5, 6), (-10, 6), (-10, 10), (-5, 10)]
+    p = replace(
+        p,
+        name="Relief window",
+        vertices=tuple(
+            replace(v, point=Point(*xy)) for v, xy in zip(p.vertices, corners, strict=True)
+        ),
+    )
+    o = j.operations[0]
+    o = replace(
+        o,
+        name="Split relief",
+        face=False,
+        family=Family.RELIEF,
+        internal=inside,
+        finish=replace(o.finish, tool=8),
+        groove_finish=GrooveFinish.SPLIT,
+        finish_passes=2,
+        spring=1,
+    )
+    return replace(
+        j,
+        name="ID split relief" if inside else "OD split relief",
+        stock=replace(j.stock, diameter=26 if inside else 20, pilot_diameter=12 if inside else 0),
+        profiles=(p,),
+        tools=(t, f),
+        operations=(o,),
+    )

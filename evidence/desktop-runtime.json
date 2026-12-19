@@ -25,6 +25,24 @@
       },
       "guest_kernel": "6.1.0-50-cloud-amd64",
       "machine_qualification": "unverified",
+      "midpoints": {
+        "id_relief": {
+          "comparison": {
+            "cut_midpoints": 14,
+            "different_samples": 0,
+            "max_per_cut": 0
+          },
+          "moves": 69
+        },
+        "journal": {
+          "comparison": {
+            "cut_midpoints": 11,
+            "different_samples": 8,
+            "max_per_cut": 7
+          },
+          "moves": 33
+        }
+      },
       "platform": "offscreen",
       "pyside": "6.12.1",
       "python": "3.11.2",
@@ -58,6 +76,24 @@
       },
       "guest_kernel": "6.12.117+deb13-cloud-amd64",
       "machine_qualification": "unverified",
+      "midpoints": {
+        "id_relief": {
+          "comparison": {
+            "cut_midpoints": 14,
+            "different_samples": 0,
+            "max_per_cut": 0
+          },
+          "moves": 69
+        },
+        "journal": {
+          "comparison": {
+            "cut_midpoints": 11,
+            "different_samples": 8,
+            "max_per_cut": 7
+          },
+          "moves": 33
+        }
+      },
       "platform": "offscreen",
       "pyside": "6.12.1",
       "python": "3.13.5",
@@ -90,6 +126,24 @@
         }
       },
       "machine_qualification": "unverified",
+      "midpoints": {
+        "id_relief": {
+          "comparison": {
+            "cut_midpoints": 14,
+            "different_samples": 0,
+            "max_per_cut": 0
+          },
+          "moves": 69
+        },
+        "journal": {
+          "comparison": {
+            "cut_midpoints": 11,
+            "different_samples": 8,
+            "max_per_cut": 7
+          },
+          "moves": 33
+        }
+      },
       "platform": "offscreen",
       "pyside": "6.12.1",
       "python": "3.11.9",
@@ -99,6 +153,6 @@
     }
   },
   "probe": "python -I -m turning.environment --desktop",
-  "sha256": "6ba6603217c2c0094a2b39c1ac4d54465ef2b58dc384353535da35c5b9287db8",
+  "sha256": "463ff1322d9d3624787f7155e9cda94395e8531024167f5a3f9149cf9de389ca",
   "wheel": "turning_cam-0.1.0a1-py3-none-any.whl"
 }

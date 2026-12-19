@@ -4,7 +4,7 @@ from math import ceil
 
 from . import kernel as k
 from .center import CenterMount, Drill
-from .domain import Family, Kind
+from .domain import Family, GrooveFinish, Kind
 from .engagement import sweep
 from .geometry import resolve
 from .longitudinal import extrema, limits
@@ -129,6 +129,21 @@ def part_center(rear, face, tool, leave):
     return face - leave - tool.width / 2
 
 
+def finish_tracks(style, first, last):
+    """Blade-center stations. Each pair gets its own entry and withdrawal."""
+    if last - first <= k.EPS:
+        return [(first, first)]
+    walls = [(first, first), (last, last)]
+    if style == GrooveFinish.WALLS:
+        return walls
+    if style == GrooveFinish.SPLIT:
+        middle = (first + last) / 2
+        return [(first, middle), (last, middle)]
+    if style == GrooveFinish.SEPARATE:
+        return [*walls, (first, last)]
+    return [(first, last)]
+
+
 def groove(b, op, profile):
     from .domain import Grooving
 
@@ -170,16 +185,21 @@ def groove(b, op, profile):
         if t.kind != axis:
             raise Rejected("Select a blade for the chosen side")
         m = mount(t)
-        span = end - start - t.width - 2 * leave
+        style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
+        pattern = style == GrooveFinish.PATTERN
+        # A partial finish retains the common rough leave on the omitted surface.
+        wall = op.leave_dia / 2 if style == GrooveFinish.FLOOR else leave
+        base = op.leave_dia / 2 if style == GrooveFinish.WALLS else leave
+        span = end - start - t.width - 2 * wall
         if part:
             station = part_center(l, h, t, leave)
         elif span < -k.EPS:
             raise Rejected("Blade too wide for groove plus wall leave")
-        floor = l + leave if axial else high - leave if inside else low + leave
-        if leave >= (h - l if axial else high - low):
+        floor = l + base if axial else high - base if inside else low + base
+        if base >= (h - l if axial else high - low):
             raise Rejected("Leave consumes the groove depth")
         if axial:
-            mask = k.box(floor, low + leave, h, high - leave)
+            mask = k.box(floor, low + wall, h, high - wall)
             entry = stock.front
             first = stock.diameter / 2 + t.width / 2 + cl.radial
             safe = entry + t.nose + cl.axial
@@ -190,7 +210,7 @@ def groove(b, op, profile):
                 mask = k.box(station - t.width / 2, floor, station + t.width / 2, high)
             else:
                 mask = k.box(
-                    l + leave, low if inside else floor, h - leave, floor if inside else high
+                    l + wall, low if inside else floor, h - wall, floor if inside else high
                 )
             entry = stock.diameter / 2
             if inside:
@@ -210,20 +230,23 @@ def groove(b, op, profile):
             far = max((p.real if axial else sign * p.imag) for p in extrema(existing))
             if far - sign * floor > t.length + k.EPS:
                 raise Rejected("Blade reach is shorter than the engaged depth")
-        traverse = op.grooving == Grooving.TRAVERSE and span > k.EPS
-        if traverse and not t.lateral:
-            raise Rejected("Traverse requires lateral cutting capability")
-        n = 0 if part else 1 if traverse else plunge_count(op, t, span) - 1
-        stations = (
-            [(start + end) / 2]
-            if not n
-            else [start + leave + t.width / 2 + span * i / n for i in range(n + 1)]
-        )
+        left = start + wall + t.width / 2
         if part:
-            stations = [station]
-        if op.grooving == Grooving.STAGGER:
-            stations = stations[::2] + stations[1::2]
-        for i, z in enumerate(stations[:1] if traverse else stations):
+            tracks = [(station, station)]
+        elif not pattern:
+            tracks = finish_tracks(style, left, left + span)
+        elif op.grooving == Grooving.TRAVERSE and span > k.EPS:
+            tracks = [(left, left + span)]
+        else:
+            n = plunge_count(op, t, span) - 1
+            stations = [(start + end) / 2] if not n else [left + span * i / n for i in range(n + 1)]
+            if op.grooving == Grooving.STAGGER:
+                stations = stations[::2] + stations[1::2]
+            tracks = [(z, z) for z in stations]
+        if any(abs(a - b) > k.EPS for a, b in tracks) and not t.lateral:
+            raise Rejected("Traverse requires lateral cutting capability")
+        for i, (z, target) in enumerate(tracks):
+            traverse = abs(target - z) > k.EPS
             cmds = []
             cur = home
 
@@ -238,8 +261,8 @@ def groove(b, op, profile):
             move(pose(first, clear), "position")
             move(pose(z, clear), "approach")
             prev = 0
-            distances = levels(depth, op.peck or depth)
-            if op.chip_break:
+            distances = levels(depth, op.peck or depth) if pattern else (depth,)
+            if pattern and op.chip_break:
                 # A previous stage may have cleared most of this station. Measure
                 # depth only within the full rounded blade's remaining sweep.
                 route = k.Curve(cur, pose(z, floor + sign * t.nose))
@@ -258,12 +281,15 @@ def groove(b, op, profile):
                 bottom = entry + sign * (t.nose - d)
                 move(pose(z, bottom), "cut")
                 if traverse:
-                    move(pose(stations[-1], bottom), "cut")
-                    move(pose(stations[-1], clear), "return")
+                    move(pose(target, bottom), "cut")
+                    move(pose(target, clear), "return" if pattern else "feed return")
+                if traverse and not pattern:
+                    # Already clear at the far end. Return directly to home.
+                    break
                 if op.chip_break and d < depth:
                     move(pose(z, bottom + sign * op.chip_break), "chip break")
                 else:
-                    move(pose(z, clear), "return")
+                    move(pose(z, clear), "return" if pattern else "feed return")
                 prev = d
             move(pose(first, clear), "return")
             move(home, "return")

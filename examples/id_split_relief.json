@@ -1,0 +1,151 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "ID split relief",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "relief",
+      "finish": {
+        "feed": 0.04,
+        "rpm": 600,
+        "tool": 8
+      },
+      "finish_edges": null,
+      "finish_passes": 2,
+      "groove_finish": "split at center",
+      "grooving": "progressive",
+      "id": "ring",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Split relief",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 2.0,
+      "plunges": 0,
+      "profile": "groove",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 450,
+        "tool": 7
+      },
+      "spring": 1,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "groove",
+      "name": "Relief window",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg0",
+          "point": {
+            "r": 6.0,
+            "z": -5.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg1",
+          "point": {
+            "r": 6.0,
+            "z": -10.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg2",
+          "point": {
+            "r": 10.0,
+            "z": -10.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg3",
+          "point": {
+            "r": 10.0,
+            "z": -5.0
+          },
+          "role": "contour"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 26.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 12.0,
+    "rear": -20.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 2.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "id_blade",
+      "lateral": false,
+      "length": 6.0,
+      "mount": 0.0,
+      "name": "Rough blade",
+      "nose": 0.2,
+      "number": 7,
+      "primary": 0.0,
+      "projection": 6.45,
+      "q": 8,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 2.0
+    },
+    {
+      "bar_diameter": 2.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "id_blade",
+      "lateral": true,
+      "length": 6.0,
+      "mount": 0.0,
+      "name": "Finish blade",
+      "nose": 0.2,
+      "number": 8,
+      "primary": 0.0,
+      "projection": 6.45,
+      "q": 8,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 1.6
+    }
+  ],
+  "units": "mm"
+}

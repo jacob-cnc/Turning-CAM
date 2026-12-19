@@ -23,7 +23,7 @@ The wheel contains project sources. The installer resolves external wheels indep
 
 The probe checks a semicircle Boolean, opens the journal in the real window, runs generation in the worker, checks the setup text, leading M2 guard and resweep, and renders the preview at 0%, 43% and 100% of nominal motion time. A draft hash covers the text displayed in the review pane, including comments. Replay measures serialization and geometry consistency for this one fixture. It cannot establish a general accuracy bound.
 
-The clean Windows wheel suite passed 189 tests. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
+The clean Windows wheel suite passed 199 tests. A later focused run on the same wheel passed 51 desktop, cycle and groove tests. It added seven cases covering exact blade width, both saved templates and decoded Q1 to Q4 touch datums. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
 
 The Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5 runs produced identical draft hashes and identical replay records. Each retained two arcs in 33 moves and showed moves 1, 14 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
 
@@ -35,7 +35,7 @@ Use `python -I research/playback.py` from the root with the installed desktop ex
 
 The player uses a fractional clock between slider positions. A delayed tick advances by at most 60 ms of wall time before the multiplier. Each frame starts from that move's accepted stock, even after a seek. The moving mask uses the insert's linear hull or arc ribbons, Qt rounding and clipping, or the axial drill sweep. A rapid or a move that removed nothing keeps the recorded stock. This mask can have display artifacts. Pausing recomputes the partial kernel sweep at the same fraction. A failed reconstruction hides the frame. Neither mask nor preview result is available as planner input.
 
-[Windows frame measurements](evidence/playback.json) use a subsequent wheel with refined Qt clipping scales. Its desktop check matched the earlier wheel and 24 targeted tests passed. The scale refinement has only been exercised on Windows.
+[Windows frame measurements](evidence/playback.json) were taken on the playback build. The later groove build in [desktop runtime evidence](evidence/desktop-runtime.json) includes the same clipping refinement. Windows, Debian 12 and Debian 13 all reproduced the same 33 journal and 69 ID relief midpoint results. The ID relief had zero sample differences across 14 cutting moves. All three runs had the same eight journal differences. Run `python -I research/playback.py --midpoints` on the installed build to repeat these two checks. The Linux guests ran the comparison function directly with the offscreen window.
 
 | Fixture | Moves | Median ms | 95th percentile ms | Worst ms | Updates above 24 ms |
 |---|---:|---:|---:|---:|---:|
@@ -52,7 +52,7 @@ The separate midpoint pass verified tool translation on all 280 movements. For t
 |Section|Journal divisions, shared shoulder, .0001 mm strip, analytic fillets, measured edges and reflected obstacles|Prove topology edits through more complex splits, multiple holes and narrow offsets. Conservative rejection remains possible on compound contacts.|
 |Planning|Face-first journal, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. A rejected generation may discard the whole candidate.|
 |Bushing|Compare supplied-motion matrix with the generated stepped bushing and ID groove first. Inspect the kerf and the discarded floor deviation in BUILD.md.|Qualify alternate tools and entry variants. Preserve both full-stock and part-only comparisons.|
-|Center and blade|Centerline spot, drill, explicit peck, flat ream, rectangular ID/OD and face grooves, side-cutting traverse, terminal cutoff|Profiled grooves, specialized relief and tapping remain open. Verify chip breaks and G83 on the intended setup.|
+|Center and blade|Centerline spot, drill, explicit peck, flat ream, rectangular ID/OD and face grooves, independent finish paths, side-cutting traverse, terminal cutoff|Profiled grooves, nonrectangular relief and tapping remain open. Verify chip breaks and G83 on the intended setup.|
 |Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
 |Manual|Controlled Quick Moves, operator stop, unknown-state barrier, input-unit check, append, tool signatures|Full handwritten parsing, detached regeneration, operator-managed shared catalog and external controller UI are outside the current desktop implementation.|
 |Inspection|Chronological residuals, conflict area with XØ/Z bounds, failed segment and mounted insert, noncutting edge when known, stage and T reference|Review scale and visibility on the actual operator display. A rejected alternative is diagnostic only. No guaranteed exact contact instant or physical interference assessment.|
@@ -126,6 +126,12 @@ The 2.9.10 interpreter and callback checks passed 40 fixtures with 3,538 planned
 44 interpreter fixtures passed LinuxCNC 2.9.10 with 3,622 planned moves, 144 arcs and 3,690 canonical movements. All 40 prior rows stayed unchanged. The new OD and ID quarter blends each preserve three clipped arcs in inch and metric programs. The largest commanded-path bound across fixtures remained below 5.13e-11 mm. After sharing the contour band logic, regeneration reproduced the same fixture bytes and passed comparison against the recorded interpreter traces.
 
 The installed Windows wheel passed 162 tests with two native checks skipped locally. The separate contact measurement checks cover five travel directions. The [research report](research/README.md) records 57 replayed paths and 15 planner rejections. No lathe, spindle, physical mount or runtime trajectory was tested.
+
+### Independent groove finish paths
+
+The [2.9.10 report](evidence/debian13-rs274-2.9.10.json) now covers 58 interpreter fixtures. The five new finish paths ran on the face groove in both G20 and G21. OD and ID relief used different roughing and finishing blades, split passes, two finish layers and one spring pass. These 14 new cases contributed 664 movements. All 44 earlier rows were identical. The combined results cover 4,286 planned moves, 144 arcs and 4,372 canonical movements. The largest callback path bound was below 5.13e-11 mm.
+
+Independent section checks probed both walls and the floor. With a 5 mm wide by 4 mm deep face groove and a .2 mm blade radius, the two uncut corner fillets total about .01716815 mm². Walls only retains another .635 mm² on the floor. Floor only retains another 1.016 mm² on the walls. Both use .127 mm physical leave. The OD and ID spring repeats removed no additional area at kernel resolution. A non-lateral finishing tool was rejected for split travel. Additional inch draft checks decoded the controlled point at each blade edge, the common center handoff and feed withdrawal. Both Q1 and Q2 OD and Q3 and Q4 ID matched the hand-calculated Z and physical radius targets within 1e-9 mm. These edge checks used the internal decoder. The native relief fixtures use Q6 and Q8 center datums. These tests address commanded geometry in the selected section and synthetic interpreter state. Workholding, blade side clearance, actual load and controller behavior remain unqualified.
 
 ### P11 offline exchange and launch
 
