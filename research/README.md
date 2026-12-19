@@ -44,3 +44,7 @@ Run `python -I research/boundaries.py` with the application installed from the r
 Run `python -I research/boundaries.py --templates` from an installation of the current wheel. The installed audit and the desktop chooser share the same registry. The audit needs no window or Qt installation. Every factory must return the same immutable job twice and survive serialization. The input digest identifies the template as supplied, before the change of units. Each output row identifies its units and listing digest. This mode regenerates motion separately for each unit system. Compare checkpoint counts, bounds and motion counts across each pair. The default saved-file mode still formats the same plan twice to isolate output effects.
 
 A small replay bound measures the discrepancy between planned material and material reconstructed from the formatted movements. Both use the same kernel and tool model. Review drawing accuracy, unresolved stock and the limitations field separately.
+
+### Regeneration after an edit
+
+Run `python -I research/resume.py` against the installed wheel. It first plans the Manual changes bushing. It raises the final parting RPM by 10, compares fresh generation with reuse and checks every planned motion and nonempty old, new and removed section. The review comparison includes the decoded stock replay, the listing and the setup sheet. Timings cover planning and review separately and exclude the extra comparisons and UI. Use multiple runs on an idle machine for performance conclusions. See [one Windows result](../evidence/resume-313.json).

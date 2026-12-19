@@ -523,3 +523,9 @@ Windows 3.13.18 wheel 44f177cb5eeda55b4e689970131a3d9e7c4e68870bea00022dd7049804
 ## CCGT insert suggestions
 
 Windows 3.13.18 installed wheel ed71cc7deb4cce14458ece9a647343cfba3f90a7e258523fd7f340cea5d410ea passed 131 tests across designation, desktop, environment, manual operation, replay and failure reproduction. A separate desktop install loaded all five CCGT entries from the picker in each unit system. The 060204 fixture rejected the previous 6 mm lengths. Entering measured 5 mm sides restored the mounted preview. The tests also override nose radius and retain Q and mounting angle. The lengths used here are test inputs only.
+
+## Verified operation reuse
+
+Windows Python 3.13.18 wheel 792a016778708be73586c21769a958d303859a47ca66c5a00cfb76c18cd9f218 passed 139 focused tests on environment, desktop, saved failures, transfers, manual operations, replay and reuse. Two more tests against the same installed wheel checked changed face permission and reordered stops. The first rejected land cut retained the same anchor, incoming material and conflict after an earlier partial face. A simulated replay failure and an edit followed by undo and redo during generation could not publish new cached motion.
+
+[Manual changes](evidence/resume-313.json) compared complete regeneration against reusing ten of eleven operations after the final kerf changed from 650 to 660 RPM. All 215 paths, the line map, the new listing, setup and replay evidence matched. The maximum two-sided physical bound across 487 nonempty input, output or removal sections was below 2.14e-14 mm. One run measured 5.33 seconds fresh and 2.57 seconds with reuse including replay. This compares two planning paths on one host, without measuring controller execution or establishing a timing guarantee.

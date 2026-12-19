@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from turning.planner import generate
+
 
 @pytest.fixture(scope="module")
 def desktop():
@@ -447,7 +449,7 @@ def test_block_without_dummy_tool(desktop):
     assert not advisories(job, ())
     result = app.Editor(w, job, "operations", 0).build()
     assert result.operations[0].rough is result.operations[0].finish is None
-    assert app.generate(result).events[0][-1] == "M0"
+    assert generate(result).events[0][-1] == "M0"
 
 
 def test_offline_project_launch_and_snapshot_reload(desktop, tmp_path, monkeypatch):
@@ -498,7 +500,7 @@ def test_scan_uses_attached_snapshot_or_project(desktop, tmp_path, monkeypatch):
     write_snapshot(path, (replace(tool, nose=0.4),))
     w.attach_snapshot(path)
     code = tmp_path / "sample.txt"
-    code.write_text(app.draft(app.generate(w.job)).text, encoding="utf8")
+    code.write_text(app.draft(generate(w.job)).text, encoding="utf8")
     monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(code), ""))
     messages = []
     monkeypatch.setattr(app.QMessageBox, "information", lambda _p, title, msg: messages.append(msg))
@@ -546,7 +548,7 @@ def test_prepared_taper_inspection(desktop):
     app, _ = desktop
     j = tapered_thread()
     w = app.Window(j)
-    result = app.generate(j)
+    result = generate(j)
     panel = w.inspection
     panel.snapshots(result, j.operations[0])
     assert "Quick Moves" in panel.info.text()
@@ -829,7 +831,7 @@ def test_detach_dialog_and_undo(desktop, monkeypatch):
     w = app.Window(job)
     w.detach_operation(0)
     assert "Generate" in w.statusBar().currentMessage()
-    w.result = app.generate(job)
+    w.result = generate(job)
     box = app.QMessageBox
     monkeypatch.setattr(box, "question", lambda *args: box.StandardButton.No)
     w.detach_operation(0)
@@ -1021,7 +1023,7 @@ def test_station_editor_and_typed_renumber(desktop):
     app, _ = desktop
     j = center_work()
     w = app.Window(j)
-    w.result = app.generate(j)
+    w.result = generate(j)
     e = app.Editor(w, j, "stock", 0)
     fields = e.positions.entries
     assert len(fields) == 4
@@ -1041,7 +1043,7 @@ def test_station_editor_and_typed_renumber(desktop):
     moved = t.build()
     assert moved.changes[0].previous == 7
     w.revise(replace(moved, units=Units.IN))
-    w.result = app.generate(w.job)
+    w.result = generate(w.job)
     check = app.Editor(w, w.job, "stock", 0)
     assert check.build() == w.job
     assert list(check.positions.entries)[-1] == (j.operations[2].id, 1, 7, 3)
@@ -1313,7 +1315,7 @@ def test_blank_to_journal(desktop, monkeypatch):
     monkeypatch.setattr(app.create.Start, "exec", select)
     app.create.operation(w)
     assert len(w.job.operations) == 1 and w.job.operations[0].face
-    result = app.generate(loads(dumps(w.job)))
+    result = generate(loads(dumps(w.job)))
     assert len(result.stock.history) == 33
     assert replay(result, app.draft(result)).difference_mm2 == 0
     for _ in range(4):
@@ -1725,7 +1727,6 @@ def test_inspect_individual_sections(desktop):
     from turning.desktop.inspection import Inspection
     from turning.domain import GrooveFinish
     from turning.examples import undercut_groove
-    from turning.planner import generate
 
     _app, instance = desktop
     j = undercut_groove()
@@ -1763,7 +1764,7 @@ def test_template_browser_search_and_preview(desktop, monkeypatch):
     def no_motion(*args):
         pytest.fail("Browsing ran the planner")
 
-    monkeypatch.setattr(app, "generate", no_motion)
+    monkeypatch.setattr(app, "generate_cached", no_motion)
     w = app.Window()
     initial = w.job
     d = app.templates.Browser(w, w.template_choices())
@@ -2003,7 +2004,6 @@ def test_inspect_earlier_contour_loss(desktop):
 def test_inspect_drill_point_and_flat_depth(desktop):
     from turning.desktop.inspection import Inspection
     from turning.examples import center_work
-    from turning.planner import generate
 
     j = center_work()
     panel = Inspection()
@@ -2475,4 +2475,52 @@ def test_small_ccgt_requires_measured_lengths(desktop, unit):
     d.form.controls["nose"].setText(".008" if unit == "in" else ".2")
     assert d.build().tools[0].nose == j.units.mm(0.008 if unit == "in" else 0.2)
     d.close()
+    w.close()
+
+
+def test_worker_reuses_only_verified_current_document(desktop, monkeypatch):
+    from turning import kernel as k
+    from turning import replay as replay_module
+    from turning.examples import center_work
+
+    app, instance = desktop
+    job = center_work()
+    w = app.Window(job)
+
+    def run():
+        w.plan()
+        worker = w.worker
+        assert worker.wait(30000)
+        instance.processEvents()
+        return worker
+
+    assert run().reused == 0
+    previous = w.prefix
+    a, b, c = job.operations
+    updated = replace(job, operations=(a, b, replace(c, finish=replace(c.finish, rpm=712))))
+    w.revise(updated)
+    assert w.result is None and w.prefix is previous and not w.code.toPlainText()
+
+    def reject(*_):
+        raise k.GeometryError("Injected failure while validating reused motion")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(replay_module, "boundary_bound", reject)
+        assert run().error
+        assert w.prefix is previous and not w.export_action.isEnabled()
+    w.plan()
+    pending = w.worker
+    w.undo()
+    w.redo()
+    assert pending.wait(30000)
+    instance.processEvents()
+    assert pending.discard and w.result is None and w.prefix is previous
+    assert run().reused == 2 and w.result.job == updated
+    assert "Reused 2/3" in w.statusBar().currentMessage()
+    w.new_document(updated)
+    assert w.prefix is None and run().reused == 0
+    w.undo()
+    assert w.prefix is None
+    w.undo()
+    assert w.job == job
     w.close()

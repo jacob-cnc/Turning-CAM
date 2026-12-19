@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from math import ceil, pi, sqrt
 
 from . import kernel as k
+from ._prefix import Boundary, Prefix, keys
 from .cancellation import checkpoint
 from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy
 from .finish import finish_levels
@@ -606,15 +607,28 @@ def _completed(job, b, entry, ends, ranges, count, event_count):
 def generate(job: Job, clearance: Clearance | None = None, *, progress=None):
     if clearance is not None:
         job = replace(job, clearance=clearance)
+    return _plan(job, progress, None, False)[0]
+
+
+def generate_cached(job: Job, previous: Prefix | None = None, *, progress=None):
+    """Desktop worker only. Publish the next prefix only after full draft replay."""
+    return _plan(job, progress, previous, True)
+
+
+def _plan(job, progress, previous, retain):
     try:
-        validated_fields(job)
+        fields = validated_fields(job)
     except ValueError as exc:
         raise Rejected(str(exc)) from exc
+    checkpoint()
     b = Builder(job)
     profiles = {p.id: p for p in job.profiles}
     ends = []
     ranges = []
-    for ordinal, op in enumerate(job.operations, 1):
+    identities = tuple(keys(fields)) if retain else ()
+    boundaries = previous.restore(b, identities, ends, ranges) if previous else []
+    reused = len(boundaries)
+    for ordinal, op in enumerate(job.operations[reused:], reused + 1):
         checkpoint()
         if progress is not None:
             progress(ordinal, len(job.operations), op.name)
@@ -633,6 +647,8 @@ def generate(job: Job, clearance: Clearance | None = None, *, progress=None):
         ranges.append((first, len(b.strokes)))
         if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK, Family.TAP):
             ends.append((op.id, b.state.shape))
+        if retain:
+            boundaries.append(Boundary.capture(b, ends))
     result = Result(
         job,
         b.state,
@@ -644,11 +660,12 @@ def generate(job: Job, clearance: Clearance | None = None, *, progress=None):
         tuple(b.face_schedules),
         tuple(b.rough_skips),
     )
+    prefix = Prefix(result, identities, tuple(boundaries)) if retain else None
     if job.change_position or job.changes or job.park:
         from .transfers import plan
 
-        return plan(result)
-    return result
+        result = plan(result)
+    return result, prefix, reused
 
 
 def _operation(b, op, profiles):

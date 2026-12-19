@@ -37,7 +37,7 @@ from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import corner, insert_vertex, resolve
-from ..planner import generate
+from ..planner import generate_cached
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
 from ..replay import ReplayDivergence
@@ -81,9 +81,10 @@ class Worker(QThread):
         if ordinal in (1, count) or ordinal % max(1, count // 100) == 0:
             self.progress.emit(f"Checking draft stroke {ordinal}/{count} · {name}")
 
-    def __init__(self, job):
+    def __init__(self, job, previous=None):
         super().__init__()
         self.job = job
+        self.previous = previous
         self.error = None
         self.diagnostic = None
         self.discard = False
@@ -98,7 +99,9 @@ class Worker(QThread):
             from ..replay import replay
 
             with cancellable(lambda: self.discard or self.isInterruptionRequested()):
-                result = generate(self.job, progress=self.planning)
+                result, prefix, reused = generate_cached(
+                    self.job, self.previous, progress=self.planning
+                )
                 checkpoint()
                 self.progress.emit("Preparing draft listing…")
                 code = draft(result)
@@ -108,6 +111,7 @@ class Worker(QThread):
                 self.progress.emit("Preparing setup and stock review…")
                 sheet = setup(result, evidence)
                 changes_by_op = changes(result)
+            self.prefix, self.reused = prefix, reused
             self.result, self.code, self.evidence = result, code, evidence
             self.setup_text, self.stock_changes = sheet, changes_by_op
         except CancelledError:
@@ -157,6 +161,7 @@ class Window(QMainWindow):
         self.snapshot = None
         self.machine = None
         self.worker = None
+        self.prefix = None
         self.undo_stack = []
         self.redo_stack = []
         self.index = 0
@@ -491,20 +496,26 @@ class Window(QMainWindow):
         self.undo_stack.append((self.job, self.document))
         if document is not None:
             self.document = document
+            self.prefix = None
         self.redo_stack.clear()
         self.job = j
         self.refresh()
 
+    def restore_document(self, job, document):
+        if document is not self.document:
+            self.prefix = None
+        self.job, self.document = job, document
+
     def undo(self):
         if self.undo_stack:
             self.redo_stack.append((self.job, self.document))
-            self.job, self.document = self.undo_stack.pop()
+            self.restore_document(*self.undo_stack.pop())
             self.refresh()
 
     def redo(self):
         if self.redo_stack:
             self.undo_stack.append((self.job, self.document))
-            self.job, self.document = self.redo_stack.pop()
+            self.restore_document(*self.redo_stack.pop())
             self.refresh()
 
     def context_menu(self, pos):
@@ -919,7 +930,7 @@ class Window(QMainWindow):
             return
         self.clear_review()
         self.redraw()
-        self.worker = Worker(self.job)
+        self.worker = Worker(self.job, self.prefix)
         self.run_action.setText("Cancel")
         self.worker.progress.connect(self.show_progress)
         self.worker.finished.connect(self.ready)
@@ -947,6 +958,7 @@ class Window(QMainWindow):
                 self.tabs.setCurrentWidget(self.inspection)
             self.statusBar().showMessage(w.error)
             return
+        self.prefix = w.prefix
         self.result = w.result
         self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
         self.export_action.setEnabled(True)
@@ -970,8 +982,11 @@ class Window(QMainWindow):
         if approaches and approaches[0].near:
             self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup · Check chuck")
             review = f"Check chuck · T{approaches[0].tool} move {approaches[0].move} · See Setup"
+        reuse = (
+            f"   ·   Reused {w.reused}/{len(self.job.operations)} operations" if w.reused else ""
+        )
         self.statusBar().showMessage(
-            f"{len(self.times)} moves    ·    {review}    ·    Offline only"
+            f"{len(self.times)} moves{reuse}    ·    {review}    ·    Offline only"
         )
 
     def pause(self):

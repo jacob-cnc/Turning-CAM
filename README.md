@@ -48,6 +48,8 @@ In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank fo
 
 ![Choosing the profile, tool and facing option](examples/addop.png)
 
+After an edit, press **F5** again. The status bar reports how many operations were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected operation. Tool-change travel and the full generated program are checked again.
+
 ### Inspect motion
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
