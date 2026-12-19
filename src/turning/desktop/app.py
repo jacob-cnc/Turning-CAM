@@ -216,11 +216,21 @@ class Window(QMainWindow):
 
     def identify(self, key):
         self.preview.highlight = key
-        self.redraw()
         keys = list(resolve(self.job.profiles[self.index]).zones)
         self.statusBar().showMessage(
             f"Zone {keys.index(key) + 1}" if key in keys else f"Vertex {key}"
         )
+        # Queue the rebuild until the scene has finished handling the click.
+        QTimer.singleShot(0, self.redraw)
+        if key not in keys:
+            row = next(
+                i for i, v in enumerate(self.job.profiles[self.index].vertices) if v.id == key
+            )
+            dlg = Editor(self, self.job, "profiles", self.index)
+            dlg.grid.setCurrentCell(row, 1)
+            dlg.grid.selectRow(row)
+            if dlg.exec():
+                self.revise(dlg.result_job)
 
     def select(self, item, *args):
         if item and (data := item.data(0, Qt.ItemDataRole.UserRole)):

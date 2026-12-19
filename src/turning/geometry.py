@@ -157,3 +157,20 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
     out = replace(p, vertices=p.vertices[:i] + (end, arc) + p.vertices[i + 1 :])
     resolve(out)
     return out
+
+
+def arc_solutions(a, b, radius):
+    """All radius-defined arcs between distinct points, ordered short before long."""
+    from math import sqrt
+
+    d = b - a
+    if abs(d) <= k.EPS or radius < abs(d) / 2:
+        raise k.GeometryError("Radius must be at least half the physical chord")
+    h = sqrt(max(0, (radius - abs(d) / 2) * (radius + abs(d) / 2)))
+    centers = (
+        ((a + b) / 2,)
+        if h < k.EPS
+        else tuple((a + b) / 2 + sign * 1j * d / abs(d) * h for sign in (1, -1))
+    )
+    curves = [k.Curve.arc(a, b, c, cw) for c in centers for cw in (False, True)]
+    return tuple(sorted(curves, key=lambda e: (abs(e.sweep), e.sweep)))

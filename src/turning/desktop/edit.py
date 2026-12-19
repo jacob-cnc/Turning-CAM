@@ -282,6 +282,92 @@ class Editor(QDialog):
             vertices, read = table(
                 ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows
             )
+            from PySide6.QtWidgets import QInputDialog
+
+            from ..geometry import arc_solutions, corner
+            from .arcs import Selector
+
+            grid = vertices.itemAt(0).widget()
+            self.grid = grid
+
+            def edit_arc():
+                i = grid.currentRow()
+                if i < 0:
+                    return
+                try:
+                    current = read()
+                    a, b = [
+                        Point.display(float(row[1]), float(row[2]), u).zx
+                        for row in (current[i - 1], current[i])
+                    ]
+                    radius, ok = QInputDialog.getDouble(
+                        self,
+                        "Radius-defined arc",
+                        f"Physical radius ({u.value})",
+                        u.display(abs(a - b) * 0.6),
+                        0,
+                        1e6,
+                        8,
+                    )
+                    if not ok:
+                        return
+                    dlg = Selector(self, arc_solutions(a, b, u.mm(radius)), u)
+                    if dlg.exec():
+                        c = dlg.choice
+                        for j, val in enumerate(
+                            [
+                                *xy(Point(c.center.real, c.center.imag)),
+                                "CW" if c.sweep < 0 else "CCW",
+                            ],
+                            4,
+                        ):
+                            grid.item(i, j).setText(val)
+                except ValueError as exc:
+                    QMessageBox.warning(self, "Arc", str(exc))
+
+            def trim(rounded):
+                i = grid.currentRow()
+                if i < 0:
+                    return
+                size, ok = QInputDialog.getDouble(
+                    self,
+                    "Radius" if rounded else "Chamfer",
+                    f"Physical size ({u.value})",
+                    u.display(0.25),
+                    0,
+                    1e6,
+                    8,
+                )
+                if not ok:
+                    return
+                try:
+                    before = build().profiles[index]
+                    after = corner(before, before.vertices[i].id, u.mm(size), rounded=rounded)
+                    grid.insertRow(i + 1)
+                    for row in (i, i + 1):
+                        v = after.vertices[row]
+                        values = [
+                            v.id,
+                            *xy(v.point),
+                            v.role.value,
+                            *xy(v.center),
+                            "CW" if v.clockwise else "CCW" if v.center else "",
+                        ]
+                        for col, val in enumerate(values):
+                            grid.setItem(row, col, QTableWidgetItem(val))
+                except (ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(self, "Corner", str(exc))
+
+            bar = QHBoxLayout()
+            for title, fn in [
+                ("Arc by radius…", edit_arc),
+                ("Round corner…", lambda: trim(True)),
+                ("Chamfer…", lambda: trim(False)),
+            ]:
+                button = QPushButton(title)
+                button.clicked.connect(fn)
+                bar.addWidget(button)
+            vertices.insertLayout(0, bar)
             name = QLineEdit(p.name)
             vertices.insertWidget(
                 0,

@@ -62,3 +62,31 @@ def test_review_invalidation(desktop):
     instance.processEvents()
     assert not w.result and not w.code.toPlainText()
     w.close()
+
+
+def test_arc_choices(desktop):
+    app, instance = desktop
+    import math
+
+    from turning.desktop.arcs import Selector
+    from turning.geometry import arc_solutions
+
+    w = app.Window()
+    choices = arc_solutions(3j, -3 + 4j, 2)
+    assert len(choices) == 4 and sum(abs(c.sweep) > math.pi for c in choices) == 2
+    assert len(arc_solutions(0, 2, 1)) == 2
+    with pytest.raises(ValueError):
+        arc_solutions(0, 2, 0.99)
+    dlg = Selector(w, choices, w.job.units)
+    dlg.show()
+    instance.processEvents()
+    for view, _ in dlg.views:
+        assert (
+            view.viewport()
+            .rect()
+            .contains(view.mapFromScene(view.scene().itemsBoundingRect()).boundingRect())
+        )
+    dlg.pick(choices[1])
+    assert dlg.choice == choices[1]
+    e = app.Editor(w, w.job, "profiles", 0)
+    assert e.grid.rowCount() == len(w.job.profiles[0].vertices)
