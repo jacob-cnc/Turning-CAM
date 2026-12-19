@@ -194,3 +194,46 @@ def test_bore_station_skips_axis_only_at_specified_ends(entry, park):
         assert token in out.text
         with pytest.raises(ValueError):
             verify(result, replace(out, text=out.text.replace(token, "", 1)))
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_contour_clips_air_without_changing_rough_stock(inside, monkeypatch):
+    from turning import longitudinal
+    from turning.accuracy import boundary_bound
+    from turning.playback import Timeline
+
+    job = make(inside, True, 0.35, Strategy.CONTOUR)
+    if inside:
+        job = replace(job, tools=(replace(job.tools[0], projection=4.0),))
+    job = replace(job, clearance=replace(job.clearance, cushion=0.32))
+    result = generate(job)
+    assert replay(result, draft(result)).max_boundary_bound_mm < 0.001
+    nose = job.tools[0].nose
+    side = -1 if inside else 1
+    rim = 6 if inside else 20
+    arcs = 0
+    for stroke in result.strokes:
+        if "/finish-" in stroke.key:
+            continue
+        moves = result.stock.history[stroke.first : stroke.stop]
+        feeds = [h.command.path for h in moves if h.command.feed_motion]
+        if not feeds:
+            continue
+        assert feeds[0].a.real - nose == pytest.approx(job.clearance.approach)
+        assert (
+            max(p.real for c in feeds[1:] for p in k.curve_extrema(c))
+            <= nose + job.clearance.cushion + k.EPS
+        )
+        assert side * (feeds[-1].b.imag - rim) == pytest.approx(nose)
+        arcs += sum(c.center is not None for c in feeds)
+        assert all(not k.faces(h.removed) for h in moves if not h.command.feed_motion)
+    assert arcs
+    monkeypatch.setattr(longitudinal, "trim_front", lambda path, plane: path)
+    reference = generate(job)
+
+    def before_finish(r):
+        first = next(s.first for s in r.strokes if "/finish-" in s.key)
+        return r.stock.history[first].before
+
+    assert boundary_bound(before_finish(reference), before_finish(result)) < 1e-7
+    assert Timeline.build(result).ends[-1] < Timeline.build(reference).ends[-1]

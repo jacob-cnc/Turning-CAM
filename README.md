@@ -226,6 +226,8 @@ After finishing, use **Inspect** and choose an amber section. Read **Stock conta
 
 For an already faced blank, choose **ID** or **OD** and leave **Include face** off. Draw the entrance as part of the contour. The chamfer or blend can cross the stock front. Keep the theoretical corner where it belongs, even in air. The planner uses the intersection with stock and follows the compensated contour onto the axial land. Review the entrance and any remaining material at the bottom in **Inspect**.
 
+On front-accessible profiles, **Contour** roughing trims the offset to the stock front plus the mounted insert reach and the configured cushion. Feed starts at the approach plane. The planner retains the original arc center and skips a face traverse when a prior pass already cleared the face. At the shoulder the tool feeds through the stock edge, then retracts through clearance under the usual insert and holder checks. **Paths** shows the insert anchor, so the path can extend past the material edge by the nose radius. Gray segments show travel.
+
 For successive passes of one ID profile with the same tool, the planner checks for radial backtracking at the front clearance plane. After withdrawing from the bore it can move directly to the next pass diameter there. The shorter rapid goes through the same stock and tool checks. When a tool station or final park is defined, the corresponding transfer can connect directly to the bore clearance point using checked single-axis moves. Without an explicit station at that end, the original entry or return is retained.
 
 ### Face and bore in one toolpath

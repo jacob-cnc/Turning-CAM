@@ -603,3 +603,9 @@ The subsequent Windows desktop build 8f2602d6 changes project row painting only.
 ### Independent compound-cut checks
 
 Five tests in tests/test_compound_stock.py compare a button cut to the analytic swept tube area at partial and full progress in both directions, check repeated removal, and compare inside and outside insert sweeps to a separate point classifier. The classifier uses a convex core separating plane with a continuous interval error bound. It probes a grid and points 0.0004 mm to either side of returned edges. The blended bore example checks half and full progress on engaged arcs. These are sampled witnesses, not a global proof. All five passed from the Windows Python 3.13 wheel.
+
+### Front-accessible contour roughing
+
+Windows Python 3.13 wheel bbe3bec8647356624ca521528ccc58fcdc5ce6889a9ed6480cf0dfda15e1b904 passed 105 focused tests. The synthetic ID and OD crossing cases use a 0.32 mm cushion. They compare pre-finish stock with and without front trimming and check for rapid contact. Combined face cases check the axial approach from the remaining face and skip a cleared radial traverse. Stock checks still reject an obstructed bar.
+
+Regenerated 170 fixed native inputs. Carried forward 166 records with identical interpreter input hashes and motion counts. Rechecked annulus_contour and journal_contour in both units using standalone LinuxCNC 2.9.10 and its offline geometry interpreter. All four matched, including 58 arcs across 486 motions, with maximum path bound below 0.000001 mm. No controller or machine involved.

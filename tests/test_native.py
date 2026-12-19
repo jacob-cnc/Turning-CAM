@@ -233,6 +233,14 @@ def fixtures():
     yield from undercut_fixtures()
     yield from tangent_fixtures()
     yield from annulus_fixtures()
+    od = journal()
+    yield from fixture_rows(
+        {
+            "journal_contour": replace(
+                od, operations=(replace(od.operations[0], strategy=Strategy.CONTOUR),)
+            )
+        }
+    )
     yield from cone_fixtures()
     yield from shelf_fixtures()
     yield from pair_fixtures()

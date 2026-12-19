@@ -28,6 +28,27 @@ def limits(s, side):
     )
 
 
+def trim_front(path, plane):
+    """Discard only a leading run ahead of the insert's axial entry plane."""
+    from .planner import crossings
+
+    for i, edge in enumerate(path):
+        if edge.a.real <= plane + k.EPS:
+            return path[i:]
+        if min(p.real for p in k.curve_extrema(edge)) >= plane - k.EPS:
+            continue
+        # Quarter turn maps Z to the radial axis. An arc may cross twice.
+        fractions = [
+            t
+            for y in crossings(edge.quarter_turn(), plane)
+            if (t := k.fraction(edge, complex(plane, -y))) is not None
+        ]
+        if not fractions:
+            raise Rejected("Could not resolve contour entry at stock front")
+        return (edge.portion(min(fractions), 1), *path[i + 1 :])
+    return ()
+
+
 def entrance_point(profile, kept, z, side):
     """Return the physical intersection of the stock face and the flared contour.
 
@@ -454,31 +475,44 @@ def plan(builder, op, p):
                     split_face_z=wall_front + extra if early else None,
                     early_pass=early_pass,
                 )
-            y = side * entrance[0].a.imag if entrance else target
-            seq = [
-                (pos(zsafe, y), "position"),
-                (pos(zsafe - cl.axial + cl.approach, y), "approach"),
-                (entrance[0].a if entrance else walls[0].a, "cut"),
-                *((c, "cut") for c in entrance),
-            ]
-            if face:
-                z = wall_front + extra
-                lead = face_lead()
-                if early_complete:
-                    r = lead[0].b.imag
-                    seq = [
-                        (complex(zsafe, r), "position"),
-                        (complex(zsafe - cl.axial + cl.approach, r), "approach"),
-                        (lead[0].b, "cut"),
-                    ]
-                else:
-                    seq = face_entry(z) + [(lead[0].b, "cut")]
-                seq.extend((c, "cut") for c in lead[1:])
-            seq.extend((c, "cut") for c in walls)
+            contour = not finishing and op.strategy == Strategy.CONTOUR
+            lead = face_lead() if face else entrance
+            if face and early_complete:
+                lead = lead[1:]
+            run = (*lead, *walls)
+            radial_entry = face is not None and not early_complete
+            approach_z = zsafe - cl.axial + cl.approach
+            if contour:
+                contact_z = limits(builder.state.shape, side)[1] + m.insert.support(-1)
+                approach_z = contact_z + cl.approach
+                if radial_entry and run[0].a.real >= contact_z - k.EPS:
+                    # The face was roughed separately. Start on the entry blend.
+                    radial_entry = False
+                    run = run[1:]
+                run = trim_front(run, contact_z + cl.cushion)
+                if not run:
+                    return
+            if radial_entry:
+                seq = face_entry(wall_front + extra) + [(lead[0].b, "cut")]
+                run = run[1:]
+            else:
+                start = run[0].a
+                seq = [
+                    (complex(zsafe, start.imag), "position"),
+                    (complex(approach_z, start.imag), "approach"),
+                    (start, "cut"),
+                ]
+            seq.extend((c, "cut") for c in run)
             end = walls[-1].b
+            if contour:
+                # Stop feeding at the pilot/OD tangency. Only the remaining
+                # clearance leg may be rapid, subject to normal stock checks.
+                contact = min(ysafe, rim + m.insert.support(-side * 1j))
+                if side * end.imag < contact - k.EPS:
+                    seq.append((pos(end.real, contact), "cut"))
             seq.extend(
                 [
-                    (pos(end.real, max(ysafe, side * end.imag)), "cut"),
+                    (pos(end.real, max(ysafe, side * end.imag)), "withdraw" if contour else "cut"),
                     (pos(zsafe, max(ysafe, side * end.imag)), "withdraw"),
                 ]
             )

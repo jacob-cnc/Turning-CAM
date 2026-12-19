@@ -354,7 +354,7 @@ class Builder:
         z0 = first.a.real
         cl = self.clearance
 
-        from .longitudinal import limits
+        from .longitudinal import limits, trim_front
 
         rear, window_front, _ = limits(zone, 1)
         if window_front <= z0 + k.EPS and front > z0 + k.EPS:
@@ -452,19 +452,33 @@ class Builder:
                         split_face_z=start.real if op.early_face and not face_only else None,
                         early_pass=early_pass,
                     )
+                run = path[int(skip_face) :]
+                entry = path[0].b if skip_face else start
+                approach_z = zsafe - cl.axial + cl.approach
+                contour_pass = not finishing and op.strategy == Strategy.CONTOUR
+                if contour_pass:
+                    contact_z = limits(self.state.shape, 1)[1] + m.insert.support(-1)
+                    approach_z = contact_z + cl.approach
+                    if not skip_face and start.real >= contact_z - k.EPS:
+                        run = run[1:]
+                    run = trim_front(run, contact_z + cl.cushion)
+                    if not run:
+                        return
+                    entry = run[0].a
                 steps = [
-                    (complex(zsafe, 0), "position"),
-                    (complex(zsafe - cl.axial + cl.approach, 0), "approach"),
-                    (start, "cut"),
+                    (complex(zsafe, entry.imag), "position"),
+                    (complex(approach_z, entry.imag), "approach"),
+                    (entry, "cut"),
+                    *((c, "cut") for c in run),
                 ]
-                if skip_face:
-                    steps = [
-                        (complex(zsafe, path[0].b.imag), "position"),
-                        (complex(zsafe - cl.axial + cl.approach, path[0].b.imag), "approach"),
-                        (path[0].b, "cut"),
-                    ]
-                steps.extend((c, "cut") for c in path[int(skip_face) :])
-                stroke(label, [*steps, (complex(end.real, rsafe), "withdraw")], optional)
+                if contour_pass:
+                    contact_r = rsafe - cl.radial
+                    if end.imag < contact_r - k.EPS:
+                        steps.append((complex(end.real, contact_r), "withdraw"))
+                    steps.append((complex(end.real, rsafe), "return"))
+                else:
+                    steps.append((complex(end.real, rsafe), "withdraw"))
+                stroke(label, steps, optional)
 
             def rough():
                 floor = profile_floor(path)

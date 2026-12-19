@@ -184,3 +184,35 @@ def test_profile_floor_detects_arc_interior_and_reports_collapsed_wall():
         profile_floor((face, blend))
     wall = k.Curve.rotate(blend.b, -3 + 6j, -pi)
     assert profile_floor((face, blend, wall)) == pytest.approx(4)
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_contour_after_facing_uses_live_front_and_skips_face_retrace(inside):
+    from turning.examples import faced_bore
+    from turning.longitudinal import limits
+    from turning.replay import replay
+
+    j = faced_bore() if inside else journal()
+    op = replace(j.operations[0], strategy=Strategy.CONTOUR)
+    result = generate(replace(j, operations=(op,)))
+    assert replay(result, draft(result)).max_boundary_bound_mm < 0.001
+    checked = 0
+    for stroke in result.strokes:
+        if "/contour-" not in stroke.key and "/correction-" not in stroke.key:
+            continue
+        history = result.stock.history[stroke.first : stroke.stop]
+        stock_front = limits(history[0].before, 1)[1]
+        assert stock_front < j.stock.front
+        feed = [h.command for h in history if h.command.feed_motion]
+        contact = stock_front + feed[0].tool.insert.support(-1)
+        assert feed[0].path.a.real == pytest.approx(contact + j.clearance.approach)
+        assert feed[0].path.b.real <= contact + j.clearance.cushion + k.EPS
+        assert all(
+            c.path.center is not None
+            or c.path.a.real < contact - k.EPS
+            or c.path.a.imag == pytest.approx(c.path.b.imag)
+            for c in feed
+        )
+        assert all(not k.faces(h.removed) for h in history if not h.command.feed_motion)
+        checked += 1
+    assert checked
