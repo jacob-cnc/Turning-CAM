@@ -8,7 +8,7 @@ from pathlib import Path
 from time import monotonic
 
 from PySide6.QtCore import QSignalBlocker, Qt, QThread, QTimer
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QColor, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -21,10 +21,12 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QSlider,
     QSplitter,
     QTabWidget,
     QTextBrowser,
+    QTextEdit,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -217,6 +219,11 @@ class Window(QMainWindow):
             )
         )
         col.addWidget(self.preview)
+        self.source = QLabel()
+        self.source.setTextFormat(Qt.TextFormat.PlainText)
+        self.source.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.source.setStyleSheet("color:#82e9d5;font:10pt Consolas;")
+        col.addWidget(self.source)
         row = QHBoxLayout()
         col.addLayout(row)
         self.play = QPushButton("Play")
@@ -247,6 +254,7 @@ class Window(QMainWindow):
         self.code = QPlainTextEdit()
         self.code.setReadOnly(True)
         self.tabs.addTab(self.code, "Draft listing")
+        self.tabs.currentChanged.connect(self.follow_source)
         helpbox = QTextBrowser()
         helpbox.setHtml("""<h2>Start a job</h2>
         <p>New (Ctrl+N) opens a fresh stock definition in the current units. Check diameter, rear and front Z and the optional pilot. Undo restores the previous job. Add a tool from the example list and confirm the actual dimensions.</p>
@@ -261,7 +269,7 @@ class Window(QMainWindow):
         <p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on Zones and keep Include face and Follow entire selected region enabled. This faces the full blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock obstructing the next pass. In the second operation disable Include face and select both land zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish enabled. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p><p><b>Finish selected spans.</b> On Journal, choose C and J under Finish extent to finish the face and the first half of the land. The joining arc belongs to both surfaces. With early finishing enabled, the face runs after face roughing and the arc starts the later land pass. Choose C and D instead to leave J for another operation. The two spans are approached separately. Choose the wall alone to leave face stock. Requested finish and spring passes apply to an early face as well as the later profile. Inspect the small amount of material the nose may remove next to a selected edge.</p>
         <h3>Finish extent</h3><p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to follow. On the journal, clear Follow entire selected region and pick only J → D. The whole roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half of the land as far as the nose permits. Pick adjacent face and land edges together for a continuous transition. The insert may touch neighboring material within the granted zone. A missing edge or unproven exit stops generation.</p>
-        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot dimensions, tools in first-use order, operations and remaining material, including any unreachable sharp corners. In Report, select Setup sheet only as the file type to omit the draft listing. Review any handwritten tool calls separately. The listing stops before any motion. No controller connection.</p>""")
+        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Pause and open Draft listing to see the highlighted source line. Several movements can share a G83 block or TAP annotation. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot dimensions, tools in first-use order, operations and remaining material, including any unreachable sharp corners. In Report, select Setup sheet only as the file type to omit the draft listing. Review any handwritten tool calls separately. The listing stops before any motion. No controller connection.</p>""")
         helpbox.append("""<h2>Spot, drill and ream · millimeters</h2>
         <p>Start with the matching template. T1 spots to Z−1.5. T2 drills to tip Z−24 in 5 mm pecks. T3 reams to Z−18 and returns at feed. Compare the conical pilot bottom with the flat end of the reamed section. The Bushing section template assumes a Ø10 through pilot. The Stepped bushing starts solid.</p>
         <h2>Blind tapped hole · nominal review</h2>
@@ -333,6 +341,7 @@ class Window(QMainWindow):
         self.play.setEnabled(False)
         self.slider.setEnabled(False)
         self.slider.setValue(0)
+        self.mark_source(None)
         self.code.clear()
         self.sheet.clear()
         self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
@@ -932,6 +941,35 @@ class Window(QMainWindow):
             self.play.setText("Play")
         self.seek(position)
 
+    def follow_source(self, *_):
+        if self.tabs.currentWidget() is not self.code or self.source_line is None:
+            return
+        cursor = QTextCursor(self.code.document().findBlockByNumber(self.source_line - 1))
+        if not self.code.textCursor().hasSelection():
+            self.code.setTextCursor(cursor)
+            self.code.centerCursor()
+
+    def mark_source(self, line):
+        if line is None:
+            self.source_line = None
+            self.source.hide()
+            self.source.clear()
+            self.source.setToolTip("")
+            self.code.setExtraSelections([])
+        elif line != self.source_line:
+            self.source_line = line
+            block = self.code.document().findBlockByNumber(line - 1)
+            mark = QTextEdit.ExtraSelection()
+            mark.cursor = QTextCursor(block)
+            mark.format.setBackground(QColor("#195268"))
+            mark.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
+            self.code.setExtraSelections([mark])
+            label = f"Draft L{line}   {block.text()}"
+            self.source.setText(label)
+            self.source.setToolTip(label)
+            self.source.show()
+            self.follow_source()
+
     def seek(self, value):
         if not self.result or not self.times:
             return
@@ -944,12 +982,14 @@ class Window(QMainWindow):
         except (ValueError, RuntimeError) as exc:
             self.timer.stop()
             self.play.setText("Play")
+            self.mark_source(None)
             self.readout.setText("Frame unavailable")
             self.preview.hide_frame()
             self.statusBar().showMessage(f"Cannot display partial stock at move {i + 1}: {exc}")
             return
         if self.readout.text() == "Frame unavailable":
             self.statusBar().showMessage("Preview restored    ·    Offline only")
+        self.mark_source(self.review_listing.motion_lines[i])
         self.slider.setToolTip(f"Nominal motion {d:.2f} / {self.times[-1]:.2f} s")
         v = rec.command.path.point(f) + rec.command.tool.control
         u = self.job.units

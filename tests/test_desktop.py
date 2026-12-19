@@ -572,6 +572,15 @@ def test_clock_and_kernel_pause(desktop, monkeypatch):
     )
     mid = (w.times[i - 1] + w.times[i]) / 2
     w.slider.setValue(round(100000 * mid / w.times[-1]))
+    line = w.review_listing.motion_lines[i]
+    block = w.review_listing.text.splitlines()[line - 1]
+    assert block.startswith(("G2 ", "G3 "))
+    assert w.source.text() == f"Draft L{line}   {block}"
+    w.tabs.setCurrentWidget(w.code)
+    assert w.code.textCursor().blockNumber() == line - 1
+    marks = w.code.extraSelections()
+    assert marks[0].cursor.block().text() == block
+    w.tabs.setCurrentIndex(0)
     calls = []
     original = Record.frame
 
@@ -607,6 +616,7 @@ def test_clock_and_kernel_pause(desktop, monkeypatch):
     assert w.cursor == 0
     w.refresh()
     assert not w.timer.isActive() and w.preview.stock_item is None
+    assert not w.code.extraSelections() and not w.source.text() and w.source.isHidden()
     w.close()
 
 
@@ -976,6 +986,31 @@ def test_tap_editor_and_inspection(desktop):
     assert "Z-16" in w.inspection.info.text()
     w.slider.setValue(100000)
     assert isinstance(w.preview.mounted.insert, Tap)
+    tap = next(
+        i for i, s in enumerate(w.code.toPlainText().splitlines(), 1) if s.startswith("(TAP ")
+    )
+    children = w.review_listing.children(tap)
+    assert len(children) == 2
+    for i in children:
+        w.seek(50000 * (w.times[i - 1] + w.times[i]) / w.times[-1])
+        assert w.source_line == tap and "(TAP " in w.source.text()
+    w.close()
+
+
+def test_peck_cycle_source(desktop):
+    app, instance = desktop
+    j = app.stepped()
+    w = app.Window(replace(j, operations=(replace(j.operations[2], cycle83=True, peck=5),)))
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert "G83 " in w.source.text()
+    line = w.source_line
+    assert len(w.review_listing.children(line)) > 4
+    w.slider.setValue(100000)
+    assert w.source_line == line
+    marks = w.code.extraSelections()
+    assert marks[0].cursor.blockNumber() == line - 1
     w.close()
 
 
