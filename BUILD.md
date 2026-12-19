@@ -349,3 +349,9 @@ The project writer and planner share the closed field and domain checks. Validat
 ### Template preview
 
 The [chooser](src/turning/desktop/templates.py) builds the same immutable examples used for editing. Search includes names, tool numbers and operations. Prefer name matches, then use the best matching operation for the drawing. The [shared preview](src/turning/desktop/scene.py) renders the authored target on the original stock. A thread adds its ideal section. No planning or stock replay runs while browsing. Confirming returns the displayed job to the existing machine-defaults review and undoable revision path.
+
+### OD and ID finish timing
+
+The [shared finish code](src/turning/finish.py) resolves selected spans before separating the radial face prefix at its compensated Z. An adjacent constant-contact connector stays on the subsequent profile. A gap between selected edges requires separate verified approaches. Without a selected face, early timing does not introduce any face finish. The complete face-only window stays on its own schedule.
+
+One function supplies one-based finish levels to outside, bore, recess and blade planners. Divide the physical leave equally across the programmed finish count and repeat the zero-leave level for every spring pass. For an early face, complete that schedule before profile roughing. After roughing, complete the same schedule on the profile. Face cuts that are deliberate finish or spring strokes remain mandatory even at zero removal. Every pass still requires verified motion through the current stock.

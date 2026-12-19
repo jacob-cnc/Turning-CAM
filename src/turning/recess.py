@@ -7,7 +7,7 @@ from math import ceil
 from . import kernel as k
 from .domain import Kind, Strategy
 from .engagement import forbidden
-from .finish import restricted
+from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .planner import cleanup, contour_levels, crossings, schedule
 from .stock import Command, Rejected
@@ -238,7 +238,6 @@ def plan(builder, op, region, zone):
     if op.rough:
         stage(op.rough, leave)[0]()
     if op.finish:
-        for i in range(op.finish_passes + op.spring):
-            left = max(0, op.finish_passes - i - 1) * leave / op.finish_passes
-            stage(op.finish, left)[1](f"finish-{i + 1}", False)
+        for index, left in finish_levels(op):
+            stage(op.finish, left)[1](f"finish-{index}", False)
     builder.residuals.append((op.id, k.common(builder.state.shape, zone)))

@@ -7,6 +7,7 @@ from . import kernel as k
 from .center import CenterMount, Drill
 from .domain import Family, GrooveFinish, Kind
 from .engagement import sweep
+from .finish import finish_levels
 from .geometry import resolve
 from .longitudinal import extrema, limits
 from .planner import levels
@@ -154,9 +155,8 @@ def blade_stages(op):
     if op.rough:
         yield "rough", op.rough, op.leave_dia / 2
     if op.finish:
-        for i in range(op.finish_passes + op.spring):
-            extra = max(0, op.finish_passes - i - 1) * op.leave_dia / (2 * op.finish_passes)
-            yield f"finish-{i + 1}", op.finish, extra
+        for index, extra in finish_levels(op):
+            yield f"finish-{index}", op.finish, extra
 
 
 def groove_windows(zone, face):

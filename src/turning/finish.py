@@ -8,6 +8,13 @@ from .geometry import incoming
 from .stock import Command, Rejected
 
 
+def finish_levels(op):
+    """One-based pass and remaining physical allowance. Keep all spring passes."""
+    leave = op.leave_dia / 2
+    for index in range(1, op.finish_passes + op.spring + 1):
+        yield index, max(0, op.finish_passes - index) * leave / op.finish_passes
+
+
 def selected_runs(profile, keys, path, side, offset, *, require_all=True):
     """Split merged OCCT edges at projected authored vertices.
 
@@ -99,6 +106,22 @@ def clip_runs(runs, side, outer):
             yield tuple(kept)
 
 
+def face_runs(runs, z, early):
+    """Separate the compensated face after resolving adjoining edge ownership.
+
+    The transition arc stays with the profile. Disjoint runs stay disjoint.
+    """
+    for run in runs:
+        count = 0
+        for edge in run:
+            if edge.center is not None or max(abs(edge.a.real - z), abs(edge.b.real - z)) > k.EPS:
+                break
+            count += 1
+        selected = run[:count] if early else run[count:]
+        if selected:
+            yield selected
+
+
 def restricted(
     builder,
     op,
@@ -115,21 +138,15 @@ def restricted(
     *,
     intermediate=False,
     outer=None,
+    split_face_z=None,
+    early_pass=False,
 ):
     side = -1 if op.internal else 1
     runs = selected_runs(profile, op.finish_edges, path, side, extra, require_all=not intermediate)
     if outer is not None:
         runs = clip_runs(runs, side, outer)
-    return follow_runs(
-        builder, op, settings, m, runs, mask, home, clear_r, key, optional, outer=outer
-    )
-
-
-def follow_runs(
-    builder, op, settings, m, runs, mask, home, clear_r, key, optional=False, *, outer=None
-):
-    """Route already resolved finish spans, validating all entries and withdrawals."""
-    side = -1 if op.internal else 1
+    if split_face_z is not None:
+        runs = face_runs(runs, split_face_z, early_pass)
     for index, run in enumerate(runs, 1):
         # Entry can remove the terminal footprint, but it cannot silently
         # traverse an unrelated land to approach a selected edge.

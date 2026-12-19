@@ -5,6 +5,7 @@ from math import pi
 
 from . import kernel as k
 from .domain import Kind, Role, Strategy
+from .finish import finish_levels
 from .geometry import resolve
 from .stock import Command, Rejected
 from .tooling import mount
@@ -149,18 +150,6 @@ def bore_face(p, zone, datum, rear, rim):
     return face, keys
 
 
-def face_runs(runs, z, early):
-    for run in runs:
-        count = 0
-        for edge in run:
-            if edge.center is not None or max(abs(edge.a.real - z), abs(edge.b.real - z)) > k.EPS:
-                break
-            count += 1
-        selected = run[:count] if early else run[count:]
-        if selected:
-            yield selected
-
-
 def plan(builder, op, p):
     from .planner import cleanup, contour_levels, crossings, schedule
 
@@ -300,7 +289,7 @@ def plan(builder, op, p):
             stroke(
                 key,
                 face_entry(z) + [(complex(z, -rim), "cut"), (complex(zsafe, -rim), "withdraw")],
-                True,
+                not finishing,
             )
 
         def face_lead():
@@ -314,17 +303,26 @@ def plan(builder, op, p):
 
         def trace(key, optional, *, early_pass=False):
             if finishing and op.finish_edges:
-                from .finish import follow_runs, selected_runs
+                from .finish import restricted
 
                 path = finish_path()
                 if face:
                     path = (*face_lead(), *path)
-                runs = selected_runs(p, op.finish_edges, path, side, extra)
-                if early:
-                    # Resolve both adjoining owners before separating stages. The
-                    # constant-contact connector belongs with the bore pass.
-                    runs = face_runs(runs, wall_front + extra, early_pass)
-                return follow_runs(builder, op, settings, m, runs, allowed, home, side * ysafe, key)
+                return restricted(
+                    builder,
+                    op,
+                    p,
+                    settings,
+                    m,
+                    path,
+                    allowed,
+                    extra,
+                    home,
+                    side * ysafe,
+                    key,
+                    split_face_z=wall_front + extra if early else None,
+                    early_pass=early_pass,
+                )
             y = target
             seq = [
                 (pos(zsafe, y), "position"),
@@ -425,22 +423,17 @@ def plan(builder, op, p):
             for i, d in enumerate(schedule(max(0, front - wall_front - leave), op, t)):
                 face_pass(front - d + t.nose, f"face-rough-{i + 1}")
 
-    def finish_levels():
-        for i in range(op.finish_passes + op.spring):
-            left = max(0, op.finish_passes - i - 1) * leave / op.finish_passes
-            yield i + 1, left
-
     if early:
-        if op.finish_edges:
-            for index, left in finish_levels():
-                stage(op.finish, left, finishing=True)[1](
-                    f"face-finish-{index}", False, early_pass=True
-                )
-        else:
-            stage(op.finish, 0)[2](wall_front + builder.tools[op.finish.tool].nose, "face-finish")
+        for index, left in finish_levels(op):
+            _, trace, face_pass = stage(op.finish, left, finishing=True)
+            if op.finish_edges:
+                trace(f"face-finish-{index}", False, early_pass=True)
+            else:
+                label = "face-finish" if index == 1 else f"face-finish-{index}"
+                face_pass(wall_front + builder.tools[op.finish.tool].nose + left, label)
     if op.rough:
         rough()
     if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
-        for index, left in finish_levels():
+        for index, left in finish_levels(op):
             stage(op.finish, left, finishing=True)[1](f"finish-{index}", False)
     builder.residuals.append((op.id, k.common(builder.state.shape, zone)))

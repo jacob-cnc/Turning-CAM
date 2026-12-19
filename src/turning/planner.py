@@ -7,6 +7,7 @@ from math import ceil, pi, sqrt
 
 from . import kernel as k
 from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy
+from .finish import finish_levels
 from .geometry import incoming, resolve, stock_face
 from .stock import Command, Rejected, StockState
 from .storage import validated_fields
@@ -268,8 +269,6 @@ class Builder:
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history), cycle))
 
     def outside(self, op: Operation, p):
-        if op.finish_edges and op.early_face:
-            raise Rejected("Use separate operations for early face finish and selected surfaces")
         region = resolve(p)
         zone = region.select(op.zones)
         kept = k.subtract(self.blank, zone)
@@ -303,7 +302,7 @@ class Builder:
         elif face_only:
             raise Rejected("Select the entire front face")
 
-        def stage(settings, leave):
+        def stage(settings, leave, *, finishing=False):
             t = self.tools[settings.tool]
             if t.kind not in (Kind.TURN, Kind.BUTTON):
                 raise Rejected("External turning tool required")
@@ -367,12 +366,24 @@ class Builder:
                     ],
                 )
 
-            def trace(label, optional=False, skip_face=False):
-                if op.finish_edges and label.startswith("finish-"):
+            def trace(label, optional=False, skip_face=False, *, early_pass=False):
+                if finishing and op.finish_edges:
                     from .finish import restricted
 
                     return restricted(
-                        self, op, p, settings, m, path, mask, extra, home, rsafe, label
+                        self,
+                        op,
+                        p,
+                        settings,
+                        m,
+                        path,
+                        mask,
+                        extra,
+                        home,
+                        rsafe,
+                        label,
+                        split_face_z=start.real if op.early_face and not face_only else None,
+                        early_pass=early_pass,
                     )
                 steps = [
                     (complex(zsafe, 0), "position"),
@@ -460,27 +471,31 @@ class Builder:
             depth = max(0, front - z0 - leave)
             for i, d in enumerate(schedule(depth, op, self.tools[op.rough.tool])):
                 face(front - d + nose, f"face-rough-{i + 1}")
+
         if face_only:
             if op.finish:
-                for i in range(op.finish_passes + op.spring):
-                    left = max(0, op.finish_passes - 1 - i) * leave / op.finish_passes
-                    face, trace, _, nose = stage(op.finish, left)
+                for index, left in finish_levels(op):
+                    face, trace, _, nose = stage(op.finish, left, finishing=True)
                     if op.finish_edges:
-                        trace(f"finish-{i + 1}")
+                        trace(f"finish-{index}")
                     else:
-                        face(z0 + nose + left, f"face-finish-{i + 1}")
+                        face(z0 + nose + left, f"face-finish-{index}")
             self.residuals.append((op.id, k.common(self.state.shape, zone)))
             return
         if op.finish and op.early_face:
-            face, _, _, nose = stage(op.finish, 0)
-            face(z0 + nose, "face-finish")
+            for index, left in finish_levels(op):
+                face, trace, _, nose = stage(op.finish, left, finishing=True)
+                if op.finish_edges:
+                    trace(f"face-finish-{index}", early_pass=True)
+                else:
+                    label = "face-finish" if index == 1 else f"face-finish-{index}"
+                    face(z0 + nose + left, label)
         if op.rough:
             rough()
         if op.finish:
-            for i in range(op.finish_passes + op.spring):
-                left = max(0, op.finish_passes - 1 - i) * leave / op.finish_passes
-                _, trace, _, _ = stage(op.finish, left)
-                trace(f"finish-{i + 1}", False, op.early_face)
+            for index, left in finish_levels(op):
+                _, trace, _, _ = stage(op.finish, left, finishing=True)
+                trace(f"finish-{index}", False, op.early_face)
         self.residuals.append((op.id, k.common(self.state.shape, zone)))
 
 

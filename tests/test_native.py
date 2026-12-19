@@ -100,7 +100,32 @@ def scope_fixtures():
     )
 
 
+def timing_fixtures():
+    from turning.examples import face_taper, faced_bore
+
+    def early(j, edges=None, repeat=False):
+        op = replace(
+            j.operations[0],
+            early_face=True,
+            finish_edges=edges,
+            finish_passes=2 if repeat else 1,
+            spring=1 if repeat else 0,
+        )
+        return replace(j, operations=(op,))
+
+    yield from fixture_rows(
+        {
+            "timing_adjacent": early(journal(), ("C", "J")),
+            "timing_separate": early(journal(), ("C", "D")),
+            "timing_taper": early(face_taper(True), ("C", "J")),
+            "timing_outside": early(journal(), repeat=True),
+            "timing_inside": early(faced_bore(), repeat=True),
+        }
+    )
+
+
 def fixtures():
+    yield from timing_fixtures()
     yield from scope_fixtures()
     yield from undercut_fixtures()
     yield from tangent_fixtures()
