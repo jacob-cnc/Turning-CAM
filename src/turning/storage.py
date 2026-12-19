@@ -80,8 +80,13 @@ def _convert(t, v, where, reading):
         if type(v) is not t:
             raise ValueError(f"{where} invalid enum")
         return v.value
-    if t is float and type(v) in (int, float) and math.isfinite(v):
-        return float(v)
+    if t is float and type(v) in (int, float):
+        try:
+            number = float(v)
+        except OverflowError as exc:
+            raise ValueError(f"Invalid {where}") from exc
+        if math.isfinite(number):
+            return number
     if type(v) is t and t in (str, bool, int):
         return v
     raise ValueError(f"Invalid {where}")
@@ -103,9 +108,15 @@ def checked(job):
     return job
 
 
-def dumps(job: Job) -> str:
+def validated_fields(job: Job) -> dict:
+    """One input contract for files, desktop edits and direct planner calls."""
     raw = _convert(Job, job, "job", False)
     checked(job)
+    return raw
+
+
+def dumps(job: Job) -> str:
+    raw = validated_fields(job)
     if job.limits is None:
         raw.pop("limits")
     return json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"

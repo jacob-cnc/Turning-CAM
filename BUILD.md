@@ -335,3 +335,9 @@ For a round against one or two circles, solve support tangencies with GccAna_Cir
 [Section measurements](src/turning/remaining.py) read the Boolean intersection of the target and the chronological stock at operation end. Sort faces from the front or outside. The index belongs only to the displayed snapshot. It grants no permission and must never be persisted as a geometry reference.
 
 For grooves and reliefs, resolve the selected windows with the planner's frame and straight opening rule. Compare the full analytic extent of each residual face with its own aperture. Show the greatest extension and direction and report the other side when both are present. This is a projection. An extension does not prove inaccessibility to all tools, and zero extension cannot establish completion. Full-finish warnings continue to use actual remaining faces. Inspection also covers intentional stock left between operations.
+
+### Effective project revision
+
+Pass a complete immutable job to the planner. A caller using the optional clearance argument gets a new job snapshot on the result. Save and hash that snapshot to reproduce the review. The original stays unchanged. The builder derives clearances from the result's job alone.
+
+The project writer and planner share the closed field and domain checks. Validate before blank construction to catch mutable collections, fractional counts, booleans masquerading as numbers and nonfinite dimensions in direct calls. Oversized integers in length fields produce a field-specific error. Geometry, mount and access checks follow separately.

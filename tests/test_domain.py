@@ -64,3 +64,62 @@ def test_refs_and_failed_save(tmp_path):
     with pytest.raises(ValueError):
         save(path, bad)
     assert loads(path.read_text(encoding="utf8")) == j
+
+
+def test_clearance_override_belongs_to_reviewed_revision():
+    from hashlib import sha256
+
+    from turning.planner import generate
+    from turning.post import draft
+    from turning.replay import replay
+    from turning.report import setup
+
+    job = journal()
+    override = replace(job.clearance, radial=2)
+    result = generate(job, override)
+    assert result.job == replace(job, clearance=override)
+    assert job.clearance.radial == 1.27
+    listing = draft(result)
+    proof = replay(result, listing)
+    assert proof.project_sha256 == sha256(dumps(result.job).encode()).hexdigest()
+    assert listing.text == draft(generate(loads(dumps(result.job)))).text
+    original = generate(job)
+    assert draft(original).text != listing.text
+    with pytest.raises(ValueError, match="another plan"):
+        setup(original, proof)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize("field", ["radial", "axial", "approach", "cushion"])
+def test_clearance_requires_finite_dimensions(field, value):
+    with pytest.raises(ValueError):
+        replace(journal().clearance, **{field: value})
+
+
+def test_in_memory_plans_obey_file_schema_before_kernel(monkeypatch):
+    from turning import planner
+    from turning.stock import Rejected
+
+    def unexpected(*args):
+        pytest.fail("Invalid input reached geometry")
+
+    monkeypatch.setattr(planner, "stock_face", unexpected)
+    j = journal()
+    o = j.operations[0]
+    for invalid in (
+        replace(j, stock=replace(j.stock, diameter=float("inf"))),
+        replace(j, tools=(replace(j.tools[0], nose=float("nan")),)),
+        replace(j, operations=(replace(o, rough=replace(o.rough, feed=float("inf"))),)),
+        replace(j, operations=(replace(o, doc=None, count=True),)),
+        replace(j, operations=(replace(o, doc=None, count=2.5),)),
+        replace(j, operations=list(j.operations)),
+    ):
+        with pytest.raises(Rejected):
+            planner.generate(invalid)
+
+
+def test_oversized_dimension_diagnoses_field():
+    raw = json.loads(dumps(journal()))
+    raw["stock"]["diameter"] = 10**400
+    with pytest.raises(ValueError, match="job.stock.diameter"):
+        loads(json.dumps(raw))

@@ -288,6 +288,8 @@ class Clearance:
     trial_exit: bool = False
 
     def __post_init__(self):
+        if not all(isfinite(x) for x in (self.radial, self.axial, self.approach, self.cushion)):
+            raise ValueError("Clearances must be finite")
         if (
             min(self.radial, self.axial) < self.approach
             or self.approach < self.cushion

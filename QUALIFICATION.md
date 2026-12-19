@@ -304,3 +304,9 @@ A 3 × 1 mm rectangle inset 0.5 mm reproduced a zero-area face accepted by OCCT.
 The Windows installation of wheel `698fbdc0227e568296565906c3936dbe34d86726e7b47bb0fdbdf1fdf15f4a48` passed 106 focused checks. The [measurement tests](tests/test_remaining.py) compare an OD, ID and face groove against two triangles of 4 mm² each plus the R0.2 corner stock. Each residual measured 4.00858407 mm² and reached 2 mm beyond the opening. The [desktop test](tests/test_desktop.py) checks zoom and reset. Compare [both sections](examples/undercut.png) with [one flank](examples/flank.png). Paired windows and a wide blade leaving corner stock without overhang are separate cases.
 
 Six new isolated LinuxCNC 2.9.10 cases cover those three narrow openings in both units. Each retained 47 movements including two arcs. The installed wheel reproduced all 114 ordinary inputs byte for byte and matched the [recorded results](evidence/debian13-rs274-2.9.10.json) from standalone and geometry traces, including all 108 previous records. This demonstrates the review of deliberately retained material. No side-reaching cut was added.
+
+## Effective clearance and strict planner input
+
+In the journal reproducer, a direct 2 mm radial clearance override changed the draft but the old result retained 1.27 mm. Regenerating that result's job changed the listing. The [domain regression](tests/test_domain.py) now saves and reloads the effective 2 mm job, compares listings byte for byte and rejects its replay evidence against the 1.27 mm original. It also checks that invalid in-memory fields cannot reach blank construction.
+
+Windows wheel `027e942de572c0eed732b967df931f12d8ada19e709af3f0d5c912fc593c97d9` passed 479 tests. The three native interpreter and binding tests skipped on Windows. Five additional contact research tests passed against the development checkout. This run precedes the template browser update.

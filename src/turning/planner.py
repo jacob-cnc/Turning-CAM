@@ -2,13 +2,14 @@
 
 import itertools
 from cmath import phase
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil, pi, sqrt
 
 from . import kernel as k
-from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy, issues
+from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy
 from .geometry import incoming, resolve, stock_face
 from .stock import Command, Rejected, StockState
+from .storage import validated_fields
 from .tooling import mount
 
 
@@ -227,14 +228,14 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
 
 
 class Builder:
-    def __init__(self, job, clearance):
+    def __init__(self, job):
         self.job = job
         self.tools = {t.number: t for t in job.tools}
         self.blank = stock_face(job.stock)
         self.state = StockState(self.blank)
         self.strokes = []
         self.residuals = []
-        self.clearance = clearance
+        self.clearance = job.clearance
         self.events = []
         self.pose = None
         self.barrier = False
@@ -484,10 +485,13 @@ class Builder:
 
 
 def generate(job: Job, clearance: Clearance | None = None):
-    errors = issues(job)
-    if errors:
-        raise Rejected(errors[0].reason)
-    b = Builder(job, clearance or job.clearance)
+    if clearance is not None:
+        job = replace(job, clearance=clearance)
+    try:
+        validated_fields(job)
+    except ValueError as exc:
+        raise Rejected(str(exc)) from exc
+    b = Builder(job)
     profiles = {p.id: p for p in job.profiles}
     ends = []
     ranges = []
