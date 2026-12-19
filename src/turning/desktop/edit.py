@@ -366,7 +366,8 @@ class Editor(QDialog):
     def __init__(self, parent, job, group, index):
         super().__init__(parent)
         self.result_job = None
-        self.setWindowTitle(f"Edit {group}  ·  {job.units.value}")
+        label = "toolpath" if group == "operations" else group
+        self.setWindowTitle(f"Edit {label}  ·  {job.units.value}")
         self.resize(680, 620)
         layout = QVBoxLayout(self)
         self.pages = tabs = QTabWidget()
@@ -1015,10 +1016,10 @@ class Editor(QDialog):
         else:
             o = job.operations[index]
             p = next(p for p in job.profiles if p.id == o.profile)
-            f.add("name", "Operation", o.name, str)
+            f.add("name", "Toolpath", o.name, str)
             f.add(
                 "family",
-                "Operation type",
+                "Toolpath type",
                 o.family,
                 [(x.value, x) for x in Family if x != Family.TAP or o.family == Family.TAP],
             )
@@ -1098,7 +1099,7 @@ class Editor(QDialog):
             f.labelForField(f.controls["allow_corrections"]).setToolTip(tip)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
-            page("Operation", f)
+            page("Toolpath", f)
             stages = []
             for label, c in [("Rough", o.rough), ("Finish", o.finish)]:
                 h = Form(u)

@@ -159,7 +159,7 @@ class ChangeView:
             length = u.display(sum(c.length for c in edges))
             notes.append(f"Pink · {length:.7g} {u.value} of earlier contour removed from {name}.")
         if self.unavailable:
-            notes.append("Contour comparison unavailable for this operation.")
+            notes.append("Contour comparison unavailable for this toolpath.")
         return "\n".join(notes)
 
 

@@ -2,7 +2,7 @@
 
 Standalone conversational programming for two-axis LinuxCNC lathes. **Offline development.** See [build and test instructions](BUILD.md). No machine-ready programs or target qualification are included.
 
-The operator defines the blank, closed machining profiles, divisions and operation order. A shared Open CASCADE section records remaining stock. Each operation selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
+The operator defines the blank, closed machining profiles, divisions and toolpath order. A shared Open CASCADE section records remaining stock. Each toolpath selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
 
 ![Manual changes bushing and synchronized G-code at the end of playback](examples/desktop.png)
 
@@ -10,19 +10,19 @@ The operator defines the blank, closed machining profiles, divisions and operati
 
 Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
-Select a tool, profile or operation in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current operation and then the draft stroke being checked.
+Select a tool, profile or toolpath in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current toolpath and then the draft stroke being checked.
 
 In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
 
 Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
 
-**Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to hide or restore it manually, including during playback. The divider keeps a usable minimum width. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead, assuming 1500 mm/min rapids. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate. **Setup** shows the same motion total and lists travel to and from tool stations and park separately from the operation times.
+**Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to hide or restore it manually, including during playback. Drag the column down to a 12-pixel strip. The buttons return when there is room. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead, assuming 1500 mm/min rapids. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate. **Setup** shows the same motion total and lists travel to and from tool stations and park separately from the toolpath times.
 
-The draft labels operations, passes and individual moves. Feed per revolution carries through positioning moves. Read the most recent F in that sequence. A tool change, custom event or synchronized stroke requires a fresh feed on the next ordinary cut. A new speed alone does not change feed per revolution.
+The first comment names the program units, **INCH** or **METRIC**. The draft labels toolpaths, passes and individual moves, including **Retract**. Feed per revolution carries through positioning moves. Read the most recent F in that sequence. A tool change, custom event or synchronized stroke requires a fresh feed on the next ordinary cut. A new speed alone does not change feed per revolution.
 
 Generated numeric words drop trailing fractional zeros and normalize negative zero. A compensated arc can still have a long decimal to preserve its geometry. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
 
-If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
+If a tool change fails, **Inspect** keeps stock snapshots from toolpaths completed before the failed route’s toolpath. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
 Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
@@ -50,11 +50,11 @@ Choose **+ Profile**. Enter each point in the trailing blank row. The next row a
 
 Choose **Close Wire** below the row controls. It removes the empty input row and connects V9 back to V1 using the incoming role in row 1. **Open Wire** resumes construction. Ctrl+Z undoes a profile edit and Ctrl+Y or Ctrl+Shift+Z redoes it.
 
-In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank for automatic assignment. Confirm the profile. Choose **+ Op**, select **Profile**, T1 and **OD + face**. Review both stages and press **F5** after accepting the operation. The offline example produces 33 moves.
+In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank for automatic assignment. Confirm the profile. Choose **+ Toolpath**, select **Profile**, T1 and **OD + face**. Review both stages and press **F5** after accepting the toolpath. The offline example produces 33 moves.
 
 ![Choosing the profile, tool and facing option](examples/addop.png)
 
-After an edit, press **F5** again. The status bar reports how many operations were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected operation. Tool-change travel and the full generated program are checked again.
+After an edit, press **F5** again. The status bar reports how many toolpaths were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected toolpath. Tool-change travel and the full generated program are checked again.
 
 In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. **Allow extra roughing cuts if needed** starts checked when switching to counted profile roughing with cleanup. Setup lists the requested main levels and separately counts additional corrective strokes. Turn it off to stop for review if a corrective layer is needed. Set spring passes on **Finish**.
 
@@ -78,11 +78,11 @@ Choose **Pick division** and click two vertices, or select one and choose **Divi
 
 ### Edit a shared profile
 
-Split a selected finish line or arc using **Split edge or break corner**. Both pieces remain selected when they follow the original curve. If you merge a selected zone with an unselected one, the editor asks you to review each affected operation before changing the job.
+Split a selected finish line or arc using **Split edge or break corner**. Both pieces remain selected when they follow the original curve. If you merge a selected zone with an unselected one, the editor asks you to review each affected toolpath before changing the job.
 
 ![Reviewing a journal after merging two zones](examples/reselect.png)
 
-Select permitted material in **Zones** and requested surfaces in **Finish extent**. Here the operation can use the entire teal zone and finishes only the gold edge. Red edges need a different selection. Cancel at any step to keep the original profile and all its assignments. Undo restores the entire accepted edit in one step.
+Select permitted material in **Zones** and requested surfaces in **Finish extent**. Here the toolpath can use the entire teal zone and finishes only the gold edge. Red edges need a different selection. Cancel at any step to keep the original profile and all its assignments. Undo restores the entire accepted edit in one step.
 
 ### Plan manual changes and parking
 
@@ -96,7 +96,7 @@ Enter both coordinates or clear both. A blank change row inherits the default. L
 
 Press **F5** and open **Setup**. Check the initial blank, including whether a pilot is through or blind. A blind pilot shows its bottom Z and depth from the stock front. The tool list follows first use. Dimensions are in project units and angles in degrees. Check Q, cutting edges, blade width, bar projection and axial reach against the mounted tools. Verify the physical offsets separately.
 
-Under **Operation order**, a sequence such as T1 → T7 → T1 → T7 means the tools return for later stages within that operation. The stroke count excludes tool-change travel and park. A tool with no planned strokes can still be called by handwritten code. Check the block notes, any declared recovery positions and envelopes, and the original routines.
+Under **Toolpath order**, a sequence such as T1 → T7 → T1 → T7 means the tools return for later stages within that toolpath. The stroke count excludes tool-change travel and park. A tool with no planned strokes can still be called by handwritten code. Check the block notes, any declared recovery positions and envelopes, and the original routines.
 
 Choose **Save setup** and select **Setup sheet only** as the file type to save the sheet without the draft listing. Both options include the replay digests, stock notes and attached tool advisories. For an offline terminal export use `turning-review part.json setup.txt --setup-only`.
 
@@ -123,7 +123,7 @@ turning-reproduce --check case-01
 
 Open `case-01/job.json` in the desktop and press F5. For a rejected cut or motion recheck, **Inspect** shows the reported move and tool when available. `failure.json` records the failure, build identity, project digests and analytic sections in physical millimeters. A successful check means the same failure occurred again. If a fix changes the result, the check exits with an error.
 
-The command runs locally and can take several planning passes. It replaces names, IDs and handwritten blocks, and tries deleting unnecessary operations. It refuses to write a case if the changed job cannot reproduce the original problem. **Review both files before sharing.** Real part geometry, tool dimensions, work positions, speeds and feeds remain. Treat the copy as diagnostic material only.
+The command runs locally and can take several planning passes. It replaces names, IDs and handwritten blocks, and tries deleting unnecessary toolpaths. It refuses to write a case if the changed job cannot reproduce the original problem. **Review both files before sharing.** Real part geometry, tool dimensions, work positions, speeds and feeds remain. Treat the copy as diagnostic material only.
 
 ### Compare two offline installations
 
@@ -166,7 +166,7 @@ In **Stock**, set **Chuck face Z** in work coordinates. Leaving this field blank
 
 ### Insert an event or a named block
 
-Right-click an operation and choose **Insert event or block**. Select a standard pause or coolant event, or choose **Handwritten block** and name the routine under **Operation**. The draft records events and block text as comments. Verify machine-specific output mappings independently.
+Right-click a toolpath and choose **Insert event or block**. Select a standard pause or coolant event, or choose **Handwritten block** and name the routine under **Toolpath**. The draft records events and block text as comments. Verify machine-specific output mappings independently.
 
 A final unknown routine needs no further input. To continue after it, confirm the post-block setup, modes, conservative blank and restored tool position. **Removal only** retains the material that existed before the routine. Use it only when the work has stayed in place and the routine cannot add material. The next entry must match the declared position. Review each copy separately.
 
@@ -176,7 +176,7 @@ A final unknown routine needs no further input. To continue after it, confirm th
 
 Generate the journal, right-click **Face and turn** and choose **Detach to Quick Moves**. Confirm to replace it with editable groups split by tool, feed or RPM changes. Open either group and choose **Move tool** or **Quick Moves**. Use absolute tool control coordinates, including X diameters for arc centers. A **Start** row states the assumed entry point. **G0** requires clear travel. **G1 air**, **G2 air** and **G3 air** require clear travel at feed.
 
-Detaching freezes the coordinates. Edits to a tool or profile will no longer reshape these passes. Cutting feeds can remove material within the selected zones. The original roughing allowance, cleanup, finish plan and canned cycle no longer govern them. Generate again to check the revised path and inspect the result. Undo restores the original operation.
+Detaching freezes the coordinates. Edits to a tool or profile will no longer reshape these passes. Cutting feeds can remove material within the selected zones. The original roughing allowance, cleanup, finish plan and canned cycle no longer govern them. Generate again to check the revised path and inspect the result. Undo restores the original toolpath.
 
 To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot is already present. Choose **Stepped bushing** to start solid and drill the pilot as part of the job.
 
@@ -206,21 +206,21 @@ Right-click **Tools** to compare snapshots, copy additions in either direction o
 
 ### Check an NGC file outside the editor
 
-Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply the current controller mode as `in` or `mm`. Omit the catalog for a units-only review. The checker reports the first line for each literal unit, lists missing and different tools separately and leaves handwritten programs without signatures usable. Desktop **Check NGC** uses the project units instead.
+Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply the current controller mode as `in` or `mm`. Omit the catalog to skip tool comparison. The checker flags the first literal G95 X/Z feed after M5 without a visible M3 or M4. This advisory assumes straight-line, single-spindle code. It cannot resolve macros, read an encoder or verify actual spindle state. The checker reports the first line for each literal unit, lists missing and different tools separately and leaves handwritten programs without signatures usable. Desktop **Check NGC** uses the project units instead.
 
 A controller front end can request `--json` and display the returned summary. For a reported sync problem, supply the one-based source line with `--sync-line 42`. Only add `--tracking-axis Z` or `X` when the controller independently confirms that axis failed to track the synchronized move on that line. The utility reads files only. It cannot establish readiness for cycle start.
 
-### Rough the stock left by a previous operation
+### Rough the stock left by a previous toolpath
 
-Try **Templates → Face and bore** in mm. Duplicate the operation so both reference the same profile. On the first operation disable Finish and set **Finish allowance** to 0.4. On the second keep roughing and finishing enabled, enter 0.1 for **Finish allowance** and 0.12 for **DOC**. Generate and open **Setup**.
+Try **Templates → Face and bore** in mm. Duplicate the toolpath so both reference the same profile. On the first toolpath disable Finish and set **Finish allowance** to 0.4. On the second keep roughing and finishing enabled, enter 0.1 for **Finish allowance** and 0.12 for **DOC**. Generate and open **Setup**.
 
-The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z0.05, leaving 0.05 mm for the finisher. With **# of roughing passes** set to eight on the second operation, the same 0.15 mm is divided into eight 0.01875 mm cuts. The count also applies to the separate bore roughing stage. Reducing the count too far can exceed the button tool's coverage on the bore.
+The first toolpath leaves the face at Z0.20. The second roughs to Z0.08, then Z0.05, leaving 0.05 mm for the finisher. With **# of roughing passes** set to eight on the second toolpath, the same 0.15 mm is divided into eight 0.01875 mm cuts. The count also applies to the separate bore roughing stage. Reducing the count too far can exceed the button tool's coverage on the bore.
 
 For OD profiles, Z roughing advances by radial depth and X roughing advances by axial depth. The first X plunge accounts for any face allowance still present. A previous OD cut can reduce the starting diameter. Setup lists face levels and actual cuts. If the face is already clear, roughing that face is skipped. Requested finishing and spring passes remain.
 
 ### Find remaining stock on the profile
 
-After finishing, use **Inspect** and choose an amber section. Read **Stock contact length** along each selected finish edge, including the curved length on a radius. A name like **D chamfer** identifies the break at the original corner D. The value measures contact along the final contour. Use the section bounds to locate the stock in diameter and Z. **Setup** lists the complete measured contacts for each affected section at that operation, even if a later operation clears it.
+After finishing, use **Inspect** and choose an amber section. Read **Stock contact length** along each selected finish edge, including the curved length on a radius. A name like **D chamfer** identifies the break at the original corner D. The value measures contact along the final contour. Use the section bounds to locate the stock in diameter and Z. **Setup** lists the complete measured contacts for each affected section at that toolpath, even if a later toolpath clears it.
 
 ### Chamfer or radius at the stock face
 
@@ -228,13 +228,13 @@ For an already faced blank, choose **ID** or **OD** and leave **Include face** o
 
 For successive passes of one ID profile with the same tool, the planner checks for radial backtracking at the front clearance plane. After withdrawing from the bore it can move directly to the next pass diameter there. The shorter rapid goes through the same stock and tool checks. When a tool station or final park is defined, the corresponding transfer can connect directly to the bore clearance point using checked single-axis moves. Without an explicit station at that end, the original entry or return is retained.
 
-### Face and bore in one operation
+### Face and bore in one toolpath
 
 Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through pilot and 0.6 mm on the face. The contour starts at Ø40 Z0, faces inward to Ø18, bores to Z−12 and returns to Ø10. The closing edges run to the axis, up to the stock front and back to the OD. Use the full region and full finish.
 
 Watch the first two strokes. They remove 0.350 and 0.123 mm axially, leaving 0.127 mm for finishing. The final feed runs across the face, around the opening and down the bore. **Finish face before profile roughing** moves the facing cut ahead of boring. The later finish still follows the entrance arc without recutting the whole face.
 
-Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate operations for an entrance without a straight axial wall.
+Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate toolpaths for an entrance without a straight axial wall.
 
 Choose **Blended bore entrance** to try a 1.5 mm chamfer with a 0.35 mm radius at each end. Turn on **Vertex IDs**, zoom into the opening and click a label to edit its row. Select just the two blends and the line between them in **Finish extent** to finish the entrance while leaving stock on the face, wall and floor. The 0.4 mm nose follows two 0.75 mm radius arcs joined by a straight feed.
 
@@ -254,13 +254,13 @@ Try [OD split relief](examples/od_split_relief.json) or [ID split relief](exampl
 
 ![Two-stage internal relief with split finishing](examples/groove-finish.png)
 
-### Machine two openings with one operation
+### Machine two openings with one toolpath
 
 Open **Templates → OD paired grooves**. The two teal zones in **Zones** are selected. The middle 5 mm land stays intact. The front groove has a square floor and the rear groove has R1 corners. The ID and face templates use the same division scheme.
 
 ![Two selected groove openings with the middle land excluded](examples/pair.png)
 
-Generate with **F5**. Each roughing or finishing stage visits the front opening before the rear one. Face stages progress from the outside inward. Plunge count applies to each opening. Inspect the residuals at the square corners and check the arcs at the blended floor. Use separate operations when the openings need different settings, tools or approach directions.
+Generate with **F5**. Each roughing or finishing stage visits the front opening before the rear one. Face stages progress from the outside inward. Plunge count applies to each opening. Inspect the residuals at the square corners and check the arcs at the blended floor. Use separate toolpaths when the openings need different settings, tools or approach directions.
 
 ### Cut across a raised land
 
@@ -278,7 +278,7 @@ Choose **Templates → Spot, drill and ream** or open [the saved example](exampl
 
 ### Review rigid tapping
 
-The manual spindle desktop excludes tapping from operation choices and templates. The [saved example](examples/tap.json) is retained for offline regression checks. The tap uses the pilot diameter, major diameter, pitch, hand, usable length and distance from the tip to the first full thread. Define one closed rectangle from the pilot to the major diameter. Its rear edge is the deepest permitted tip position, including the reserve.
+The manual spindle desktop excludes tapping from toolpath choices and templates. The [saved example](examples/tap.json) is retained for offline regression checks. The tap uses the pilot diameter, major diameter, pitch, hand, usable length and distance from the tip to the first full thread. Define one closed rectangle from the pilot to the major diameter. Its rear edge is the deepest permitted tip position, including the reserve.
 
 In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z−18. A 2 mm reserve puts the reversal request at Z−16. With 3 mm from the tap tip to full form, the nominal full thread reaches Z−13. Increasing the reserve moves both the request and full-thread limit toward the face. The example does not establish a safe reserve or cutting conditions for a machine.
 
@@ -288,7 +288,7 @@ In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z
 
 ### Calculate a thread section
 
-Open **Templates → Metric ID thread**, edit the operation, then choose **Thread → Calculate dimensions**. Choose **Major Ø at start**, enter 22 mm and click **Fill basic flats**. At pitch 1.5 mm the ideal bore is Ø20.376202 mm and pitch diameter is Ø21.025721 mm. **Use dimensions** updates only crest diameter, pitch diameter and radial depth. All three remain editable. Revise the stock preparation and cutting zone to match before generating, or cancel the operation edit to keep the example intact.
+Open **Templates → Metric ID thread**, edit the toolpath, then choose **Thread → Calculate dimensions**. Choose **Major Ø at start**, enter 22 mm and click **Fill basic flats**. At pitch 1.5 mm the ideal bore is Ø20.376202 mm and pitch diameter is Ø21.025721 mm. **Use dimensions** updates only crest diameter, pitch diameter and radial depth. All three remain editable. Revise the stock preparation and cutting zone to match before generating, or cancel the toolpath edit to keep the example intact.
 
 For tapered threads, enter a physical pitch diameter at a known Z. Check the sign of diameter change toward −Z. Enter actual flat widths for a custom form. The [geometry references](04-Reuse-and-evidence.md#ideal-thread-section-references) explain the starting values and limits.
 
@@ -300,7 +300,7 @@ The tool line compares the axial span of the mounted insert at final depth with 
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.
 
-In **Setup**, compare the radial thread depth error with the axial-equivalent phase error. Replay checks each start, pass and spring repeat against the requested schedule. It compares both ends of each straight drive, including the nose correction on tapered threads. For tapping, it checks hand, pitch, reserve and programmed reversal against the operation. These are comparisons of the draft with the job. They cannot establish physical thread fit, spindle tracking or actual reversal travel.
+In **Setup**, compare the radial thread depth error with the axial-equivalent phase error. Replay checks each start, pass and spring repeat against the requested schedule. It compares both ends of each straight drive, including the nose correction on tapered threads. For tapping, it checks hand, pitch, reserve and programmed reversal against the toolpath. These are comparisons of the draft with the job. They cannot establish physical thread fit, spindle tracking or actual reversal travel.
 
 ![Tapered thread inspection after the preparation pass](examples/thread-section.png)
 
@@ -308,7 +308,7 @@ In **Setup**, compare the radial thread depth error with the axial-equivalent ph
 
 1. [Decision register and worked cases](00-Review.md) covers cleanup, groove leave and handwritten code.
 2. [Roughing comparison](01-Roughing.md) compares staircase, local exits, separate cleanup and parallel contours.
-3. [Architecture](02-Architecture.md) defines service boundaries, operation families and the stock transaction.
+3. [Architecture](02-Architecture.md) defines service boundaries, toolpath families and the stock transaction.
 4. [Build and qualification plan](03-Build.md) describes phase exits, risks and test priorities.
 5. [Source boundaries and research evidence](04-Reuse-and-evidence.md) identifies pinned predecessors and independent checks.
 
@@ -338,7 +338,7 @@ In **Templates → Face groove**, edit T7. The first-cut limits use the **diamet
 
 ![Face blade limits and edge diameters](examples/face-tool.png)
 
-Generate with **F5**. The example’s first roughing plunge is at Ø14.254 because the inner wall at Ø12 retains 0.127 mm radial leave. In **Setup** find *First removal* for the opening. Try center limits of Ø15 to Ø16 to see the rejected motion. With limits set, each tool must enter each opening within its own range. A new operation starts a new check. An air pass does not count. If the first material-removing command also moves radially, the entire command must fit. Check shank curvature, subsequent widening and actual clearance independently.
+Generate with **F5**. The example’s first roughing plunge is at Ø14.254 because the inner wall at Ø12 retains 0.127 mm radial leave. In **Setup** find *First removal* for the opening. Try center limits of Ø15 to Ø16 to see the rejected motion. With limits set, each tool must enter each opening within its own range. A new toolpath starts a new check. An air pass does not count. If the first material-removing command also moves radially, the entire command must fit. Check shank curvature, subsequent widening and actual clearance independently.
 
 ### Inspect remaining stock
 
@@ -346,10 +346,10 @@ Choose **Templates → Undercut review**, generate and open **Inspect**. The 4 m
 
 ![Both sections behind the opening](examples/undercut.png)
 
-[View a single flank](examples/flank.png). The 2 mm extension is measured along Z for OD and ID grooves, radially for face grooves. Section area includes the residual at the nose radius. Evaluate additional operations and tooling separately.
+[View a single flank](examples/flank.png). The 2 mm extension is measured along Z for OD and ID grooves, radially for face grooves. Section area includes the residual at the nose radius. Evaluate additional toolpaths and tooling separately.
 
 ### Find a starting job
 
-Open **Templates** and search for a tool, operation or example. Type `paired` to compare OD, ID and face grooves. Type `bushing groove` to jump to the first matching operation inside the stepped bushing. The arrow keys browse matching jobs. Change the operation above the preview to inspect another target on the original stock. Choose **Use template** to load the whole job. Check units and tool definitions before generating.
+Open **Templates** and search for a tool, toolpath or example. Type `paired` to compare OD, ID and face grooves. Type `bushing groove` to jump to the first matching toolpath inside the stepped bushing. The arrow keys browse matching jobs. Change the toolpath above the preview to inspect another target on the original stock. Choose **Use template** to load the whole job. Check units and tool definitions before generating.
 
 ![Preview of two selected groove zones in the template browser](examples/templates.png)

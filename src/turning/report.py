@@ -128,7 +128,7 @@ def sequence_rows(r):
             yield f"    Includes {travel:.2f} s of tool station and park travel"
         yield "    " + TIME_BASIS
         yield ""
-    yield "Operation order · excludes manual-change travel and park"
+    yield "Toolpath order · excludes manual-change travel and park"
     faces = {s.operation: s for s in r.face_schedules}
     skips = dict(r.rough_skips)
     axial = axial_depths(r)
@@ -146,7 +146,7 @@ def sequence_rows(r):
             run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
             yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
             elapsed = sum(timeline.duration(s) for s in cuts)
-            yield f"    Operation motion   {elapsed:.2f} s"
+            yield f"    Toolpath motion   {elapsed:.2f} s"
         if op.family == Family.PROFILE and op.rough:
             count = sum(i in extra for i in range(first, stop))
             if op.count:
@@ -343,7 +343,7 @@ def setup(r, evidence=None):
                 rows.append("    " + note)
     for key, remaining in r.residuals:
         rows.append(
-            f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"
+            f"{key} remaining section at toolpath end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"
         )
     rows.append("Initial poses, machine limits and offsets require separate qualification.")
     return "\n".join(rows)

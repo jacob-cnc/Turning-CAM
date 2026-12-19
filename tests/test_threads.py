@@ -207,10 +207,10 @@ def test_sync_ownership_comes_from_authored_operation_ranges():
     (_, end), (_, stop) = plan.stroke_ranges
     # The display keys still name the thread. Its first stroke was assigned to preparation.
     wrong = replace(plan, stroke_ranges=((0, end + 1), (end + 1, stop)))
-    with pytest.raises(k.GeometryError, match="Unexpected synchronized operation"):
+    with pytest.raises(k.GeometryError, match="Unexpected synchronized toolpath"):
         replay(wrong, draft(wrong))
     gap = replace(plan, stroke_ranges=((0, end), (end + 1, stop)))
-    with pytest.raises(k.GeometryError, match="Invalid operation stroke range"):
+    with pytest.raises(k.GeometryError, match="Invalid toolpath stroke range"):
         replay(gap, draft(gap))
 
 

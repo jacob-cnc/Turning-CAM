@@ -76,7 +76,7 @@ class Worker(QThread):
     progress = Signal(str)
 
     def planning(self, ordinal, count, name):
-        self.progress.emit(f"Planning operation {ordinal}/{count} · {name}")
+        self.progress.emit(f"Planning toolpath {ordinal}/{count} · {name}")
 
     def replaying(self, ordinal, count, name):
         # Keep the UI event queue bounded on jobs with thousands of passes.
@@ -122,6 +122,17 @@ class Worker(QThread):
             self.error = str(e) or type(e).__name__
             if isinstance(e, (Rejected, ReplayDivergence)):
                 self.diagnostic = e.diagnostic
+
+
+class ProjectColumn(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setMinimumWidth(12)
+        self.buttons = QWidget(self)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.buttons.setVisible(event.size().width() >= self.buttons.minimumSizeHint().width())
 
 
 class Window(QMainWindow):
@@ -209,7 +220,7 @@ class Window(QMainWindow):
         )
         self.export_action = action("Save setup", self.export)
         self.export_action.setToolTip(
-            "Save a setup sheet with tools, operations and checks. Optionally include the guarded draft."
+            "Save a setup sheet with tools, toolpaths and checks. Optionally include the guarded draft."
         )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
@@ -224,25 +235,27 @@ class Window(QMainWindow):
         action("Append", self.append)
         split = QSplitter()
         split.setChildrenCollapsible(False)
+        split.setHandleWidth(9)
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.context_menu)
-        self.tree.setMinimumWidth(210)
+        self.tree.setMinimumWidth(12)
         self.tree.itemActivated.connect(self.edit)
         self.tree.currentItemChanged.connect(self.select)
-        self.navigator = QWidget()
+        self.navigator = ProjectColumn()
         nav = QVBoxLayout(self.navigator)
         nav.setContentsMargins(0, 0, 0, 0)
-        actions = QHBoxLayout()
+        actions = QHBoxLayout(self.navigator.buttons)
+        actions.setContentsMargins(0, 0, 0, 0)
         actions.setSpacing(2)
-        nav.addLayout(actions)
+        nav.addWidget(self.navigator.buttons)
         for label, callback, tip in [
             ("New", create.project, "New project (Ctrl+N)"),
             ("+ Tool", create.tool, "Add a program tool"),
             ("+ Profile", create.profile, "Draw a closed machining profile"),
-            ("+ Op", create.operation, "Add an operation"),
+            ("+ Toolpath", create.operation, "Add a toolpath"),
         ]:
             button = QPushButton(label)
             button.setToolTip(tip)
@@ -250,10 +263,17 @@ class Window(QMainWindow):
                 button.setShortcut("Ctrl+N")
             button.clicked.connect(lambda checked=False, fn=callback: fn(self))
             actions.addWidget(button)
-        nav.addWidget(self.tree)
         split.addWidget(self.navigator)
+        self.navigator.buttons.ensurePolished()
+        self.navigator_width = max(
+            self.navigator_width, self.navigator.buttons.minimumSizeHint().width()
+        )
+        nav.addWidget(self.tree)
         self.tabs = QTabWidget()
         split.addWidget(self.tabs)
+        split.handle(1).setStyleSheet(
+            "QSplitterHandle {background:#344b61;} QSplitterHandle:hover {background:#63dbc0;}"
+        )
         # The handle reappears after the show event. Charge its width to
         # the workspace so repeated focus changes cannot shrink the tree.
         split.setStretchFactor(0, 0)
@@ -436,7 +456,7 @@ class Window(QMainWindow):
             ("stock", "Stock"),
             ("tools", "Tools"),
             ("profiles", "Geometry"),
-            ("operations", "Operations"),
+            ("operations", "Toolpaths"),
         ]:
             root = QTreeWidgetItem(self.tree, [title])
             if key == "stock" and self.job.chuck_z is not None:
@@ -465,7 +485,7 @@ class Window(QMainWindow):
             message = (
                 "Use + Tool and + Profile to define the setup."
                 if not self.job.profiles or not self.job.tools
-                else "Use + Op to add an operation."
+                else "Use + Toolpath to add a toolpath."
             )
         self.statusBar().showMessage(message)
 
@@ -556,7 +576,7 @@ class Window(QMainWindow):
             if item is self.tree.topLevelItem(2):
                 menu.addAction("Add closed profile…", lambda: create.profile(self))
             else:
-                menu.addAction("Add operation…", lambda: create.operation(self))
+                menu.addAction("Add toolpath…", lambda: create.operation(self))
             menu.exec(self.tree.viewport().mapToGlobal(pos))
             return
         if item is self.tree.topLevelItem(1):
@@ -578,7 +598,7 @@ class Window(QMainWindow):
             menu.addSeparator()
             self.catalog_menu(menu)
         if key == "profiles":
-            menu.addAction("New operation…", lambda: create.operation(self))
+            menu.addAction("New toolpath…", lambda: create.operation(self))
             menu.addAction("Split edge or break corner", self.break_corner)
         if key == "operations":
             menu.addAction("Insert event or block before…", lambda: self.insert_block(i))
@@ -625,7 +645,7 @@ class Window(QMainWindow):
                 f"Replace {job.operations[index].name} with {count} fixed Quick Move group(s)?\n\n"
                 "The selected zones still limit cutting. These coordinates will no longer follow "
                 "profile or tool edits. Pass depth, finish leave and cycle rules will no longer apply. "
-                "Generate again and review all moves. Undo restores the original operation.",
+                "Generate again and review all moves. Undo restores the original toolpath.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -955,7 +975,7 @@ class Window(QMainWindow):
             self.statusBar().showMessage("Discarding pending result")
             return
         if not self.job.operations:
-            self.statusBar().showMessage("Add an operation before generating.")
+            self.statusBar().showMessage("Add a toolpath before generating.")
             return
         self.clear_review()
         self.redraw()
@@ -1013,9 +1033,7 @@ class Window(QMainWindow):
         if approaches and approaches[0].near:
             self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup · Check chuck")
             review = f"Check chuck · T{approaches[0].tool} move {approaches[0].move} · See Setup"
-        reuse = (
-            f"   ·   Reused {w.reused}/{len(self.job.operations)} operations" if w.reused else ""
-        )
+        reuse = f"   ·   Reused {w.reused}/{len(self.job.operations)} toolpaths" if w.reused else ""
         count = sum(1 for _ in corrective_strokes(w.result))
         extra = (
             f"   ·   {count} extra roughing stroke{'s' if count != 1 else ''} · See Setup"

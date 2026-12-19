@@ -57,5 +57,5 @@ def test_setup_includes_travel_once_and_uses_playback_clock():
     sheet = setup(result)
     assert f"Estimated motion time   {clock_text(clock.ends[-1])}" in sheet
     assert f"Includes {travel:.2f} s" in sheet
-    assert f"Operation motion   {other:.2f} s" in sheet
+    assert f"Toolpath motion   {other:.2f} s" in sheet
     assert "manual tool changes, waits and custom blocks" in sheet

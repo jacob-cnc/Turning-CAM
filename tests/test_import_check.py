@@ -84,3 +84,31 @@ def test_read_only(tmp_path, capsys):
         with pytest.raises(SystemExit, match="2"):
             main([*args, *extra])
     assert before == (code.read_bytes(), catalog.read_bytes())
+
+
+def test_stopped_feed_advisory(tmp_path, capsys):
+    text = "g095.00\nm005.0 (M3)\nG0 X4\nG1 F.01 ;M4\nZ-1\nX1\nM3\nM5 G2 X2 I1"
+    report = inspect_import(text, "in")
+    assert report.scan.stopped_feeds == ((2, 5), (8, 8))
+    assert "G95 feed on line 5 follows M5 on line 2" in report.summary()
+    code = tmp_path / "job.ngc"
+    code.write_text(text)
+    main([str(code), "--mode", "in", "--json"])
+    assert json.loads(capsys.readouterr().out)["scan"]["stopped_feeds"] == [[2, 5], [8, 8]]
+    assert code.read_text() == text
+
+
+@pytest.mark.parametrize(
+    "block", ["M3", "S120M04", "G94", "G93", "M2", "M30", "/M3", "O100 call", "M#1", "M4 $1"]
+)
+def test_no_stopped_feed_inference(block):
+    assert not scan(f"G95\nM5\n{block}\nG1 X1").stopped_feeds
+
+
+def test_review_guard_and_non_motion():
+    from turning.controller import REVIEW_HEADERS
+
+    report = inspect_import(f"{REVIEW_HEADERS[Units.IN]}\nM2\nG95 M5\nG1 Z1", "in")
+    assert not report.warnings()
+    assert "Offline review only" in report.summary()
+    assert not scan("G95 G1 X2\nM5\nG92 X0\nG10 L2 P1 Z0").stopped_feeds

@@ -143,11 +143,11 @@ class Result:
 def operation_ranges(result):
     """Validate the complete ownership partition before labeling any strokes."""
     if len(result.job.operations) != len(result.stroke_ranges):
-        raise k.GeometryError("Invalid operation stroke range")
+        raise k.GeometryError("Invalid toolpath stroke range")
     index = 0
     for start, end in result.stroke_ranges:
         if start != index or not start <= end <= len(result.strokes):
-            raise k.GeometryError("Invalid operation stroke range")
+            raise k.GeometryError("Invalid toolpath stroke range")
         index = end
     if index != len(result.strokes):
         raise k.GeometryError("Unassigned strokes")

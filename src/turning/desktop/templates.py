@@ -43,7 +43,7 @@ class Browser(QDialog):
         body.addLayout(left)
         self.search = QLineEdit()
         self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText("Find template, operation or tool")
+        self.search.setPlaceholderText("Find template, toolpath or tool")
         self.search.installEventFilter(self)
         left.addWidget(self.search)
         self.matches = QListWidget()

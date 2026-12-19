@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from math import isfinite
 
 from .cancellation import checkpoint
-from .controller import signature
+from .controller import REVIEW_HEADERS, signature
 from .domain import Units
 from .kernel import Curve
 from .operator_notes import headings, motion_note
@@ -49,7 +49,7 @@ def draft(result: Result):
         return f"X{fmt(p.imag * 2)} Z{fmt(p.real)}"
 
     lines = [
-        "(TURNING-CAM REVIEW ONLY - NO MACHINE SETUP)",
+        REVIEW_HEADERS[units],
         "M2",
         "G18 G7 G90 G91.1 G40 G80 G97 G95 G61 " + ("G20" if units == Units.IN else "G21"),
     ]
@@ -208,7 +208,7 @@ def decode(text):
     lines = text.splitlines()
     if (
         len(lines) < 5
-        or lines[0] != "(TURNING-CAM REVIEW ONLY - NO MACHINE SETUP)"
+        or lines[0] not in REVIEW_HEADERS.values()
         or lines[1] != "M2"
         or lines[-2:] != ["M5", "M2"]
     ):
@@ -218,11 +218,14 @@ def decode(text):
         raise ValueError("Unexpected modes")
     if mode[-1] not in ("G20", "G21"):
         raise ValueError("Invalid unit word")
-    scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
+    units = Units.IN if mode[-1] == "G20" else Units.MM
+    if lines[0] != REVIEW_HEADERS[units]:
+        raise ValueError("Review header units disagree with program mode")
+    scale = units.mm(1)
     p = tool = speed = active_feed = None
     for n, line in enumerate(lines[3:-2], 4):
         checkpoint()
-        if re.fullmatch(r"\(Op [0-9]+ - [a-zA-Z0-9 -]+\)", line):
+        if re.fullmatch(r"\(Toolpath [0-9]+ - [a-zA-Z0-9 -]+\)", line):
             continue
         if line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
             line = re.sub(r" \([a-zA-Z ]+\)$", "", line)
@@ -410,7 +413,7 @@ def verify_transitions(result, listing):
         if line.startswith("(ASSUME ") and line.endswith(")"):
             observed.append((index, "ASSUME"))
         elif line in ("M5", "G43") or line.startswith(
-            ("(Op ", "(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")
+            ("(Toolpath ", "(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")
         ):
             observed.append((index, line))
     if observed != expected:

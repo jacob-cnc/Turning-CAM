@@ -589,3 +589,9 @@ All 168 [fixed interpreter inputs](evidence/debian13-rs274-2.9.10.json) changed.
 Windows Python 3.13.18 wheel 8f8cbf7bbfaa93b8aa311c7dee1c35d90416971f2125fdf9b326139b397d4e42 passed 114 playback, report and desktop checks. After reordering workspace tabs, wheel f43d54cbf6e72f06479ec5ef97e197045404fd1155d0d886ec6e10ce3ca494fd passed eight targeted checks. A hidden Windows Qt window repeated Play, resize, F11 and pause at five widths from 1050 to 1250 pixels with the code pane shown. A 340 pixel project column returned at 340 each time. Dragging to the left limit stopped at 239 on this display. The automated test also forces a zero-width pane and recovers it with Focus.
 
 Setup now uses the same timeline as playback. The estimated total includes modeled travel to tool stations and park once, with operation durations excluding those transfers. The estimate excludes operator waits and unmodeled motion.
+
+### Toolpaths, narrow project column and draft comments
+
+Windows Python 3.13 wheel 3fed77c6127d52a1411c921bbb0a5f274ae1ab69a94dc918f6a26c3c4366b43d passed 191 focused checks and five audit tests. A hidden Windows Qt window accepted a mouse drag from 272 to 12 pixels, kept a 9 pixel divider across Focus, and expanded to 352 with all buttons restored. Check NGC displayed both source lines for a literal G95 feed after M5. This offline advisory reads no live signals.
+
+The first comment names INCH or METRIC. The decoder rejects a mismatch with G20 or G21. The second line remains M2. Across the 32 example and 60 template cases, only the listing hashes changed. All input hashes, motion counts, checkpoint counts, error bounds and limitations matched the previous records.

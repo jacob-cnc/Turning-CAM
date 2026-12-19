@@ -8,6 +8,11 @@ from hashlib import sha256
 from .domain import Kind, Tool, Units
 from .storage import _convert
 
+REVIEW_HEADERS = {
+    Units.IN: "(TURNING-CAM REVIEW ONLY - INCH - NO MACHINE SETUP)",
+    Units.MM: "(TURNING-CAM REVIEW ONLY - METRIC - NO MACHINE SETUP)",
+}
+
 
 def signature(t: Tool):
     data = _convert(Tool, t, "tool", False)
@@ -26,12 +31,98 @@ class Scan:
     signatures: tuple[tuple[int, str], ...]
     uncertain: tuple[int, ...]
     sync_lines: tuple[tuple[int, str], ...]
+    stopped_feeds: tuple[tuple[int, int], ...] = ()
+    review_header: bool = False
+
+
+_LITERAL = re.compile(r"([A-Z])([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
+
+
+_KNOWN_MODES = frozenset(
+    [
+        "0",
+        "1",
+        "2",
+        "3",
+        "7",
+        "8",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "40",
+        "43",
+        "49",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "61",
+        "64",
+        "80",
+        "90",
+        "91",
+        "90.1",
+        "91.1",
+        "93",
+        "94",
+        "95",
+        "96",
+        "97",
+    ]
+)
+
+
+def _normalize(literal):
+    whole, _, fraction = literal.removeprefix("+").partition(".")
+    fraction = fraction.rstrip("0")
+    return (whole.lstrip("0") or "0") + ("." + fraction if fraction else "")
+
+
+def _stopped_feeds(blocks):
+    """First literal G95 feed after each M5 in straight-line, single-spindle text."""
+    per_rev = False
+    feeding = False
+    stop = None
+    for n, code in blocks:
+        if not code:
+            continue
+        words = _LITERAL.findall(code)
+        if "".join(k + v for k, v in words) != code or any(k == "O" for k, _ in words):
+            # Do not carry modal assumptions across macros, block deletes,
+            # named spindle selections, or malformed input.
+            per_rev = feeding = False
+            stop = None
+            continue
+        g = {_normalize(v) for k, v in words if k == "G"}
+        m = {_normalize(v) for k, v in words if k == "M"}
+        if mode := g & {"93", "94", "95"}:
+            per_rev = mode == {"95"}
+        if spindle := m & {"3", "4", "5"}:
+            stop = n if spindle == {"5"} else None
+        # A non-motion block such as G10 or G92 can contain axes. Only
+        # continue modal motion across a known subset of literal modes.
+        moves = g & {"0", "1", "2", "3", "80"}
+        if moves:
+            feeding = len(moves) == 1 and bool(moves & {"1", "2", "3"})
+        if g - _KNOWN_MODES:
+            feeding = False
+        if stop is not None and per_rev and feeding and any(k in "XZ" for k, _ in words):
+            yield stop, n
+            stop = None
+        if m & {"2", "30"}:
+            return
 
 
 def scan(text):
     """Read literal words, never execute expressions, comments or subprograms."""
     units, signatures, uncertain, sync = [], [], set(), []
-    for n, line in enumerate(text.splitlines(), 1):
+    blocks = []
+    lines = text.splitlines()
+    for n, line in enumerate(lines, 1):
         # A semicolon within a parenthesized comment does not end the block.
         def comment(m, n=n):
             body = m[0]
@@ -51,20 +142,25 @@ def scan(text):
         code = re.sub(r"[ \t]", "", raw).upper()
         # Skip named parameters and subroutine labels containing e.g. G21.
         code = re.sub(r"[#O]<[^>]*>", "!", code)
+        blocks.append((n, code if n not in uncertain else "!"))
         for word in re.finditer(r"G(\+?[0-9]+(?:\.[0-9]*)?)?", code):
             literal = word[1]
             if literal is None:
                 uncertain.add(n)
                 continue
-            whole, _, fraction = literal.partition(".")
-            normalized = whole.lstrip("+0") or "0"
-            if fraction.rstrip("0"):
-                normalized += "." + fraction.rstrip("0")
+            normalized = _normalize(literal)
             if normalized in ("20", "21"):
                 units.append((n, Units.IN if normalized == "20" else Units.MM))
             if normalized in ("33", "33.1", "76"):
                 sync.append((n, "G" + normalized))
-    return Scan(tuple(units), tuple(signatures), tuple(sorted(uncertain)), tuple(sync))
+    return Scan(
+        tuple(units),
+        tuple(signatures),
+        tuple(sorted(uncertain)),
+        tuple(sync),
+        tuple(_stopped_feeds(blocks)),
+        any(line.strip() in REVIEW_HEADERS.values() for line in lines),
+    )
 
 
 def program_units(text):
@@ -98,10 +194,24 @@ class ImportReview:
             warnings.append(
                 f"Program tool sync warning. {names} missing or mismatched. Motion uses program definitions. Review the library or regenerate the program."
             )
+        for stop, feed in self.scan.stopped_feeds[:3]:
+            warnings.append(
+                f"G95 feed on line {feed} follows M5 on line {stop} without a visible M3 or M4. "
+                "Check spindle command, actual rotation and at-speed feedback."
+            )
+        if len(self.scan.stopped_feeds) > 3:
+            warnings.append(
+                f"{len(self.scan.stopped_feeds) - 3} additional feed sequences after M5."
+            )
         return tuple(warnings)
 
     def summary(self):
         rows = list(self.warnings()) or ["No conflicting unit or tool metadata found."]
+        if self.scan.review_header:
+            rows.insert(
+                0,
+                "Turning-CAM review header found. Offline review only. No machine setup is verified.",
+            )
         first = {}
         for n, u in self.scan.unit_lines:
             first.setdefault(u.value, n)

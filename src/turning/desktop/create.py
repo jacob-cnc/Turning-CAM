@@ -82,7 +82,7 @@ def profile(w):
 class Start(QDialog):
     def __init__(self, w, index):
         super().__init__(w)
-        self.setWindowTitle("Add operation")
+        self.setWindowTitle("Add toolpath")
         self.job = w.job
         layout = QFormLayout(self)
         self.profile = QComboBox()
@@ -94,7 +94,7 @@ class Start(QDialog):
         for family in Family:
             if family not in (Family.BLOCK, Family.TAP):
                 self.family.addItem(family.value.title(), family)
-        layout.addRow("Operation", self.family)
+        layout.addRow("Toolpath", self.family)
         self.tool = QComboBox()
         layout.addRow("Starting tool", self.tool)
         self.face = QComboBox()
@@ -147,7 +147,7 @@ class Start(QDialog):
         self.hint.setText(
             "Review stages, tools and cutting data in the next window."
             if self.tool.count()
-            else "Add a matching tool first or choose another operation."
+            else "Add a matching tool first or choose another toolpath."
         )
         self.side()
         self.layout().setRowVisible(
@@ -187,8 +187,8 @@ def operation(w):
     i = len(j.operations)
     if i and j.operations[-1].family == Family.PART:
         if op.family == Family.PART:
-            w.statusBar().showMessage("A parting operation already ends this job.")
+            w.statusBar().showMessage("A parting toolpath already ends this job.")
             return
         i -= 1
     job = replace(j, operations=j.operations[:i] + (op,) + j.operations[i:])
-    commit_editor(w, job, "operations", i, "Add operation · Review cutting data")
+    commit_editor(w, job, "operations", i, "Add toolpath · Review cutting data")

@@ -164,7 +164,7 @@ def tap_intent(job, op, tool, stroke, records, rows):
     reversal = bottom + op.tap_reserve
     expected = CenterMount(Tap(tool.width / 2, tool.tap_pilot / 2, tool.tap_lead, tool.length))
     if stroke.settings != op.finish or any(rec.command.tool != expected for rec in records):
-        raise k.GeometryError("Tap settings or geometry differ from operation")
+        raise k.GeometryError("Tap settings or geometry differ from toolpath")
     for index, (a, b) in enumerate(((home, reversal), (reversal, home)), stroke.first):
         n, number, rpm, words, path = rows[index]
         if (
@@ -244,7 +244,7 @@ def replay(result, listing, *, progress=None):
                 or owner.family != Family.THREAD
                 or any(rec.command.sync and rec.command.sync.tap_reserve for rec in records)
             ):
-                raise k.GeometryError("Unexpected synchronized operation")
+                raise k.GeometryError("Unexpected synchronized toolpath")
             op = owner
             key = op.id
             t = op.thread
@@ -264,7 +264,7 @@ def replay(result, listing, *, progress=None):
                 or stroke.settings.rpm != requested.rpm
                 or any(rec.command.tool != mounted for rec in records)
             ):
-                raise k.GeometryError("Thread tool or speed differs from operation")
+                raise k.GeometryError("Thread tool or speed differs from toolpath")
             counts[key] += 1
         for i in range(stroke.first, stroke.stop):
             n, _, _, words, path = rows[i]

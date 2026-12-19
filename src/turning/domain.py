@@ -541,7 +541,7 @@ def issues(job: Job) -> tuple[Finding, ...]:
             (o.family == Family.THREAD) == (o.thread is not None),
             "THREAD",
             o.id,
-            "Specify threading dimensions for thread operations only",
+            "Specify threading dimensions for thread toolpaths only",
         )
         require(
             o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"

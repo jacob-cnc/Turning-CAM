@@ -123,7 +123,7 @@ class Guide(QWidget):
 GUIDE = """
 <h2>Start a job</h2>
 
-<p>Press F1 with a tool, profile or operation selected to open its example. Choose a topic above
+<p>Press F1 with a tool, profile or toolpath selected to open its example. Choose a topic above
 or type a word and press Enter to find the next match.</p>
 
 <p>New (Ctrl+N) opens a fresh stock definition in the current units. Check diameter, rear and
@@ -131,16 +131,16 @@ front Z and the optional pilot. Undo restores the previous job. Add a tool from 
 and confirm the actual dimensions.</p>
 
 <p>On Rough choose DOC for fixed radial or axial increments with a smaller last cut, or # of roughing passes to distribute the depth. Finish allowance is a diameter value. For example 0.010 inch leaves 0.005 inch normal to the surface. Rough cleanup uses the roughing tool. Spring passes on Finish use the finishing tool.</p>
-<p><b>Templates.</b> Search by name, tool or operation. Try “bushing groove” to see the ID
+<p><b>Templates.</b> Search by name, tool or toolpath. Try “bushing groove” to see the ID
 groove in the stepped bushing. Use the arrow keys in the search box to browse. Select another
-operation above the drawing to check its target on the original stock. Use template loads the
+toolpath above the drawing to check its target on the original stock. Use template loads the
 entire job in its own units. Undo returns to the previous job. Generate to see the actual cut
 sequence.</p>
 
 <p>Use + Profile to enter a closed section. Each row ends an edge from the previous row. The
 first row closes the loop from the last point. Do not repeat the first point. Double-click
 Incoming to choose contour for a part surface or boundary for a closure. Under Divisions connect
-vertex IDs. Use + Op to choose this profile, operation and starting tool. For a facing and
+vertex IDs. Use + Toolpath to choose this profile, toolpath and starting tool. For a facing and
 turning job select OD + face. Review the cutting data before accepting. A final part-off stays
 last.</p>
 
@@ -173,13 +173,13 @@ a repeated last point.</p>
 <h2>Face and turn a journal</h2>
 
 <p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool
-or profile, split edges, break corners, add an operation or change operation order. X is
+or profile, split edges, break corners, add a toolpath or change toolpath order. X is
 diameter. Z is signed. All dimensional entries follow job units. Choose Inch or mm on the toolbar before entering dimensions. Switching units preserves physical dimensions and changes generated units. Review handwritten code separately.</p>
 
 <h3>Inspect</h3>
 
-<p>Generate with F5. Inspect shows the stock immediately after each modeled operation. Select an
-operation from its list. Amber shows stock remaining in the target, including intentional
+<p>Generate with F5. Inspect shows the stock immediately after each modeled toolpath. Select a
+toolpath from its list. Amber shows stock remaining in the target, including intentional
 allowance. Focus area enlarges small remnants. After a rejected stock check, red marks the
 conflicting section where available. The insert is shown at segment start. Edit the tool, zone
 or sequence and regenerate. No rejected move becomes part of the listing.</p>
@@ -198,18 +198,18 @@ role belongs to the endpoint. The first row defines the closing edge. For an arc
 center coordinates. The operator view has +Z to the right and +X down. G2 and G3 retain their controller direction.</p>
 
 <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the
-points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent,
+points. Zone choices belong to the toolpath. On Zones, teal marks permission. On Finish extent,
 gold marks authored contour edges within the region or the explicit finish request. The first
 click replaces All. Click again to toggle or use the checkboxes. At a shared corner, zoom or
 pick the middle of an edge. Red marks an explicit request outside permission. These maps show
 intent. Check generated moves and remaining material separately.</p>
 
-<p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on
+<p><b>Split journal example.</b> Duplicate the toolpath. First select just the front cap on
 Zones and keep Include face and Follow entire selected region enabled. This faces the full
 blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock
-obstructing the next pass. In the second operation disable Include face and select both land
+obstructing the next pass. In the second toolpath disable Include face and select both land
 zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish
-enabled. A divided land can leave a corner beyond the next operation’s authority. Select both
+enabled. A divided land can leave a corner beyond the next toolpath’s authority. Select both
 neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed
 approach and minimum cushion.</p>
 
@@ -223,14 +223,14 @@ face directly onto the land.</p>
 <p><b>Finish selected spans.</b> On Journal, choose C and J under Finish extent to finish the
 face and the first half of the land. The joining arc belongs to both surfaces. With early
 finishing enabled, the face runs after face roughing and the arc starts the later land pass.
-Choose C and D instead to leave J for another operation. The two spans are approached
+Choose C and D instead to leave J for another toolpath. The two spans are approached
 separately. Choose the wall alone to leave face stock. Requested finish and spring passes apply
 to an early face as well as the later profile. Inspect the small amount of material the nose may
 remove next to a selected edge.</p>
 
 <h3>Finish extent</h3>
 
-<p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to
+<p>Zones grant material for the whole toolpath. Finish extent chooses the exact surfaces to
 follow. On the journal, clear Follow entire selected region and pick only J → D. The whole
 roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half
 of the land as far as the nose permits. Pick adjacent face and land edges together for a
@@ -248,7 +248,7 @@ the highlighted line. Prev line and Next line pause at motion endpoints, skippin
 and comment lines. Several movements can share a G83 block and step together. Rapids assume 1500 mm/min (about 59 in/min).
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier
 or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
-dimensions, tools in first-use order, operations and remaining material, including any
+dimensions, tools in first-use order, toolpaths and remaining material, including any
 unreachable sharp corners. In Save setup, select Setup sheet only as the file type to omit the draft
 listing. Review any handwritten tool calls separately. The listing stops before any motion. No
 controller connection.</p>
@@ -264,7 +264,8 @@ starts solid.</p>
 <p>Generate fills Edit with a copy of the guarded draft until you edit or open a file.
 In Edit, Ctrl+O, Ctrl+S and Ctrl+Shift+S apply to G-code. Elsewhere they apply to the project.
 Ctrl+F or Ctrl+H opens Find and Replace. F3 finds the next match. Check NGC scans the current
-text against project units and available tools. Use draft restores the generated copy.
+text against project units and available tools. It also flags a G95 feed after M5 without a visible
+M3 or M4 in simple single-spindle code. It cannot read spindle feedback or resolve macros. Use draft restores the generated copy.
 Playback always follows generated moves. Edited and imported text is never simulated.</p>
 
 <h2>Stepped bushing · millimeters</h2>
@@ -321,8 +322,8 @@ slope. Look for a feed return along the cut before the tool comes out. Setup sho
 station. Check residual corner stock under Inspect.</p>
 
 <p><b>Divided recesses.</b> Open either divided template. The two outer pockets belong to one
-operation. The 5 mm land from Z−14 to Z−9 stays at stock diameter. Inspect the zone selection in
-Operations and the two divisions in Geometry. Compare Z, X and contour cuts. Inspect the stock
+toolpath. The 5 mm land from Z−14 to Z−9 stays at stock diameter. Inspect the zone selection in
+Toolpaths and the two divisions in Geometry. Compare Z, X and contour cuts. Inspect the stock
 along each division where finishing ends at the wall vertex. A division limits permission and
 does not add a finish edge.</p>
 
@@ -402,7 +403,7 @@ envelope before resuming. Never treat the listing as machine code.</p>
 <p><b>Detach a journal.</b> Generate the journal and right-click Face and turn → Detach to Quick
 Moves. Open the two fixed groups to inspect the different feed settings. Centers are absolute.
 G1 air, G2 air and G3 air must clear stock at feed. Ordinary feeds may cut within the selected
-zones. The moves stay fixed when geometry changes. Undo restores the generated operation.
+zones. The moves stay fixed when geometry changes. Undo restores the generated toolpath.
 Drilling cycles become individual moves. Reaming, threads and parting retain their required
 checks and cannot be detached.</p>
 
@@ -451,7 +452,7 @@ untouched, use paired grooves instead.</p>
 land excluded. Each stage visits the front opening first, then the rear opening. A face groove
 visits the outer diameter first. Check the square bottom for residual corner material. The
 second opening uses R1 blends. Plunge counts apply to each opening separately. Use separate
-operations if their tools or approach directions differ.</p>
+toolpaths if their tools or approach directions differ.</p>
 
 <h2>Mounted tool geometry</h2>
 
@@ -479,14 +480,14 @@ future tooling.</p>
 
 <p>Try saving Journal tools as a new snapshot. Edit T1 nose radius and load the saved file.
 Compare the highlighted dimensions in job units. To preserve both definitions, enter 7 beside T1
-and add the incoming definition as T7. Existing operations still use T1. Undo reverses the
+and add the incoming definition as T7. Existing toolpaths still use T1. Undo reverses the
 batch. To share your own additions choose Export additions and select a fresh file name. The
 original catalog stays untouched. When appending a project, only the incoming typed references
 are renumbered. Check handwritten tool calls yourself.</p>
 
 <h2>Thread dimensions</h2>
 
-<p>In Metric ID thread, edit the operation and open Thread → Calculate dimensions. Choose Major
+<p>In Metric ID thread, edit the toolpath and open Thread → Calculate dimensions. Choose Major
 Ø at start, enter 22 mm, then Fill basic flats. With 1.5 mm pitch, the basic bore is Ø20.376202
 and pitch Ø21.025721. Use dimensions copies the crest, pitch diameter and radial depth to the
 draft. All remain editable. Cancel the editor to keep the original example. Changing the crest
@@ -519,11 +520,11 @@ phase and hand as review comments only. Offline replay cannot qualify a spindle.
 
 <h2>Insert an event or custom block</h2>
 
-<p>Right-click an operation and choose Insert event or block. For a standard setup choose Pause,
+<p>Right-click a toolpath and choose Insert event or block. For a standard setup choose Pause,
 Optional stop, Mist on, Flood on or Coolant off. The draft records these as comments. Verify
 actual machine mappings. Handwritten coolant commands remain opaque.</p>
 
-<p>For a named routine choose Handwritten block, enter its text, then name it under Operation.
+<p>For a named routine choose Handwritten block, enter its text, then name it under Toolpath.
 Duplicate to make an independent copy. Confirm each occurrence separately. Rewriting text clears
 recovery. After a unit change rewrite or explicitly verify the text before enabling it. No
 automatic conversion is attempted.</p>

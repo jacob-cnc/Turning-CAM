@@ -68,12 +68,12 @@ def detach(job, result, index):
         raise ValueError("Generate the current job before detaching")
     op = job.operations[index]
     if op.family not in (Family.PROFILE, Family.GROOVE, Family.RELIEF, Family.SPOT, Family.DRILL):
-        raise ValueError("Keep this operation in its original form")
+        raise ValueError("Keep this toolpath in its original form")
     if any(c.operation == op.id for c in job.changes):
-        raise ValueError("Clear this operation's tool change overrides before detaching")
+        raise ValueError("Clear this toolpath's tool change overrides before detaching")
     first, stop = result.stroke_ranges[index]
     if first == stop:
-        raise ValueError("This operation generated no movements")
+        raise ValueError("This toolpath generated no movements")
 
     def point(p):
         return Point(p.real, p.imag)

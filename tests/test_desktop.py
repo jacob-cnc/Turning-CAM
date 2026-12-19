@@ -2207,9 +2207,9 @@ def test_review_progress_follows_operation_and_draft(desktop):
     w.plan()
     assert w.worker.wait(30000)
     instance.processEvents()
-    planned = [s for s in messages if s.startswith("Planning operation ")]
+    planned = [s for s in messages if s.startswith("Planning toolpath ")]
     assert planned == [
-        f"Planning operation {i}/3 · {op.name}" for i, op in enumerate(w.job.operations, 1)
+        f"Planning toolpath {i}/3 · {op.name}" for i, op in enumerate(w.job.operations, 1)
     ]
     replayed = [s for s in messages if s.startswith("Checking draft stroke ")]
     count = len(w.result.strokes)
@@ -3020,8 +3020,17 @@ def test_project_column_recovers_after_focus_and_playback(desktop):
     instance.processEvents()
     split = w.centralWidget()
     split.moveSplitter(0, 1)
-    assert split.sizes()[0] >= w.tree.minimumWidth()
+    instance.processEvents()
+    assert 0 < split.sizes()[0] <= 16
+    assert split.handle(1).isVisible() and split.handle(1).width() >= 8
+    assert w.navigator.buttons.isHidden()
+    w.focus.trigger()
+    w.focus.trigger()
+    instance.processEvents()
+    assert 0 < split.sizes()[0] <= 16
     split.moveSplitter(340, 1)
+    instance.processEvents()
+    assert w.navigator.buttons.isVisible()
     wanted = split.sizes()[0]
     w.play.click()
     assert w.navigator.isHidden()
@@ -3054,6 +3063,7 @@ def test_project_column_recovers_after_focus_and_playback(desktop):
 def test_workspace_tab_order(desktop):
     app, _ = desktop
     w = app.Window()
+    assert w.tree.topLevelItem(3).text(0) == "Toolpaths"
     assert [w.tabs.tabText(i) for i in range(w.tabs.count())] == [
         "Section",
         "Edit",

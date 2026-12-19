@@ -29,7 +29,7 @@ class Inspection(QWidget):
         self.section.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
-        self.section.setToolTip("Focus on one section of remaining stock at this operation’s end")
+        self.section.setToolTip("Focus on one section of remaining stock at this toolpath’s end")
         self.section.currentIndexChanged.connect(self.select_section)
         layout.addWidget(self.section)
         self.info = QLabel()
@@ -159,7 +159,7 @@ class Inspection(QWidget):
         area = k.area(residual) / u.mm(1) ** 2
         present = bool(k.faces(residual))
         description = (
-            "Amber shows material left in this operation’s target. It may include intentional allowance or corner stock."
+            "Amber shows material left in this toolpath’s target. It may include intentional allowance or corner stock."
             if present
             else "No remaining section detected in this target at kernel resolution."
         )
@@ -175,7 +175,7 @@ class Inspection(QWidget):
             else:
                 depth = u.display(max(p.reach for p in beyond))
                 description += f"\n{len(beyond)} sections extend up to {depth:.8g} {u.value} beyond an opening. Check undercut access."
-        self.total_text = f"At operation end · {area:.8g} {u.value}² remaining\n" + description
+        self.total_text = f"At toolpath end · {area:.8g} {u.value}² remaining\n" + description
         self.info.setText(self.total_text)
         if len(self.parts) > 1:
             with QSignalBlocker(self.section):
@@ -201,7 +201,7 @@ class Inspection(QWidget):
         if self.records:
             self.show_snapshot(self.choice.currentIndex())
         else:
-            self.info.setText("These operations have no modeled residual section.")
+            self.info.setText("These toolpaths have no modeled residual section.")
 
     def draw_stock(self, stock):
         if stock is not None:
@@ -221,7 +221,7 @@ class Inspection(QWidget):
                 message = "\n".join(
                     [line for line in message.splitlines() if not line.startswith("Pink")]
                     + [
-                        f"Pink · Removed contours from {len(change.spans)} earlier operations. Hover for details."
+                        f"Pink · Removed contours from {len(change.spans)} earlier toolpaths. Hover for details."
                     ]
                 )
             self.info.setText(self.info.text() + "\n" + message)
@@ -277,7 +277,7 @@ class Inspection(QWidget):
             lines.append(
                 "Stock before the proposed level."
                 if error.stage
-                else "Stock at operation entry. No specific tool contact was identified."
+                else "Stock at toolpath entry. No specific tool contact was identified."
             )
         if error.mount and error.curve:
             m, c = error.mount, error.curve
@@ -308,7 +308,7 @@ class Inspection(QWidget):
             )
             if "Outside stage permission" in error.reason:
                 lines.append(
-                    "Check the selected zones, stage leave and stock left by earlier operations."
+                    "Check the selected zones, stage leave and stock left by earlier toolpaths."
                 )
         self.info.setText("\n".join(lines))
         self.overlay(error.witness, "#ffd1cc", "#ef5546")

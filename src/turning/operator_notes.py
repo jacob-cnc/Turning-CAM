@@ -16,7 +16,7 @@ def headings(result):
             family = "Part off"
         for s in result.strokes[first:stop]:
             stage = stage_name(s, op)
-            yield f"(Op {number} - {family}" + (f" - {stage}" if stage else "") + ")"
+            yield f"(Toolpath {number} - {family}" + (f" - {stage}" if stage else "") + ")"
 
 
 def stage_name(stroke, op):
@@ -64,7 +64,7 @@ def motion_note(cmd):
         "change out": "Move to tool station",
         "park": "Park tool",
         "approach": "Approach",
-        "withdraw": "Withdraw",
+        "withdraw": "Retract",
         "return": "Retract",
         "feed return": "Retract at feed",
         "chip break": "Break chip",

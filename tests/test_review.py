@@ -134,7 +134,13 @@ def test_realized_setup_order_and_dimensions():
     result = generate(job)
     assert any(s.transfer for s in result.strokes)
     rows = list(sequence_rows(result))
-    assert [row.split()[0] for row in rows if row.startswith("T")] == ["T1", "T4", "T2", "T5", "T3"]
+    assert [row.split()[0] for row in rows if row.startswith("T") and row[1:2].isdigit()] == [
+        "T1",
+        "T4",
+        "T2",
+        "T5",
+        "T3",
+    ]
     assert "No planned strokes   T12" in rows
     assert "3. Pilot   ·   drill   ·   T4   ·   1 stroke" in rows
     assert "11. Kerf   ·   part   ·   T3   ·   1 stroke" in rows
@@ -164,3 +170,20 @@ def test_setup_event_and_tool_reuse():
     assert any("T1 → T7 → T1 → T7" in row for row in lines)
     assert any("Nose R0.0314961   IC 0.5" in row for row in lines)
     assert "Check custom blocks separately for handwritten tool calls." in lines
+
+
+@pytest.mark.parametrize(
+    "units,label,word,other", [("in", "INCH", "G20", "METRIC"), ("mm", "METRIC", "G21", "INCH")]
+)
+def test_first_comment_names_program_units(units, label, word, other):
+    from turning.domain import Units
+    from turning.post import decode
+
+    listing = draft(generate(replace(journal(), units=Units(units))))
+    lines = listing.text.splitlines()
+    assert label in lines[0] and lines[1] == "M2" and lines[2].endswith(word)
+    assert "(Toolpath 1 - " in listing.text
+    assert "(Retract)" in listing.text and "Withdraw" not in listing.text
+    assert list(decode(listing.text))
+    with pytest.raises(ValueError, match="header units"):
+        list(decode(listing.text.replace(label, other, 1)))

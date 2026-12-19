@@ -34,7 +34,7 @@ class Positions(QVBoxLayout):
             op, n, old, new = key
             self.add(
                 key,
-                f"{names.get(op, 'Removed operation')} · {n} · T{old} → T{new}",
+                f"{names.get(op, 'Removed toolpath')} · {n} · T{old} → T{new}",
                 point,
                 "Default",
             )
