@@ -1,0 +1,147 @@
+"""Immutable, chronological material transactions. All masks are analytic OCCT faces."""
+
+from dataclasses import dataclass
+from itertools import pairwise
+
+from . import kernel as k
+from .engagement import _stations, sweep
+from .tooling import Body, Mount, dot
+
+
+class Rejected(k.GeometryError):
+    def __init__(self, reason, witness=None, curve=None):
+        self.witness = witness
+        self.curve = curve
+        super().__init__(reason)
+
+
+@dataclass(frozen=True)
+class Command:
+    path: k.Curve
+    tool: Mount
+    allowed: k.Shape | None  # None requires travel through air
+    label: str = ""
+
+
+@dataclass(frozen=True)
+class Record:
+    command: Command
+    before: k.Shape
+    after: k.Shape
+    removed: k.Shape
+
+    def frame(self, t):
+        if not 0 <= t <= 1:
+            raise ValueError("Frame outside move")
+        if t == 1:
+            return self.after
+        c = self.command.path
+        if t * c.length <= k.EPS or not k.faces(self.removed):
+            return self.before
+        return k.subtract(self.before, sweep(self.command.tool.insert, c.portion(0, t)))
+
+
+def _leading(edge, path):
+    """Reject fresh stock swept by a forward-facing, nonproductive side.
+
+    For a straight feed the leading boundary projects injectively normal to feed.
+    For a curved feed an earlier pass through the same point may own it. Split
+    chronologically before rejecting. Round back corners use a conservative disk.
+    """
+    if edge.center is not None and path.center is not None:
+        yield sweep(Body((edge.center,), abs(edge.a - edge.center)), path)
+        return
+    if edge.center is not None:
+        parts = ((edge.portion(a, b), path) for a, b in pairwise(_stations(edge, path.b - path.a)))
+    elif path.center is not None:
+        parts = ((edge, path.portion(a, b)) for a, b in pairwise(_stations(path, edge.b - edge.a)))
+    else:
+        parts = ((edge, path),)
+    for e, p in parts:
+        if dot(-1j * e.tangent(0.5), p.tangent(0.5)) > 1e-12:
+            yield k.face(
+                [
+                    e.translate(p.a),
+                    p.translate(e.b),
+                    e.translate(p.b).reversed(),
+                    p.translate(e.a).reversed(),
+                ]
+            )
+
+
+def _ordered(stock, cmd, depth=0):
+    c = cmd.path
+    m = cmd.tool
+    if not k.faces(stock):
+        return stock
+    sw = sweep(m.insert, c)
+    hit = k.common(stock, sw)
+    cut = bool(k.faces(hit))
+    if cut:
+        if cmd.allowed is None:
+            raise Rejected("Travel intersects material", hit, c)
+        outside = k.subtract(hit, cmd.allowed)
+        if k.faces(outside):
+            raise Rejected("Outside stage permission", outside, c)
+        initial = k.common(stock, m.insert.at(c.a))
+        if k.faces(initial):
+            raise Rejected("Starts embedded in material", initial, c)
+
+    issue = None
+    if m.holder:
+        bar = sweep(m.holder, c)
+        for obstacle in (stock, k.mirrored(stock)):
+            witness = k.common(obstacle, bar)
+            if k.faces(witness):
+                issue = Rejected("Bar reaches material", witness, c)
+                break
+    # Every generator disk whose center stays above the axis covers its
+    # opposite-wall projection on the positive side at that same instant.
+    low = min(c.a.imag, c.b.imag) if c.center is None else c.center.imag - abs(c.a - c.center)
+    if low + min(v.imag for v in m.insert.core) < -k.EPS:
+        opposite = k.common(k.mirrored(stock), sw)
+        if k.faces(opposite):
+            issue = Rejected("Unresolved opposite-wall contact", opposite, c)
+    if cut and issue is None:
+        for e in m.edges:
+            if e.role != "body":
+                continue
+            for ribbon in _leading(e.curve, c):
+                witness = k.common(stock, ribbon)
+                if k.faces(witness):
+                    issue = Rejected("Nonproductive edge contacts stock", witness, c)
+                    break
+            if issue:
+                break
+    if issue:
+        if (
+            not cut
+            or depth >= 14
+            or c.length <= 0.0001
+            or (c.center is None and str(issue).startswith("Nonproductive"))
+        ):
+            raise issue
+        for a, b in ((0, 0.5), (0.5, 1)):
+            stock = _ordered(stock, Command(c.portion(a, b), m, cmd.allowed, cmd.label), depth + 1)
+        return stock
+    return k.subtract(stock, sw) if cut else stock
+
+
+@dataclass(frozen=True)
+class StockState:
+    shape: k.Shape | None
+    history: tuple[Record, ...] = ()
+
+    def unknown(self):
+        return StockState(None, self.history)
+
+    def apply(self, commands):
+        if self.shape is None:
+            raise Rejected("Unknown stock. Restore a verified setup.")
+        s = self.shape
+        records = []
+        for cmd in commands:
+            after = _ordered(s, cmd)
+            records.append(Record(cmd, s, after, k.subtract(s, after)))
+            s = after
+        return StockState(s, self.history + tuple(records))
