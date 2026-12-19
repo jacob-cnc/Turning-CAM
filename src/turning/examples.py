@@ -152,6 +152,19 @@ def faced_bore():
     return Job(j.stock, (t,), (p,), (op,), name="Face and bore")
 
 
+def blended_bore():
+    """Blend both ends of a 1.5 mm chamfer at an ID entrance."""
+    from .geometry import corner
+
+    job = faced_bore()
+    p = corner(job.profiles[0], "v2", 1.5, rounded=False)
+    for key in ("v2", "v2.break"):
+        p = corner(p, key, 0.35, rounded=True)
+    return replace(
+        job, name="Blended bore entrance", profiles=(replace(p, name="Blended entrance"),)
+    )
+
+
 def stepped():
     """Full bushing from dimensions. Every operation owns an independent section."""
     from dataclasses import replace

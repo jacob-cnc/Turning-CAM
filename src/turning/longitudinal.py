@@ -130,24 +130,37 @@ def bore_face(p, zone, datum, rear, rim):
         )
     first = candidates[0]
     face = None
+    wall = None
     keys = set()
+    # From OD toward the pilot the contact tangent turns clockwise from
+    # radial to axial. Check both ends and the directed sweep, so a major
+    # arc cannot pass as a shallow lead-in with matching endpoints.
+    angle = 0.0
     for step in range(len(edges)):
         i = (first + step) % len(edges)
         edge = edges[i]
-        if p.vertices[i].role != Role.CONTOUR or edge.center is not None:
+        if p.vertices[i].role != Role.CONTOUR:
             break
-        if abs(edge.tangent(0) + 1j) < k.EPS:
+        start_angle = phase(edge.tangent(0) * 1j)
+        end_angle = start_angle + edge.sweep
+        if start_angle > angle + 1e-10 or edge.sweep > 0 or end_angle < -pi / 2 - 1e-10:
+            break
+        angle = end_angle
+        if edge.center is None and abs(edge.tangent(0) + 1j) < k.EPS:
             keys.add(p.vertices[i].id)
             continue
-        if abs(edge.tangent(0) + 1) < k.EPS and edge.a.imag > -rim + k.EPS:
+        if face is None:
             face = k.Curve(edges[first].a, edge.a)
-        break
-    if face is None:
-        raise Rejected("Follow the radial face directly with an axial bore wall")
+        if edge.center is None and abs(edge.tangent(0) + 1) < k.EPS:
+            if edge.a.imag > -rim + k.EPS:
+                wall = edge.a
+            break
+    if face is None or wall is None:
+        raise Rejected("Follow the radial face with a convex entrance and an axial bore wall")
     z = face.a.real
     if k.faces(k.subtract(k.box(z, -rim, datum.front, R), zone)):
         raise Rejected("Include the entire annular face and bore in the selected zones")
-    return face, keys
+    return face, keys, wall
 
 
 def plan(builder, op, p):
@@ -193,7 +206,7 @@ def plan(builder, op, p):
         if k.faces(entry) and limits(entry, side)[2] > rim + k.EPS:
             raise Rejected("Front access obstructed")
 
-    face, face_keys = bore_face(p, zone, datum, rear, rim) if op.face else (None, set())
+    face, face_keys, wall = bore_face(p, zone, datum, rear, rim) if op.face else (None, set(), None)
     early = bool(
         face
         and op.early_face
@@ -219,7 +232,7 @@ def plan(builder, op, p):
         centerline = k.offset(kept, extra)
         walls = wall_path(
             centerline,
-            wall_front,
+            wall.real if face else wall_front,
             rear,
             extra,
             side,
@@ -227,6 +240,9 @@ def plan(builder, op, p):
             datum.pilot_diameter / 2 if face and datum.pilot_diameter else None,
         )
         target = side * walls[0].a.imag
+        compound = face is not None and abs(face.b - wall) > k.EPS
+        if face and abs(walls[0].a - (wall - extra * 1j)) > k.EPS:
+            raise Rejected("Offset lost the bore entrance tangency")
 
         def finish_path():
             # A bore floor is an authored radial surface only when its
@@ -353,13 +369,31 @@ def plan(builder, op, p):
             stroke(key, seq, optional)
 
         def rough():
+            stations = (*face_lead()[1:], *walls) if compound else walls
             if op.strategy == Strategy.Z:
-                span = max(0, rim + t.nose - target)
+                finish_y = extra - face.b.imag if compound else target
+                span = max(0, rim + t.nose - finish_y)
                 previous = rim + t.nose
                 for i, d in enumerate(schedule(span, op, t)):
                     y = rim + t.nose - d
-                    hits = [x for c in walls for x in crossings(c, side * y) if x < front - k.EPS]
+                    hits = [
+                        x
+                        for c in stations
+                        for x in crossings(c, side * y)
+                        if compound or x < front - k.EPS
+                    ]
                     z = max(hits, default=rear + extra)
+                    # At tangency an entire straight land is admissible. Its
+                    # front endpoint is not a shoulder. Stop at the first
+                    # change of support, never across a disconnected interval.
+                    if abs(y - target) <= k.EPS:
+                        for edge in walls:
+                            if (
+                                edge.center is not None
+                                or max(abs(v.imag - side * y) for v in (edge.a, edge.b)) > k.EPS
+                            ):
+                                break
+                            z = edge.b.real
                     stroke(
                         f"z-{i + 1}",
                         [
@@ -375,7 +409,7 @@ def plan(builder, op, p):
                     previous = y
             elif op.strategy == Strategy.X:
                 # Rotate +90 degrees to reuse exact line/arc station queries.
-                rotated = [c.quarter_turn() for c in walls]
+                rotated = [c.quarter_turn() for c in stations]
                 z0 = limits(initial, side)[1] if k.faces(initial) else front
                 if face:
                     z0 = min(z0, wall_front + (0 if early_complete else leave))

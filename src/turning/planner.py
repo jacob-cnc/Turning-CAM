@@ -127,6 +127,29 @@ class Result:
     stroke_ranges: tuple[tuple[int, int], ...] = ()
 
 
+def _band_trial(builder, kept, distance, trace):
+    """Commit the whole stroke group or restore the prior stock and entry contract."""
+    before = builder.state
+    index = len(builder.strokes)
+    barrier, pose = builder.barrier, builder.pose
+    accepted = False
+    try:
+        trace()
+        if before is builder.state:
+            return None
+        removed = k.subtract(before.shape, builder.state.shape)
+        excess = k.subtract(removed, k.offset(kept, distance))
+        if k.faces(excess):
+            return excess
+        accepted = True
+        return None
+    finally:
+        if not accepted:
+            builder.state = before
+            builder.barrier, builder.pose = barrier, pose
+            del builder.strokes[index:]
+
+
 def contour_levels(builder, op, kept, leave, t, span, trace):
     """Validate each whole contour including entry and exit against its normal band."""
     if span <= k.EPS:
@@ -134,25 +157,7 @@ def contour_levels(builder, op, kept, leave, t, span, trace):
     spacing = op.doc or span / op.count
 
     def level(gap, key):
-        before = builder.state
-        index = len(builder.strokes)
-        barrier, pose = builder.barrier, builder.pose
-        accepted = False
-        try:
-            trace(gap, key)
-            if before is builder.state:
-                return None
-            removed = k.subtract(before.shape, builder.state.shape)
-            excess = k.subtract(removed, k.offset(kept, leave + gap + spacing))
-            if k.faces(excess):
-                return excess
-            accepted = True
-            return None
-        finally:
-            if not accepted:
-                builder.state = before
-                builder.barrier, builder.pose = barrier, pose
-                del builder.strokes[index:]
+        return _band_trial(builder, kept, leave + gap + spacing, lambda: trace(gap, key))
 
     previous = span
     for i, d in enumerate(schedule(span, op, t), 1):
@@ -191,22 +196,14 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
     if spacing <= k.EPS:
         return
     saved = builder.state
+    barrier, pose = builder.barrier, builder.pose
     index = len(builder.strokes)
 
     def attempt(extra):
-        before = builder.state
-        start_index = len(builder.strokes)
-        trace_at(extra)(
-            "cleanup" if extra == leave else f"correction-{len(builder.strokes) - index}", True
-        )
-        if builder.state is before:
+        key = "cleanup" if extra == leave else f"correction-{len(builder.strokes) - index}"
+        excess = _band_trial(builder, kept, extra + spacing, lambda: trace_at(extra)(key, True))
+        if excess is None:
             return True
-        removed = k.subtract(before.shape, builder.state.shape)
-        excess = k.subtract(removed, k.offset(kept, extra + spacing))
-        if not k.faces(excess):
-            return True
-        builder.state = before
-        del builder.strokes[start_index:]
         if op.count and not op.allow_corrections:
             raise Rejected(
                 "Cleanup exceeds equal-pass band. Enable Allow corrective layers or plan separate rest work.",
@@ -224,6 +221,7 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
         raise Rejected("Cleanup exceeds four corrective levels")
     except Exception:
         builder.state = saved
+        builder.barrier, builder.pose = barrier, pose
         del builder.strokes[index:]
         raise
 

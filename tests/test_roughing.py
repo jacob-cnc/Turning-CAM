@@ -91,7 +91,8 @@ def test_trial():
     assert k.symmetric_area(runs[2].stock.shape, runs[3].stock.shape) < 1e-7
 
 
-def test_cleanup_rollback_discards_every_failed_span():
+@pytest.mark.parametrize("interrupt", [False, True])
+def test_cleanup_rollback_discards_every_failed_span(interrupt):
     from types import SimpleNamespace
 
     from turning.planner import cleanup
@@ -99,16 +100,31 @@ def test_cleanup_rollback_discards_every_failed_span():
 
     op = journal().operations[0]
     kept = k.box(0, 0, 1, 1)
-    b = SimpleNamespace(state=StockState(k.box(0, 0, 4, 1)), strokes=["prior"])
+    original = StockState(k.box(0, 0, 4, 1))
+    b = SimpleNamespace(state=original, strokes=["prior"], barrier=True, pose=2j)
 
     def trace_at(extra):
         def trace(_key, _optional):
+            if b.state is original:
+                assert b.barrier and b.pose == 2j
+            else:
+                assert not b.barrier and b.pose is None
+            b.barrier, b.pose = False, None
             b.state = StockState(k.box(0, 0, 1 + extra, 1))
             b.strokes.extend([(extra, 1), (extra, 2)])
+            if interrupt and len(b.strokes) > 3:
+                raise RuntimeError("Interrupted after correction")
 
         return trace
 
+    if interrupt:
+        with pytest.raises(RuntimeError, match="Interrupted after correction"):
+            cleanup(b, op, kept, 0, 1, trace_at)
+        assert b.state is original and b.barrier and b.pose == 2j
+        assert b.strokes == ["prior"]
+        return
     cleanup(b, op, kept, 0, 1, trace_at)
+    assert not b.barrier and b.pose is None
     assert b.strokes == ["prior", (2, 1), (2, 2), (1, 1), (1, 2), (0, 1), (0, 2)]
     assert k.symmetric_area(b.state.shape, kept) == 0
 

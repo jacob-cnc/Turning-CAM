@@ -1811,3 +1811,65 @@ def test_form_checkbox_caption_keyboard_and_accessibility(desktop):
     assert box.accessibleName() == "New mode"
     d.reject()
     w.close()
+
+
+def test_click_blended_entry_labels(desktop, monkeypatch):
+    app, instance = desktop
+    from PySide6.QtCore import QRectF, Qt
+    from PySide6.QtTest import QTest
+
+    from turning.examples import blended_bore
+
+    rows = []
+    monkeypatch.setattr(app.Editor, "exec", lambda d: rows.append(d.grid.currentRow()) or 0)
+    w = app.Window(blended_bore())
+    w.resize(1280, 800)
+    w.show()
+    w.ids.setChecked(True)
+    w.redraw()
+    instance.processEvents()
+    v = w.preview
+    v.auto = False
+    v.fitInView(QRectF(-3, -12, 5, 4), Qt.AspectRatioMode.KeepAspectRatio)
+    instance.processEvents()
+    v.grab()
+    assert len(set(v.names.values())) == len(v.names)
+    assert {"v2", "v2.break", "v2.break2", "v2.break.break"} <= v.labels.keys()
+    for name, rect in v.labels.items():
+        assert all(not rect.intersects(other) for key, other in v.labels.items() if key != name)
+    QTest.mouseClick(
+        v.viewport(), Qt.MouseButton.LeftButton, pos=v.labels["v2.break2"].center().toPoint()
+    )
+    instance.processEvents()
+    assert rows == [
+        next(i for i, vertex in enumerate(w.job.profiles[0].vertices) if vertex.id == "v2.break2")
+    ]
+    w.ids.setChecked(False)
+    w.redraw()
+    instance.processEvents()
+    assert not v.names and not v.points and not v.labels
+    w.close()
+
+
+def test_finish_captions_match_long_vertex_labels(desktop):
+    app, _instance = desktop
+    from turning.desktop.edit import scope_forms
+    from turning.geometry import resolve
+
+    j = app.journal()
+    p = j.profiles[0]
+    vs = tuple(replace(v, id=f"shared-prefix-long-vertex-{i}") for i, v in enumerate(p.vertices))
+    p = replace(p, vertices=vs, divisions=())
+    _, extent = scope_forms(resolve(p), j.units, j.operations[0])
+    w = app.Window(replace(j, profiles=(p,)))
+    w.ids.setChecked(True)
+    w.redraw()
+    for i, v in enumerate(vs):
+        assert w.preview.names[v.id] == f"#{i + 1}"
+        box = extent.controls.get("edge:" + v.id)
+        if box is None:
+            continue
+        caption = extent.labelForField(box)
+        assert caption.text().split()[::2] == [w.preview.names[vs[i - 1].id], w.preview.names[v.id]]
+        assert caption.toolTip().split()[::2] == [vs[i - 1].id, v.id]
+    w.close()

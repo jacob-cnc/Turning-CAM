@@ -18,77 +18,19 @@ from .. import kernel as k
 from ..domain import Division, Profile, Role, uid
 from ..geometry import incoming, resolve, stock_face
 from .check import Check
-from .scene import Preview, path, xy
+from .scene import Preview, path, vertex_label, xy
 
 
 class Drawing(Preview):
     vertex = Signal(int)
-    crowded = Signal()
 
     def __init__(self):
         super().__init__()
-        self.points = {}
-        self.names = {}
-        self.labels = {}
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-    def drawForeground(self, painter, rect):
-        # Place readable IDs in viewport pixels after every zoom, pan or resize.
-        painter.save()
-        painter.resetTransform()
-        self.labels = {}
-        painter.setPen(QColor("#ffe2a8"))
-        font = painter.fontMetrics()
-        points = {i: self.mapFromScene(xy(p)) for i, p in self.points.items()}
-        occupied = [QRectF(p.x() - 5, p.y() - 5, 10, 10) for p in points.values()]
-        for i, text in self.names.items():
-            p = points[i]
-            if not self.viewport().rect().contains(p):
-                continue
-            w, h = font.horizontalAdvance(text) + 4, font.height() + 2
-            for x, y in ((6, 5), (-w - 6, 5), (6, -h - 5), (-w - 6, -h - 5)):
-                r = QRectF(p.x() + x, p.y() + y, w, h)
-                if not self.viewport().rect().contains(r.toAlignedRect()) or any(
-                    r.intersects(a) for a in occupied
-                ):
-                    continue
-                painter.drawLine(
-                    p.x(),
-                    p.y(),
-                    int(r.left() if x > 0 else r.right()),
-                    int(r.top() if y > 0 else r.bottom()),
-                )
-                painter.fillRect(r, QColor("#dc0b151f"))
-                painter.drawText(r, Qt.AlignmentFlag.AlignCenter, text)
-                self.labels[i] = r
-                occupied.append(r)
-                break
-        painter.restore()
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            at = event.position().toPoint()
-            hits = [
-                row
-                for row, p in self.points.items()
-                if (self.mapFromScene(xy(p)) - at).manhattanLength() <= 10
-            ]
-            labels = [
-                i
-                for i, r in self.labels.items()
-                if r.contains(event.position()) and i in self.points
-            ]
-            if labels:
-                hits = labels
-            if hits:
-                if len(hits) > 1:
-                    self.crowded.emit()
-                else:
-                    self.vertex.emit(hits[0])
-                event.accept()
-                return
-        super().mousePressEvent(event)
+    def pick_vertex(self, key):
+        self.vertex.emit(key)
 
 
 class ProfilePreview(QWidget):
@@ -250,7 +192,7 @@ class ProfilePreview(QWidget):
             p = xy(v.point.zx)
             bounds = bounds.united(QRectF(p, p).adjusted(-0.01, -0.01, 0.01, 0.01))
             if self.ids.isChecked():
-                view.names[i] = v.id if len(v.id) <= 9 else f"#{i + 1}"
+                view.names[i] = vertex_label(i, v)
             elif not self.divide.isChecked() and i != self.grid.currentRow():
                 dot.hide()
         pad = 0.1 * max(bounds.width(), bounds.height(), 0.1)

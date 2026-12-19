@@ -48,6 +48,7 @@ from ..storage import dumps
 from ..tooling import mount
 from .check import Check, CheckLabel
 from .coverage import Coverage
+from .scene import vertex_label
 
 
 def splice(items, i, v):
@@ -177,17 +178,17 @@ def scope_forms(region, u, o):
     for i, key in enumerate(region.zones):
         z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
     extent = Form(u)
-    short = len({v.id[:8] for v in p.vertices}) == len(p.vertices)
+    labels = [vertex_label(i, v) for i, v in enumerate(p.vertices)]
     extent.add("all", "Follow entire selected region", o.finish_edges is None)
     for i, v in enumerate(p.vertices):
         if v.role == Role.CONTOUR:
             extent.add(
                 "edge:" + v.id,
-                f"{p.vertices[i - 1].id[:8]} → {v.id[:8]}"
-                if short
-                else f"{p.vertices[i - 1].id} → {v.id}",
+                f"{labels[i - 1]} → {labels[i]}",
                 o.finish_edges is None or v.id in o.finish_edges,
             )
+            control = extent.controls["edge:" + v.id]
+            extent.labelForField(control).setToolTip(f"{p.vertices[i - 1].id} → {v.id}")
 
     return z, extent
 

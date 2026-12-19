@@ -1,4 +1,24 @@
 {
+  "Blended bore entrance_IN": {
+    "boundary_bound_mm": 4.640079738822765e-11,
+    "checkpoints": 40,
+    "diameter_bound_mm": 9.28015947764553e-11,
+    "draft_sha256": "158a1f956cb11f0e41b69691303bba17846d4e8194023f1ab14cde27ed4540b0",
+    "input_sha256": "515dc16db7d77685898ce76374e62d6d25ad43600b40ded0462e0647672f40e6",
+    "limitation": "",
+    "moves": 130,
+    "path_bound_mm": 5.796622849755962e-11
+  },
+  "Blended bore entrance_MM": {
+    "boundary_bound_mm": 1.712941750389962e-12,
+    "checkpoints": 40,
+    "diameter_bound_mm": 3.425883500779924e-12,
+    "draft_sha256": "94aa6da836573548eab8da71d7e1d4391b9510b804102b18cd6c6181ce285fad",
+    "input_sha256": "515dc16db7d77685898ce76374e62d6d25ad43600b40ded0462e0647672f40e6",
+    "limitation": "",
+    "moves": 130,
+    "path_bound_mm": 1.2688773028245445e-12
+  },
   "Blind tapped hole_IN": {
     "boundary_bound_mm": 1.063525185101741e-11,
     "checkpoints": 7,
@@ -81,9 +101,9 @@
   },
   "Face and bore_IN": {
     "boundary_bound_mm": 2.1686092155199676e-11,
-    "checkpoints": 32,
+    "checkpoints": 31,
     "diameter_bound_mm": 4.337218431039935e-11,
-    "draft_sha256": "35d31c7eeb36bebc7f8c0b1aa135cd86a25516c19e808b9fc217e4488acf483b",
+    "draft_sha256": "98f408ca82a10de1c1af7a6b49d75bce5048d4cfac783257f06d7543fb9a0131",
     "input_sha256": "1b04727908dba2008f0438249648086473e5ef793b17abc3d8f040dce22bd57d",
     "limitation": "",
     "moves": 102,
@@ -91,9 +111,9 @@
   },
   "Face and bore_MM": {
     "boundary_bound_mm": 2.864289338439564e-14,
-    "checkpoints": 32,
+    "checkpoints": 31,
     "diameter_bound_mm": 5.728578676879128e-14,
-    "draft_sha256": "571fb3c584274262abeb2931f2b3fa4ea79d1c3e0fab367adfd85b1573fce7bf",
+    "draft_sha256": "b7ecb3ef9ea94b4c52a31ef8dd3278d35331ed61daeaab0313ca9e033160031d",
     "input_sha256": "1b04727908dba2008f0438249648086473e5ef793b17abc3d8f040dce22bd57d",
     "limitation": "",
     "moves": 102,

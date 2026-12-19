@@ -124,7 +124,32 @@ def timing_fixtures():
     )
 
 
+def entrance_fixtures():
+    from turning.examples import blended_bore, faced_bore
+    from turning.geometry import corner
+
+    j = faced_bore()
+    op = j.operations[0]
+    rounded = corner(j.profiles[0], "v2", 1, rounded=True)
+    bevel = corner(j.profiles[0], "v2", 1, rounded=False)
+    yield from fixture_rows(
+        {
+            "entrance_blend": blended_bore(),
+            "entrance_round": replace(
+                j, profiles=(rounded,), operations=(replace(op, early_face=True),)
+            ),
+            "entrance_bevel": replace(
+                j, profiles=(bevel,), operations=(replace(op, strategy=Strategy.X),)
+            ),
+            "entrance_exact": replace(
+                j, operations=(replace(op, leave_dia=0, doc=0.25, cleanup=False, finish=None),)
+            ),
+        }
+    )
+
+
 def fixtures():
+    yield from entrance_fixtures()
     yield from timing_fixtures()
     yield from scope_fixtures()
     yield from undercut_fixtures()

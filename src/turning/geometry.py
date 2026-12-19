@@ -238,12 +238,20 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
             x, y = a.b - u * trim, b.a + v * trim
         center = x + u * 1j * (size if turn.imag > 0 else -size)
     end = replace(p.vertices[i], point=Point(x.real, x.imag))
+    # A second trim at the same incoming edge must preserve the earlier
+    # break's identity, even when the new edge precedes it in wire order.
+    used = {p.id, *(v.id for v in p.vertices), *(d.id for d in p.divisions)}
+    name = key + ".break"
+    suffix = 2
+    while name in used:
+        name = f"{key}.break{suffix}"
+        suffix += 1
     arc = Vertex(
         Point(y.real, y.imag),
         p.vertices[j].role,
         Point(center.real, center.imag) if rounded else None,
         rounded and turn.imag < 0,
-        id=key + ".break",
+        id=name,
     )
     out = replace(p, vertices=p.vertices[:i] + (end, arc) + p.vertices[i + 1 :])
     resolve(out)

@@ -11,7 +11,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
 )
-from PySide6.QtWidgets import QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsView
+from PySide6.QtWidgets import QGraphicsPathItem, QGraphicsScene, QGraphicsView
 
 from .. import kernel as k
 from ..advisory import CHUCK_MARGIN
@@ -25,6 +25,11 @@ ACTIVE = "#23696c"
 INACTIVE = "#192e3c"
 FINISH = "#ffcc77"
 CONTOUR = "#73c4ca"
+
+
+def vertex_label(index, vertex):
+    """Keep meaningful names and reserve # for long IDs identified by row."""
+    return vertex.id if len(vertex.id) <= 16 and not vertex.id.startswith("#") else f"#{index + 1}"
 
 
 def xy(z):
@@ -120,6 +125,7 @@ class StockItem(QGraphicsPathItem):
 
 class Preview(QGraphicsView):
     picked = Signal(str)
+    crowded = Signal()
 
     def __init__(self):
         super().__init__()
@@ -136,18 +142,83 @@ class Preview(QGraphicsView):
         self.show_paths = False
         self.highlight = None
         self.bounds = QRectF()
+        self.points = {}
+        self.names = {}
+        self.labels = {}
 
     def wheelEvent(self, event):
         self.auto = False
         f = 1.18 ** (event.angleDelta().y() / 120)
         self.scale(f, f)
 
+    def drawForeground(self, painter, rect):
+        if not self.names:
+            self.labels = {}
+            return
+        # Place readable IDs in viewport pixels after every zoom, pan or resize.
+        painter.save()
+        painter.resetTransform()
+        self.labels = {}
+        painter.setPen(QColor("#ffe2a8"))
+        font = painter.fontMetrics()
+        points = {i: self.mapFromScene(xy(p)) for i, p in self.points.items()}
+        occupied = [QRectF(p.x() - 5, p.y() - 5, 10, 10) for p in points.values()]
+        for i, text in self.names.items():
+            p = points[i]
+            if not self.viewport().rect().contains(p):
+                continue
+            painter.setPen(QColor("#53ffc8" if self.highlight == i else "#ffe2a8"))
+            painter.drawEllipse(p, 2, 2)
+            w, h = font.horizontalAdvance(text) + 4, font.height() + 2
+            for x, y in ((6, 5), (-w - 6, 5), (6, -h - 5), (-w - 6, -h - 5)):
+                r = QRectF(p.x() + x, p.y() + y, w, h)
+                if not self.viewport().rect().contains(r.toAlignedRect()) or any(
+                    r.intersects(a) for a in occupied
+                ):
+                    continue
+                painter.drawLine(
+                    p.x(),
+                    p.y(),
+                    int(r.left() if x > 0 else r.right()),
+                    int(r.top() if y > 0 else r.bottom()),
+                )
+                painter.fillRect(r, QColor("#dc0b151f"))
+                painter.drawText(r, Qt.AlignmentFlag.AlignCenter, text)
+                self.labels[i] = r
+                occupied.append(r)
+                break
+        painter.restore()
+
     def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            at = event.position().toPoint()
+            hits = [
+                row
+                for row, p in self.points.items()
+                if (self.mapFromScene(xy(p)) - at).manhattanLength() <= 10
+            ]
+            labels = [
+                i
+                for i, r in self.labels.items()
+                if r.contains(event.position()) and i in self.points
+            ]
+            if labels:
+                hits = labels
+            if hits:
+                if len(hits) > 1:
+                    self.crowded.emit()
+                else:
+                    self.pick_vertex(hits[0])
+                event.accept()
+                return
         for item in self.items(event.position().toPoint()):
             if item.data(0):
                 self.picked.emit(item.data(0))
                 return
         super().mousePressEvent(event)
+
+    def pick_vertex(self, key):
+        self.picked.emit(key)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -191,6 +262,9 @@ class Preview(QGraphicsView):
 
     def show_job(self, j, idx, labels=False, result=None, operation=None):
         self.scene().clear()
+        self.points = {}
+        self.names = {}
+        self.labels = {}
         self.mounted = None
         self.tool_items = []
         self.stock_item = None
@@ -248,12 +322,8 @@ class Preview(QGraphicsView):
                     )
                     edge_item.setToolTip(f"{title} · {p.vertices[i - 1].id} → {v.id}")
                 if labels:
-                    txt = self.scene().addSimpleText(v.id[:8])
-                    txt.setBrush(QColor("#53ffc8" if self.highlight == v.id else "#ffe3a5"))
-                    txt.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
-                    txt.setPos(xy(v.point.zx))
-                    txt.setZValue(5)
-                    txt.setData(0, v.id)
+                    self.names[v.id] = vertex_label(i, v)
+                    self.points[v.id] = v.point.zx
             points = {v.id: v.point.zx for v in p.vertices}
             for d in p.divisions:
                 self.draw(path([k.Curve(points[d.start], points[d.end])]), "#e9b966", 1.5, z=3)

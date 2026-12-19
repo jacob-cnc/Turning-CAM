@@ -157,7 +157,11 @@ Watch the first two strokes. They remove 0.350 and 0.123 mm axially, leaving 0.1
 
 Try 0.6 mm DOC in this example. Inspect shows where the modeled bar would touch uncut stock on the first facing pass. Restore 0.35 mm to see the accepted path. These dimensions apply to the example insert and bar only. Use separate operations for an entrance without a straight axial wall.
 
-For a partial finish, open **Finish extent** and click the face and bore wall. Leave the floor unchecked. The two selected edges meet in one compensated arc. With **Finish face before profile roughing**, only the face runs early and the arc stays with the wall. Select just the wall to retain face and floor stock. Split edges in the profile to select shorter spans. Use **Inspect** to check the remaining stock near the ends.
+Choose **Blended bore entrance** to try a 1.5 mm chamfer with a 0.35 mm radius at each end. Turn on **Vertex IDs**, zoom into the opening and click a label to edit its row. Select just the two blends and the line between them in **Finish extent** to finish the entrance while leaving stock on the face, wall and floor. The 0.4 mm nose follows two 0.75 mm radius arcs joined by a straight feed.
+
+![Blended bore entrance with individual vertex labels](examples/bore-entrance.png)
+
+For a partial finish on the original **Face and bore** template, open **Finish extent** and click the face and bore wall. Leave the floor unchecked. The two selected edges meet in one compensated arc. With **Finish face before profile roughing**, only the face runs early and the arc stays with the wall. Select just the wall to retain face and floor stock. Split edges in the profile to select shorter spans. Use **Inspect** to check the remaining stock near the ends.
 
 ![Selected face and bore wall with the floor unchecked](examples/face-scope.png)
 
