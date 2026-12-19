@@ -80,3 +80,7 @@ Added six 2.9.10 cases for a 2 mm wide blade in a 3 mm kerf with a Ø12 stop ove
 ### Shared profile and partial facing
 
 Added a full-cap operation followed by a land-only profile, plus an explicit partial cap finish in isolation. Both ran in G20 and G21 on 2.9.10. All 28 fixtures passed both comparisons, covering 1,686 planned movements including 44 arcs and 1,738 canonical moves in total. Earlier results remained unchanged. See tests/test_finish.py for the separate negative control where a partial cap obstructs a later operation.
+
+### X roughing across recessed profiles
+
+The two templates now also run with X stationing in both units. The 2.9.10 report covers 32 cases, 2,418 planned movements including 60 arcs and 2,474 canonical calls involving movement. The 28 previous metrics are unchanged. Both strategies yielded the same kernel section for each example. Tests include tangency, a .0001 mm land, a disconnected interval behind a wall, equal station count, fixed DOC remainder, missing pilot and oversized boring bar. No result certifies suitability of the opening engagement or actual chip evacuation.

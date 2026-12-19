@@ -238,12 +238,7 @@ def plan(builder, op, p):
                     )
             elif op.strategy == Strategy.X:
                 # Rotate +90 degrees to reuse exact line/arc station queries.
-                rotated = [
-                    k.Curve(
-                        1j * c.a, 1j * c.b, None if c.center is None else 1j * c.center, c.sweep
-                    )
-                    for c in walls
-                ]
+                rotated = [c.quarter_turn() for c in walls]
                 z0 = limits(initial, side)[1] if k.faces(initial) else front
                 for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
                     z = z0 + t.nose - d

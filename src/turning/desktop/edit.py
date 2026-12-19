@@ -448,6 +448,11 @@ class Editor(QDialog):
             f.add("face", "Include face", o.face)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
             f.add("strategy", "Roughing direction", o.strategy, [(x.value, x) for x in Strategy])
+            self.radial_note = QLabel(
+                "X cuts radially. In a recess the opening plunge can engage the full insert width. DOC sets the following Z steps. Equal count includes both end stations."
+            )
+            self.radial_note.setWordWrap(True)
+            f.addRow(self.radial_note)
             f.add("leave_dia", "Leave on diameter", o.leave_dia)
             f.add("counted", "Equal pass count", o.count is not None)
             f.add("doc", "Physical DOC", o.doc or 1.27)
@@ -621,6 +626,11 @@ class Editor(QDialog):
                 plunge = groove and not part and f.readers["grooving"]().value != "traverse"
                 thread = active == Family.THREAD
                 counted = f.readers["counted"]()
+                radial = surface and f.readers["strategy"]() == Strategy.X
+                f.setRowVisible(self.radial_note, radial and stages[0].readers["active"]())
+                f.labelForField(f.controls["doc"]).setText(
+                    ("Axial DOC" if radial else "Physical DOC") + f" ({u.value})"
+                )
                 for key, visible in {
                     "internal": surface or thread or active in (Family.GROOVE, Family.RELIEF),
                     "face": surface or active in (Family.GROOVE, Family.RELIEF),
@@ -662,7 +672,9 @@ class Editor(QDialog):
                 f.controls[field].textChanged.connect(show_kerf)
             for check in z.controls.values():
                 check.toggled.connect(show_kerf)
+            stages[0].controls["active"].toggled.connect(toggle)
             stages[1].controls["active"].toggled.connect(toggle)
+            f.controls["strategy"].currentIndexChanged.connect(toggle)
             f.controls["family"].currentIndexChanged.connect(toggle)
             f.controls["grooving"].currentIndexChanged.connect(toggle)
             f.controls["spacing"].currentIndexChanged.connect(toggle)

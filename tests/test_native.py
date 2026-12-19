@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from turning.domain import Family, Units
+from turning.domain import Family, Strategy, Units
 from turning.examples import face_groove, journal, recesses, stepped
 from turning.geometry import resolve
 from turning.kernel import Curve
@@ -30,6 +30,11 @@ def fixtures():
         "od": recesses(),
         "id": recesses(True),
     }
+    for key in ("od", "id"):
+        job = jobs[key]
+        jobs[key + "_x"] = replace(
+            job, operations=(replace(job.operations[0], strategy=Strategy.X),)
+        )
     sample = jobs["journal"]
     owners = resolve(sample.profiles[0]).contour_owners()
     cap = replace(sample.operations[0], id="cap", zones=(owners["C"],))

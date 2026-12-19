@@ -285,3 +285,18 @@ def test_inspect_success_error_cancel(desktop):
     w.undo()
     assert w.job == w.saved
     w.close()
+
+
+def test_radial_doc_editor(desktop):
+    from turning.domain import Strategy
+    from turning.examples import recesses
+
+    app, _ = desktop
+    w = app.Window()
+    e = app.Editor(w, recesses(True), "operations", 0)
+    f = e.form
+    assert e.radial_note.isHidden()
+    f.controls["strategy"].setCurrentText("X")
+    assert not e.radial_note.isHidden()
+    assert f.labelForField(f.controls["doc"]).text() == "Axial DOC (mm)"
+    assert e.build().operations[0].strategy == Strategy.X

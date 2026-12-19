@@ -91,6 +91,12 @@ class Curve:
     def reversed(self):
         return Curve(self.b, self.a, self.center, -self.sweep)
 
+    def quarter_turn(self):
+        """Map Z + iR to −R + iZ for exact axial station queries."""
+        return Curve(
+            1j * self.a, 1j * self.b, None if self.center is None else 1j * self.center, self.sweep
+        )
+
     def translate(self, v):
         return Curve(
             self.a + v, self.b + v, None if self.center is None else self.center + v, self.sweep

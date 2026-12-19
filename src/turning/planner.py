@@ -327,17 +327,10 @@ class Builder:
                         parallel(f"contour-{i + 1}", True)
                     return
                 if op.strategy == Strategy.X:
+                    rotated = [c.quarter_turn() for c in path]
                     for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
                         z = z0 + t.nose - d
-                        hits = []
-                        for c in path:
-                            rot = k.Curve(
-                                1j * c.a,
-                                1j * c.b,
-                                None if c.center is None else 1j * c.center,
-                                c.sweep,
-                            )
-                            hits.extend(-x for x in crossings(rot, z))
+                        hits = [-x for c in rotated for x in crossings(c, z)]
                         r = max(hits, default=floor)
                         stroke(
                             f"x-{i + 1}",

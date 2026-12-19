@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from itertools import pairwise
+from math import ceil
 
 from . import kernel as k
 from .domain import Kind, Role, Strategy
@@ -31,9 +32,51 @@ def free_intervals(obstacle, r, rear, front):
     return spans
 
 
+def radial_stop(obstacle, rotated, z, clear, limit, sign):
+    """First reachable boundary from clearance, measured in physical radius."""
+    top = sign * clear
+    if top <= limit + k.EPS:
+        return None
+    levels = {top, limit}
+    for e in rotated:
+        levels.update(-sign * x for x in crossings(e, z) if limit < -sign * x < top)
+    # Touching a flank or isolated tangent does not block the ray.
+    for a, b in pairwise(sorted(levels, reverse=True)):
+        if a - b <= k.EPS:
+            continue
+        if k.location(obstacle, complex(z, sign * (a + b) / 2)) == "inside":
+            return None if top - a <= k.EPS else sign * a
+    return sign * limit
+
+
+def radial_grid(eligible, op, t, rear, front, extra):
+    """Anchor the opening plunge and advance toward the back wall."""
+    lo, hi, _ = limits(eligible, 1)
+    start = min(front - extra, hi + t.nose)
+    end = max(rear + extra, lo - t.nose)
+    span = start - end
+    if span < -k.EPS:
+        raise Rejected("Nose and allowance do not fit between recess walls")
+    if span <= k.EPS:
+        if op.count and op.count != 1:
+            raise Rejected("Single-track recess requires one pass")
+        return ((start + end) / 2,), op.doc or 2 * t.nose
+    if op.count == 1:
+        raise Rejected("Choose at least two X passes between recess walls")
+    if op.count and t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
+        minimum = 1 + ceil(span / (2 * t.nose) - 1e-12)
+        if op.count < minimum:
+            raise Rejected(
+                f"Button spacing leaves uncut strips. Increase X pass count to at least {minimum} including the opening plunge."
+            )
+    grid = replace(op, count=op.count - 1) if op.count else op
+    offsets = schedule(span, grid, t)
+    return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
+
+
 def plan(builder, op, p, zone):
-    if op.face or op.strategy != Strategy.Z:
-        raise Rejected("Recesses currently require longitudinal Z passes")
+    if op.face or op.strategy not in (Strategy.Z, Strategy.X):
+        raise Rejected("Recesses require longitudinal Z or radial X passes")
     blank = builder.blank
     cl = builder.clearance
     material = builder.state.shape
@@ -94,37 +137,66 @@ def plan(builder, op, p, zone):
             outer = limits(eligible, sign)[2]
             floor = min(sign * v.imag for v in extrema(eligible))
             span = outer - floor
-            for i, d in enumerate(schedule(span, op, t), 1):
-                r = sign * (outer + t.nose - d)
-                intervals = free_intervals(obstacle, r, rear, front)
-                if not intervals:
-                    raise Rejected(f"No anchor interval at recess level {i}")
-                for j, (a, b) in enumerate(intervals, 1):
-                    cmds = []
-                    cur = home
-                    points = [
-                        (complex(zsafe, rsafe), "position"),
-                        (complex(a, rsafe), "position"),
-                        (complex(a, r), "entry"),
-                        (complex(b, r), "cut"),
-                        (complex(b, rsafe), "withdraw"),
-                        (complex(zsafe, rsafe), "return"),
-                        (home, "return"),
-                    ]
-                    for dst, label in points:
-                        if abs(dst - cur) <= k.EPS:
-                            continue
-                        grant = allowed if label in ("entry", "cut", "withdraw") else None
-                        cmds.append(Command(k.Curve(cur, dst), m, grant, label))
-                        cur = dst
-                    builder.commit(f"{op.id}/level-{i}/stroke-{j}", settings, cmds, True)
+
+            def stroke(key, points):
+                cmds = []
+                cur = home
+                for dst, label in [
+                    (complex(zsafe, rsafe), "position"),
+                    *points,
+                    (complex(zsafe, rsafe), "return"),
+                    (home, "return"),
+                ]:
+                    if abs(dst - cur) <= k.EPS:
+                        continue
+                    grant = allowed if label in ("entry", "cut", "withdraw") else None
+                    cmds.append(Command(k.Curve(cur, dst), m, grant, label))
+                    cur = dst
+                builder.commit(f"{op.id}/{key}", settings, cmds, True)
+
+            if op.strategy == Strategy.X:
+                # Protected material and the clearance datum stay fixed for
+                # this stage. StockState checks each sweep against live stock.
+                stations, spacing = radial_grid(eligible, op, t, rear, front, extra)
+                rotated = tuple(c.quarter_turn() for c in k.boundary(obstacle))
+                before = builder.state
+                for i, z in enumerate(stations, 1):
+                    r = radial_stop(obstacle, rotated, z, rsafe, floor + t.nose, sign)
+                    if r is None or sign * r >= outer + t.nose - k.EPS:
+                        continue
+                    point = complex(z, rsafe)
+                    stroke(
+                        f"x-{i}",
+                        [(point, "position"), (complex(z, r), "cut"), (point, "feed return")],
+                    )
+                if builder.state is before:
+                    raise Rejected(
+                        "No accessible X plunge reaches stock. Check insert, bar and pilot."
+                    )
+            else:
+                for i, d in enumerate(schedule(span, op, t), 1):
+                    r = sign * (outer + t.nose - d)
+                    intervals = free_intervals(obstacle, r, rear, front)
+                    if not intervals:
+                        raise Rejected(f"No anchor interval at recess level {i}")
+                    for j, (a, b) in enumerate(intervals, 1):
+                        stroke(
+                            f"level-{i}/stroke-{j}",
+                            [
+                                (complex(a, rsafe), "position"),
+                                (complex(a, r), "entry"),
+                                (complex(b, r), "cut"),
+                                (complex(b, rsafe), "withdraw"),
+                            ],
+                        )
+                spacing = op.doc or span / op.count
             if op.cleanup:
                 cleanup(
                     builder,
                     op,
                     kept,
                     leave,
-                    op.doc or span / op.count,
+                    spacing,
                     lambda x: stage(settings, x)[1],
                 )
 
