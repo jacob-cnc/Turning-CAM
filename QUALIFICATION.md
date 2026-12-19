@@ -403,3 +403,9 @@ Debian 13 LinuxCNC 2.9.10 offline replay matched all 150 cases. Both probes rera
 ## Inspect earlier operations after rejection
 
 Windows Python 3.11.9 installed wheel 3463b11597f89a92f68feaba6d58dda0646036b71ea121be6223a9d4c066245b (source c88fba1d2f681e458b72a86ce8685f35a0bbde04a4b6a87d7e3a0a3c69a908dc) passed 77 desktop, transfer and environment checks. The desktop regression switches between a rejected land and the prior cap, checks the original witness on return, verifies disabled playback and export, and clears the views on undo. Injected late failures after committed motion in operations two and three retained only earlier snapshots, with stock and residual compared to the complete run. A bad change station in the earlier set suppressed those views without replacing the original rejection. No additional posting or execution path was introduced.
+
+## Earlier contours and wall review
+
+Installed Windows 3.11.9 wheel 5a5c0535dc4dcda613c31f597bd995b83a6e8aaebb9278be05d258effd0d6355 (source 52b39284e433034e815c7226ab898a08729c2645603ba3381ae5ddf8e98ce253) passed 76 overlap, desktop, residual and environment checks. In opposite cutting orders two overlapping ID and OD reliefs each changed one section into two. The affected OD floor measured 3 mm. In reverse order the earlier ID floor between R0.2 corners measured 2.6 mm. Circular hole support retained arc length. Isolated tangency gave no span. A pause preserved comparison while a stock declaration reset it. The desktop test switched from ID groove to parting without retaining the earlier annotation.
+
+A separate Windows checkout traversal in default template units completed 30 jobs with 57 operations. 19 operations changed tracked contours, none triggered a face count change or unavailable comparison. The largest observed comparison time in this one traversal was 0.090 s. No target speed or minimum wall claim follows from this observation.

@@ -64,6 +64,10 @@ class Worker(QThread):
             if not self.discard:
                 self.evidence = replay(self.result, self.code)
                 self.setup_text = setup(self.result, self.evidence)
+                if not self.discard:
+                    from ..remaining import changes
+
+                    self.stock_changes = changes(self.result)
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
             self.error = str(e) or type(e).__name__
             if isinstance(e, Rejected):
@@ -862,7 +866,7 @@ class Window(QMainWindow):
             self.statusBar().showMessage(w.error)
             return
         self.result = w.result
-        self.inspection.snapshots(w.result, self.active_operation)
+        self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
         self.base_sheet = w.setup_text

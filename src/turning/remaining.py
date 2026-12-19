@@ -96,3 +96,73 @@ def sections(job, op, residual):
             break
         parts.append(((-hi, -lo, -z1, -r1, -k.area(shape)), piece))
     return tuple(s for _, s in sorted(parts, key=lambda row: row[0]))
+
+
+@dataclass(frozen=True)
+class ChangeView:
+    spans: tuple[tuple[str, tuple[k.Curve, ...]], ...] = ()
+    counts: tuple[int, int] | tuple[()] = ()
+    unavailable: bool = False
+
+    def message(self, u):
+        notes = []
+        if self.counts:
+            a, b = self.counts
+            notes.append(f"Stock sections changed from {a} to {b}. Check the remaining wall.")
+        for name, edges in self.spans:
+            length = u.display(sum(c.length for c in edges))
+            notes.append(f"Pink · {length:.7g} {u.value} of earlier contour removed from {name}.")
+        if self.unavailable:
+            notes.append("Contour comparison unavailable for this operation.")
+        return "\n".join(notes)
+
+
+def changes(result):
+    """Inspection only. Never infer support across an opaque stock declaration."""
+    from .domain import Role
+    from .geometry import incoming
+
+    job = result.job
+    profiles = {p.id: p for p in job.profiles}
+    barriers = {key for _, key, status, _ in result.events if status != "operator event"}
+    views = {}
+    tracked = []
+    for n, (op, (start, stop)) in enumerate(
+        zip(job.operations, result.stroke_ranges, strict=True), 1
+    ):
+        if op.id in barriers:
+            tracked.clear()
+        if start == stop or op.family in (Family.BLOCK, Family.THREAD, Family.TAP, Family.PART):
+            continue
+        before = result.stock.history[result.strokes[start].first].before
+        after = result.stock.history[result.strokes[stop - 1].stop - 1].after
+        counts = len(k.faces(before)), len(k.faces(after))
+        counts = counts if counts[0] != counts[1] else ()
+        lost = []
+        try:
+            for name, spans in tracked:
+                edges = tuple(edge for c in spans for edge in k.removed_spans(c, after))
+                # Earlier losses stay absent. Report each span only on its first loss.
+                if edges:
+                    fresh = tuple(part for edge in edges for part in k.boundary_spans(edge, before))
+                    if fresh:
+                        lost.append((name, fresh))
+            if op.finish and op.family in (Family.PROFILE, Family.GROOVE, Family.RELIEF):
+                p = profiles[op.profile]
+                owners = resolve(p).contour_owners() if op.zones else {}
+                spans = tuple(
+                    c
+                    for i, v in enumerate(p.vertices)
+                    if v.role == Role.CONTOUR
+                    and (not op.zones or owners[v.id] in op.zones)
+                    and (not op.finish_edges or v.id in op.finish_edges)
+                    for c in k.boundary_spans(incoming(p, i), after)
+                )
+                if spans:
+                    tracked.append((f"{n} {op.name}", spans))
+        except (ValueError, RuntimeError):
+            views[op.id] = ChangeView(tuple(lost), counts, True)
+            continue
+        if lost or counts:
+            views[op.id] = ChangeView(tuple(lost), counts)
+    return views

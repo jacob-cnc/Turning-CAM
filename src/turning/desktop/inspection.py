@@ -47,12 +47,14 @@ class Inspection(QWidget):
 
     def reset(self):
         self.view.scene().clear()
+        self.changes = {}
         self.failure = None
         self.records = {}
         self.clear_sections()
         self.detail = None
         self.choice.clear()
         self.zoom.setEnabled(False)
+        self.info.setToolTip("")
         self.info.setText("Generate a review to inspect remaining material or a rejected move.")
 
     def clear_sections(self):
@@ -173,8 +175,9 @@ class Inspection(QWidget):
             self.section.show()
         self.overlay(residual if present else None, "#ffd36b", "#e89a36")
 
-    def snapshots(self, result, selected):
+    def snapshots(self, result, selected, changes=None):
         self.reset()
+        self.changes = changes or {}
         residuals = dict(result.residuals)
         self.add_records(
             result.job, ((key, stock, residuals.get(key)) for key, stock in result.end_stock)
@@ -193,6 +196,22 @@ class Inspection(QWidget):
 
     def overlay(self, shape, color, fill):
         self.detail = None
+        self.info.setToolTip("")
+        change = self.changes.get(self.choice.currentData())
+        if change:
+            message = change.message(self.units)
+            if len(change.spans) > 3:
+                self.info.setToolTip(message)
+                message = "\n".join(
+                    [line for line in message.splitlines() if not line.startswith("Pink")]
+                    + [
+                        f"Pink · Removed contours from {len(change.spans)} earlier operations. Hover for details."
+                    ]
+                )
+            self.info.setText(self.info.text() + "\n" + message)
+            for _, spans in change.spans:
+                for span in spans:
+                    self.view.draw(path([span]), "#ff79bd", 2, z=8)
         if shape is not None and k.faces(shape):
             item = self.view.solid(shape, color, fill, 6)
             # Pen bounds in model units would swamp a narrow witness.
@@ -218,7 +237,8 @@ class Inspection(QWidget):
                 i, name = lookup[key]
                 self.records[key] = stock, residual
                 tag = "Partial plan · " if self.failure else ""
-                self.choice.addItem(f"{tag}{i}   {name}", key)
+                suffix = " · Wall check" if key in self.changes and self.changes[key].counts else ""
+                self.choice.addItem(f"{tag}{i}   {name}{suffix}", key)
 
     def rejected(self, job, error):
         self.reset()

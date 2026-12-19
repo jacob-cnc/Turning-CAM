@@ -568,3 +568,18 @@ def mirrored(s):
     t = gp_Trsf()
     t.SetMirror(gp_Ax1(_pt(0), gp_Dir(1, 0, 0)))
     return valid(BRepBuilderAPI_Transform(s, t, True).Shape())
+
+
+def boundary_spans(curve, stock):
+    """Positive-length portions coincident with a stock boundary, including holes."""
+    probe = _edge(curve)
+    return tuple(
+        _decode(edge)
+        for wire in _walk(stock, TopAbs_WIRE)
+        for edge in _walk(common(probe, wire), TopAbs_EDGE)
+    )
+
+
+def removed_spans(curve, stock):
+    """Portions of an earlier boundary no longer contained in stock."""
+    return tuple(_decode(edge) for edge in _walk(subtract(_edge(curve), stock), TopAbs_EDGE))

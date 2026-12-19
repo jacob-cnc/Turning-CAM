@@ -1938,3 +1938,23 @@ def test_face_blade_diameter_limits_are_optional_and_in_job_units(desktop):
     assert controls["first_cut_min"].isHidden()
     dlg.reject()
     w.close()
+
+
+def test_inspect_earlier_contour_loss(desktop):
+    app, instance = desktop
+    w = app.Window()
+    w.revise(app.stepped())
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.export_action.isEnabled()
+    panel = w.inspection
+    panel.choice.setCurrentIndex(panel.choice.findData("op.ID groove"))
+    assert "earlier contour removed" in panel.info.text()
+    assert "Counterbore" in panel.info.text()
+    panel.choice.setCurrentIndex(panel.choice.findData("op.Kerf"))
+    assert "earlier contour removed" not in panel.info.text()
+    w.clear_review()
+    assert not panel.changes
+    w.revise(w.saved)
+    w.close()
