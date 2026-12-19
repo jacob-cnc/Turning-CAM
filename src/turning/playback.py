@@ -7,6 +7,12 @@ from itertools import accumulate
 RAPID_MM_MIN = 1500.0
 
 
+def clock_text(seconds):
+    minutes, s = divmod(int(seconds), 60)
+    hours, m = divmod(minutes, 60)
+    return f"{hours:02d}:{m:02d}:{s:02d}"
+
+
 def seconds(command, settings):
     path = command.path
     if command.sync:

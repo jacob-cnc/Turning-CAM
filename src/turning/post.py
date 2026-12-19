@@ -29,13 +29,19 @@ class Listing:
         return self.motion_lines.index(line) if line in self.motion_lines else None
 
 
+def decimal_word(value, places=12):
+    """Preserve fixed-point post rounding without padding or signed zero."""
+    number = f"{value:.{places}f}".rstrip("0").rstrip(".")
+    return "0" if number == "-0" else number
+
+
 def draft(result: Result):
     job = result.job
     units = job.units
     tools = {t.number: t for t in job.tools}
 
     def fmt(mm):
-        return f"{units.display(mm):.12f}"
+        return decimal_word(units.display(mm))
 
     def coords(p):
         return f"X{fmt(p.imag * 2)} Z{fmt(p.real)}"
@@ -134,7 +140,7 @@ def draft(result: Result):
             if cmd.sync:
                 sync = cmd.sync
                 lines.append(
-                    f"(SYNC X{fmt(2 * path.b.imag)} Z{fmt(path.b.real)} K{fmt(sync.distance(path))} P{sync.phase:.9f} H{int(sync.left)})"
+                    f"(SYNC X{fmt(2 * path.b.imag)} Z{fmt(path.b.real)} K{fmt(sync.distance(path))} P{decimal_word(sync.phase, 9)} H{int(sync.left)})"
                 )
             else:
                 lines.append(f"{word} {coords(path.b)}{center}{feed}")
@@ -340,7 +346,7 @@ def verify_transitions(result, listing):
                 (stroke.first, s)
                 for s in (
                     "M5",
-                    f"(TC_TOOL T{number} Q{t.q} R{radius:.12f} SIG{signature(t)})",
+                    f"(TC_TOOL T{number} Q{t.q} R{decimal_word(radius)} SIG{signature(t)})",
                     f"T{number} M6",
                     "G43",
                 )

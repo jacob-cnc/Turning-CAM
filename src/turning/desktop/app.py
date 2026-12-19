@@ -1,6 +1,7 @@
 """Project editor, revision-bound background planning and offline review."""
 
 from argparse import ArgumentParser
+from bisect import bisect_left, bisect_right
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -39,7 +40,7 @@ from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import insert_vertex, resolve
 from ..planner import generate_cached
-from ..playback import RAPID_MM_MIN, Timeline
+from ..playback import RAPID_MM_MIN, Timeline, clock_text
 from ..post import draft
 from ..replay import ReplayDivergence
 from ..report import assemble, corrective_strokes, setup, unfinished_grooves, with_catalog
@@ -212,9 +213,11 @@ class Window(QMainWindow):
         )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
-        self.focus = action("Focus", lambda on: self.navigator.setVisible(not on), "F11", True)
+        self.playback_sizes = None
+        self.focus = action("Focus", self.manual_focus, "F11", True)
         self.fit_action = action("Fit", lambda: self.preview.fit(), "F")
         self.paths = action("Paths", self.redraw, None, True)
+        self.paths.setChecked(True)
         toolbar.addSeparator()
         action("Append", self.append)
         split = QSplitter()
@@ -281,7 +284,15 @@ class Window(QMainWindow):
         row = QHBoxLayout()
         col.addLayout(row)
         self.play = QPushButton("Play")
+        self.prev_line = QPushButton("‹ Prev line")
+        self.next_line = QPushButton("Next line ›")
+        self.prev_line.setToolTip("Pause and step back one motion line")
+        self.next_line.setToolTip("Pause at the end of the next motion line")
+        self.prev_line.clicked.connect(lambda: self.step_line(-1))
+        self.next_line.clicked.connect(lambda: self.step_line(1))
+        row.addWidget(self.prev_line)
         row.addWidget(self.play)
+        row.addWidget(self.next_line)
         self.play.clicked.connect(self.toggle)
         self.speed = QComboBox()
         for rate in (0.25, 0.5, 1, 2, 5, 10):
@@ -307,7 +318,13 @@ class Window(QMainWindow):
         self.slider.sliderPressed.connect(self.pause)
         self.readout = QLabel("Z →    X Ø ↓")
         self.readout.setMinimumWidth(320)
-        row.addWidget(self.readout)
+        status = QHBoxLayout()
+        col.addLayout(status)
+        status.addWidget(self.readout, 1)
+        self.clock = QLabel()
+        self.clock.setStyleSheet("color:#82e9d5;font:10pt Consolas;")
+        self.clock.setToolTip("Elapsed / total estimated motion time. " + self.speed.toolTip())
+        status.addWidget(self.clock)
         self.tabs.addTab(page, "Section")
         self.inspection = Inspection()
         self.tabs.addTab(self.inspection, "Inspect")
@@ -394,8 +411,11 @@ class Window(QMainWindow):
         self.result = None
         self.review_listing = self.review_evidence = None
         self.base_sheet = ""
-        self.timer.stop()
-        self.play.setText("Play")
+        self.stop_clock()
+        self.step_end = None
+        self.clock.clear()
+        self.next_line.setEnabled(False)
+        self.prev_line.setEnabled(False)
         self.play.setEnabled(False)
         self.slider.setEnabled(False)
         self.slider.setValue(0)
@@ -450,7 +470,7 @@ class Window(QMainWindow):
             self.job, self.index, self.ids.isChecked(), self.result, self.active_operation
         )
         if self.result:
-            self.seek(self.cursor)
+            self.seek(self.cursor, endpoint=self.step_end)
 
     def identify(self, key):
         self.preview.highlight = key
@@ -974,6 +994,8 @@ class Window(QMainWindow):
         self.update_catalog()
         self.timeline = Timeline.build(w.result)
         self.times = self.timeline.ends
+        self.step_end = None
+        self.cursor = 0.0
         self.slider.setValue(0)
         self.play.setEnabled(bool(self.times))
         self.slider.setEnabled(bool(self.times))
@@ -999,11 +1021,42 @@ class Window(QMainWindow):
             f"{len(self.times)} moves{extra}{reuse}    ·    {review}    ·    Offline only"
         )
 
+    def manual_focus(self, on):
+        self.playback_sizes = None
+        self.navigator.setVisible(not on)
+
+    def stop_clock(self):
+        self.timer.stop()
+        self.play.setText("Play")
+        if self.playback_sizes is not None:
+            self.navigator.show()
+            self.centralWidget().setSizes(self.playback_sizes)
+            self.playback_sizes = None
+            self.focus.setChecked(False)
+
+    def step_line(self, direction):
+        if not self.times:
+            return
+        self.stop_clock()
+        lines = self.review_listing.motion_lines
+        i, f = self.current_motion
+        if direction < 0:
+            end = bisect_left(lines, lines[i]) - 1
+        else:
+            end = bisect_right(lines, lines[i]) - 1
+            if i == end and f == 1:
+                if end + 1 == len(lines):
+                    return
+                end = bisect_right(lines, lines[end + 1]) - 1
+        position = 100000 * (self.times[end] / self.times[-1]) if end >= 0 else 0
+        with QSignalBlocker(self.slider):
+            self.slider.setValue(int(position))
+        self.seek(position, endpoint=end if end >= 0 else None)
+
     def pause(self):
         if self.timer.isActive():
-            self.timer.stop()
-            self.play.setText("Play")
-            self.seek(self.cursor)
+            self.stop_clock()
+            self.seek(self.cursor, endpoint=self.step_end)
 
     def toggle(self):
         if self.timer.isActive():
@@ -1013,6 +1066,10 @@ class Window(QMainWindow):
             self.slider.setValue(0)
         if not self.times:
             return
+        if not self.navigator.isHidden() and self.centralWidget().sizes()[0]:
+            self.playback_sizes = self.centralWidget().sizes()
+            self.focus.setChecked(True)
+            self.navigator.hide()
         self.last = monotonic()
         self.timer.start()
         self.play.setText("Pause")
@@ -1028,8 +1085,7 @@ class Window(QMainWindow):
         with QSignalBlocker(self.slider):
             self.slider.setValue(int(position))
         if position == 100000:
-            self.timer.stop()
-            self.play.setText("Play")
+            self.stop_clock()
         self.seek(position)
 
     def follow_source(self, *_):
@@ -1065,18 +1121,26 @@ class Window(QMainWindow):
             self.source.setVisible(not self.show_code.isChecked())
             self.follow_source()
 
-    def seek(self, value):
+    def seek(self, value, *, endpoint=None):
         if not self.result or not self.times:
             return
         self.cursor = value
         d = self.times[-1] * (value / 100000)
-        i, f = self.timeline.locate(d)
+        # Preserve the completed block at a shared endpoint, even for
+        # sub-slider-duration moves and multi-motion canned cycles.
+        self.step_end = endpoint
+        if endpoint is not None:
+            d = self.times[endpoint]
+        i, f = self.timeline.locate(d) if endpoint is None else (endpoint, 1.0)
+        self.current_motion = i, f
+        self.prev_line.setEnabled(value > 0)
+        self.next_line.setEnabled(value < 100000)
+        self.clock.setText(f"Est. {clock_text(d)} / {clock_text(self.times[-1])}")
         rec = self.result.stock.history[i]
         try:
             self.preview.frame(self.result, i, f, playing=self.timer.isActive())
         except (ValueError, RuntimeError) as exc:
-            self.timer.stop()
-            self.play.setText("Play")
+            self.stop_clock()
             self.mark_source(None)
             self.readout.setText("Frame unavailable")
             self.preview.hide_frame()

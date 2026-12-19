@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 from math import pi
 
@@ -7,7 +8,7 @@ from turning import kernel as k
 from turning.domain import Units
 from turning.examples import journal, stepped, twin_start
 from turning.planner import generate
-from turning.post import deviation, draft, verify
+from turning.post import decimal_word, deviation, draft, verify
 from turning.replay import replay
 
 
@@ -17,13 +18,34 @@ def test_formatted_replay(fn):
     for u in Units:
         job = replace(r.job, units=u)
         plan = replace(r, job=job)
-        evidence = replay(plan, draft(plan))
+        listing = draft(plan)
+        assert not re.search(r"\b[XZIKFRQP]-?\d+\.\d*0\b", listing.text)
+        assert not re.search(r"\b[XZIKFRQP]-0(?=\s|\))", listing.text)
+        evidence = replay(plan, listing)
         assert evidence.max_path_bound_mm < 0.000001
         assert evidence.max_shape_tolerance_mm < 0.0001
         if fn == twin_start:
             assert evidence.difference_mm2 is None
         else:
             assert evidence.difference_mm2 == 0
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (10, "10"),
+        (-100.0, "-100"),
+        (3.125, "3.125"),
+        (0.005, "0.005"),
+        (-0.0, "0"),
+        (-4e-13, "0"),
+        (1e-12, "0.000000000001"),
+        (1.2345678901234, "1.234567890123"),
+    ],
+)
+def test_decimal_word(value, expected):
+    assert decimal_word(value) == expected
+    assert float(expected) == float(f"{value:.12f}")
 
 
 def test_arc_bound():

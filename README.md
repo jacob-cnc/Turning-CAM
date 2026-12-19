@@ -16,7 +16,9 @@ In **Setup**, compare the formatting bound with the stock boundary checks. The f
 
 Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
 
-During playback, toggle **G-code** beside the speed selector to follow the active line. Several pecks can share one block. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
+**Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to control it manually. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead, assuming 1500 mm/min rapids. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate.
+
+Generated numeric words drop trailing fractional zeros and normalize negative zero. A compensated arc can still have a long decimal to preserve its geometry. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
 
 If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 

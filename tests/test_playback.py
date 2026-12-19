@@ -31,3 +31,11 @@ def test_timeline_boundaries_and_final_pose():
     assert t.locate(3.5) == (1, 0.5)
     assert t.locate(5) == (2, 0)
     assert t.locate(6) == (2, 1)
+
+
+def test_estimated_clock():
+    from turning.playback import clock_text
+
+    assert clock_text(0) == "00:00:00"
+    assert clock_text(59.99) == "00:00:59"
+    assert clock_text(3661.2) == "01:01:01"

@@ -1012,6 +1012,11 @@ def test_peck_cycle_source(desktop):
     assert "G83 " in w.source.text()
     line = w.source_line
     assert len(w.review_listing.children(line)) > 4
+    w.next_line.click()
+    assert w.current_motion == (len(w.times) - 1, 1.0)
+    assert not w.next_line.isEnabled()
+    w.prev_line.click()
+    assert w.cursor == 0 and not w.prev_line.isEnabled()
     w.slider.setValue(100000)
     assert w.source_line == line
     marks = w.code.extraSelections()
@@ -2941,3 +2946,45 @@ def test_inspect_finish_contacts(desktop):
     assert "J→D" in panel.info.text() and "D→E" in panel.info.text()
     assert "0.0314961 in" in panel.info.text()
     panel.close()
+
+
+def test_step_lines_and_playback_focus(desktop):
+    from turning.playback import clock_text
+
+    app, instance = desktop
+    w = app.Window()
+    w.resize(1240, 740)
+    w.show()
+    w.show_code.click()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.paths.isChecked() and w.preview.show_paths
+    assert w.clock.text() == f"Est. 00:00:00 / {clock_text(w.times[-1])}"
+    original = w.centralWidget().sizes()
+    lines = w.review_listing.motion_lines
+    for i in range(3):
+        w.next_line.click()
+        assert w.current_motion == (i, 1.0)
+        assert w.source_line == lines[i]
+        assert w.code.textCursor().blockNumber() == lines[i] - 1
+    w.prev_line.click()
+    assert w.current_motion == (1, 1.0)
+    w.paths.trigger()
+    assert w.current_motion == (1, 1.0) and not w.preview.show_paths
+    w.play.click()
+    assert w.navigator.isHidden() and w.focus.isChecked()
+    w.next_line.click()
+    assert not w.timer.isActive() and w.current_motion == (2, 1.0)
+    assert not w.navigator.isHidden() and not w.focus.isChecked()
+    assert original == w.centralWidget().sizes()
+    w.focus.trigger()
+    w.play.click()
+    w.pause()
+    assert w.navigator.isHidden()
+    w.focus.trigger()
+    w.play.click()
+    w.refresh()
+    assert not w.navigator.isHidden()
+    assert not w.next_line.isEnabled() and not w.clock.text()
+    w.close()
