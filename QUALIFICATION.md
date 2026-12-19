@@ -265,6 +265,12 @@ Windows wheel `8f9b87f8e06a39d4334bf5f9da623c9d1d39d0cfeab7940e22805d611424c60f`
 
 The [offscreen transaction](tests/test_desktop.py) merged two independently assigned zones, rejected a finish selection outside permission and canceled the second operation without committing the first. Accepting both selections and undoing restored the original job. See the [review dialog](examples/reselect.png). These fixtures cover authored edits only. They cannot establish edge ancestry after external file manipulation.
 
+### Review identity and placed comments
+
+Windows wheel `6aa6641616c8e4609fe40282399148b2a77ef73eaf2676ff7b84599e219fee3f` passed 167 focused tests. Regenerating the 106 ordinary fixtures matched the saved inputs byte for byte and reproduced the report from both sets of recorded LinuxCNC 2.9.10 traces. This comparison reused the recorded interpreter output. It did not run a controller.
+
+After a report wording adjustment and clearing cached review data on revision changes, wheel `1edaa3b9bea122806ea4c1a6159377b5fb83a90095ccd5be196181016f895a27` passed 34 focused checks. The installed CLI generated and rechecked the journal with one assumed start and 33 movements. [Review tests](tests/test_review.py) reject misplaced blocks, edited terminal notes, invalid synchronization syntax, changed setup text, omitted catalog and stale revisions. The desktop export test regenerates the saved review even after replacing the displayed text. G83 and explicit output tests count only cycles that appear in the draft.
+
 ### Configured velocity comparison
 
 Windows wheel `c32e5a1262eb98dc8ee4933b7d05a175bb35a65817ac441497aed6dd5ae7d722` passed 139 focused tests. [Rate checks](tests/test_rates.py) cover native units, missing values, spindle direction, axial lead, peak arc tangents, pullout and reversal. The installed `turning-machine` entry point read the [synthetic INI](examples/rate-review.ini). With those defaults applied to the saved twin-start fixture, `turning-review` identified move 23 at S200. X requested 7.2333333 mm/s against 6.35 and coordinated travel requested 12.81905 mm/s against 12.7. Z requested 10.583333 mm/s against 25.4. The review guard remained present. A comparison test verifies identical motion with and without limits. No actual machine data was used.

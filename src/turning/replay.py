@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from hashlib import sha256
 from math import remainder
 
 from . import kernel as k
@@ -10,6 +11,7 @@ from .domain import Family
 from .geometry import stock_face
 from .post import decode, verify
 from .stock import StockState
+from .storage import dumps
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,10 @@ class Evidence:
     tap_cycles: int = 0
     boundary_checks: int = 0
     max_boundary_bound_mm: float = 0.0
+    project_sha256: str = ""
+    draft_sha256: str = ""
+    assumed_starts: int = 0
+    peck_cycles: int = 0
 
 
 def registration(thread, start_index, command, anchor, words):
@@ -199,4 +205,8 @@ def replay(result, listing):
         len(taps),
         checkpoints,
         boundary_error,
+        sha256(dumps(result.job).encode()).hexdigest(),
+        sha256(listing.text.encode()).hexdigest(),
+        sum(line.startswith("(ASSUME ") for line in listing.text.splitlines()),
+        sum(line.startswith("G83 ") for line in listing.text.splitlines()),
     )

@@ -215,6 +215,12 @@ Use the [basic proportions](04-Reuse-and-evidence.md#ideal-thread-section-refere
 
 The mounted insert check places the nose center at the same final radial depth and taper support used by the planner. Clip a straight probe at the specified pitch diameter against the insert. Its slope in Z,R is minus half the signed diameter taper. Report the Z span of the intersection and its difference from P/2. Include the round nose, even when the pitch line does not reach the flanks. If the tool is missing, mismatched or unresolved, do not infer a fitted width. The comparison gives no automatic depth correction or motion approval. The thread planner retains its separate cutting and interference checks.
 
+## Review identity and controller events
+
+The verifier checks custom block status, text, order and placement at the appropriate motion boundary, including terminal blocks. A block remains a sequence of comments. The parser rejects unclosed sync annotations and unknown commands. The report counts actual G83 words, assumed starts, thread segments and tap cycles separately. Expected units, tool transitions and drive intent are checked independently of the hashes.
+
+Replay records a SHA-256 digest of the canonical serialized project and one of the exact generated UTF-8 listing with LF line endings. Desktop export uses the worker’s immutable listing and setup text, with a separate comparison against the attached tool snapshot. A new revision discards the prior result. Run `turning-review PROJECT.json REVIEW.txt --check` with the matching application build and optional `--catalog` to regenerate and compare the entire text, including snapshot advisories. Exact text equality can fail across versions or platforms even when numerical differences are insignificant. These digests identify inputs and output. They do not authenticate the operator or establish machine qualification.
+
 ## Replay and the 0.001 mm requirement
 
 [Boundary comparison](src/turning/accuracy.py) measures the physical distance from the planned stock to stock swept from decoded output. Each distinct pair of states must agree within 0.0005 mm in the section. This also bounds X diameter by 0.001 mm and conservatively limits Z to 0.0005 mm. Compare directly with the planned state at each checkpoint. Never add another allowance for later passes.

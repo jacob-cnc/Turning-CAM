@@ -64,6 +64,17 @@ Open **Templates → Manual changes**, generate with **F5**, then open **Stock �
 
 Enter both coordinates or clear both. A blank change row inherits the default. Leaving the default blank assumes a separate starting position for each unspecified change. Generate again to review the travel and starting positions in **Setup**. Confirm the first position and re-establish the incoming tool position after every manual change. The preview cannot verify physical offsets or the swap itself.
 
+### Compare a saved report with its project
+
+Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Run the appropriate check below.
+
+```text
+turning-review part.json review.txt --check
+turning-review part.json review.txt --check --catalog tools.json
+```
+
+The check regenerates the setup sheet, advisory text and guarded draft. It compares the complete report after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the project and draft with separate SHA-256 digests. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
+
 ### Reuse machine defaults
 
 In **Stock → Tool changes and park**, set a change default and an optional final park. Right-click **Stock** and choose **Save project positions and limits as new machine defaults**. Enter the lathe name and pick a new JSON file. The file excludes individual overrides, chuck position and tool offsets.

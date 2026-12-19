@@ -178,6 +178,8 @@ def decode(text):
     mode = lines[2].split()
     if mode[:-1] != ["G18", "G7", "G90", "G91.1", "G40", "G80", "G97", "G95", "G61"]:
         raise ValueError("Unexpected modes")
+    if mode[-1] not in ("G20", "G21"):
+        raise ValueError("Invalid unit word")
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
     p = tool = speed = None
     for n, line in enumerate(lines[3:-2], 4):
@@ -214,7 +216,10 @@ def decode(text):
             continue
         if lines[n - 2] == "G17 G98" and line.startswith("G83 "):
             continue
-        if line.startswith("; "):
+        if (
+            line.startswith(("; BLOCK ", "; | "))
+            or line == "; Cycle expansion differs. Explicit reference retained."
+        ):
             continue
         if line.startswith("(TC_TOOL ") and line.endswith(")"):
             continue
@@ -230,12 +235,24 @@ def decode(text):
             speed = int(line[1:-3])
             continue
         initial = line.startswith("(ASSUME ") and line.endswith(")")
-        op, *words = line.rstrip(")").split()
-        keys = (
-            "XZ"
-            if initial
-            else {"(SYNC": "XZKPH", "G0": "XZ", "G1": "XZF", "G2": "XZIKF", "G3": "XZIKF"}[op]
-        )
+        annotation = line.startswith(("(ASSUME ", "(SYNC "))
+        if annotation:
+            if not line.endswith(")") or line.count(")") != 1:
+                raise ValueError(f"Malformed review annotation at line {n}")
+            line = line[:-1]
+        if not line or ")" in line or (not initial and p is None):
+            raise ValueError(f"Invalid motion or missing initial position at line {n}")
+        op, *words = line.split()
+        keys = {
+            "(ASSUME": "XZ",
+            "(SYNC": "XZKPH",
+            "G0": "XZ",
+            "G1": "XZF",
+            "G2": "XZIKF",
+            "G3": "XZIKF",
+        }.get(op)
+        if keys is None or (op.startswith("(") and not annotation):
+            raise ValueError(f"Unknown motion at line {n}")
         if "".join(w[0] for w in words) != keys:
             raise ValueError("Unexpected motion words")
         v = {w[0]: float(w[1:]) * scale for w in words}
@@ -286,7 +303,15 @@ def verify_transitions(result, listing):
     restored = {i for i, _, status, _ in result.events if status != "operator event"}
     previous = None
     expected = []
+
+    def add_notes(position, index):
+        for boundary, _, status, body in result.events:
+            if boundary == position:
+                expected.append((index, "; BLOCK " + status))
+                expected.extend((index, "; | " + part) for part in body.splitlines())
+
     for i, stroke in enumerate(result.strokes):
+        add_notes(i, stroke.first)
         number = stroke.settings.tool
         if number != previous:
             t = tools[number]
@@ -309,6 +334,7 @@ def verify_transitions(result, listing):
             if not lead or not lead.tap_reserve:
                 expected.append((stroke.first, f"S{stroke.settings.rpm} M3"))
         previous = number
+    add_notes(len(result.strokes), len(result.stock.history))
 
     observed = []
     index = 0
@@ -317,17 +343,20 @@ def verify_transitions(result, listing):
             index += 1
         if line.startswith("(ASSUME ") and line.endswith(")"):
             observed.append((index, "ASSUME"))
-        elif line in ("M5", "G43") or line.startswith(("(TC_TOOL ", "T", "S")):
+        elif line in ("M5", "G43") or line.startswith(("(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")):
             observed.append((index, line))
     if observed != expected:
-        raise ValueError("Tool change, position assumption or spindle sequence changed")
+        raise ValueError(
+            "Tool change, position assumption, spindle sequence or custom block changed"
+        )
 
 
 def verify(result, listing):
     worst = 0.0
-    if listing.text.splitlines()[2].split()[-1] != (
-        "G20" if result.job.units == Units.IN else "G21"
-    ):
+    lines = listing.text.splitlines()
+    if len(lines) < 5 or not lines[2].strip():
+        raise ValueError("Missing review guard")
+    if lines[2].split()[-1] != ("G20" if result.job.units == Units.IN else "G21"):
         raise ValueError("Output unit change")
     verify_transitions(result, listing)
     rows = list(decode(listing.text))

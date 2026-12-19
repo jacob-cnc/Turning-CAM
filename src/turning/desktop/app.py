@@ -37,7 +37,7 @@ from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
-from ..report import setup, unfinished_grooves
+from ..report import assemble, setup, unfinished_grooves, with_catalog
 from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import create
@@ -260,6 +260,8 @@ class Window(QMainWindow):
         self.times = self.timeline.ends
         self.cursor = 0.0
         self.result = None
+        self.review_listing = self.review_evidence = None
+        self.base_sheet = ""
         self.timer.stop()
         self.play.setText("Play")
         self.play.setEnabled(False)
@@ -485,24 +487,17 @@ class Window(QMainWindow):
         from ..catalog import advisories
 
         root = self.tree.topLevelItem(1)
-        hints = []
         notes = {}
         if self.snapshot is None:
             root.setText(0, "Tools")
             root.setToolTip(0, "Right-click for tool snapshots")
         else:
-            path, tools, digest = self.snapshot
+            path, tools, _ = self.snapshot
             notes = advisories(self.job, tools)
             root.setText(
                 0, f"Tools   ·   {len(notes)} to check" if notes else "Tools   ·   Compared"
             )
             root.setToolTip(0, str(path))
-            hints = [
-                f"Tool snapshot   {path.name}   ·   offline copy   {digest}",
-                *(f"T{n}   {reason}" for n, reason in notes.items()),
-                "Motion uses program definitions. Verify setup and offsets separately.",
-                "",
-            ]
         for i, t in enumerate(self.job.tools):
             item = root.child(i)
             reason = notes.get(t.number)
@@ -511,7 +506,7 @@ class Window(QMainWindow):
             )
             item.setToolTip(0, reason or "")
         if self.result is not None:
-            self.sheet.setPlainText("\n".join([*hints, self.base_sheet]))
+            self.sheet.setPlainText(with_catalog(self.job, self.base_sheet, self.snapshot))
 
     def disconnect_snapshot(self):
         self.snapshot = None
@@ -714,8 +709,15 @@ class Window(QMainWindow):
                 if file.suffix.lower() != ".txt":
                     raise ValueError("Use a .txt review file")
                 file.write_text(
-                    self.sheet.toPlainText() + "\n\nDraft listing\n\n" + self.code.toPlainText(),
+                    assemble(
+                        self.job,
+                        self.base_sheet,
+                        self.review_listing,
+                        self.review_evidence,
+                        self.snapshot,
+                    ),
                     encoding="utf-8",
+                    newline="\n",
                 )
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, "Cannot save", str(exc))
@@ -838,6 +840,8 @@ class Window(QMainWindow):
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
         self.base_sheet = w.setup_text
+        self.review_listing = w.code
+        self.review_evidence = w.evidence
         self.update_catalog()
         self.timeline = Timeline.build(w.result)
         self.times = self.timeline.ends

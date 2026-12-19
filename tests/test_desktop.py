@@ -1581,3 +1581,28 @@ def test_machine_ini_review_is_explicit_and_reversible(desktop, tmp_path, monkey
     w.undo()
     assert w.job == j
     w.close()
+
+
+def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, monkeypatch):
+    from turning.catalog import write_snapshot
+    from turning.report import main
+    from turning.storage import save
+
+    app, instance = desktop
+    w = app.Window()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result
+    project = tmp_path / "part.json"
+    save(project, w.job)
+    snapshot = tmp_path / "compare.json"
+    write_snapshot(snapshot, (replace(w.job.tools[0], nose=0.4),))
+    w.attach_snapshot(snapshot)
+    dest = tmp_path / "report.txt"
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *a: (str(dest), ""))
+    w.code.setPlainText("Stale view")
+    w.export()
+    assert "Stale view" not in dest.read_text(encoding="utf8")
+    main([str(project), str(dest), "--check", "--catalog", str(snapshot)])
+    w.close()

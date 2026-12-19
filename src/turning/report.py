@@ -21,13 +21,39 @@ def unfinished_grooves(result):
     ]
 
 
+def replay_notes(evidence, event_count):
+    yield f"Draft SHA-256   {evidence.draft_sha256}"
+    yield f"Offline replay   Moves {evidence.movement_count} · Assumed starts {evidence.assumed_starts}"
+    if evidence.peck_cycles:
+        yield f"G83 cycles expanded and compared offline   {evidence.peck_cycles}"
+    if event_count:
+        yield f"Custom blocks and operator events   {event_count} · Verify actions separately"
+    if evidence.sync_segments or evidence.tap_cycles:
+        yield f"Synchronization intent only   Thread segments {evidence.sync_segments} · Tap cycles {evidence.tap_cycles}"
+    yield f"Full-path formatting bound {evidence.max_path_bound_mm:.4g} mm"
+    if evidence.boundary_checks:
+        yield (
+            f"Stock boundary checks {evidence.boundary_checks}   Z / radius bound {evidence.max_boundary_bound_mm:.4g} mm"
+            f"   X diameter bound {2 * evidence.max_boundary_bound_mm:.4g} mm"
+        )
+    yield f"Largest recorded OCCT tolerance {evidence.max_shape_tolerance_mm:.4g} mm"
+    yield evidence.limitation or "Offline resweep matched final stock at kernel resolution"
+    yield "Native interpreter replay outstanding · target and operator setup unqualified"
+    yield ""
+
+
 def setup(r, evidence=None):
     j = r.job
     u = j.units
     s = j.stock
+    revision = sha256(dumps(j).encode()).hexdigest()
+    if evidence and (
+        revision != evidence.project_sha256 or len(r.stock.history) != evidence.movement_count
+    ):
+        raise ValueError("Replay evidence belongs to another plan. Regenerate the review.")
     rows = [
         j.name + "   /   " + u.value + "   /   Offline review",
-        sha256(dumps(j).encode()).hexdigest()[:16],
+        f"Project SHA-256   {revision}",
         f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
         "",
     ]
@@ -41,22 +67,7 @@ def setup(r, evidence=None):
     rows.extend(chuck_notes(r))
     rows.extend(transfer_summary(r))
     if evidence:
-        rows.extend(
-            [
-                f"Full-path formatting bound {evidence.max_path_bound_mm:.4g} mm",
-                *(
-                    [
-                        f"Stock boundary checks {evidence.boundary_checks}   Z / radius bound {evidence.max_boundary_bound_mm:.4g} mm   X diameter bound {2 * evidence.max_boundary_bound_mm:.4g} mm"
-                    ]
-                    if evidence.boundary_checks
-                    else []
-                ),
-                f"Largest recorded OCCT tolerance {evidence.max_shape_tolerance_mm:.4g} mm",
-                evidence.limitation or "Offline resweep matched final stock at kernel resolution",
-                "Native interpreter replay outstanding",
-                "",
-            ]
-        )
+        rows.extend(replay_notes(evidence, len(r.events)))
     for t in j.tools:
         rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
         if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
@@ -165,15 +176,43 @@ def setup(r, evidence=None):
     return "\n".join(rows)
 
 
-def review_text(r):
+def with_catalog(job, sheet, snapshot):
+    if snapshot is None:
+        return sheet
+    from .catalog import advisories
+
+    path, tools, digest = snapshot
+    notes = advisories(job, tools)
+    return "\n".join(
+        [
+            f"Tool snapshot   {path.name}   ·   offline copy   {digest}",
+            *(f"T{n}   {reason}" for n, reason in notes.items()),
+            "Motion uses program definitions. Verify setup and offsets separately.",
+            "",
+            sheet,
+        ]
+    )
+
+
+def assemble(job, sheet, listing, evidence, snapshot=None):
+    if (
+        sha256(dumps(job).encode()).hexdigest() != evidence.project_sha256
+        or sha256(listing.text.encode()).hexdigest() != evidence.draft_sha256
+    ):
+        raise ValueError("Project or listing changed after replay. Regenerate the review.")
+    return with_catalog(job, sheet, snapshot) + "\n\nDraft listing\n\n" + listing.text
+
+
+def review_text(r, snapshot=None):
     from .post import draft
     from .replay import replay
 
     listing = draft(r)
-    return setup(r, replay(r, listing)) + "\n\nDraft listing\n\n" + listing.text
+    evidence = replay(r, listing)
+    return assemble(r.job, setup(r, evidence), listing, evidence, snapshot)
 
 
-def main():
+def main(argv=None):
     import argparse
     from pathlib import Path
 
@@ -183,12 +222,37 @@ def main():
     parser = argparse.ArgumentParser(description="Create an inert setup and motion review")
     parser.add_argument("project", type=Path)
     parser.add_argument("output", type=Path)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Compare an existing review with a fresh generation. Never overwrite it.",
+    )
+    parser.add_argument(
+        "--catalog", type=Path, help="Include this advisory snapshot as in the desktop report"
+    )
+    args = parser.parse_args(argv)
     if args.output.suffix.lower() != ".txt":
         parser.error("Choose a .txt review destination")
-    text = review_text(generate(loads(args.project.read_text(encoding="utf-8"))))
-    with args.output.open("x", encoding="utf-8") as f:
-        f.write(text)
+    try:
+        snapshot = None
+        if args.catalog:
+            from .catalog import decode
+
+            raw = args.catalog.read_bytes()
+            snapshot = args.catalog, decode(raw.decode("utf-8-sig")), sha256(raw).hexdigest()[:16]
+        text = review_text(generate(loads(args.project.read_text(encoding="utf-8-sig"))), snapshot)
+        if args.check:
+            actual = args.output.read_text(encoding="utf-8")
+            if actual != text:
+                parser.error(
+                    "Review differs from regeneration. Check project, build, catalog and listing."
+                )
+            print("Review matches regenerated setup and draft. Machine qualification outstanding.")
+            return
+        with args.output.open("x", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    except (OSError, ValueError, RuntimeError) as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":
