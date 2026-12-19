@@ -1,6 +1,8 @@
-"""Decode and resweep the actual formatted control path, never execute controller code."""
+"""Decode and resweep the formatted control path without executing controller code."""
 
+from collections import defaultdict
 from dataclasses import dataclass, replace
+from math import remainder
 
 from . import kernel as k
 from .geometry import stock_face
@@ -15,35 +17,137 @@ class Evidence:
     max_shape_tolerance_mm: float
     difference_mm2: float | None
     limitation: str = ""
+    sync_segments: int = 0
+    max_registration_error_mm: float = 0.0
+
+
+def registration(thread, start_index, command, anchor, words):
+    """Axial-equivalent phase error relative to the common usable Z datum.
+
+    Read the posted drive distance per turn independently of Sync.distance.
+    On each straight segment the unwrapped error is affine in travel.
+    """
+    distance, phase, left = words
+    if distance <= 0 or left != int(thread.left) or not 0 <= phase <= 360:
+        raise k.GeometryError("Invalid synchronization words")
+    z0, z1 = (
+        (thread.z_start + thread.entry, thread.z_end)
+        if command.label == "thread"
+        else (thread.z_end, thread.z_end - thread.runout)
+    )
+    if (
+        abs(anchor.a.real - z0) > 0.0001
+        or abs(anchor.b.real - z1) > 0.0001
+        or anchor.a.real <= anchor.b.real
+    ):
+        raise k.GeometryError("Thread entry, extent or pullout changed")
+    lead = thread.pitch * thread.starts
+    direction = -1 if thread.left else 1
+    turns = (
+        phase / 360
+        - start_index / thread.starts
+        - direction * (thread.z_start - anchor.a.real) / lead
+    )
+    initial = remainder(turns, 1) * lead
+    drift = direction * (anchor.length / distance * lead - (anchor.a.real - anchor.b.real))
+    bound = max(abs(initial), abs(initial + drift))
+    if not bound <= 0.0001:
+        raise k.GeometryError("Phase or accumulated axial lead differs")
+    return bound
 
 
 def replay(result, listing):
     bound = verify(result, listing)
     original = result.stock.history
+    rows = list(decode(listing.text))
     worst = max((k.tolerance(r.after) for r in original), default=0.0)
-    if result.events or any(rec.command.sync for rec in original):
-        return Evidence(
-            len(original),
-            bound,
-            worst,
-            None,
-            "Block or synchronization intent requires separate verification",
+    operations = {op.id: op for op in result.job.operations}
+    events = defaultdict(list)
+    for index, key, status, _ in result.events:
+        events[index].append((operations[key].block, status))
+    shape = stock_face(result.job.stock)
+    counts = defaultdict(int)
+    sync_count = 0
+    registration_error = 0.0
+    processed = 0
+    for index, stroke in enumerate(result.strokes):
+        for block, status in events[index]:
+            if status == "operator event":
+                continue
+            if not (block.restored_stock and block.restored_pose and block.modes_confirmed):
+                shape = None
+            else:
+                shape = stock_face(block.restored_stock)
+        if shape is None:
+            raise k.GeometryError("No restored stock for replay")
+        if stroke.first != processed:
+            raise k.GeometryError("Missing or repeated stroke range")
+        records = original[stroke.first : stroke.stop]
+        synchronized = any(rec.command.sync for rec in records)
+        nominal = shape
+        if synchronized:
+            key, _, _ = stroke.key.rsplit("/", 2)
+            op = operations[key]
+            t = op.thread
+            ordinal = counts[key]
+            start, step = divmod(ordinal, t.passes + op.spring)
+            if (
+                stroke.key != f"{key}/start-{start + 1}/pass-{step + 1}"
+                or [r.command.label for r in records] != ["infeed", "thread", "pullout", "return"]
+                or [bool(r.command.sync) for r in records] != [False, True, True, False]
+            ):
+                raise k.GeometryError("Unexpected thread schedule")
+            counts[key] += 1
+        for i in range(stroke.first, stroke.stop):
+            n, _, _, words, path = rows[i]
+            rec = original[i]
+            cmd = rec.command
+            decoded = replace(cmd, path=path.translate(-cmd.tool.control))
+            try:
+                if cmd.sync:
+                    sync_count += 1
+                    registration_error = max(
+                        registration_error, registration(t, start, cmd, decoded.path, words)
+                    )
+                if synchronized and cmd.label == "return":
+                    # Discard the scratch cut before checking the return.
+                    shape = nominal
+                state = StockState(shape).apply([decoded])
+                shape = state.shape
+                worst = max(worst, k.tolerance(shape))
+                if not cmd.sync and bool(k.faces(state.history[-1].removed)) != bool(
+                    k.faces(rec.removed)
+                ):
+                    raise k.GeometryError("Air/contact classification changed")
+            except k.GeometryError as exc:
+                raise k.GeometryError(f"Replay line {n} failed. {exc}") from exc
+            processed += 1
+    if processed != len(original):
+        raise k.GeometryError("Unmapped motion in replay")
+    for op in result.job.operations:
+        if op.thread and counts[op.id] != op.thread.starts * (op.thread.passes + op.spring):
+            raise k.GeometryError("Incomplete thread schedule")
+    # A terminal restored or opaque block has no subsequent movement to check.
+    terminal_change = any(status != "operator event" for _, status in events[len(result.strokes)])
+    if not terminal_change:
+        for a, b in ((shape, result.stock.shape), (result.stock.shape, shape)):
+            if k.faces(k.subtract(a, b)):
+                raise k.GeometryError("Review path changed final stock")
+    notes = []
+    if sync_count:
+        notes.append(
+            "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified."
         )
-    s = StockState(stock_face(result.job.stock))
-    for row, rec in zip(decode(listing.text), original, strict=True):
-        n, _, _, _, path = row
-        cmd = rec.command
-        decoded = replace(cmd, path=path.translate(-cmd.tool.control))
-        try:
-            s = StockState(s.shape).apply([decoded])
-            worst = max(worst, k.tolerance(s.shape))
-            if bool(k.faces(s.history[-1].removed)) != bool(k.faces(rec.removed)):
-                raise k.GeometryError("Air/contact classification changed")
-        except k.GeometryError as exc:
-            raise k.GeometryError(f"Replay line {n} failed. {exc}") from exc
-    # Area alone cannot distinguish a narrow, deep sliver. Require absence
-    # of any surviving discrepancy face at the kernel's resolution.
-    for a, b in ((s.shape, result.stock.shape), (result.stock.shape, s.shape)):
-        if k.faces(k.subtract(a, b)):
-            raise k.GeometryError("Review path changed final stock")
-    return Evidence(len(original), bound, worst, 0.0)
+    if result.events:
+        notes.append(
+            "Recorded moves only. Block effects and supplied recovery states are unverified."
+        )
+    return Evidence(
+        processed,
+        bound,
+        worst,
+        None if notes else 0.0,
+        " ".join(notes),
+        sync_count,
+        registration_error,
+    )

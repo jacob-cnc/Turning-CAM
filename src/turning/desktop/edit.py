@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -274,7 +275,6 @@ class Editor(QDialog):
             vertices, read = table(
                 ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows
             )
-            from PySide6.QtWidgets import QInputDialog
 
             from ..geometry import arc_solutions, corner
             from .arcs import Selector
@@ -495,7 +495,12 @@ class Editor(QDialog):
             self.coverage = Coverage(region, z, extent)
             page("Finish extent", extent)
             spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
-            th = Form(u)
+            from ..threading import summary
+
+            th = self.thread_form = Form(u)
+            self.thread_note = QLabel()
+            self.thread_note.setWordWrap(True)
+            th.addRow(self.thread_note)
             for field in fields(spec):
                 key = field.name
                 mode = {
@@ -508,7 +513,14 @@ class Editor(QDialog):
                 th.add(
                     key,
                     {
-                        "diameter": "Crest Ø",
+                        "diameter": "Crest Ø at usable start",
+                        "pitch_diameter": "Pitch Ø at usable start",
+                        "z_start": "Usable Z start",
+                        "z_end": "Usable Z end",
+                        "entry": "Entry distance ahead",
+                        "angle": "Included angle (°)",
+                        "equal_depth": "Equal depth instead of square-root passes",
+                        "left": "Left-hand thread",
                         "taper": "Diameter change per length toward −Z",
                         "depth": "Radial depth",
                         "runout": "Pullout length",
@@ -516,6 +528,50 @@ class Editor(QDialog):
                     getattr(spec, key),
                     mode,
                 )
+                if key == "pitch":
+                    self.tpi = QPushButton("Enter TPI…")
+                    th.addRow(self.tpi)
+
+            def set_tpi():
+                try:
+                    guess = 25.4 / th.readers["pitch"]()
+                except (ValueError, ArithmeticError):
+                    guess = 16
+                value, ok = QInputDialog.getDouble(
+                    self, "Thread spacing", "Threads per inch", guess, 0.000001, 1e6, 6
+                )
+                if ok:
+                    th.controls["pitch"].setText(f"{u.display(25.4 / value):.15g}")
+
+            self.tpi.clicked.connect(set_tpi)
+
+            def defaults():
+                form = th.readers["form"]()
+                if form != FormType.CUSTOM:
+                    th.controls["angle"].setText(
+                        str({FormType.ACME: 29, FormType.TRAPEZOID: 30}.get(form, 60))
+                    )
+                if form == FormType.NPT:
+                    th.controls["taper"].setText("0.0625")
+
+            def update_summary():
+                try:
+                    lines = summary(
+                        Thread(**th.values()), f.readers["internal"](), f.readers["spring"](), u
+                    )
+                    self.thread_note.setText("\n".join(lines))
+                except (ValueError, ArithmeticError) as exc:
+                    self.thread_note.setText(str(exc))
+
+            th.controls["form"].currentIndexChanged.connect(defaults)
+            for w in (*th.controls.values(), f.controls["internal"], f.controls["spring"]):
+                if isinstance(w, QCheckBox):
+                    w.toggled.connect(update_summary)
+                elif isinstance(w, QComboBox):
+                    w.currentIndexChanged.connect(update_summary)
+                else:
+                    w.textChanged.connect(update_summary)
+            update_summary()
             page("Thread", th)
             from PySide6.QtWidgets import QPlainTextEdit
 
@@ -614,6 +670,11 @@ class Editor(QDialog):
                     return str(exc)
                 return None
 
+            def thread_stage():
+                return (
+                    0 if stages[0].readers["active"]() and not stages[1].readers["active"]() else 1
+                )
+
             def toggle():
                 show_kerf()
                 active = f.readers["family"]()
@@ -656,10 +717,18 @@ class Editor(QDialog):
                 f.labelForField(f.controls["face"]).setText(
                     "Face groove" if groove else "Include face"
                 )
-                for h in stages:
+                for index_stage, h in enumerate(stages):
                     h.setRowVisible(h.controls["feed"], not thread)
-                for i in (1, 2, 3):
-                    tabs.setTabVisible(i, active != Family.BLOCK)
+                    h.setRowVisible(h.controls["active"], not thread)
+                    tabs.setTabText(
+                        index_stage + 1,
+                        "Thread tool" if thread else ("Rough", "Finish")[index_stage],
+                    )
+                    tabs.setTabVisible(
+                        index_stage + 1,
+                        active != Family.BLOCK and (not thread or index_stage == thread_stage()),
+                    )
+                tabs.setTabVisible(3, active != Family.BLOCK)
                 self.coverage.finish = surface and stages[1].readers["active"]()
                 self.coverage.update()
                 tabs.setTabVisible(4, self.coverage.finish)
@@ -713,6 +782,18 @@ class Editor(QDialog):
                     raise ValueError("Enter a positive spacing value or choose Automatic")
                 d["doc" if d.pop("counted") else "count"] = None
                 for key, h in zip(("rough", "finish"), stages, strict=True):
+                    if d["family"] == Family.THREAD:
+                        if h is not stages[thread_stage()]:
+                            d[key] = None
+                        elif not job.tools:
+                            raise ValueError("Add a thread tool first")
+                        else:
+                            d[key] = Cutting(
+                                h.readers["tool"](),
+                                th.readers["pitch"]() * th.readers["starts"](),
+                                h.readers["rpm"](),
+                            )
+                        continue
                     if d["family"] == Family.BLOCK or not h.readers["active"]():
                         d[key] = None
                         continue

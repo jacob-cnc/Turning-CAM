@@ -67,6 +67,24 @@ class Inspection(QWidget):
         u = self.units
         self.view.scene().clear()
         self.draw_stock(stock)
+        if residual is None:
+            op = self.operations[key]
+            if op.thread:
+                from ..threading import contour, summary
+
+                self.view.draw(path(contour(op.thread, op.internal)), "#ffd37a", 1.5, z=3)
+                self.info.setText(
+                    "\n".join(
+                        (
+                            *summary(op.thread, op.internal, op.spring, u),
+                            "Gold shows the ideal axial section. Nominal stock is retained for clearance.",
+                        )
+                    )
+                )
+            else:
+                self.info.setText("Stock after Quick Moves. No target residual is inferred.")
+            self.overlay(None, "#ffd36b", "#e89a36")
+            return
         area = k.area(residual) / u.mm(1) ** 2
         present = bool(k.faces(residual))
         description = (
@@ -82,12 +100,13 @@ class Inspection(QWidget):
     def snapshots(self, result, selected):
         self.reset()
         self.units = result.job.units
-        ends = dict(result.end_stock)
+        self.operations = {op.id: op for op in result.job.operations}
+        residuals = dict(result.residuals)
         lookup = {o.id: (i, o.name) for i, o in enumerate(result.job.operations, 1)}
         with QSignalBlocker(self.choice):
-            for key, shape in result.residuals:
+            for key, stock in result.end_stock:
                 i, name = lookup[key]
-                self.records[key] = ends[key], shape
+                self.records[key] = stock, residuals.get(key)
                 self.choice.addItem(f"{i}   {name}", key)
             if selected and selected.id in self.records:
                 self.choice.setCurrentIndex(self.choice.findData(selected.id))

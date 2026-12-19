@@ -318,3 +318,85 @@ def taper_trial(internal=False, *, blend=False):
         "Ramp", p.id, Cutting(1, 0.12, 600), None, internal=internal, leave_dia=0, id="turn"
     )
     return Job(s, (tool,), (p,), (op,), Units.IN, name="Reference ramp")
+
+
+def bore_thread():
+    """Left-hand metric ID geometry. Illustrative dimensions, no fit class."""
+    from .domain import Family, FormType, Thread
+
+    t = Tool(
+        7,
+        "ID 60 degree",
+        Kind.BORE,
+        8,
+        0.1,
+        3.175,
+        60,
+        60,
+        2.5,
+        2.5,
+        length=40,
+        bar_diameter=4,
+        projection=1,
+    )
+    spec = Thread(FormType.METRIC, 20, 20.9, 1.5, 0.9, 0, -24, 7, 3, left=True)
+    p = _thread_window("ID", 10, 11)
+    op = Operation(
+        "ID thread",
+        p.id,
+        None,
+        Cutting(7, 1.5, 180),
+        internal=True,
+        family=Family.THREAD,
+        thread=spec,
+        id="bore-thread",
+    )
+    return Job(Stock(26, -40, 0, 20), (t,), (p,), (op,), name="Metric ID review")
+
+
+def _thread_window(name, r1, r2):
+    return Profile(
+        name,
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i == 1 else Role.BOUNDARY, id=f"{name}{i}")
+            for i, (z, r) in enumerate([(0, r1), (-33, r1), (-33, r2), (0, r2)])
+        ),
+        id=name,
+    )
+
+
+def tapered_thread():
+    """Prepare a true 1:16 diameter taper before threading. No standards claim."""
+    from math import hypot
+
+    from .domain import Family, FormType, Motion
+
+    j = twin_start()
+    prep = _thread_window("Taper", 11, 9.9)
+    p = _thread_window("Thread", 11, 9)
+    button = Tool(1, "Taper button", Kind.BUTTON, 6, 0.8)
+    # Q6 theoretical point sits one nose radius below the anchor.
+    correction = button.nose * (hypot(1, 1 / 32) - 1)
+    moves = tuple(Motion(Point(z, 10 - z / 32 + correction)) for z in (2, -32))
+    rough = Operation(
+        "Prepare taper",
+        prep.id,
+        None,
+        Cutting(1, 0.1, 300),
+        family=Family.QUICK,
+        moves=(*moves, Motion(Point(-32, 13))),
+        id="prepare",
+    )
+    op = j.operations[0]
+    spec = replace(op.thread, form=FormType.NPT, starts=1, taper=1 / 16, pitch=25.4 / 14)
+    thread = replace(
+        op, name="Tapered OD", profile=p.id, thread=spec, finish=replace(op.finish, feed=spec.pitch)
+    )
+    return Job(
+        Stock(22, -40, 0),
+        (button, *j.tools),
+        (prep, p),
+        (rough, thread),
+        Units.IN,
+        name="Tapered OD review",
+    )

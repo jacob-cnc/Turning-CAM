@@ -82,3 +82,33 @@ def test_append():
     assert resolve(result.profiles[-1]).select(result.operations[-1].zones)
     with pytest.raises(ValueError, match="occupied"):
         append_job(j, replace(j, tools=(replace(j.tools[0], q=1),)))
+
+
+def test_same_tool_recovery_replay():
+    from turning.replay import replay
+
+    j = journal()
+    op = j.operations[0]
+    first = replace(
+        op,
+        id="prior",
+        family=Family.QUICK,
+        rough=None,
+        moves=(Motion(Point(5, 8)), Motion(Point(4, 8), True)),
+    )
+    pose = Point(j.stock.front + 1.27, j.stock.diameter / 2 + 1.27)
+    block = replace(
+        op,
+        id="restore",
+        family=Family.BLOCK,
+        rough=None,
+        finish=None,
+        block=Block("M100", j.units, pose, j.stock, True),
+    )
+    r = generate(replace(j, operations=(first, block, op)))
+    listing = draft(r)
+    assert listing.text.count("T1 M6") == 1
+    assert listing.text.count("(ASSUME ") == 2
+    evidence = replay(r, listing)
+    assert evidence.movement_count == len(r.stock.history)
+    assert "unverified" in evidence.limitation

@@ -30,9 +30,17 @@ def setup(r, evidence=None):
     for op in j.operations:
         if op.thread:
             t = op.thread
+            from .threading import summary
+
+            rows.append(f"{op.name}   {t.form.value}   synchronization unqualified")
+            rows.extend(summary(t, op.internal, op.spring, u))
             rows.append(
-                f"{t.form.value}   {t.starts} starts   lead {u.display(t.pitch * t.starts):g} {u.value}/rev   synchronization unqualified"
+                f"Crest Ø{u.display(t.diameter):.8g}   Pitch Ø{u.display(t.pitch_diameter):.8g}   Pitch {u.display(t.pitch):.8g}   {t.angle:g}°   Diameter taper {t.taper:g}"
             )
+    if evidence and evidence.sync_segments:
+        rows.append(
+            f"{evidence.sync_segments} synchronized segments · Maximum axial-equivalent phase error in draft {evidence.max_registration_error_mm:.5g} mm"
+        )
     for _, key, status, _ in r.events:
         rows.append(f"Block {key} · {status}")
     part = next((o for o in j.operations if o.family == Family.PART), None)

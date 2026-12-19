@@ -1,0 +1,144 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Metric ID review",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "thread",
+      "finish": {
+        "feed": 1.5,
+        "rpm": 180,
+        "tool": 7
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "bore-thread",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "ID thread",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "ID",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": {
+        "angle": 60.0,
+        "depth": 0.9,
+        "diameter": 20.0,
+        "entry": 7.0,
+        "equal_depth": false,
+        "form": "metric",
+        "left": true,
+        "passes": 6,
+        "pitch": 1.5,
+        "pitch_diameter": 20.9,
+        "runout": 3.0,
+        "starts": 1,
+        "taper": 0.0,
+        "z_end": -24.0,
+        "z_start": 0.0
+      },
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "ID",
+      "name": "ID",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID0",
+          "point": {
+            "r": 10.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID1",
+          "point": {
+            "r": 10.0,
+            "z": -33.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID2",
+          "point": {
+            "r": 11.0,
+            "z": -33.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID3",
+          "point": {
+            "r": 11.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 26.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 20.0,
+    "rear": -40.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 4.0,
+      "ic": 3.175,
+      "included": 60.0,
+      "kind": "bore",
+      "lateral": false,
+      "length": 40.0,
+      "mount": 60.0,
+      "name": "ID 60 degree",
+      "nose": 0.1,
+      "number": 7,
+      "primary": 2.5,
+      "projection": 1.0,
+      "q": 8,
+      "secondary": 2.5,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "mm"
+}

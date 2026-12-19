@@ -2,7 +2,7 @@
 
 import itertools
 from dataclasses import replace
-from math import isclose, radians, sqrt, tan
+from math import ceil, hypot, isclose, radians, sqrt, tan
 
 from . import kernel as k
 from .domain import FormType, Kind
@@ -37,9 +37,8 @@ def check(t, internal):
         raise Rejected("Confirm pitch, depth, span, entry and pullout")
     if not 0 < sign * (t.diameter - t.pitch_diameter) / 2 < t.depth:
         raise Rejected("Pitch diameter outside thread form")
-    if (
-        t.diameter + min(-t.entry * t.taper, (t.z_start - t.z_end + t.runout) * t.taper)
-        <= 2 * t.depth
+    if t.diameter + min(-t.entry * t.taper, (t.z_start - t.z_end + t.runout) * t.taper) <= (
+        0 if internal else 2 * t.depth
     ):
         raise Rejected("Thread crosses axis")
     if t.depth * 2 * tan(radians(t.angle / 2)) >= t.pitch:
@@ -61,14 +60,75 @@ def contour(t, internal):
     )
     if slot <= 0 or slot + half >= t.pitch / 2:
         raise Rejected("Pitch diameter leaves no crest or root flat")
+    count = ceil((t.z_start - t.z_end) / t.pitch)
+    if count > 10000:
+        raise Rejected("Thread preview exceeds 10000 pitches. Check pitch and usable length.")
     points = [p(t.z_start)]
-    for i in range(min(10000, int((t.z_start - t.z_end) / t.pitch))):
+    for i in range(count):
         z = t.z_start - t.pitch * (i + 0.5)
         points.extend(
             [p(z + half + slot), p(z + slot, t.depth), p(z - slot, t.depth), p(z - half - slot)]
         )
-    points.append(p(t.z_end))
-    return tuple(k.Curve(a, b) for a, b in itertools.pairwise(points) if abs(a - b) > k.EPS)
+    # Trim the last flank or flat at the specified end, including partial pitches.
+    if points[-1].real > t.z_end:
+        points.append(p(t.z_end))
+    edges = []
+    for a, b in itertools.pairwise(points):
+        if a.real <= t.z_end + k.EPS:
+            break
+        if b.real < t.z_end:
+            b = a + (b - a) * ((t.z_end - a.real) / (b.real - a.real))
+        if abs(a - b) > k.EPS:
+            edges.append(k.Curve(a, b))
+    return tuple(edges)
+
+
+def prepared(stock, zone, t, internal):
+    """Verify the declared full-form span, excluding entry and runout."""
+    sign = -1 if internal else 1
+    a = complex(t.z_start, t.diameter / 2)
+    b = complex(t.z_end, (t.diameter + (t.z_start - t.z_end) * t.taper) / 2)
+    depth = sign * 1j * t.depth
+    band = k.polygon(a, b, b - depth, a - depth)
+    for authority, reason in (
+        (zone, "Thread depth extends outside the selected zone"),
+        (stock, "Missing material in usable thread span. Check crest diameter and usable Z limits"),
+    ):
+        missing = k.subtract(band, authority)
+        if k.faces(missing):
+            raise Rejected(reason, missing)
+    # Clip to the axial interval only. Relief and any shoulder beyond the
+    # usable end are verified by the actual withdrawal and return sweeps.
+    if internal:
+        air = 0
+    else:
+        from .longitudinal import limits
+
+        air = max(limits(stock, 1)[2], a.imag, b.imag) + 1
+    excess = k.common(stock, k.polygon(a, b, complex(b.real, air), complex(a.real, air)))
+    if k.faces(excess):
+        raise Rejected(
+            "Prepare the crest or bore to the specified diameter and taper first", excess
+        )
+
+
+def summary(t, internal, spring, u):
+    check(t, internal)
+    schedule = depths(t, spring)
+    hand = "Left" if t.left else "Right"
+    side = "ID" if internal else "OD"
+    lead = t.pitch * t.starts
+    spacing = (
+        "Single start"
+        if t.starts == 1
+        else f"{t.starts} starts · {360 / t.starts:.7g}° spacing at usable start"
+    )
+    return (
+        f"{side} · {hand} hand · {25.4 / t.pitch:.7g} TPI · Lead {u.display(lead):.8g} {u.value}/rev",
+        f"Entry Z{u.display(t.z_start + t.entry):.8g} · Usable Z{u.display(t.z_start):.8g} to Z{u.display(t.z_end):.8g} · Pullout ends at Z{u.display(t.z_end - t.runout):.8g}",
+        f"{spacing} · Cutting passes {t.passes} · Spring passes {spring} per start",
+        f"Total strokes {len(schedule) * t.starts} · First radial depth {u.display(schedule[0]):.8g} {u.value} · Final {u.display(schedule[-1]):.8g} {u.value}",
+    )
 
 
 def plan(b, op, p):
@@ -87,6 +147,7 @@ def plan(b, op, p):
     if not isclose(m.insert.support(-1j * sign), tool.nose):
         raise Rejected("Review mounted thread tip")
     zone = resolve(p).select(op.zones)
+    prepared(b.state.shape, zone, t, op.internal)
     lead = t.starts * t.pitch
     settings = replace(settings, feed=lead)
     start = t.z_start + t.entry
@@ -96,17 +157,20 @@ def plan(b, op, p):
         sign * (t.diameter + (t.z_start - stop) * t.taper) / 2,
         sign * (t.diameter - t.entry * t.taper) / 2,
     )
-    clear = sign * (top + tool.nose + b.clearance.radial)
+    # A disk tangent to the sloping root needs a larger radial intercept.
+    support = tool.nose * hypot(1, t.taper / 2)
+    clear = sign * (top + support + b.clearance.radial)
     if clear <= 0:
         raise Rejected("No radial clearance inside bore")
     home = complex(start, clear)
+    empty = k.subtract(zone, zone)
     for n in range(t.starts):
         phase = 360 * n / t.starts
         for i, d in enumerate(depths(t, op.spring)):
 
             def position(z, depth=d):
                 return complex(
-                    z, (t.diameter + t.taper * (t.z_start - z)) / 2 + sign * (tool.nose - depth)
+                    z, (t.diameter + t.taper * (t.z_start - z)) / 2 + sign * (support - depth)
                 )
 
             a = position(start)
@@ -124,8 +188,14 @@ def plan(b, op, p):
             # Validate one full stroke on scratch stock. Restore nominal crest
             # before the next occurrence, including all spring passes.
             before = b.state
-            b.commit(f"{op.id}/start-{n + 1}/pass-{i + 1}", settings, cmds)
-            empty = k.subtract(zone, zone)
+            key = f"{op.id}/start-{n + 1}/pass-{i + 1}"
+            try:
+                # Never borrow radial clearance from an idealized valley.
+                StockState(before.shape).apply([cmds[-1]])
+            except Rejected as error:
+                error.describe(stage=key, tool=settings.tool)
+                raise
+            b.commit(key, settings, cmds)
             b.state = StockState(
                 before.shape,
                 before.history

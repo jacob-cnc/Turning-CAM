@@ -182,6 +182,9 @@ class Window(QMainWindow):
         helpbox.append(
             """<h2>Tool snapshots</h2><p>Right-click Tools to load a geometry snapshot, including a file from an operator-maintained local Git checkout. The loaded copy stays in memory across project changes until you disconnect or load a replacement. Reload to see external edits. No offsets, network access or controller writes are involved. The tool tree and Setup show advisories for referenced T numbers. Check NGC compares structured tool comments with the loaded snapshot, or with project tools when disconnected. Its unit comparison always uses project units. You can still plan a job with future tooling.</p><p>Try saving Journal tools as a new snapshot. Edit T1 nose radius and load the saved file. Compare the highlighted dimensions in job units. To preserve both definitions, enter 7 beside T1 and add the incoming definition as T7. Existing operations still use T1. Undo reverses the batch. To share your own additions choose Export additions and select a fresh file name. The original catalog stays untouched. When appending a project, only the incoming typed references are renumbered. Check handwritten tool calls yourself.</p>"""
         )
+        helpbox.append("""<h2>Thread setup</h2><p>Choose one Thread tool and RPM. Pitch means the spacing between adjacent crests. Enter pitch directly or use Enter TPI. Lead equals pitch times the number of starts. Every start uses the same usable Z span. Entry is added ahead of that span, then pullout continues toward negative Z. Enter crest and pitch diameters at the usable start. Enter taper as signed diameter change per unit toward negative Z. The gold inspection section uses ideal flats. It grants no clearance in the stock model.</p>
+        <p><b>Metric ID thread.</b> T7 cuts a left-hand example on a Ø20 pilot. Pitch Ø20.9, 1.5 mm pitch, .9 mm radial depth, Z0 to Z−24. The entry begins at Z7. Reduce the pilot to Ø19 to see the preparation check. The clearance model includes the opposite wall.</p>
+        <p><b>Tapered OD thread.</b> The first Quick Move uses a button to prepare the 1 in 16 diameter taper. The 14 TPI example uses T6. Remove preparation to see a crest mismatch. Dimensions illustrate the NPT angle and taper only. Obtain fit, gauge and tooling data independently. The post records drive distance, phase and hand as review comments only. Offline replay cannot qualify a spindle.</p>""")
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
 
@@ -538,7 +541,7 @@ class Window(QMainWindow):
             self.tree.setCurrentItem(self.tree.topLevelItem(row).child(data[1]))
 
     def templates(self):
-        from ..examples import divided_recesses, face_groove, recesses
+        from ..examples import bore_thread, divided_recesses, face_groove, recesses, tapered_thread
 
         choices = {
             "Journal": journal,
@@ -549,6 +552,8 @@ class Window(QMainWindow):
             "Divided OD recesses": divided_recesses,
             "Divided ID recesses": lambda: divided_recesses(True),
             "Twin start": twin_start,
+            "Metric ID thread": bore_thread,
+            "Tapered OD thread": tapered_thread,
             "Bushing section": bushing,
         }
         choice, ok = QInputDialog.getItem(

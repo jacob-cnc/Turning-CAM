@@ -485,7 +485,7 @@ def generate(job: Job, clearance: Clearance | None = None):
             if error.diagnostic.stock is None:
                 error.describe(stock=entry_stock)
             raise
-        if len(b.residuals) > count:
+        if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK):
             ends.append((op.id, b.state.shape))
     return Result(job, b.state, tuple(b.strokes), tuple(b.residuals), tuple(b.events), tuple(ends))
 

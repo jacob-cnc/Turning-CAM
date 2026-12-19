@@ -20,6 +20,12 @@ Right-click **Tools** to compare snapshots, copy additions in either direction o
 
 ![Operator comparison of tool geometry and destination numbers](examples/catalog.png)
 
+### Review thread geometry
+
+Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.
+
+![Tapered thread inspection after the preparation pass](examples/thread-section.png)
+
 ## Planning baseline 0.1
 
 1. [Decision register and worked cases](00-Review.md) covers cleanup, groove leave and handwritten code.

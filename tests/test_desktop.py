@@ -492,3 +492,47 @@ def test_scan_uses_attached_snapshot_or_project(desktop, tmp_path, monkeypatch):
     code.write_text("G20 T1 M6 ; (TC_TOOL T1 Q2 SIG00000000000000000000)", encoding="utf8")
     w.check_file()
     assert "No conflicting" in messages[-1]
+
+
+def test_thread_controls(desktop, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog, QTabWidget
+
+    from turning.domain import FormType
+    from turning.examples import bore_thread, tapered_thread, twin_start
+
+    app, _ = desktop
+    w = app.Window()
+    for j in (bore_thread(), tapered_thread(), twin_start()):
+        e = app.Editor(w, j, "operations", len(j.operations) - 1)
+        assert e.build() == j
+        tabs = e.findChild(QTabWidget)
+        assert not tabs.isTabVisible(1) and tabs.tabText(2) == "Thread tool"
+    assert "180" in e.thread_note.text() and "0.125 in/rev" in e.thread_note.text()
+    monkeypatch.setattr(QInputDialog, "getDouble", lambda *args: (20, True))
+    e.tpi.click()
+    assert e.build().operations[-1].finish.feed == pytest.approx(2.54)
+    assert "0.1 in/rev" in e.thread_note.text()
+    th = e.thread_form
+    for form, angle in ((FormType.ACME, 29), (FormType.TRAPEZOID, 30), (FormType.NPT, 60)):
+        th.controls["form"].setCurrentIndex(list(FormType).index(form))
+        assert th.readers["angle"]() == angle
+    assert th.readers["taper"]() == 0.0625
+    th.controls["form"].setCurrentIndex(list(FormType).index(FormType.CUSTOM))
+    th.controls["angle"].setText("52")
+    assert e.build().operations[-1].thread.angle == 52
+
+
+def test_prepared_taper_inspection(desktop):
+    from turning.examples import tapered_thread
+
+    app, _ = desktop
+    j = tapered_thread()
+    w = app.Window(j)
+    result = app.generate(j)
+    panel = w.inspection
+    panel.snapshots(result, j.operations[0])
+    assert "Quick Moves" in panel.info.text()
+    panel.choice.setCurrentIndex(1)
+    assert "Nominal stock" in panel.info.text()
+    assert not panel.zoom.isEnabled()
+    assert panel.records["thread"][1] is None

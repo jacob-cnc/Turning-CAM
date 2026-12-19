@@ -41,13 +41,16 @@ def draft(result: Result):
     mapping = []
 
     def notes(i):
+        recovery = False
         for pos, _, status, text in result.events:
             if pos == i:
+                recovery |= status != "operator event"
                 lines.append("; BLOCK " + status)
                 lines.extend("; | " + part for part in text.splitlines())
+        return recovery
 
     for i, stroke in enumerate(result.strokes):
-        notes(i)
+        recovery = notes(i)
         setting = stroke.settings
         t = tools[setting.tool]
         if t.number != previous:
@@ -62,6 +65,11 @@ def draft(result: Result):
                 ]
             )
             previous = t.number
+        elif recovery:
+            # The operator supplied a fresh start pose. Do not assume a cutting
+            # move from the previous pose or invent another tool change.
+            c = result.stock.history[stroke.first].command
+            lines.append(f"(ASSUME {coords(c.path.a + c.tool.control)})")
         lines.append(f"S{setting.rpm} M3")
         if stroke.cycle:
             plane, bottom, step = stroke.cycle

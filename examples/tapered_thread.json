@@ -1,0 +1,274 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Tapered OD review",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "quick move",
+      "finish": {
+        "feed": 0.1,
+        "rpm": 300,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "prepare",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [
+        {
+          "center": null,
+          "clockwise": false,
+          "end": {
+            "r": 9.937890529679105,
+            "z": 2.0
+          },
+          "rapid": false
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "end": {
+            "r": 11.000390529679105,
+            "z": -32.0
+          },
+          "rapid": false
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "end": {
+            "r": 13.0,
+            "z": -32.0
+          },
+          "rapid": false
+        }
+      ],
+      "name": "Prepare taper",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Taper",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "thread",
+      "finish": {
+        "feed": 1.8142857142857143,
+        "rpm": 200,
+        "tool": 6
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "thread",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Tapered OD",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Thread",
+      "rough": null,
+      "spring": 1,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": {
+        "angle": 60.0,
+        "depth": 0.9,
+        "diameter": 20.0,
+        "entry": 6.35,
+        "equal_depth": false,
+        "form": "NPT",
+        "left": false,
+        "passes": 6,
+        "pitch": 1.8142857142857143,
+        "pitch_diameter": 19.1,
+        "runout": 3.175,
+        "starts": 1,
+        "taper": 0.0625,
+        "z_end": -25.4,
+        "z_start": 0.0
+      },
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "Taper",
+      "name": "Taper",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Taper0",
+          "point": {
+            "r": 11.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Taper1",
+          "point": {
+            "r": 11.0,
+            "z": -33.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Taper2",
+          "point": {
+            "r": 9.9,
+            "z": -33.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Taper3",
+          "point": {
+            "r": 9.9,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Thread",
+      "name": "Thread",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread0",
+          "point": {
+            "r": 11.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread1",
+          "point": {
+            "r": 11.0,
+            "z": -33.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread2",
+          "point": {
+            "r": 9.0,
+            "z": -33.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread3",
+          "point": {
+            "r": 9.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 22.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -40.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "button",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 0.0,
+      "name": "Taper button",
+      "nose": 0.8,
+      "number": 1,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    },
+    {
+      "bar_diameter": 0.0,
+      "ic": 6.35,
+      "included": 60.0,
+      "kind": "turn",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 60.0,
+      "name": "60 degree",
+      "nose": 0.1,
+      "number": 6,
+      "primary": 4.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 4.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "in"
+}
