@@ -4,7 +4,7 @@ from cmath import phase
 from math import pi
 
 from . import kernel as k
-from .domain import Kind, Strategy
+from .domain import Kind, Role, Strategy
 from .geometry import resolve
 from .stock import Command, Rejected
 from .tooling import mount
@@ -68,6 +68,25 @@ def wall_path(shape, zfront, zrear, side, limit):
     raise Rejected("No continuous front-accessible offset to the rear boundary")
 
 
+def has_front_wall(p, zone, front):
+    """A shared vertex alone never turns an adjacent authored face into a wall."""
+    radial = [
+        sorted([e.a.imag, e.b.imag])
+        for e in k.boundary(zone)
+        if e.center is None and max(abs(e.a.real - front), abs(e.b.real - front)) < k.EPS
+    ]
+    for i, v in enumerate(p.vertices):
+        if v.role != Role.CONTOUR or v.center is not None:
+            continue
+        a, b = p.vertices[i - 1].point, v.point
+        if max(abs(a.z - front), abs(b.z - front)) >= k.EPS:
+            continue
+        lo, hi = sorted((a.r, b.r))
+        if any(min(hi, top) - max(lo, bottom) > k.EPS for bottom, top in radial):
+            return True
+    return False
+
+
 def plan(builder, op, p):
     from .planner import cleanup, crossings, schedule
 
@@ -83,12 +102,7 @@ def plan(builder, op, p):
         return
     rear, front, limit = limits(zone, side)
     datum = builder.job.stock
-    if front < datum.front - k.EPS and any(
-        v.role.value == "contour"
-        and abs(v.point.z - front) < k.EPS
-        and abs(p.vertices[i - 1].point.z - front) < k.EPS
-        for i, v in enumerate(p.vertices)
-    ):
+    if front < datum.front - k.EPS and has_front_wall(p, zone, front):
         from .recess import plan as recess_plan
 
         return recess_plan(builder, op, p, zone)
