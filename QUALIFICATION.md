@@ -599,3 +599,7 @@ The first comment names INCH or METRIC. The decoder rejects a mismatch with G20 
 The offline Debian 13 LinuxCNC 2.9.10 run reproduced all 168 synthetic cases with 14,498 moves and 674 arcs. The interpreter echoes the new comments, changing the trace hashes. The 24,734 numbered non-comment records matched the previous run, as did every recorded path bound. This checks offline interpretation only.
 
 The subsequent Windows desktop build 8f2602d6 changes project row painting only. All four groups accepted selection at the left margin and retained working disclosure arrows. Four focused UI tests passed, including the narrow column and playback recovery checks.
+
+### Independent compound-cut checks
+
+Five tests in tests/test_compound_stock.py compare a button cut to the analytic swept tube area at partial and full progress in both directions, check repeated removal, and compare inside and outside insert sweeps to a separate point classifier. The classifier uses a convex core separating plane with a continuous interval error bound. It probes a grid and points 0.0004 mm to either side of returned edges. The blended bore example checks half and full progress on engaged arcs. These are sampled witnesses, not a global proof. All five passed from the Windows Python 3.13 wheel.
