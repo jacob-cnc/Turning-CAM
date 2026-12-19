@@ -10,7 +10,7 @@ The operator defines the blank, closed machining profiles, divisions and operati
 
 Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Report** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
-The current build runs on Windows with Python 3.11. See [capabilities and release checks](QUALIFICATION.md) before evaluating other platforms. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
+Run `turning-check --desktop` to check generation, replay and offscreen rendering. The journal check passed on Windows and in Debian 12 and 13 guests. See [capabilities and release checks](QUALIFICATION.md) for scope and limitations. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
 
 ### Compare a machine tool snapshot
 

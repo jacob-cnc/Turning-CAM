@@ -10,12 +10,24 @@ Use Python 3.11 x64. Build and install in independent environments. Run pytest f
 python -m pip wheel --no-deps . --wheel-dir dist
 python -m venv .venv-clean
 .venv-clean/Scripts/python -m pip install "dist/turning_cam-0.1.0a1-py3-none-any.whl[desktop,dev]"
-.venv-clean/Scripts/python -I -m turning.environment --qt
+.venv-clean/Scripts/python -I -m turning.environment --desktop
 .venv-clean/Scripts/python -I -m turning.report examples/stepped.json bushing.txt
 .venv-clean/Scripts/python -I -m pytest -q
 ```
 
 The wheel contains project sources. The installer resolves external wheels independently. Preserve the dependency pins. Recheck OCCT, Qt, font rendering and native library availability after a system change. The Qt offscreen plugin on Windows may require QT_QPA_FONTDIR pointing at the system Fonts directory. A real operator display remains a separate acceptance test.
+
+## Desktop runtime comparison
+
+[Recorded measurements](evidence/desktop-runtime.json) identify one wheel by SHA-256. Windows used pip in a clean virtual environment. The Debian checks used minimal x86-64 QEMU guests, each booted with a distribution kernel and a RAM filesystem containing matching Debian packages, Python, the unpacked application wheel and the pinned platform wheels. Networking was disabled. The guest invoked the same command entry point under isolated Python. Reproduce the application check with `turning-check --desktop` on an installed desktop environment.
+
+The probe checks a semicircle Boolean, opens the journal in the real window, runs generation in the worker, checks the setup text, leading M2 guard and resweep, and renders the preview at 0%, 43% and 100% of path distance. A draft hash covers the text displayed in the review pane, including comments. Replay measures serialization and geometry consistency for this one fixture. It cannot establish a general accuracy bound.
+
+The clean Windows wheel suite passed 184 tests. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
+
+The Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5 runs produced identical draft hashes and identical replay records. Each retained two arcs in 33 moves and showed moves 1, 15 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
+
+Linux also loaded libqxcb.so with the dynamic loader. No display server was running. Both minimal images reported a non-UTF-8 locale warning and the offscreen plugin warned about size hints. Verify a UTF-8 locale, fonts, window layout, keyboard and mouse on the intended desktop. Linux package installation, desktop interaction and native controller integration require separate checks.
 
 ## What to inspect
 

@@ -5,12 +5,16 @@ Windows, Python 3.11 x64. From the checkout run the following in PowerShell.
 ```powershell
 py -3.11 -m venv .venv
 .venv/Scripts/python -m pip install -e ".[desktop,dev]"
-.venv/Scripts/python -I -m turning.environment --qt
+.venv/Scripts/python -I -m turning.environment --desktop
 .venv/Scripts/python -m pytest -q
 .venv/Scripts/python -m ruff check src tests
 ```
 
-On Debian use python3 -m venv .venv, then .venv/bin/python. For headless use omit desktop and --qt. The proposed workflow in offline-ci.yml.example uses isolated installs. GitHub requires workflow permission to activate it. Do not add a sibling project to PYTHONPATH. The initial desktop choice is PySide6 Essentials to keep a small Qt 6 dependency and allow a clean frontend port. Existing PyQt bindings are outside the boundary. Record native and Qt redistribution terms before packaging installers.
+On Debian 12 or 13, install the runtime libraries from the Qt dependency step in [offline-ci.yml.example](offline-ci.yml.example) and python3-venv. Use `python3 -m venv .venv`, then `.venv/bin/python`. Minimal systems need libatomic1 even when the OCCT check already passes. Use the distribution's GLib package (libglib2.0-0 on Bookworm and libglib2.0-0t64 on Trixie).
+
+Run `python -I -m turning.environment --desktop` in the installed environment to exercise the journal offscreen. This prints JSON and writes no program. Use `--qt` for a faster Qt label check or omit the desktop extra and both flags for a kernel-only check.
+
+The proposed workflow in offline-ci.yml.example uses isolated installs. GitHub requires workflow permission to activate it. Do not add a sibling project to PYTHONPATH. The initial desktop choice is PySide6 Essentials to keep a small Qt 6 dependency and allow a clean frontend port. Existing PyQt bindings are outside the boundary. Record native and Qt redistribution terms before packaging installers.
 
 Launch with `.venv/Scripts/python -m turning.desktop.app` or `turning-cam` after installing the desktop extra. The full test suite uses that extra. F5 generates a journal review. Right-click a tree item to duplicate or modify it. Playback runs at constant physical distance per preview second, independent of spindle speed. Cancel discards an in-progress result when the kernel returns. The draft listing is for inspection only.
 

@@ -42,12 +42,63 @@ def probe() -> dict:
     }
 
 
+def desktop_check(app):
+    """Exercise the installed journal workflow without opening files or exporting."""
+    from dataclasses import asdict
+    from hashlib import sha256
+
+    from .desktop.app import Window
+
+    window = Window()
+    try:
+        window.show()
+        app.processEvents()
+        window.plan()
+        worker = window.worker
+        worker.wait()
+        app.processEvents()
+        if worker.error or window.worker or not window.export_action.isEnabled():
+            raise RuntimeError(worker.error or "Desktop did not receive the generated plan")
+        text = window.code.toPlainText()
+        arcs = sum(line.split(" ", 1)[0] in {"G2", "G3"} for line in text.splitlines())
+        if (
+            text.splitlines()[1:2] != ["M2"]
+            or not arcs
+            or worker.setup_text.strip() not in window.sheet.toPlainText()
+            or worker.evidence.difference_mm2 != 0
+        ):
+            raise RuntimeError("Journal draft, setup sheet or stock replay failed")
+        frames = []
+        for position in (0, 43000, 100000):
+            window.slider.setValue(position)
+            app.processEvents()
+            if window.preview.grab().isNull():
+                raise RuntimeError("Could not render journal")
+            frames.append(window.readout.text().split()[0])
+        n = worker.evidence.movement_count
+        if len(set(frames)) != 3 or frames[-1] != f"{n}/{n}":
+            raise RuntimeError("Journal playback failed to advance")
+        if {"linuxcnc", "hal", "convlathe", "PyQt5"} & sys.modules.keys():
+            raise RuntimeError("Unexpected controller or legacy dependency")
+        return {
+            "draft_sha256": sha256(text.encode()).hexdigest(),
+            "arcs": arcs,
+            "frames": frames,
+            "replay": asdict(worker.evidence),
+        }
+    finally:
+        window.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qt", action="store_true", help="also smoke test Qt offscreen")
+    parser.add_argument(
+        "--desktop", action="store_true", help="generate, replay and render a journal offscreen"
+    )
     args = parser.parse_args()
     record = probe()
-    if args.qt:
+    if args.qt or args.desktop:
         from PySide6.QtCore import qVersion
         from PySide6.QtWidgets import QApplication, QLabel
 
@@ -56,6 +107,13 @@ def main():
         if label.grab().isNull():
             raise RuntimeError("Qt offscreen rendering failed")
         record.update(qt=qVersion(), platform=app.platformName())
+        if args.desktop:
+            record.update(
+                application=version("turning-cam"),
+                pyside=version("PySide6-Essentials"),
+                shiboken=version("shiboken6"),
+                desktop=desktop_check(app),
+            )
     print(json.dumps(record, sort_keys=True))
 
 

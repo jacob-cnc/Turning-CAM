@@ -1,0 +1,104 @@
+{
+  "measurements": {
+    "Debian 12": {
+      "application": "0.1.0a1",
+      "arch": "x86_64",
+      "area_mm2": 1.5707963267948966,
+      "binding": "8.0.1.1.0",
+      "desktop": {
+        "arcs": 2,
+        "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+        "frames": [
+          "1/33",
+          "15/33",
+          "33/33"
+        ],
+        "replay": {
+          "difference_mm2": 0.0,
+          "limitation": "",
+          "max_path_bound_mm": 7.726381605003527e-12,
+          "max_registration_error_mm": 0.0,
+          "max_shape_tolerance_mm": 1.0000320010701999e-07,
+          "movement_count": 33,
+          "sync_segments": 0
+        }
+      },
+      "guest_kernel": "6.1.0-50-cloud-amd64",
+      "machine_qualification": "unverified",
+      "platform": "offscreen",
+      "pyside": "6.12.1",
+      "python": "3.11.2",
+      "qt": "6.12.1",
+      "shiboken": "6.12.1",
+      "system": "Linux",
+      "xcb_plugin_loaded": true
+    },
+    "Debian 13": {
+      "application": "0.1.0a1",
+      "arch": "x86_64",
+      "area_mm2": 1.5707963267948966,
+      "binding": "8.0.1.1.0",
+      "desktop": {
+        "arcs": 2,
+        "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+        "frames": [
+          "1/33",
+          "15/33",
+          "33/33"
+        ],
+        "replay": {
+          "difference_mm2": 0.0,
+          "limitation": "",
+          "max_path_bound_mm": 7.726381605003527e-12,
+          "max_registration_error_mm": 0.0,
+          "max_shape_tolerance_mm": 1.0000320010701999e-07,
+          "movement_count": 33,
+          "sync_segments": 0
+        }
+      },
+      "guest_kernel": "6.12.117+deb13-cloud-amd64",
+      "machine_qualification": "unverified",
+      "platform": "offscreen",
+      "pyside": "6.12.1",
+      "python": "3.13.5",
+      "qt": "6.12.1",
+      "shiboken": "6.12.1",
+      "system": "Linux",
+      "xcb_plugin_loaded": true
+    },
+    "Windows": {
+      "application": "0.1.0a1",
+      "arch": "AMD64",
+      "area_mm2": 1.5707963267948966,
+      "binding": "8.0.1.1.0",
+      "desktop": {
+        "arcs": 2,
+        "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+        "frames": [
+          "1/33",
+          "15/33",
+          "33/33"
+        ],
+        "replay": {
+          "difference_mm2": 0.0,
+          "limitation": "",
+          "max_path_bound_mm": 7.726381605003527e-12,
+          "max_registration_error_mm": 0.0,
+          "max_shape_tolerance_mm": 1.0000320010701999e-07,
+          "movement_count": 33,
+          "sync_segments": 0
+        }
+      },
+      "machine_qualification": "unverified",
+      "platform": "offscreen",
+      "pyside": "6.12.1",
+      "python": "3.11.9",
+      "qt": "6.12.1",
+      "shiboken": "6.12.1",
+      "system": "Windows"
+    }
+  },
+  "probe": "python -I -m turning.environment --desktop",
+  "sha256": "68555ecfd944aa05428e0ad632b1363a3f7e74ba65c0afb8e5fdbfa3b20c6e7b",
+  "wheel": "turning_cam-0.1.0a1-py3-none-any.whl"
+}

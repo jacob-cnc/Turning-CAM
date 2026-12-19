@@ -21,3 +21,12 @@ def test_desktop_is_optional():
         pytest.skip("desktop extra not installed")
     out = subprocess.check_output([sys.executable, "-I", "-m", "turning.environment", "--qt"])
     assert json.loads(out)["platform"] == "offscreen"
+    out = subprocess.check_output(
+        [sys.executable, "-I", "-m", "turning.environment", "--desktop"], timeout=240
+    )
+    data = json.loads(out)
+    assert data["machine_qualification"] == "unverified"
+    review = data["desktop"]
+    assert review["arcs"] == 2
+    assert review["replay"]["difference_mm2"] == 0
+    assert review["frames"][-1] == "33/33"
