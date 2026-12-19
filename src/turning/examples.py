@@ -447,3 +447,59 @@ def split_relief(inside=False):
         tools=(t, f),
         operations=(o,),
     )
+
+
+def profile_groove(side="OD"):
+    """Matched 8 mm openings, 1 mm chamfers and R1 floor blends."""
+    from .domain import Family, GrooveFinish
+
+    if side not in ("OD", "ID", "face"):
+        raise ValueError("Choose OD, ID or face")
+    job = face_groove() if side == "face" else split_relief(side == "ID")
+
+    def point(z, r):
+        if side == "face":
+            return Point(r - 10, 18 + z)
+        return Point(z, 16 - r if side == "ID" else r)
+
+    data = [
+        (-12, 10, None),
+        (-11, 9, None),
+        (-11, 7, None),
+        (-10, 6, (-10, 7)),
+        (-6, 6, None),
+        (-5, 7, (-6, 7)),
+        (-5, 9, None),
+        (-4, 10, None),
+    ]
+    vertices = tuple(
+        Vertex(
+            point(z, r),
+            Role.CONTOUR if i else Role.BOUNDARY,
+            center=point(*c) if c else None,
+            clockwise=c is not None and side != "OD",
+            id=f"G{i + 1}",
+        )
+        for i, (z, r, c) in enumerate(data)
+    )
+    p = Profile("Blended floor", vertices, id="blended")
+    t = replace(job.tools[0], name=f"{side} profile blade", lateral=True)
+    op = Operation(
+        "Profile groove",
+        p.id,
+        Cutting(7, 0.08, 450),
+        Cutting(7, 0.04, 600),
+        family=Family.GROOVE,
+        face=side == "face",
+        internal=side == "ID",
+        groove_finish=GrooveFinish.CONTINUOUS,
+        peck=1.5,
+        id="slot",
+    )
+    return Job(
+        Stock(34, -20, 0) if side == "face" else job.stock,
+        (t,),
+        (p,),
+        (op,),
+        name=f"{side} profile groove",
+    )

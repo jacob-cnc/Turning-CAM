@@ -30,6 +30,16 @@ Try [OD split relief](examples/od_split_relief.json) or [ID split relief](exampl
 
 ![Two-stage internal relief with split finishing](examples/groove-finish.png)
 
+### Follow a profiled groove
+
+Open the [OD](examples/od_profile_groove.json), [ID](examples/id_profile_groove.json) or [face](examples/face_profile_groove.json) example. Each has 1 mm mouth chamfers and R1 floor blends. **Follow rough profile** takes the steps off the plunge cuts with a side-cutting blade. Pause during finishing to compare the gold blade, remaining stock and teal target. Inspect shows any material that the blade could not reach.
+
+![Profile blade entering the first floor blend after rough cleanup](examples/profile-groove.png)
+
+### Spot, drill and ream
+
+Open [Spot, drill and ream](examples/center.json) to inspect a blind hole in Ø24 mm stock with the face at Z0. T1 spots a Ø3 mm opening with a 90° point. T2 drills a Ø9.5 mm pilot to tip positions Z−5, −10, −15, −20 and −24 mm. The 118° point leaves a conical bottom. T3 reams to Ø10 mm through the first 18 mm and withdraws at feed. Inspect the pilot below the reamed section. The example dimensions and cutting settings are for offline review only.
+
 ### Review thread geometry
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.

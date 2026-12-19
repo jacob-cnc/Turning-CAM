@@ -151,3 +151,18 @@ Enable Finish and choose a finish path on the Operation tab. A separate finish t
 | Separate walls and floor | Plunge both walls to depth individually, then traverse from first to last. |
 
 Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.
+
+## Coordinate precision in the editor
+
+Profile and Quick Move cells keep the original coordinate alongside the displayed value. Applying an unchanged row preserves both components. Editing X parses a new diameter and leaves Z untouched. The stored values travel with the cells when earlier rows are removed. The desktop round-trip test opens every stock, tool, profile and operation editor across all 15 saved jobs and checks the entire project for changes.
+
+## Profiled grooves
+
+Use Groove or Relief with a closed nonrectangular section. The selected zone needs a single straight opening. On OD and ID the opening runs along Z. On a face groove it runs across physical radius. A return segment closes the opening. The solver constructs the permitted blade-anchor region with the reflected mounted tool against offset floors and flanks. Actual motion still has to pass the chronological insert, holder and opposite-wall checks. Parting keeps its rectangular kerf.
+
+- **Progressive or staggered** places stations by blade spacing. Each plunge stops on the accessible compensated boundary. Full retract and chip breaks use the remaining material in that blade sweep.
+- **Follow rough profile** removes steps after plunges and requires lateral capability. A positive peck also limits the thickness of the cleanup band. If exceeded, review spacing, blade selection or traverse roughing. Disabling cleanup can leave steps much thicker than the nominal finishing allowance.
+- **Traverse** with a positive peck uses intermediate cross cuts before following the compensated shape. A zero peck requests one profile pass. Repeated finish patterns retain these settings.
+- **Continuous** follows the reachable profile from one lip to the other. **Split** starts at both lips and divides the compensated path at the middle station, preserving arcs. **Separate** requires a distinct flat between the walls.
+- **Walls only** protects the shared floor leave. **Floor only** traverses the central flat inset from both tangencies by the shared leave. The whole blade must fit. Use Inspect to review remaining blends.
+- A wide blade can enter an opening without reaching the bottom. Full finish requests with residual stock are flagged in the status bar and setup. Check the section before choosing a narrower tool or another operation. Re-entrant anchor paths and ambiguous openings require separate zones or a revised setup.

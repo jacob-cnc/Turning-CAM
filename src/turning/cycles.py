@@ -106,11 +106,16 @@ def plunge_count(op, tool, span):
     return count
 
 
-def groove_limits(zone):
+def profiled(zone, bounds=None):
+    l, h, low, high = bounds or groove_limits(zone, rectangular=False)
+    return bool(k.faces(k.subtract(k.box(l, low, h, high), zone)))
+
+
+def groove_limits(zone, *, rectangular=True):
     l, h, _ = limits(zone, 1)
     radii = [v.imag for v in extrema(zone)]
     low, high = min(radii), max(radii)
-    if k.faces(k.subtract(k.box(l, low, h, high), zone)):
+    if rectangular and profiled(zone, (l, h, low, high)):
         raise Rejected("Plunge requires a rectangular groove section")
     return l, h, low, high
 
@@ -144,11 +149,20 @@ def finish_tracks(style, first, last):
     return [(first, last)]
 
 
+def blade_stages(op):
+    if op.rough:
+        yield "rough", op.rough, op.leave_dia / 2
+    if op.finish:
+        for i in range(op.finish_passes + op.spring):
+            extra = max(0, op.finish_passes - i - 1) * op.leave_dia / (2 * op.finish_passes)
+            yield f"finish-{i + 1}", op.finish, extra
+
+
 def groove(b, op, profile):
     from .domain import Grooving
 
     zone = resolve(profile).select(op.zones)
-    l, h, low, high = groove_limits(zone)
+    l, h, low, high = groove_limits(zone, rectangular=op.family == Family.PART)
 
     inside = op.internal
     axial = op.face
@@ -163,24 +177,17 @@ def groove(b, op, profile):
     cl = b.clearance
     stock = b.job.stock
     axis = Kind.FACE_BLADE if axial else Kind.ID_BLADE if inside else Kind.BLADE
+    if not part and profiled(zone, (l, h, low, high)):
+        from .groove_profile import plan
+
+        plan(b, op, zone, axis)
+        return
     start, end = (low, high) if axial else (l, h)
 
     def pose(station, level):
         return complex(level, station) if axial else complex(station, level)
 
-    stages = []
-    if op.rough:
-        stages.append(("rough", op.rough, op.leave_dia / 2))
-    if op.finish:
-        for i in range(op.finish_passes + op.spring):
-            stages.append(
-                (
-                    f"finish-{i + 1}",
-                    op.finish,
-                    max(0, op.finish_passes - i - 1) * op.leave_dia / (2 * op.finish_passes),
-                )
-            )
-    for name, setting, leave in stages:
+    for name, setting, leave in blade_stages(op):
         t = b.tools[setting.tool]
         if t.kind != axis:
             raise Rejected("Select a blade for the chosen side")

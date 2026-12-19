@@ -9,17 +9,16 @@ from PySide6.QtGui import (
     QColor,
     QPainter,
     QPainterPath,
-    QPainterPathStroker,
     QPen,
-    QTransform,
 )
-from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsView
+from PySide6.QtWidgets import QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsView
 
 from .. import kernel as k
 from ..center import Drill
 from ..domain import Family, Role
-from ..engagement import arc_ribbons, linear_hull
+from ..engagement import edge_ribbons, linear_hull
 from ..geometry import incoming, resolve, stock_face
+from ..tooling import dot
 
 ACTIVE = "#23696c"
 INACTIVE = "#192e3c"
@@ -54,44 +53,68 @@ def section(shape):
     return q
 
 
-# Qt flattens curves in path operations. Work in enlarged display coordinates.
-# Keep rounded polygon ribbons at a lower scale. Qt creates a large
-# number of nearly coincident edges if these are stroked at stock scale.
-_SCALE = QTransform.fromScale(64, 64)
-_CORE = QTransform.fromScale(16, 16)
-_TO_STOCK = _CORE.inverted()[0] * _SCALE
-_UNSCALE = _SCALE.inverted()[0]
-
-
 def display_sweep(insert, c):
-    """Temporary mask in enlarged Qt coordinates. Never used for planning."""
+    """Cover the moving boundary with consistently wound analytic patches."""
     if isinstance(insert, Drill):
-        return _SCALE.map(section(insert.sweep(c)))
-    if len(insert.core) > 1 and c.center is None:
-        return _SCALE.map(path(linear_hull(insert, c).outline()))
-    rounded = QPainterPathStroker()
-    rounded.setWidth(2 * insert.radius * _SCALE.m11())
-    rounded.setCapStyle(Qt.PenCapStyle.RoundCap)
-    rounded.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-    if len(insert.core) == 1:
-        rounded.setCurveThreshold(0.001)
-        return rounded.createStroke(_SCALE.map(path([c.translate(insert.core[0])])))
-    # Use the kernel sweep's own arc boundaries. Combine the core patches
-    # before rounding so internal edges never become holes in the mask.
-    rounded.setWidth(2 * insert.radius * _CORE.m11())
-    core = QPainterPath()
-    n = ceil(abs(c.sweep) / (pi / 2))
+        return section(insert.sweep(c))
+    if c.center is None:
+        if len(insert.core) == 1:
+            return section(k.disk_sweep(c.translate(insert.core[0]), insert.radius))
+        return path(linear_hull(insert, c).outline())
+
+    # Every new occupied point is first crossed by a flat or a corner.
+    # The end poses close tight arcs. Full corner disks lie within the body.
+    outline = insert.outline()
+    mask = QPainterPath()
+    mask.setFillRule(Qt.FillRule.WindingFill)
+    for pose in (c.a, c.b):
+        mask.addPath(path([edge.translate(pose) for edge in outline]))
+    n = ceil(abs(c.sweep) / pi)
     for i in range(n):
         part = c.portion(i / n, (i + 1) / n)
-        for p in (part.a, part.b):
-            end = QPainterPath()
-            for j, v in enumerate(insert.core):
-                (end.lineTo if j else end.moveTo)(xy(v + p))
-            end.closeSubpath()
-            core = core.united(_CORE.map(end))
-        for ribbon in arc_ribbons(insert, part):
-            core = core.united(_CORE.map(path(ribbon)))
-    return _TO_STOCK.map(core.united(rounded.createStroke(core)))
+        for vertex in insert.core:
+            patch, _ = k.disk_arc_patch(part.translate(vertex), insert.radius)
+            q = path(patch)
+            mask.addPath(q if part.sweep > 0 else q.toReversed())
+        if i:
+            mask.addPath(path([edge.translate(part.a) for edge in outline]))
+        for edge in outline:
+            if edge.center is None:
+                for ribbon in edge_ribbons(edge, part):
+                    q = path(ribbon)
+                    ccw = dot(1j * edge.tangent(0), ribbon[1].tangent(0.5)) > 0
+                    mask.addPath(q if ccw else q.toReversed())
+    return mask
+
+
+class StockItem(QGraphicsPathItem):
+    """Clip the transient cut at paint time. Path subtraction is unstable
+    when a blade overlaps the boundary of a previous plunge.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.cut = QPainterPath()
+        pen = QPen(QColor("#a2b4c6"))
+        pen.setCosmetic(True)
+        self.setPen(pen)
+        self.setBrush(QBrush(QColor("#334758")))
+        self.setZValue(-2)
+
+    def display(self, stock, cut):
+        self.cut = cut
+        self.setPath(stock)
+        self.update()
+
+    def paint(self, painter, option, widget=None):
+        super().paint(painter, option, widget)
+        if not self.cut.isEmpty():
+            painter.save()
+            painter.setClipPath(self.path(), Qt.ClipOperation.IntersectClip)
+            painter.setBrush(QColor("#101b26"))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawPath(self.cut)
+            painter.restore()
 
 
 class Preview(QGraphicsView):
@@ -244,24 +267,26 @@ class Preview(QGraphicsView):
         for item in self.tool_items:
             item.setPos(xy(pos))
         if self.stock_item is None:
-            self.stock_item = self.draw(QPainterPath(), "#a2b4c6", 1, "#334758", -2)
+            self.stock_item = StockItem()
+            self.scene().addItem(self.stock_item)
         if self.record is not rec:
             self.record = rec
             self.before = section(rec.before)
             self.cutting = bool(k.faces(rec.removed))
+        cut = QPainterPath()
         if fraction == 1:
             stock = section(rec.after)
         elif not self.cutting or fraction * rec.command.path.length <= k.EPS:
             stock = self.before
         elif playing:
             try:
-                mask = display_sweep(m.insert, rec.command.path.portion(0, fraction))
-                stock = _UNSCALE.map(_SCALE.map(self.before).subtracted(mask))
+                cut = display_sweep(m.insert, rec.command.path.portion(0, fraction))
+                stock = self.before
             except k.GeometryError:
                 stock = section(rec.frame(fraction))
         else:
             stock = section(rec.frame(fraction))
-        self.stock_item.setPath(stock)
+        self.stock_item.display(stock, cut)
         self.stock_item.show()
         for item in self.tool_items:
             item.show()

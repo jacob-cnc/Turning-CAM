@@ -599,7 +599,7 @@ def test_display_mask_tracks_kernel(desktop):
 
     from turning import kernel as k
     from turning.center import Drill
-    from turning.desktop.scene import _UNSCALE, display_sweep, section
+    from turning.desktop.scene import display_sweep, section
     from turning.engagement import sweep
     from turning.tooling import mount
 
@@ -611,7 +611,7 @@ def test_display_mask_tracks_kernel(desktop):
             k.Curve.rotate(-1j, 0, -pi),
             k.Curve.rotate(0.2, 0, 1.5 * pi),
         ):
-            mask = _UNSCALE.map(display_sweep(body, motion))
+            mask = display_sweep(body, motion)
             ref = section(sweep(body, motion))
             bounds = ref.boundingRect().united(mask.boundingRect())
             missed = 0
@@ -626,7 +626,7 @@ def test_display_mask_tracks_kernel(desktop):
             assert missed < 18
     drill = Drill(2, 118, 12)
     c = k.Curve(1, -4)
-    assert _UNSCALE.map(display_sweep(drill, c)) == section(drill.sweep(c))
+    assert display_sweep(drill, c) == section(drill.sweep(c))
 
 
 def test_failed_partial_frame_hides_old_stock_and_recovers(desktop, monkeypatch):
@@ -675,4 +675,112 @@ def test_groove_finish_editor(desktop):
     assert f.build() == candidate
     assert not f.form.isRowVisible(f.form.controls["peck"])
     assert f.form.isRowVisible(f.form.controls["groove_finish"])
+    w.close()
+
+
+def test_profile_groove_desktop_and_residual_warning(desktop):
+    from turning.examples import profile_groove
+
+    app, instance = desktop
+    job = profile_groove()
+    w = app.Window(job)
+    for key in ["operations", "tools", "profiles"]:
+        assert app.Editor(w, job, key, 0).build() == job
+    editor = app.Editor(w, job, "operations", 0)
+    assert editor.form.isRowVisible(editor.form.controls["cleanup"])
+    editor.form.controls["cleanup"].setChecked(False)
+    wide = replace(editor.build(), tools=(replace(job.tools[0], width=6.1),))
+    w.revise(wide)
+    w.plan()
+    assert w.worker.wait(60000)
+    instance.processEvents()
+    assert w.result and "Stock remains" in w.statusBar().currentMessage()
+    assert "Stock remains" in w.sheet.toPlainText()
+    w.undo()
+    assert w.job == job and not w.result
+    w.close()
+
+
+def test_render_overlapping_plunges_and_blends(desktop):
+    """Check the actual pixels. A failed Qt subtraction used to drop entire sections."""
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtWidgets import QStyleOptionGraphicsItem
+
+    from turning.desktop.scene import section
+    from turning.examples import profile_groove
+
+    app, instance = desktop
+    w = app.Window(profile_groove())
+    w.plan()
+    assert w.worker.wait(90000)
+    instance.processEvents()
+    view = w.preview
+
+    def pixels(moving):
+        view.frame(w.result, index, 0.5, playing=moving)
+        image = QImage(384, 384, QImage.Format.Format_RGB32)
+        image.fill(QColor("#101b26"))
+        painter = QPainter(image)
+        painter.scale(384 / b.width(), 384 / b.height())
+        painter.translate(-b.left(), -b.top())
+        view.stock_item.paint(painter, QStyleOptionGraphicsItem())
+        painter.end()
+        return [
+            image.pixel(x, y) == QColor("#334758").rgb()
+            for x in range(3, 384, 6)
+            for y in range(3, 384, 6)
+        ]
+
+    h = w.result.stock.history
+    arc = next(
+        i
+        for i, rec in enumerate(h)
+        if rec.command.path.center is not None
+        and abs(rec.command.path.a - rec.command.path.center) > 0.7
+    )
+    for index in (23, 35, arc):
+        b = section(h[index].removed).boundingRect()
+        assert not b.isEmpty()
+        moving = pixels(True)
+        paused = pixels(False)
+        assert sum(a != b for a, b in zip(moving, paused, strict=True)) < 0.02 * len(paused)
+        if index != arc:
+            assert 0.1 * len(paused) < sum(paused) < 0.9 * len(paused)
+    w.close()
+
+
+def test_all_saved_jobs_editor_roundtrip(desktop):
+    """Opening a tab must never commit its rounded display text."""
+    app, _ = desktop
+    for source in sorted((Path(__file__).resolve().parents[1] / "examples").glob("*.json")):
+        if source.name == "tools.json":
+            continue
+        j = app.loads(source.read_text(encoding="utf8"))
+        w = app.Window(j)
+        for group in ("stock", "tools", "profiles", "operations"):
+            for i in range(1 if group == "stock" else len(getattr(j, group))):
+                e = app.Editor(w, j, group, i)
+                assert e.build() == j, (source.name, group, i)
+        w.close()
+
+
+def test_cell_precision_moves_with_row(desktop):
+    from turning.desktop.edit import grid_point
+    from turning.examples import tapered_thread
+
+    app, _ = desktop
+    j = tapered_thread()
+    w = app.Window(j)
+    e = app.Editor(w, j, "profiles", 0)
+    original = j.profiles[0].vertices[1].point
+    e.grid.removeRow(0)
+    assert grid_point(e.grid, 0, 1, j.units) == original
+    e.grid.item(0, 1).setText(".25")
+    edited = grid_point(e.grid, 0, 1, j.units)
+    assert edited.z == original.z and edited.r == 3.175
+    quick = app.Editor(w, j, "operations", 0)
+    quick.move_grid.item(0, 2).setText(".5")
+    changed = quick.build().operations[0].moves[0].end
+    assert changed.r == j.operations[0].moves[0].end.r
+    assert changed.z == 12.7
     w.close()

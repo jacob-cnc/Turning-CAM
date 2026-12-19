@@ -321,6 +321,21 @@ def disk(center, radius):
     )
 
 
+def disk_arc_patch(c: Curve, r: float):
+    """Profile of a disk carried on an arc of at most half a turn.
+
+    Tight arcs also need both end disks to complete the swept region.
+    """
+    z = c.center
+    v = (c.a - z) / abs(c.a - z)
+    left = Curve.rotate(c.a + r * v, z, c.sweep)
+    if abs(c.a - z) <= r + EPS:
+        return (left, Curve(left.b, z), Curve(z, left.a)), True
+    right = Curve.rotate(c.a - r * v, z, c.sweep).reversed()
+    angle = pi if c.sweep > 0 else -pi
+    return (left, Curve.rotate(left.b, c.b, angle), right, Curve.rotate(right.b, c.a, angle)), False
+
+
 def disk_sweep(c: Curve, r: float):
     if c.center is None:
         side = 1j * r * c.tangent(0)
@@ -334,20 +349,11 @@ def disk_sweep(c: Curve, r: float):
         )
     if abs(c.sweep) > pi + 1e-12:
         return union(disk_sweep(c.portion(a, b), r) for a, b in [(0, 0.5), (0.5, 1)])
-    z = c.center
-    v = (c.a - z) / abs(c.a - z)
-    left = Curve.rotate(c.a + r * v, z, c.sweep)
-    if abs(c.a - z) <= r + EPS:
-        return union(
-            [
-                face([left, Curve(left.b, z), Curve(z, left.a)]),
-                disk(c.a, r),
-                disk(c.b, r),
-            ]
-        )
-    right = Curve.rotate(c.a - r * v, z, c.sweep).reversed()
-    angle = pi if c.sweep > 0 else -pi
-    return face([left, Curve.rotate(left.b, c.b, angle), right, Curve.rotate(right.b, c.a, angle)])
+    outline, caps = disk_arc_patch(c, r)
+    patch = face(outline)
+    if caps:
+        return union([patch, disk(c.a, r), disk(c.b, r)])
+    return patch
 
 
 def dilate(region, distance):

@@ -1,8 +1,22 @@
 from hashlib import sha256
 
 from . import kernel as k
-from .domain import Family
+from .domain import Family, GrooveFinish
 from .storage import dumps
+
+
+def unfinished_grooves(result):
+    """Surface residuals after a requested full finish, including blade corners."""
+    residuals = dict(result.residuals)
+    return [
+        op
+        for op in result.job.operations
+        if op.family in (Family.GROOVE, Family.RELIEF)
+        and op.finish
+        and op.groove_finish not in (GrooveFinish.WALLS, GrooveFinish.FLOOR)
+        and op.id in residuals
+        and k.faces(residuals[op.id])
+    ]
 
 
 def setup(r, evidence=None):
@@ -92,6 +106,10 @@ def setup(r, evidence=None):
             rows.append(
                 f"    Material under blade flat {area / u.mm(1) ** 2:.8g} {u.value}² in section. Operator determines separation."
             )
+    for op in unfinished_grooves(r):
+        rows.append(
+            f"{op.name} · Stock remains after groove finish. Check blade width, corners and access under Inspect."
+        )
     for key, remaining in r.residuals:
         rows.append(
             f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"

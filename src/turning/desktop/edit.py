@@ -2,6 +2,7 @@
 
 from dataclasses import fields, replace
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -32,6 +33,7 @@ from ..domain import (
     Kind,
     Motion,
     Point,
+    Quantity,
     Role,
     Strategy,
     Thread,
@@ -91,6 +93,27 @@ class Form(QFormLayout):
 
     def values(self):
         return {key: reader() for key, reader in self.readers.items()}
+
+
+def remember_point(grid, row, column, point):
+    """Keep exact model dimensions with the cells, even when other rows move."""
+    if point is not None:
+        for j, value in enumerate((point.r, point.z), column):
+            item = grid.item(row, j)
+            item.setData(Qt.ItemDataRole.UserRole, (item.text(), value))
+
+
+def grid_point(grid, row, column, units):
+    def coordinate(j):
+        item = grid.item(row, j)
+        raw = item.text().strip()
+        source = item.data(Qt.ItemDataRole.UserRole)
+        if source is not None and raw == source[0]:
+            return source[1]
+        axis = Quantity.X_DIAMETER if j == column else Quantity.AXIAL
+        return axis.physical(float(raw), units)
+
+    return Point(coordinate(column + 1), coordinate(column))
 
 
 def table(headers, rows):
@@ -282,16 +305,17 @@ class Editor(QDialog):
 
             grid = vertices.itemAt(0).widget()
             self.grid = grid
+            for row, v in enumerate(p.vertices):
+                remember_point(grid, row, 1, v.point)
+                remember_point(grid, row, 4, v.center)
 
             def edit_arc():
                 i = grid.currentRow()
                 if i < 0:
                     return
                 try:
-                    current = read()
                     a, b = [
-                        Point.display(float(row[1]), float(row[2]), u).zx
-                        for row in (current[i - 1], current[i])
+                        grid_point(grid, row, 1, u).zx for row in ((i - 1) % grid.rowCount(), i)
                     ]
                     radius, ok = QInputDialog.getDouble(
                         self,
@@ -315,6 +339,7 @@ class Editor(QDialog):
                             4,
                         ):
                             grid.item(i, j).setText(val)
+                        remember_point(grid, i, 4, Point(c.center.real, c.center.imag))
                 except ValueError as exc:
                     QMessageBox.warning(self, "Arc", str(exc))
 
@@ -348,6 +373,8 @@ class Editor(QDialog):
                         ]
                         for col, val in enumerate(values):
                             grid.setItem(row, col, QTableWidgetItem(val))
+                        remember_point(grid, row, 1, v.point)
+                        remember_point(grid, row, 4, v.center)
                 except (ValueError, RuntimeError) as exc:
                     QMessageBox.warning(self, "Corner", str(exc))
 
@@ -376,18 +403,15 @@ class Editor(QDialog):
             page("Divisions", divs)
 
             def build():
-                def point(x, z):
-                    return Point.display(float(x), float(z), u)
-
                 vs = []
-                for key, x, z, role, cx, cz, turn in read():
+                for row, (key, _x, _z, role, cx, cz, turn) in enumerate(read()):
                     if turn not in ("CW", "CCW", "") or bool(turn) != bool(cx or cz):
                         raise ValueError("Arc needs center and CW or CCW")
                     vs.append(
                         Vertex(
-                            point(x, z),
+                            grid_point(grid, row, 1, u),
                             Role(role),
-                            point(cx, cz) if turn else None,
+                            grid_point(grid, row, 4, u) if turn else None,
                             turn == "CW",
                             key or uid(),
                         )
@@ -631,6 +655,10 @@ class Editor(QDialog):
                     for i, move in enumerate(o.moves)
                 ],
             )
+            self.move_grid = moves.itemAt(0).widget()
+            for row, move in enumerate(o.moves):
+                remember_point(self.move_grid, row, 1, move.end)
+                remember_point(self.move_grid, row, 3, move.center)
             moves.insertWidget(
                 0,
                 QLabel(
@@ -638,6 +666,13 @@ class Editor(QDialog):
                 ),
             )
             page("Quick Moves", moves)
+
+            def selection():
+                if z.readers["all"]():
+                    return region.section
+                return region.select(
+                    tuple(key for key, read in z.readers.items() if key != "all" and read())
+                )
 
             def show_kerf():
                 from ..cycles import groove_limits, part_center, part_floor
@@ -647,14 +682,7 @@ class Editor(QDialog):
                 if not part:
                     return
                 try:
-                    keys = (
-                        None
-                        if z.readers["all"]()
-                        else tuple(
-                            key for key, read in z.readers.items() if key != "all" and read()
-                        )
-                    )
-                    rear, face, low, high = groove_limits(resolve(p).select(keys))
+                    rear, face, low, high = groove_limits(selection())
                     stop = 2 * part_floor(low, high, f.readers["part_stop"]())
                     lines = [
                         f"Retained face Z{u.display(face):.6g} · stop Ø{u.display(stop):.6g} {u.value}"
@@ -707,15 +735,31 @@ class Editor(QDialog):
                 self.finish_note.setText(
                     {
                         GrooveFinish.PATTERN: "Repeat the pattern and peck settings with the finish tool.",
-                        GrooveFinish.WALLS: "Plunge each wall. Keep the shared leave on the floor.",
-                        GrooveFinish.FLOOR: "Traverse the floor. Keep the shared leave on both walls.",
-                        GrooveFinish.CONTINUOUS: "Plunge the first wall, traverse the floor and feed out along the other wall.",
-                        GrooveFinish.SPLIT: "Plunge at each wall and feed toward the center from both sides.",
-                        GrooveFinish.SEPARATE: "Plunge both walls separately, then traverse the floor.",
+                        GrooveFinish.WALLS: "Finish both walls. Keep the shared leave on the floor.",
+                        GrooveFinish.FLOOR: "Traverse the flat floor. Keep the shared leave at its ends.",
+                        GrooveFinish.CONTINUOUS: "Follow the first wall, cross the floor and feed out along the other wall.",
+                        GrooveFinish.SPLIT: "Follow each wall and feed toward the center from both sides.",
+                        GrooveFinish.SEPARATE: "Finish both walls separately, then traverse the flat floor.",
                     }[style]
                 )
                 f.setRowVisible(
                     self.finish_note, groove and not part and stages[1].readers["active"]()
+                )
+                from ..cycles import profiled
+
+                try:
+                    show_cleanup = (
+                        plunge and stages[0].readers["active"]() and profiled(selection())
+                    )
+                except (ValueError, RuntimeError):
+                    show_cleanup = False
+                f.labelForField(f.controls["cleanup"]).setText(
+                    "Follow rough profile" if groove else "Rough cleanup"
+                )
+                f.controls["cleanup"].setToolTip(
+                    "Trace the compensated shape after plunging. Requires lateral cutting. Positive peck bounds cleanup stock."
+                    if groove
+                    else ""
                 )
                 thread = active == Family.THREAD
                 counted = f.readers["counted"]()
@@ -729,7 +773,7 @@ class Editor(QDialog):
                     "face": surface or active in (Family.GROOVE, Family.RELIEF),
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
-                    "cleanup": surface,
+                    "cleanup": surface or show_cleanup,
                     "allow_corrections": surface
                     and counted
                     and f.readers["cleanup"]()
@@ -777,7 +821,7 @@ class Editor(QDialog):
             for field in ("part_stop", "leave_dia"):
                 f.controls[field].textChanged.connect(show_kerf)
             for check in z.controls.values():
-                check.toggled.connect(show_kerf)
+                check.toggled.connect(toggle)
             stages[0].controls["active"].toggled.connect(toggle)
             stages[1].controls["active"].toggled.connect(toggle)
             f.controls["strategy"].currentIndexChanged.connect(toggle)
@@ -880,15 +924,15 @@ class Editor(QDialog):
                     )
                 if d["family"] == Family.QUICK:
                     path = []
-                    for i, (mode, x, zz, cx, cz) in enumerate(get_moves()):
+                    for i, (mode, _x, _zz, _cx, _cz) in enumerate(get_moves()):
                         if mode not in (("G0", "G1", "G2", "G3") if i else ("Start",)):
                             raise ValueError("Invalid Quick Move")
                         center = (
-                            Point.display(float(cx), float(cz), u) if mode in ("G2", "G3") else None
+                            grid_point(self.move_grid, i, 3, u) if mode in ("G2", "G3") else None
                         )
                         path.append(
                             Motion(
-                                Point.display(float(x), float(zz), u),
+                                grid_point(self.move_grid, i, 1, u),
                                 mode == "G0",
                                 center,
                                 mode == "G2",

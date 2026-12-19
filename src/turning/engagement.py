@@ -63,16 +63,19 @@ def _arc_patch(body, c):
 def arc_ribbons(body, c):
     """Simple swept core-edge boundaries shared with the transient display."""
     for u, v in itertools.pairwise(body.core + body.core[:1]):
-        e = k.Curve(u, v)
-        ts = _stations(c, e.b - e.a)
-        for a, b in itertools.pairwise(ts):
-            part = c.portion(a, b)
-            yield [
-                e.translate(part.a),
-                part.translate(e.b),
-                e.translate(part.b).reversed(),
-                part.translate(e.a).reversed(),
-            ]
+        yield from edge_ribbons(k.Curve(u, v), c)
+
+
+def edge_ribbons(e, c):
+    ts = _stations(c, e.b - e.a)
+    for a, b in itertools.pairwise(ts):
+        part = c.portion(a, b)
+        yield [
+            e.translate(part.a),
+            part.translate(e.b),
+            e.translate(part.b).reversed(),
+            part.translate(e.a).reversed(),
+        ]
 
 
 def forbidden(protected, tool: Mount):

@@ -198,3 +198,34 @@ def test_two_stage_parting():
     result = generate(replace(j, operations=(op,), tools=(*j.tools, rough)))
     cuts = [(tool, c.b) for _, tool, _, f, c in decode(draft(result).text) if f]
     assert cuts == [(9, complex(-33.2, 5.4)), (3, complex(-33.5, 5.2))]
+
+
+@pytest.mark.parametrize("units", list(Units))
+def test_spot_to_blind_pilot_and_ream(units):
+    from math import radians, tan
+    from pathlib import Path
+
+    from turning.replay import replay
+
+    path = Path(__file__).resolve().parents[1] / "examples" / "center.json"
+    job = replace(loads(path.read_text(encoding="utf8")), units=units)
+    result = generate(job)
+    listing = draft(result)
+    assert replay(result, listing).difference_mm2 == 0
+    assert len(result.stock.history) == 21
+    assert not any(k.faces(residual) for _, residual in result.residuals)
+    start = 12 * 35
+    pilot = 4.75 * (24 - 4.75 / tan(radians(59)) / 2)
+    assert [start - k.area(s) for _, s in result.end_stock] == pytest.approx(
+        [1.5**2 / 2, pilot, pilot + 18 * 0.25], abs=1e-7
+    )
+    pecks = result.strokes[1]
+    assert [
+        rec.command.path.b.real
+        for rec in result.stock.history[pecks.first : pecks.stop]
+        if rec.command.label == "cut"
+    ] == [-5, -10, -15, -20, -24]
+    assert result.stock.history[-1].command.feed_motion
+    assert result.stock.history[-1].command.label == "feed return"
+    with pytest.raises(Rejected, match="pilot"):
+        generate(replace(job, operations=(job.operations[-1],)))

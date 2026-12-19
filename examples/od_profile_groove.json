@@ -1,0 +1,179 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "OD profile groove",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "groove",
+      "finish": {
+        "feed": 0.04,
+        "rpm": 600,
+        "tool": 7
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "continuous",
+      "grooving": "progressive",
+      "id": "slot",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Profile groove",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 1.5,
+      "plunges": 0,
+      "profile": "blended",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 450,
+        "tool": 7
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "blended",
+      "name": "Blended floor",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G1",
+          "point": {
+            "r": 10.0,
+            "z": -12.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G2",
+          "point": {
+            "r": 9.0,
+            "z": -11.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G3",
+          "point": {
+            "r": 7.0,
+            "z": -11.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": {
+            "r": 7.0,
+            "z": -10.0
+          },
+          "clockwise": false,
+          "id": "G4",
+          "point": {
+            "r": 6.0,
+            "z": -10.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G5",
+          "point": {
+            "r": 6.0,
+            "z": -6.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": {
+            "r": 7.0,
+            "z": -6.0
+          },
+          "clockwise": false,
+          "id": "G6",
+          "point": {
+            "r": 7.0,
+            "z": -5.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G7",
+          "point": {
+            "r": 9.0,
+            "z": -5.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "G8",
+          "point": {
+            "r": 10.0,
+            "z": -4.0
+          },
+          "role": "contour"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 20.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -20.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 2.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "blade",
+      "lateral": true,
+      "length": 6.0,
+      "mount": 0.0,
+      "name": "OD profile blade",
+      "nose": 0.2,
+      "number": 7,
+      "primary": 0.0,
+      "projection": 6.45,
+      "q": 6,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 2.0
+    }
+  ],
+  "units": "mm"
+}

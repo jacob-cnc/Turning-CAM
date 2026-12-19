@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from turning import kernel as k
 from turning.desktop.app import Window
 from turning.desktop.scene import section, xy
-from turning.examples import journal, split_relief, stepped, twin_start
+from turning.examples import journal, profile_groove, split_relief, stepped, twin_start
 
 
 def compare(w):
@@ -23,11 +23,12 @@ def compare(w):
         view.frame(w.result, i, 0.5, playing=True)
         if view.tool_items[0].pos() != xy(record.command.path.point(0.5)):
             raise RuntimeError(f"Wrong tool position at move {i + 1}")
-        mask = view.stock_item.path()
+        before = view.stock_item.path()
+        cut = view.stock_item.cut
         view.frame(w.result, i, 0.5)
         ref = view.stock_item.path()
         if not k.faces(record.removed):
-            if ref != mask:
+            if ref != before or not cut.isEmpty():
                 raise RuntimeError(f"Display changed stock in air at move {i + 1}")
             continue
         b = section(record.removed).boundingRect()
@@ -37,7 +38,7 @@ def compare(w):
                 point = QPointF(
                     b.left() + (x + 0.5) * b.width() / 32, b.top() + (y + 0.5) * b.height() / 32
                 )
-                count += mask.contains(point) != ref.contains(point)
+                count += (before.contains(point) and not cut.contains(point)) != ref.contains(point)
         mismatch.append(count)
     return {
         "cut_midpoints": len(mismatch),
@@ -93,7 +94,9 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--midpoints", action="store_true", help="Check journal and ID split relief without timing"
+        "--midpoints",
+        action="store_true",
+        help="Check journal, ID split relief and profiled OD groove without timing",
     )
     options = parser.parse_args()
 
@@ -103,13 +106,19 @@ if __name__ == "__main__":
     if options.midpoints:
         records = {
             name: sample(application, job, 0)
-            for name, job in (("journal", journal()), ("id_relief", split_relief(True)))
+            for name, job in (
+                ("journal", journal()),
+                ("id_relief", split_relief(True)),
+                ("profile", profile_groove()),
+            )
         }
     else:
         records = {
             example.__name__: sample(application, example())
             for example in (journal, stepped, twin_start)
         }
+        for side in ("OD", "ID", "face"):
+            records[side.lower() + "_profile_groove"] = sample(application, profile_groove(side))
     print(
         json.dumps(
             {

@@ -18,6 +18,7 @@ from turning.examples import (
     divided_recesses,
     face_groove,
     journal,
+    profile_groove,
     recesses,
     split_relief,
     stepped,
@@ -38,6 +39,12 @@ def fixtures():
         "od": recesses(),
         "id": recesses(True),
     }
+    for side in ("OD", "ID", "face"):
+        blade = profile_groove(side)
+        jobs["blade_" + side.lower()] = replace(
+            blade, operations=(replace(blade.operations[0], cleanup=False),)
+        )
+        jobs["blade_cleanup_" + side.lower()] = blade
     for key in ("od", "id"):
         job = jobs[key]
         jobs[key + "_x"] = replace(

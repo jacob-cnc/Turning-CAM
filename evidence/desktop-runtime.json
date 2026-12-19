@@ -29,18 +29,26 @@
         "id_relief": {
           "comparison": {
             "cut_midpoints": 14,
-            "different_samples": 0,
-            "max_per_cut": 0
+            "different_samples": 1,
+            "max_per_cut": 1
           },
           "moves": 69
         },
         "journal": {
           "comparison": {
             "cut_midpoints": 11,
-            "different_samples": 8,
-            "max_per_cut": 7
+            "different_samples": 2,
+            "max_per_cut": 1
           },
           "moves": 33
+        },
+        "profile": {
+          "comparison": {
+            "cut_midpoints": 28,
+            "different_samples": 16,
+            "max_per_cut": 7
+          },
+          "moves": 82
         }
       },
       "platform": "offscreen",
@@ -80,18 +88,26 @@
         "id_relief": {
           "comparison": {
             "cut_midpoints": 14,
-            "different_samples": 0,
-            "max_per_cut": 0
+            "different_samples": 1,
+            "max_per_cut": 1
           },
           "moves": 69
         },
         "journal": {
           "comparison": {
             "cut_midpoints": 11,
-            "different_samples": 8,
-            "max_per_cut": 7
+            "different_samples": 2,
+            "max_per_cut": 1
           },
           "moves": 33
+        },
+        "profile": {
+          "comparison": {
+            "cut_midpoints": 28,
+            "different_samples": 16,
+            "max_per_cut": 7
+          },
+          "moves": 82
         }
       },
       "platform": "offscreen",
@@ -130,18 +146,26 @@
         "id_relief": {
           "comparison": {
             "cut_midpoints": 14,
-            "different_samples": 0,
-            "max_per_cut": 0
+            "different_samples": 1,
+            "max_per_cut": 1
           },
           "moves": 69
         },
         "journal": {
           "comparison": {
             "cut_midpoints": 11,
-            "different_samples": 8,
-            "max_per_cut": 7
+            "different_samples": 2,
+            "max_per_cut": 1
           },
           "moves": 33
+        },
+        "profile": {
+          "comparison": {
+            "cut_midpoints": 28,
+            "different_samples": 16,
+            "max_per_cut": 7
+          },
+          "moves": 82
         }
       },
       "platform": "offscreen",
@@ -153,6 +177,6 @@
     }
   },
   "probe": "python -I -m turning.environment --desktop",
-  "sha256": "463ff1322d9d3624787f7155e9cda94395e8531024167f5a3f9149cf9de389ca",
+  "sha256": "105b03449d62703eae7ed7e1f7d774f2897aeaaa3e0ec5f07e6119cae178fa50",
   "wheel": "turning_cam-0.1.0a1-py3-none-any.whl"
 }
