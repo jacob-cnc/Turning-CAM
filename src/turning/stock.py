@@ -260,7 +260,11 @@ def _cut_segment(stock, cmd, depth):
                 break
     # Every generator disk whose center stays above the axis covers its
     # opposite-wall projection on the positive side at that same instant.
-    low = min(c.a.imag, c.b.imag) if c.center is None else c.center.imag - abs(c.a - c.center)
+    # Only the traveled interval matters. Using the whole parent circle
+    # makes two equivalent near-axis passes disagree about reflected contact.
+    low = min(p.imag for p in k.curve_extrema(c))
+    if c.center is not None:
+        low = min(low, c.point(1).imag)
     if low + min(v.imag for v in m.insert.core) < -k.EPS:
         opposite = k.common(k.mirrored(stock), sw)
         if k.faces(opposite):

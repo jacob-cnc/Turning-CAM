@@ -76,3 +76,34 @@ def test_rejection_retains_exact_subsegment_entry():
     assert k.symmetric_area(d.stock, expected.shape) < 1e-7
     assert k.area(d.stock) < k.area(block)
     assert not state.history and state.shape is block
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_small_arc_at_center_uses_only_traveled_extrema(reverse):
+    from math import hypot, sqrt
+
+    sign = -1 if reverse else 1
+    path = k.Curve.arc(sign + 0.12j, -sign + 0.12j, -8j, reverse)
+    stock = k.box(-1.6 if not reverse else 0, 0, 0 if not reverse else 1.6, 3)
+    state = StockState(stock)
+    cmd = Command(path, disk, stock)
+    result = state.apply([cmd])
+    # The round insert overlaps its mirror, but its center stays on the
+    # positive side. Check the swept outer arc from the parent radius.
+    for z in (0.02, 0.25, 0.6, 0.95):
+        top = sqrt((hypot(1, 8.12) + 0.4) ** 2 - z * z) - 8
+        assert k.location(result.shape, complex(-sign * z, top - 0.0001)) == "free"
+        assert k.location(result.shape, complex(-sign * z, top + 0.0001)) == "inside"
+    with pytest.raises(Rejected, match="Travel"):
+        state.apply([replace(cmd, allowed=None)])
+    assert not state.history
+
+
+def test_arc_with_both_endpoints_positive_can_reach_opposite_wall():
+    path = k.Curve.arc(2 + 0.15j, -2 + 0.15j, 4j, True)
+    assert path.point(0.5).imag < -0.3
+    state = StockState(k.box(-0.05, 0.5, 0.05, 0.6))
+    with pytest.raises(Rejected, match="opposite-wall") as exc:
+        state.apply([Command(path, disk, state.shape)])
+    assert k.area(exc.value.witness) == pytest.approx(0.01)
+    assert not state.history
