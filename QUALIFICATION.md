@@ -203,6 +203,12 @@ The isolated Windows wheel passed 184 tests with two native interpreter checks s
 
 Windows wheel `3cad936272a686f454dceb1b421f471137ecdd201bccfeb79ac1bcf697515d5d` passed 82 focused tests across import, manual operations, desktop, transfers and catalog. Each of the 16 saved jobs generated literal units and signatures and returned no conflict against its own tools and mode. The installed `turning-import` command identified metric units at line 3 of the stepped draft, prompted for a switch from inches and reported T1 through T5. [Import tests](tests/test_import_check.py) cover an unchanged file pair, signature conflicts, spaced words, comments, ambiguous sync lines and explicit tracking evidence. These tests exercise caller-supplied inputs only. They provide no live event or machine qualification.
 
+### Tapers from the face
+
+Windows wheel `314b7481137fdd010d837feae5cff5bc50044613789dc20350e0e87f41b274f7` passed 374 tests with three native skips. [Roughing checks](tests/test_roughing.py) compare the last radial level to the normal projection on a 0.23 slope. They cover an interior arc extremum, a consumed wall, a rejected Z approach on the reverse taper and an accepted X approach with a button insert.
+
+All 98 program byte streams matched the saved inputs. The four new LinuxCNC cases each retained two arcs, with 48 moves on the widening taper and 113 on the reverse. All 94 earlier input and interpreter trace hashes stayed identical. Recomputing the bound against unrounded planner geometry changed four OD contour and split results by less than 3e-15 mm. The [report](evidence/debian13-rs274-2.9.10.json) records the recomputed values. The largest bound remains below 7.05e-11 mm.
+
 ### Interrupted groove traverses
 
 Windows wheel `20f0e073d4dda85f25fd0052562ff6c540dfff93ddd00b4082defc3db73dab06` passed 103 focused tests with three native skips. [Section and stock checks](tests/test_interrupted.py) resolve one interval at the protected shelf and 0.0001 mm above it, and two separate intervals 0.0001 mm below it. The inner endpoints match the analytic corner intersection within 0.0000001 mm. OD, ID and face examples each retain the 0.127 mm rough allowance on the land, remove it during finishing and leave the predicted square-corner residual. These are local geometric checks, not a general accuracy guarantee.

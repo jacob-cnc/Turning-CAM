@@ -46,7 +46,14 @@ def shelf_fixtures():
     )
 
 
+def cone_fixtures():
+    from turning.examples import face_taper
+
+    yield from fixture_rows({"cone_front": face_taper(), "cone_reverse": face_taper(True)})
+
+
 def fixtures():
+    yield from cone_fixtures()
     yield from shelf_fixtures()
     yield from pair_fixtures()
     yield from station_fixtures()

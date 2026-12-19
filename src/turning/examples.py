@@ -48,6 +48,31 @@ def journal() -> Job:
     return Job(Stock(u.mm(0.375), -20, u.mm(0.015)), (t,), (p,), (o,), u, name="Journal")
 
 
+def face_taper(reverse=False):
+    """A straight taper from the face to the shoulder, without a cylindrical land."""
+    from .domain import Strategy
+
+    j = journal()
+    p = j.profiles[0]
+    a, b = (0.33, 0.1) if reverse else (0.1, 0.33)
+    vertices = list(p.vertices)
+    for i, x in [(2, a), (3, (a + b) / 2), (4, b)]:
+        v = vertices[i]
+        vertices[i] = replace(v, point=Point(v.point.z, j.units.mm(x) / 2))
+    name = "Reverse taper" if reverse else "Face to taper"
+    tool = Tool(1, "Button", Kind.BUTTON, 2, 0.4)
+    op = replace(
+        j.operations[0], name=name, strategy=Strategy.X if reverse else Strategy.Z, doc=0.7
+    )
+    return replace(
+        j,
+        name=name,
+        tools=(tool,),
+        profiles=(replace(p, name=name, vertices=tuple(vertices)),),
+        operations=(op,),
+    )
+
+
 def bushing() -> Job:
     tools = (
         Tool(1, "Button", Kind.BUTTON, 2, 0.4),

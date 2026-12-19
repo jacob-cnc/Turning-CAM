@@ -12,13 +12,18 @@ from .tooling import mount
 
 def extrema(shape):
     for c in k.boundary(shape):
-        yield c.a
-        if c.center is None:
-            continue
-        for unit in (1, -1, 1j, -1j):
-            angle = (phase(unit / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
-            if angle < abs(c.sweep):
-                yield c.center + unit * abs(c.a - c.center)
+        yield from curve_extrema(c)
+
+
+def curve_extrema(c):
+    yield c.a
+    yield c.b
+    if c.center is None:
+        return
+    for unit in (1, -1, 1j, -1j):
+        angle = (phase(unit / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
+        if angle < abs(c.sweep):
+            yield c.center + unit * abs(c.a - c.center)
 
 
 def limits(s, side):

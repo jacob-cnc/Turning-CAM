@@ -122,6 +122,10 @@ Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply th
 
 A controller front end can request `--json` and display the returned summary. For a reported sync problem, supply the one-based source line with `--sync-line 42`. Only add `--tracking-axis Z` or `X` when the controller independently confirms that axis failed to track the synchronized move on that line. The utility reads files only. It cannot establish readiness for cycle start.
 
+### Turn a taper without a straight lead
+
+In **Templates → Face to taper**, the wall starts at diameter .100 in and reaches .330 in at Z−.500 in. The middle vertex divides a straight taper. Roughing follows the programmed radial depth down to the nose-center tangency at the front. The last cut takes the remainder. Compare **Reverse taper**, where X passes enter from the outside. A straight Z pass on that example would cut through the wider front end. The planner checks that path against the protected stock and rejects it.
+
 ### Finish a groove
 
 Try [OD split relief](examples/od_split_relief.json) or [ID split relief](examples/id_split_relief.json). T7 roughs with a 2 mm blade. T8 finishes from both walls toward the center and repeats the last layer as a spring pass. Under **Operation → Finish path**, switch to **Continuous** for one feed across the floor. Choose **Repeat pattern** to use the roughing strategy and pecks with the finish tool.

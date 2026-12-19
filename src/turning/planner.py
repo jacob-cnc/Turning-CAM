@@ -62,6 +62,20 @@ def crossings(c, r):
             yield p.real
 
 
+def profile_floor(path):
+    """Innermost compensated wall after the radial face and its entry blend."""
+    wall = path[1:]
+    if wall and wall[0].center is not None and abs(wall[0].tangent(0) - 1j) < k.EPS:
+        wall = wall[1:]
+    if not wall or not any(c.b.real < c.a.real - k.EPS for c in wall):
+        raise Rejected(
+            "No axial wall remains after face compensation. Review stock, allowance and nose radius."
+        )
+    from .longitudinal import curve_extrema
+
+    return min(p.imag for c in wall for p in curve_extrema(c))
+
+
 def chain_between(shape, start, end, tangent, rear_corner=None, clear_r=None):
     """Find an oriented, connected path between two named, resolved tangent points."""
     for loop in k.loops(shape):
@@ -376,7 +390,7 @@ class Builder:
                 stroke(label, [*steps, (complex(end.real, rsafe), "withdraw")], optional)
 
             def rough():
-                floor = min(c.b.imag for c in path if c.tangent(0.5).real < -0.99)
+                floor = profile_floor(path)
                 span = max(0, R + t.nose - floor)
                 if op.strategy == Strategy.CONTOUR:
 

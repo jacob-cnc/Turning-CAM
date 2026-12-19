@@ -125,3 +125,46 @@ def test_pre_consent_documents_never_opt_in():
     del document["operations"][0]["cleanup"]
     with pytest.raises(ValueError, match="schema"):
         loads(json.dumps(document))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_taper_without_a_cylindrical_land(reverse):
+    from turning.examples import face_taper
+    from turning.replay import replay
+    from turning.stock import Rejected
+
+    j = face_taper(reverse)
+    r = generate(j)
+    assert replay(r, draft(r)).difference_mm2 == 0
+    op = j.operations[0]
+    if reverse:
+        assert any("/x-" in s.key for s in r.strokes)
+        with pytest.raises(Rejected, match="Outside stage permission") as err:
+            generate(replace(j, operations=(replace(op, strategy=Strategy.Z),)))
+        assert err.value.witness is not None
+        return
+    # Projection of the normal offset onto the radial axis, using drawing dimensions.
+    slope = (0.330 - 0.100) / 2 / 0.500
+    floor = 0.050 * 25.4 + (0.4 + 0.127) / (1 + slope**2) ** 0.5
+    radii = [
+        rec.command.path.b.imag
+        for s in r.strokes
+        if "/rough-" in s.key
+        for rec in r.stock.history[s.first : s.stop]
+        if rec.command.label == "cut"
+    ]
+    assert radii == pytest.approx(
+        [0.375 * 12.7 + 0.4 - i * 0.7 for i in range(1, 5)] + [floor], abs=k.EPS
+    )
+
+
+def test_profile_floor_detects_arc_interior_and_reports_collapsed_wall():
+    from turning.planner import profile_floor
+    from turning.stock import Rejected
+
+    face = k.Curve(0, 5j)
+    blend = k.Curve.rotate(5j, -1 + 5j, pi / 2)
+    with pytest.raises(Rejected, match="No axial wall"):
+        profile_floor((face, blend))
+    wall = k.Curve.rotate(blend.b, -3 + 6j, -pi)
+    assert profile_floor((face, blend, wall)) == pytest.approx(4)

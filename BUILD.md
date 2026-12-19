@@ -209,6 +209,10 @@ Visit openings in descending Z for OD and ID or descending physical radius for f
 
 For a connected pocket with a raised land, intersect a straight probe at each traverse level with the allowed blade reference region. Keep coincident boundary spans and join only touching or overlapping intervals. Visit the front or outer span first. Each interval requires its own checked entry and withdrawal. Complete roughing with the compensated contour, preserving arcs. A geometric interval alone cannot establish access to an undercut. The blade must still pass the approach and chronological contact checks.
 
+## Combined face and OD roughing depth
+
+Measure the radial floor from the compensated wall. Exclude the radial face and its leading tangent blend. Compare both endpoints and interior radial extrema on circular supports. A straight taper needs no cylindrical lead or threshold on its angle. Report a missing wall if compensation consumed the axial span. Reversing the taper can obstruct a Z approach. Never infer access from the measured floor or silently change the requested cutting direction.
+
 ## Rectangular grooves and relief
 
 Enable Finish and choose a finish path on the Operation tab. A separate finish tool keeps its own width, Q datum, radius, reach, feed, RPM and lateral capability. Every path uses the selected closed zone and current stock. A single shared leave is entered on diameter and applied at half that value on each surface. On a face groove, the smaller radius is the first wall. On an OD or ID groove, the more negative Z is first.
