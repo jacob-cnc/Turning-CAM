@@ -603,7 +603,7 @@ def _completed(job, b, entry, ends, ranges, count, event_count):
     return tuple((key, stock, residuals.get(key)) for key, stock in ends)
 
 
-def generate(job: Job, clearance: Clearance | None = None):
+def generate(job: Job, clearance: Clearance | None = None, *, progress=None):
     if clearance is not None:
         job = replace(job, clearance=clearance)
     try:
@@ -614,8 +614,10 @@ def generate(job: Job, clearance: Clearance | None = None):
     profiles = {p.id: p for p in job.profiles}
     ends = []
     ranges = []
-    for op in job.operations:
+    for ordinal, op in enumerate(job.operations, 1):
         checkpoint()
+        if progress is not None:
+            progress(ordinal, len(job.operations), op.name)
         first = len(b.strokes)
         count = len(b.residuals)
         entry = b.state

@@ -139,7 +139,7 @@ def tap_intent(job, op, tool, stroke, records, rows):
             )
 
 
-def replay(result, listing):
+def replay(result, listing, *, progress=None):
     bound = verify(result, listing)
     original = result.stock.history
     rows = list(decode(listing.text))
@@ -163,6 +163,8 @@ def replay(result, listing):
         zip(result.strokes, stroke_owners(result), strict=True)
     ):
         checkpoint()
+        if progress is not None:
+            progress(index + 1, len(result.strokes), owner.name)
         for block, status in events[index]:
             if status == "operator event":
                 continue

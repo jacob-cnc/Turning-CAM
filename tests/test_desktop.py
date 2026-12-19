@@ -2054,6 +2054,8 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
         assert entered.wait(10)
         if action == "cancel":
             w.plan()
+            instance.processEvents()
+            assert w.statusBar().currentMessage() == "Discarding pending result"
         elif action == "undo":
             w.revise(replace(w.job, name="Edited"))
             w.undo()
@@ -2181,3 +2183,36 @@ def test_rejected_park_retains_inspection_only(desktop):
     assert w.result is None and not w.export_action.isEnabled()
     assert not w.play.isEnabled() and not w.code.toPlainText()
     w.close()
+
+
+def test_review_progress_follows_operation_and_draft(desktop):
+    from turning.examples import center_work
+
+    app, instance = desktop
+    w = app.Window(center_work())
+    messages = []
+    w.statusBar().messageChanged.connect(messages.append)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    planned = [s for s in messages if s.startswith("Planning operation ")]
+    assert planned == [
+        f"Planning operation {i}/3 · {op.name}" for i, op in enumerate(w.job.operations, 1)
+    ]
+    replayed = [s for s in messages if s.startswith("Checking draft stroke ")]
+    count = len(w.result.strokes)
+    assert replayed[0] == f"Checking draft stroke 1/{count} · {w.job.operations[0].name}"
+    assert replayed[-1] == f"Checking draft stroke {count}/{count} · {w.job.operations[-1].name}"
+    assert "Offline only" in w.statusBar().currentMessage()
+    w.close()
+
+
+def test_progress_limits_queued_updates(desktop):
+    app, _ = desktop
+    worker = app.Worker(app.journal())
+    messages = []
+    worker.progress.connect(messages.append)
+    for i in range(1, 10001):
+        worker.replaying(i, 10000, "Long cycle")
+    assert len(messages) <= 102
+    assert "1/10000 " in messages[0] and "10000/10000 " in messages[-1]

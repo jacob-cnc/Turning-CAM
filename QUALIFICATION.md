@@ -479,3 +479,9 @@ Windows Python 3.13.18 wheel 9af07df1ca1bdf2ce60978b0d0b6e24f2e18b36433e3464d214
 ## Transfer rejection review
 
 Windows 11 Python 3.13.18 wheel c2695e39c03606c62c2aedbca1ed08c7c1623c314a5473cd2d4b67caf21f445a passed 143 desktop, transfer, environment, review and threading checks. In the three-operation center-work job, blocked outbound travel retained the spot snapshot. An inaccessible incoming reamer retained spot and pilot. A rejected park retained all three. The test checked the translated off-center tool drawing at the rejected segment start and confirmed the absence of playback and export. The collision check still uses the conservative cylindrical transfer envelope.
+
+## Debian template comparison and generation progress
+
+[Run 50533561003](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50533561003) on e2261ba passed 613 tests and skipped three native checks on each desktop runtime. The headless suite passed 545 and skipped 71. The Debian 13 Python 3.13.18 installed wheel 759304ec6c7893dac470215aabe0d1d4aff9e7853d52ea97464c29a2728b15e9 matched all 60 Windows baseline cases with 4,908 moves and 1,552 stock checkpoints. Maximum path and X diameter bounds were 7.049e-11 and 1.390e-7 mm rounded up. Eight nominal thread and tap cases retained their limitations. The machine was not involved.
+
+Windows Python 3.13.18 wheel 77cbaee8cfd470d535e82fcf88bb6c1279effa7e34f5ab19db07c9909e4515c1 passed 116 checks including progress by operation and replay stroke, cancellation with queued messages, transfer rejection and stock accuracy. A 10,000-stroke progress test issued 101 updates. Counts reflect work units and do not predict duration.

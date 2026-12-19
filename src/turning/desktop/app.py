@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import QSignalBlocker, Qt, QThread, QTimer
+from PySide6.QtCore import QSignalBlocker, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (
     QApplication,
@@ -69,6 +69,16 @@ class Document:
 
 
 class Worker(QThread):
+    progress = Signal(str)
+
+    def planning(self, ordinal, count, name):
+        self.progress.emit(f"Planning operation {ordinal}/{count} · {name}")
+
+    def replaying(self, ordinal, count, name):
+        # Keep the UI event queue bounded on jobs with thousands of passes.
+        if ordinal in (1, count) or ordinal % max(1, count // 100) == 0:
+            self.progress.emit(f"Checking draft stroke {ordinal}/{count} · {name}")
+
     def __init__(self, job):
         super().__init__()
         self.job = job
@@ -86,12 +96,14 @@ class Worker(QThread):
             from ..replay import replay
 
             with cancellable(lambda: self.discard or self.isInterruptionRequested()):
-                result = generate(self.job)
+                result = generate(self.job, progress=self.planning)
                 checkpoint()
+                self.progress.emit("Preparing draft listing…")
                 code = draft(result)
                 checkpoint()
-                evidence = replay(result, code)
+                evidence = replay(result, code, progress=self.replaying)
                 checkpoint()
+                self.progress.emit("Preparing setup and stock review…")
                 sheet = setup(result, evidence)
                 changes_by_op = changes(result)
             self.result, self.code, self.evidence = result, code, evidence
@@ -861,9 +873,14 @@ class Window(QMainWindow):
         self.redraw()
         self.worker = Worker(self.job)
         self.run_action.setText("Cancel")
+        self.worker.progress.connect(self.show_progress)
         self.worker.finished.connect(self.ready)
         self.statusBar().showMessage("Checking stock and moves…")
         self.worker.start()
+
+    def show_progress(self, message):
+        if self.worker and self.sender() is self.worker and not self.worker.discard:
+            self.statusBar().showMessage(message)
 
     def ready(self):
         w = self.worker
