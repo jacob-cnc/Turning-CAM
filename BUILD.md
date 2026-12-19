@@ -164,6 +164,14 @@ Enable Finish and choose a finish path on the Operation tab. A separate finish t
 
 Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.
 
+## Controller import boundary
+
+`turning-import` and the desktop share `controller.inspect_import`. The controller caller owns the active file revision and current units. Pass a reviewed geometry snapshot if available. A missing snapshot means unchecked geometry. An explicitly empty one means each signed definition is absent. Warnings never edit a library or switch units. An exit status of zero means a report was produced even when warnings exist. An input error provides no review.
+
+The `turning-advisory-1` JSON includes the supplied mode, literal unit and sync source lines, uncertain lines, tool signatures, sorted missing and mismatched numbers, catalog presence, warnings, summary and optional diagnostic. Treat it as a static scan. It follows [LinuxCNC word spacing and comments](https://linuxcnc.org/docs/2.9/html/gcode/overview.html) for the literal subset and scans all lines, including text after an M2 guard. It cannot evaluate expressions, infer modal continuation or decide which subroutines execute. A signature identifies the authored definition. It cannot detect subsequent edits to motion or an unsigned tool call.
+
+The caller must correlate an actual tracking fault with the same source revision, line and active synchronized move before passing an axis. A unique literal G33, G33.1 or G76 on that line enables specific advice. A bare synchronization fault does not implicate an axis. Live event capture and machine qualification remain separate.
+
 ## Manual tool changes and park
 
 The project stores an optional work-coordinate default, overrides and an independent final park. The editor uses diameter X and Z. The domain stores Z and radius in mm. Resolve adjacent T-number changes after planning so early face finishing can visit the same pair twice. Key overrides by receiving operation ID, change ordinal within it and both T numbers. Reject stale assignments. Preserve these references through renumbering and namespace them on append. Rebuild transfers when detaching motions.

@@ -708,7 +708,7 @@ class Window(QMainWindow):
             QMessageBox.warning(self, "Cannot append", str(exc))
 
     def check_file(self):
-        from ..controller import review
+        from ..controller import inspect_import
 
         source = "Project tools"
         tools = self.job.tools
@@ -721,12 +721,14 @@ class Window(QMainWindow):
         if not name:
             return
         try:
-            notes = review(Path(name).read_text(encoding="utf-8-sig"), self.job.units, tools)
-            details = "\n".join(notes) or "No conflicting unit or tool metadata found."
+            report = inspect_import(
+                Path(name).read_text(encoding="utf-8-sig"), self.job.units, tools
+            )
+            details = report.summary()
             QMessageBox.information(
                 self,
                 "Advisory scan",
-                f"{source}   ·   Project units {self.job.units.value}\n\n{details}\n\nMotion and offsets have not been checked.",
+                f"{source}   ·   Project units {self.job.units.value}\n\n{details}",
             )
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, "Cannot read", str(exc))

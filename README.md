@@ -54,6 +54,12 @@ Right-click **Tools** to compare snapshots, copy additions in either direction o
 
 ![Operator comparison of tool geometry and destination numbers](examples/catalog.png)
 
+### Check an NGC file outside the editor
+
+Run `turning-import part.ngc --mode in --catalog examples/tools.json`. Supply the current controller mode as `in` or `mm`. Omit the catalog for a units-only review. The checker reports the first line for each literal unit, lists missing and different tools separately and leaves handwritten programs without signatures usable. Desktop **Check NGC** uses the project units instead.
+
+A controller front end can request `--json` and display the returned summary. For a reported sync problem, supply the one-based source line with `--sync-line 42`. Only add `--tracking-axis Z` or `X` when the controller independently confirms that axis failed to track the synchronized move on that line. The utility reads files only. It cannot establish readiness for cycle start.
+
 ### Finish a groove
 
 Try [OD split relief](examples/od_split_relief.json) or [ID split relief](examples/id_split_relief.json). T7 roughs with a 2 mm blade. T8 finishes from both walls toward the center and repeats the last layer as a spring pass. Under **Operation → Finish path**, switch to **Continuous** for one feed across the floor. Choose **Repeat pattern** to use the roughing strategy and pecks with the finish tool.

@@ -16,6 +16,7 @@ dev = ["pytest==9.2.0", "ruff==0.17.8"]
 [project.scripts]
 turning-cam = "turning.desktop.app:main"
 turning-review = "turning.report:main"
+turning-import = "turning.import_check:main"
 turning-check = "turning.environment:main"
 
 [tool.setuptools.packages.find]
