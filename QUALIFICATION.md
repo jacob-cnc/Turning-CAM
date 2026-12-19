@@ -82,7 +82,7 @@ The rounded convex tool sweep first sweeps its polygonal core over true arcs of 
 
 ## Before target qualification
 
-1. Record OS, Python, OCCT, GUI and LinuxCNC versions and the machine configuration revision. Run the offline checks on the intended Debian installation. The workflow example is inactive.
+1. Record OS, Python, OCCT, GUI and LinuxCNC versions and the machine configuration revision. Run the offline checks on the intended Debian installation. Compare with the [offline CI runs](https://github.com/jacob-cnc/Turning-CAM/actions/workflows/offline.yml) and record any local differences.
 2. Review program unit handling, diameter X and radius I, direct T numbers, tool touch datum, active offsets, park, spindle direction, feed mode, path control and coordinate limits with the operator. Preserve the software boundary against offset writes.
 3. Compare replay from the native interpreter with the intended controlled path and physical swept tool. Include arc extrema, tiny moves, transitions, modal changes and every expanded cycle. Resolve every discrepancy exceeding .001 mm before marking the family eligible.
 4. Require spindle-correlated evidence for threading, including index, phase at the part, lead on taper, entry, pullout and actual fault attribution. Keep optional modes unavailable without evidence.
@@ -314,3 +314,21 @@ Windows wheel `027e942de572c0eed732b967df931f12d8ada19e709af3f0d5c912fc593c97d9`
 ## Searchable template review
 
 Windows wheel `ac895bc75477509a5a4608a9f9b638780d678a6c7703cd79554298b5b76abafe` passed 83 desktop, environment and domain tests. [Desktop checks](tests/test_desktop.py) open every one of the 29 examples, validate persistence and draw all 56 operations without planning. They cover name and tool matching, keyboard browsing, no match, cancel, use, machine defaults and undo. The [offscreen preview](examples/templates.png) shows the paired groove case. A separate 680 × 410 layout check showed the ID groove for the search “bushing groove”. Operator display review remains open.
+
+## Template stock comparison
+
+The desktop wheel `ac895bc7…` ran [29 templates in both units](evidence/template-boundaries.json) through persistence, independent planning and replay using `python -I research/boundaries.py --templates`. The 58 listings covered 4,638 movements and 1,474 stock checkpoints. Motion and checkpoint counts matched across all paired runs. The worst diameter bound was 1.390 × 10⁻⁷ mm rounded up, on the metric ID paired grooves. The largest path formatting bound was 7.049 × 10⁻¹¹ mm rounded up, on the inch OD profile groove.
+
+All 16 previously saved example jobs matched an authored template. For those 32 listings, draft hashes, movements, checkpoint counts, stock and path bounds and stated limitations matched [the saved example report](evidence/stock-boundaries.json). Input digests can differ because file inputs hash original bytes and template inputs hash canonical serialization. These checks establish consistency on the listed examples. They do not independently certify the drawing, tool model, spindle synchronization or machine.
+
+## Hosted offline checks
+
+[GitHub Actions run 50519220463](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50519220463) completed successfully on 585e5f1. Each Debian desktop job ran the journal probe, full suite, lint and format checks. The headless job ran the environment probe and full suite with the desktop dependency omitted.
+
+|Environment|Passed|Skipped|Excluded coverage|
+|---|---:|---:|---|
+|[Bookworm 3.11](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50519220463/job/155880566682)|481|3|Native LinuxCNC|
+|[Trixie 3.13](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50519220463/job/155880566471)|481|3|Native LinuxCNC|
+|[Headless 3.11](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50519220463/job/155880566671)|427|57|Desktop and native LinuxCNC|
+
+These container and hosted-runner results cover offline behavior. Repeat the display and controller checks on the target PC before release.

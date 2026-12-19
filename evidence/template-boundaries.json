@@ -1,0 +1,582 @@
+{
+  "Blind tapped hole_IN": {
+    "boundary_bound_mm": 1.063525185101741e-11,
+    "checkpoints": 7,
+    "diameter_bound_mm": 2.127050370203482e-11,
+    "draft_sha256": "8d90de920f8333f52e0e0b5a0212b79011e95ca3337a53ee90bcf30addccacd2",
+    "input_sha256": "3552cc43dffc5a3bc258e2181a5f33e623f46bd25da473614d06e1c28957be76",
+    "limitation": "Tap drives replayed on nominal stock. Spindle reversals, overtravel and tracking unqualified.",
+    "moves": 20,
+    "path_bound_mm": 1.219646605932212e-11
+  },
+  "Blind tapped hole_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 7,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "25d6b6baa9b9beccfec1aa4dc8a8bdb77811fe7883f0c176cd5e119f09316c93",
+    "input_sha256": "3552cc43dffc5a3bc258e2181a5f33e623f46bd25da473614d06e1c28957be76",
+    "limitation": "Tap drives replayed on nominal stock. Spindle reversals, overtravel and tracking unqualified.",
+    "moves": 20,
+    "path_bound_mm": 0.0
+  },
+  "Bushing section_IN": {
+    "boundary_bound_mm": 3.438424077431001e-11,
+    "checkpoints": 44,
+    "diameter_bound_mm": 6.876848154862003e-11,
+    "draft_sha256": "a385009ac98f7675fd9c0fbbe7fed4f9fb4e5ddd22296f36871dcd8fe62d6cd9",
+    "input_sha256": "de92d48b151facd139cc2b24fd84f3f86cd80a521b96af82d129b22e1f6316eb",
+    "limitation": "",
+    "moves": 118,
+    "path_bound_mm": 1.3090785287386511e-11
+  },
+  "Bushing section_MM": {
+    "boundary_bound_mm": 1.137423353269336e-13,
+    "checkpoints": 44,
+    "diameter_bound_mm": 2.274846706538672e-13,
+    "draft_sha256": "4073fa7459fb4b7deec22337aba62bb775b4095d51b2dc74cb17aca7427234fc",
+    "input_sha256": "de92d48b151facd139cc2b24fd84f3f86cd80a521b96af82d129b22e1f6316eb",
+    "limitation": "",
+    "moves": 118,
+    "path_bound_mm": 1.0615952561465754e-14
+  },
+  "Divided ID recesses_IN": {
+    "boundary_bound_mm": 3.9080122603900475e-11,
+    "checkpoints": 39,
+    "diameter_bound_mm": 7.816024520780095e-11,
+    "draft_sha256": "6de29d611876218bc5890ad6e7ff9876087987ab8f5aba24404d909d726ea292",
+    "input_sha256": "dff14540c69ea2c4899112933b484a52e1633b64ac0aa6902771358dba58a135",
+    "limitation": "",
+    "moves": 90,
+    "path_bound_mm": 1.3282543198328227e-11
+  },
+  "Divided ID recesses_MM": {
+    "boundary_bound_mm": 5.964983601808338e-14,
+    "checkpoints": 39,
+    "diameter_bound_mm": 1.1929967203616675e-13,
+    "draft_sha256": "f874dbd0d2b5dd7161057ffe5d417a2e58b04fc00d2a38d9a8dafc9fc5ca9ec8",
+    "input_sha256": "dff14540c69ea2c4899112933b484a52e1633b64ac0aa6902771358dba58a135",
+    "limitation": "",
+    "moves": 90,
+    "path_bound_mm": 3.66205343881779e-15
+  },
+  "Divided OD recesses_IN": {
+    "boundary_bound_mm": 3.6576325030847416e-11,
+    "checkpoints": 39,
+    "diameter_bound_mm": 7.315265006169483e-11,
+    "draft_sha256": "b4757d51b2e968a24403eed0f29f6b139de52ecf20bb0a80a7815fc7c6072bd3",
+    "input_sha256": "2cd52b005a8203c354bfe8eccc1a09d730023986e2900799c256be45475b7aee",
+    "limitation": "",
+    "moves": 66,
+    "path_bound_mm": 1.2935051487846465e-11
+  },
+  "Divided OD recesses_MM": {
+    "boundary_bound_mm": 4.284181258998224e-14,
+    "checkpoints": 39,
+    "diameter_bound_mm": 8.568362517996448e-14,
+    "draft_sha256": "9e62c255c80a9bfc12410fe6a5b3b870b257b57573e5b5aec160e8f1fe06212f",
+    "input_sha256": "2cd52b005a8203c354bfe8eccc1a09d730023986e2900799c256be45475b7aee",
+    "limitation": "",
+    "moves": 66,
+    "path_bound_mm": 3.972054645195637e-15
+  },
+  "Face and bore_IN": {
+    "boundary_bound_mm": 2.1686092155199676e-11,
+    "checkpoints": 32,
+    "diameter_bound_mm": 4.337218431039935e-11,
+    "draft_sha256": "35d31c7eeb36bebc7f8c0b1aa135cd86a25516c19e808b9fc217e4488acf483b",
+    "input_sha256": "1b04727908dba2008f0438249648086473e5ef793b17abc3d8f040dce22bd57d",
+    "limitation": "",
+    "moves": 102,
+    "path_bound_mm": 6.44014864873298e-12
+  },
+  "Face and bore_MM": {
+    "boundary_bound_mm": 2.864289338439564e-14,
+    "checkpoints": 32,
+    "diameter_bound_mm": 5.728578676879128e-14,
+    "draft_sha256": "571fb3c584274262abeb2931f2b3fa4ea79d1c3e0fab367adfd85b1573fce7bf",
+    "input_sha256": "1b04727908dba2008f0438249648086473e5ef793b17abc3d8f040dce22bd57d",
+    "limitation": "",
+    "moves": 102,
+    "path_bound_mm": 3.552713678800501e-15
+  },
+  "Face groove_IN": {
+    "boundary_bound_mm": 2.5399054778501755e-11,
+    "checkpoints": 12,
+    "diameter_bound_mm": 5.079810955700351e-11,
+    "draft_sha256": "000fd60e48168617cb0abbab106c679b18b1729af4e85bd0cb8d085e39715272",
+    "input_sha256": "eb8a0e1ba20e6d08ad7073c561654ec0889656ad548dbbd74089d121501de051",
+    "limitation": "",
+    "moves": 54,
+    "path_bound_mm": 1.0255615567487431e-11
+  },
+  "Face groove_MM": {
+    "boundary_bound_mm": 1.3322676295501878e-15,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.6645352591003757e-15,
+    "draft_sha256": "e11364efa14ea5a5312498cc37a699076b4f2d492ed3655f59998d34d9dc3374",
+    "input_sha256": "eb8a0e1ba20e6d08ad7073c561654ec0889656ad548dbbd74089d121501de051",
+    "limitation": "",
+    "moves": 54,
+    "path_bound_mm": 0.0
+  },
+  "Face interrupted groove_IN": {
+    "boundary_bound_mm": 3.3535021184696367e-11,
+    "checkpoints": 35,
+    "diameter_bound_mm": 6.707004236939273e-11,
+    "draft_sha256": "c38b73d56204f6402c0b9f6dbe4d66f6a9d60868b937beb668d3b13cde7aae5d",
+    "input_sha256": "e9152359ee1f2c9742c14084b909b77c9748231b8b4fab47a47c7b2ece72f2a0",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 1.3857821268299027e-11
+  },
+  "Face interrupted groove_MM": {
+    "boundary_bound_mm": 3.2596148002994596e-13,
+    "checkpoints": 35,
+    "diameter_bound_mm": 6.519229600598919e-13,
+    "draft_sha256": "000ab95260996d344b29f590ba20d7863e14e5bf69fcdf0be3a0e0df56d27861",
+    "input_sha256": "e9152359ee1f2c9742c14084b909b77c9748231b8b4fab47a47c7b2ece72f2a0",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 1.4566126083082054e-13
+  },
+  "Face paired grooves_IN": {
+    "boundary_bound_mm": 3.494035072495413e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 6.988070144990826e-08,
+    "draft_sha256": "c667e97c520807a5c8908bffa4372aca97dfaade67f6ac0bbead1d327e1c0dad",
+    "input_sha256": "481a37625d1243528e9884d4bfeb4a8060745c36e33231e31101d178be20cf4a",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 1.3857821268299027e-11
+  },
+  "Face paired grooves_MM": {
+    "boundary_bound_mm": 3.494607116749833e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 6.989214233499666e-08,
+    "draft_sha256": "c7d3fc82776a3520d8fbd1299a2a32b980186cb71f8b99797dafccbb02dee3bf",
+    "input_sha256": "481a37625d1243528e9884d4bfeb4a8060745c36e33231e31101d178be20cf4a",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 3.2063733013005264e-13
+  },
+  "Face profile groove_IN": {
+    "boundary_bound_mm": 6.011688819541473e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.2023377639082947e-10,
+    "draft_sha256": "09e139e8ceb2654fb207f8252f6d6ce12d8dc1623082e474a5305a40a25de15d",
+    "input_sha256": "030de054f34318fb3a9825a9f71f7b9b339d965d20ba77e6a1ae86c89ca8dce2",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 6.826934687984857e-11
+  },
+  "Face profile groove_MM": {
+    "boundary_bound_mm": 9.132256724772048e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.8264513449544096e-12,
+    "draft_sha256": "b1be5670ac01ac834839cf4639761cffb65845c154959d838591823969c31147",
+    "input_sha256": "030de054f34318fb3a9825a9f71f7b9b339d965d20ba77e6a1ae86c89ca8dce2",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.8693932633647865e-12
+  },
+  "Face to taper_IN": {
+    "boundary_bound_mm": 3.180722420395861e-11,
+    "checkpoints": 20,
+    "diameter_bound_mm": 6.361444840791723e-11,
+    "draft_sha256": "32480f1211a607d3987640c87d45b76a6e1ed83a72e0e81b23198f098c564061",
+    "input_sha256": "6c06c34c5834d2a486cfea751e75ae537190c632cbecf7d3933094573f4cdf2b",
+    "limitation": "",
+    "moves": 48,
+    "path_bound_mm": 1.8311257053122765e-11
+  },
+  "Face to taper_MM": {
+    "boundary_bound_mm": 9.696637202461335e-13,
+    "checkpoints": 20,
+    "diameter_bound_mm": 1.939327440492267e-12,
+    "draft_sha256": "4ac2d9b8b4879a87ab10df0b0e3c469052060f975e603075da97d0eb46b17134",
+    "input_sha256": "6c06c34c5834d2a486cfea751e75ae537190c632cbecf7d3933094573f4cdf2b",
+    "limitation": "",
+    "moves": 48,
+    "path_bound_mm": 5.448046352169578e-13
+  },
+  "ID interrupted groove_IN": {
+    "boundary_bound_mm": 4.499163743827141e-11,
+    "checkpoints": 35,
+    "diameter_bound_mm": 8.998327487654282e-11,
+    "draft_sha256": "e3fb3139f4b8e65938120fe4fda4e240c71747fe28a20a6cc89101ff1f9cf21a",
+    "input_sha256": "62426b111c911834f5b6d57a7fe6c61ed1c02fdc56f3f74a37aabbcf0caaa7af",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 3.1406344945547244e-11
+  },
+  "ID interrupted groove_MM": {
+    "boundary_bound_mm": 8.452794020286091e-13,
+    "checkpoints": 35,
+    "diameter_bound_mm": 1.6905588040572182e-12,
+    "draft_sha256": "646adb515cd2df4382ea2bc414e17f6bf2276b6ba3610db75787645ffd2d4641",
+    "input_sha256": "62426b111c911834f5b6d57a7fe6c61ed1c02fdc56f3f74a37aabbcf0caaa7af",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 3.5704772471945034e-13
+  },
+  "ID paired grooves_IN": {
+    "boundary_bound_mm": 6.948017227538826e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 1.3896034455077653e-07,
+    "draft_sha256": "b6cdcfeb56f26e20ae68398e31b3e0fb61f56508f38d190dd23263e7ec6d274b",
+    "input_sha256": "4a819078ecb53312a2e78956efb97ea65b8d44a03704a850f9c9346b1ed872ab",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 3.1406344945547244e-11
+  },
+  "ID paired grooves_MM": {
+    "boundary_bound_mm": 6.949448749793454e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 1.389889749958691e-07,
+    "draft_sha256": "14809727f644f5b19cf442f619a13cd91fa0de7ac87e824203cff18cefa1aa64",
+    "input_sha256": "4a819078ecb53312a2e78956efb97ea65b8d44a03704a850f9c9346b1ed872ab",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 3.339550858072471e-13
+  },
+  "ID profile groove_IN": {
+    "boundary_bound_mm": 5.250479340604727e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.0500958681209455e-10,
+    "draft_sha256": "60efaa44312b8d94491c8ce08ba395dddbb700ec2bc7a4a82b5b1a016811749d",
+    "input_sha256": "e776a54479e8f8c649d2f17f6f8ac3a31aa6e978b8207c0f6dc415dce3dc1de7",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 7.021477328882641e-11
+  },
+  "ID profile groove_MM": {
+    "boundary_bound_mm": 9.209724972483884e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.841944994496777e-12,
+    "draft_sha256": "368cc12126d564e863909130625c47ce3607fc23f06856406df41cebb686daa0",
+    "input_sha256": "e776a54479e8f8c649d2f17f6f8ac3a31aa6e978b8207c0f6dc415dce3dc1de7",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.8810069741907324e-12
+  },
+  "ID recesses_IN": {
+    "boundary_bound_mm": 4.7460358655701396e-11,
+    "checkpoints": 41,
+    "diameter_bound_mm": 9.492071731140279e-11,
+    "draft_sha256": "5ce4ab0433971d88e9fcb796e37dc7b14b87fdc13acfbcdb77b219b446af3968",
+    "input_sha256": "dbfa8e44a7ba3f8606ea120a8baf4ae5c0e561add2fab6e7d01b4776c25c6342",
+    "limitation": "",
+    "moves": 93,
+    "path_bound_mm": 1.3282556494437575e-11
+  },
+  "ID recesses_MM": {
+    "boundary_bound_mm": 7.410129126858248e-13,
+    "checkpoints": 41,
+    "diameter_bound_mm": 1.4820258253716496e-12,
+    "draft_sha256": "ccd771876f2bf50cafc4b633e1aa240ad0bdd0c138f96f9ac9cd9c62fae1afd0",
+    "input_sha256": "dbfa8e44a7ba3f8606ea120a8baf4ae5c0e561add2fab6e7d01b4776c25c6342",
+    "limitation": "",
+    "moves": 93,
+    "path_bound_mm": 2.788880237858393e-13
+  },
+  "ID split relief_IN": {
+    "boundary_bound_mm": 3.036775363598238e-11,
+    "checkpoints": 15,
+    "diameter_bound_mm": 6.073550727196476e-11,
+    "draft_sha256": "e36150a47bcba8a9dbfebee51986e72bd65eed8f0a3274e852f8c573c7f70840",
+    "input_sha256": "eac450a79ef809857d4a7493984b6faf772e93e4adaca0a127f5d5f3b5aec4eb",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.2229471185274222e-11
+  },
+  "ID split relief_MM": {
+    "boundary_bound_mm": 1.8920975219878617e-14,
+    "checkpoints": 15,
+    "diameter_bound_mm": 3.7841950439757235e-14,
+    "draft_sha256": "344074dac4bbc85c867dc41e4f7db9f4301c8f1c418d2340c8ddd83632f66d63",
+    "input_sha256": "eac450a79ef809857d4a7493984b6faf772e93e4adaca0a127f5d5f3b5aec4eb",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.9860273225978185e-15
+  },
+  "Journal_IN": {
+    "boundary_bound_mm": 1.3425928027132549e-11,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.6851856054265098e-11,
+    "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+    "input_sha256": "d335cec3aa0cf3bce854ba510c31a495a9ad4bdbfbf3a924848455249d4348e5",
+    "limitation": "",
+    "moves": 33,
+    "path_bound_mm": 7.726381605003527e-12
+  },
+  "Journal_MM": {
+    "boundary_bound_mm": 1.4461998292512693e-14,
+    "checkpoints": 12,
+    "diameter_bound_mm": 2.8923996585025386e-14,
+    "draft_sha256": "937e284ec1db20681e46e23094ea302b737ec5ea02606fa2a920bbb9530154ea",
+    "input_sha256": "d335cec3aa0cf3bce854ba510c31a495a9ad4bdbfbf3a924848455249d4348e5",
+    "limitation": "",
+    "moves": 33,
+    "path_bound_mm": 1.831026719408895e-15
+  },
+  "Manual changes_IN": {
+    "boundary_bound_mm": 4.225244510171382e-11,
+    "checkpoints": 58,
+    "diameter_bound_mm": 8.450489020342763e-11,
+    "draft_sha256": "35b099fd6eb0b5cb13062a2379292c174e208e6cbe0dab4c740af4652f7f805a",
+    "input_sha256": "2ddd99f412da1514aae46d8ee5a68702f93bee761e57ca61ed461f1abe6dc6e7",
+    "limitation": "",
+    "moves": 215,
+    "path_bound_mm": 1.3175960477193074e-11
+  },
+  "Manual changes_MM": {
+    "boundary_bound_mm": 1.1374233532693361e-13,
+    "checkpoints": 58,
+    "diameter_bound_mm": 2.2748467065386723e-13,
+    "draft_sha256": "41270eda4e20efa3d5a7be7fe6243c54b3191dede7012141280c058359695fa2",
+    "input_sha256": "2ddd99f412da1514aae46d8ee5a68702f93bee761e57ca61ed461f1abe6dc6e7",
+    "limitation": "",
+    "moves": 215,
+    "path_bound_mm": 1.0615952561465754e-14
+  },
+  "Metric ID thread_IN": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "d294067cb278635346d90fc24f2d28c7532507c93f85e3673a39f3ef3f405f1a",
+    "input_sha256": "bfee7db41fa3c235356442e9920e75fa64419e3b160453120eee8ede1a4d63df",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 24,
+    "path_bound_mm": 7.849510232107441e-12
+  },
+  "Metric ID thread_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "ef9b9ff582f8b76e9e556145ecd37f22f8d98c949aa5428129ae97d3a0707989",
+    "input_sha256": "bfee7db41fa3c235356442e9920e75fa64419e3b160453120eee8ede1a4d63df",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 24,
+    "path_bound_mm": 2.504663143554353e-13
+  },
+  "OD interrupted groove_IN": {
+    "boundary_bound_mm": 5.899104196816683e-11,
+    "checkpoints": 35,
+    "diameter_bound_mm": 1.1798208393633367e-10,
+    "draft_sha256": "924886d127a0fd9f8f78cb76b297582b7c3b7c3f000460abb93f2a8cbf8b06e4",
+    "input_sha256": "8bf6e5578b738cc3b6fba9ff69500c4d88604c9d25dc92ea06e9ad90d6a60dfe",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 1.689270011604759e-11
+  },
+  "OD interrupted groove_MM": {
+    "boundary_bound_mm": 1.7030080056133004e-12,
+    "checkpoints": 35,
+    "diameter_bound_mm": 3.406016011226601e-12,
+    "draft_sha256": "7f28c173cd089e6bbdc92db982892989fa7ce3d7f3b6b1344f690500e6109d36",
+    "input_sha256": "8bf6e5578b738cc3b6fba9ff69500c4d88604c9d25dc92ea06e9ad90d6a60dfe",
+    "limitation": "",
+    "moves": 94,
+    "path_bound_mm": 3.5349501104064984e-13
+  },
+  "OD paired grooves_IN": {
+    "boundary_bound_mm": 6.005818313242584e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 1.2011636626485168e-07,
+    "draft_sha256": "6c41eb208248379c4270ebbcb32cefb0bf8d592018a835478f654baae5aeb38f",
+    "input_sha256": "b6f2298329f8e6b0982d3588beebea584f123a1bef779278d916fad0ad267b9b",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 1.689270011604759e-11
+  },
+  "OD paired grooves_MM": {
+    "boundary_bound_mm": 6.006850039597122e-08,
+    "checkpoints": 20,
+    "diameter_bound_mm": 1.2013700079194244e-07,
+    "draft_sha256": "b8fb5172ff0499c899902bd48d593129592fcc184b3f119d48846f17d2909d46",
+    "input_sha256": "b6f2298329f8e6b0982d3588beebea584f123a1bef779278d916fad0ad267b9b",
+    "limitation": "",
+    "moves": 87,
+    "path_bound_mm": 3.339598101271269e-13
+  },
+  "OD profile groove_IN": {
+    "boundary_bound_mm": 4.583517587906327e-11,
+    "checkpoints": 29,
+    "diameter_bound_mm": 9.167035175812654e-11,
+    "draft_sha256": "7a2e1c73fe457e226dbc7ff0dcf18b3ced3db2cea52b9d62e6f132411e27dea0",
+    "input_sha256": "7e0a0cd092aabc41a1788b660ef84bd3b24a8a1ba5d485c0f98d9d73813e2427",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 7.048972229358133e-11
+  },
+  "OD profile groove_MM": {
+    "boundary_bound_mm": 8.317601083952168e-13,
+    "checkpoints": 29,
+    "diameter_bound_mm": 1.6635202167904337e-12,
+    "draft_sha256": "cdc38b52431fc38623853f0cd9477ebd9cea3d8537409af803d8b83ab0a086c7",
+    "input_sha256": "7e0a0cd092aabc41a1788b660ef84bd3b24a8a1ba5d485c0f98d9d73813e2427",
+    "limitation": "",
+    "moves": 82,
+    "path_bound_mm": 1.872410066732964e-12
+  },
+  "OD recesses_IN": {
+    "boundary_bound_mm": 4.8930862986421875e-11,
+    "checkpoints": 41,
+    "diameter_bound_mm": 9.786172597284375e-11,
+    "draft_sha256": "8b8cc2b6b1acdfde91ba0d8cb02fb8a728b4747db352923d3d8214cc4666e3e1",
+    "input_sha256": "147018ad5dbc08afba96bf112fc18d5f3b37d7dba621dd02181a025c3c7449d5",
+    "limitation": "",
+    "moves": 71,
+    "path_bound_mm": 1.2935051487846465e-11
+  },
+  "OD recesses_MM": {
+    "boundary_bound_mm": 7.118600462851878e-13,
+    "checkpoints": 41,
+    "diameter_bound_mm": 1.4237200925703756e-12,
+    "draft_sha256": "e1e6d9d13111ee234fad7d2117818ed42102a9cf1d0ae6c3137e872d9fd2333a",
+    "input_sha256": "147018ad5dbc08afba96bf112fc18d5f3b37d7dba621dd02181a025c3c7449d5",
+    "limitation": "",
+    "moves": 71,
+    "path_bound_mm": 2.788880237858393e-13
+  },
+  "OD split relief_IN": {
+    "boundary_bound_mm": 2.4962910394620415e-11,
+    "checkpoints": 15,
+    "diameter_bound_mm": 4.992582078924083e-11,
+    "draft_sha256": "6f3f95edbf7c4842860e05b504d8f445a3fe5352250f25bb758575c89d7c7395",
+    "input_sha256": "c18fedc486d6a88e8f09ce1087bd88152a7410872366dbfc833776a314874ffd",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.2229028189799844e-11
+  },
+  "OD split relief_MM": {
+    "boundary_bound_mm": 1.676180922862189e-14,
+    "checkpoints": 15,
+    "diameter_bound_mm": 3.352361845724378e-14,
+    "draft_sha256": "0390cf01b12ba77a22b38a4f745b8abdbef2b3a9c46e087b5b319614e5512896",
+    "input_sha256": "c18fedc486d6a88e8f09ce1087bd88152a7410872366dbfc833776a314874ffd",
+    "limitation": "",
+    "moves": 69,
+    "path_bound_mm": 1.9860273225978185e-15
+  },
+  "Reverse taper_IN": {
+    "boundary_bound_mm": 5.95923164264857e-11,
+    "checkpoints": 28,
+    "diameter_bound_mm": 1.191846328529714e-10,
+    "draft_sha256": "7c0f09ce2d826dcb13b7b62ebe9c843f734ba03e546a431553f95ede9be41e0b",
+    "input_sha256": "34032c97d5e201b83960d5095aab1593d2402cba781b095e6d514afbbbf5087d",
+    "limitation": "",
+    "moves": 113,
+    "path_bound_mm": 1.9862907950108173e-11
+  },
+  "Reverse taper_MM": {
+    "boundary_bound_mm": 8.757432521799471e-13,
+    "checkpoints": 28,
+    "diameter_bound_mm": 1.7514865043598942e-12,
+    "draft_sha256": "a0275a5ead7970aca6f1e6b09062696865cadb60d3e65ed45d79167c676b9ac1",
+    "input_sha256": "34032c97d5e201b83960d5095aab1593d2402cba781b095e6d514afbbbf5087d",
+    "limitation": "",
+    "moves": 113,
+    "path_bound_mm": 5.44371863346592e-13
+  },
+  "Spot, drill and ream_IN": {
+    "boundary_bound_mm": 1.063525185101741e-11,
+    "checkpoints": 8,
+    "diameter_bound_mm": 2.127050370203482e-11,
+    "draft_sha256": "655137fba609766b02c90d477b1897358860d19ca32e7e1f78491792ffc5b5a5",
+    "input_sha256": "f7a9ddc8a799af9fda2c202a4f15812438a45ad718ad369c614fb0dd0580e0db",
+    "limitation": "",
+    "moves": 21,
+    "path_bound_mm": 1.0800249583553523e-11
+  },
+  "Spot, drill and ream_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 8,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "d38bd26004a9eb0a06650a50c9e88b7424fd09ab768edd61b4e06b637b133db4",
+    "input_sha256": "f7a9ddc8a799af9fda2c202a4f15812438a45ad718ad369c614fb0dd0580e0db",
+    "limitation": "",
+    "moves": 21,
+    "path_bound_mm": 0.0
+  },
+  "Stepped bushing_IN": {
+    "boundary_bound_mm": 4.225244510171382e-11,
+    "checkpoints": 58,
+    "diameter_bound_mm": 8.450489020342763e-11,
+    "draft_sha256": "d455dae6f8ead022541f90f552eebf5ff2fc794a66e779c79651a7a85677b2f9",
+    "input_sha256": "4aad2ea9666f990b12a7bfbb710499666d0c2080ff5ae901b47395f0ff0366a7",
+    "limitation": "",
+    "moves": 191,
+    "path_bound_mm": 1.3175960477193074e-11
+  },
+  "Stepped bushing_MM": {
+    "boundary_bound_mm": 1.1374233532693361e-13,
+    "checkpoints": 58,
+    "diameter_bound_mm": 2.2748467065386723e-13,
+    "draft_sha256": "4292480a6b5faa31095eb0baaa0478921db1c63b0a356b7c4a0ee6c060671c2e",
+    "input_sha256": "4aad2ea9666f990b12a7bfbb710499666d0c2080ff5ae901b47395f0ff0366a7",
+    "limitation": "",
+    "moves": 191,
+    "path_bound_mm": 1.0615952561465754e-14
+  },
+  "Tapered OD thread_IN": {
+    "boundary_bound_mm": 1.3241915177076487e-12,
+    "checkpoints": 1,
+    "diameter_bound_mm": 2.6483830354152975e-12,
+    "draft_sha256": "409c1548f1a53d8f798a4e9a9d57ce6cbefbfce9778863dd1559ddf769b8e786",
+    "input_sha256": "d0fa0810a35460dfac37abcc70b9fc292964c78c7aa74f16a0677f54db3597c0",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 30,
+    "path_bound_mm": 8.040413333003014e-12
+  },
+  "Tapered OD thread_MM": {
+    "boundary_bound_mm": 1.0837800208907365e-13,
+    "checkpoints": 1,
+    "diameter_bound_mm": 2.167560041781473e-13,
+    "draft_sha256": "8471f4f33bcafb37ceb3bd390c680a4b346988f71acfcb9c8c5a2e46d0166ab5",
+    "input_sha256": "d0fa0810a35460dfac37abcc70b9fc292964c78c7aa74f16a0677f54db3597c0",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 30,
+    "path_bound_mm": 2.2382096176443156e-13
+  },
+  "Twin start_IN": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "cce7cc43fb6560baa8e188bb5d8498e21521c5911071302c942f9203a7122f73",
+    "input_sha256": "ce47d882109bde1fc6d344b5b713c5f00edb378ca8cc785ff0a97c5a1e080c42",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 56,
+    "path_bound_mm": 5.261568958303542e-12
+  },
+  "Twin start_MM": {
+    "boundary_bound_mm": 0.0,
+    "checkpoints": 1,
+    "diameter_bound_mm": 0.0,
+    "draft_sha256": "a8c3d0138d35a71fa40fb776dfa7002a21cc2cffff6ed229c2f23e6902c43306",
+    "input_sha256": "ce47d882109bde1fc6d344b5b713c5f00edb378ca8cc785ff0a97c5a1e080c42",
+    "limitation": "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.",
+    "moves": 56,
+    "path_bound_mm": 2.504663143554353e-13
+  },
+  "Undercut review_IN": {
+    "boundary_bound_mm": 1.9687879995072365e-11,
+    "checkpoints": 13,
+    "diameter_bound_mm": 3.937575999014473e-11,
+    "draft_sha256": "6f11c4201485ef001e2a7b8a1a51f20a8bbdb273cdde96bf5167c86342bad47d",
+    "input_sha256": "303bdaf7f1d552502f244f88a6cbef41c5e54c36493303a756d751871de7a141",
+    "limitation": "",
+    "moves": 47,
+    "path_bound_mm": 1.2254868196183051e-11
+  },
+  "Undercut review_MM": {
+    "boundary_bound_mm": 2.2748272297129218e-14,
+    "checkpoints": 13,
+    "diameter_bound_mm": 4.5496544594258436e-14,
+    "draft_sha256": "844bb1b46d1fbb6bce380ebe6b463f54ad8e9a2256bbc1a65f0cf91d452baedb",
+    "input_sha256": "303bdaf7f1d552502f244f88a6cbef41c5e54c36493303a756d751871de7a141",
+    "limitation": "",
+    "moves": 47,
+    "path_bound_mm": 2.808666774861361e-15
+  }
+}

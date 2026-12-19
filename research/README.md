@@ -38,3 +38,9 @@ The worst span is the projected width of a command's removed section normal to t
 ## Replay stock checkpoints
 
 Run `python -I research/boundaries.py` with the application installed from the reviewed wheel. This prints the [stock comparison report](../evidence/stock-boundaries.json) as JSON without overwriting the saved evidence. It processes each saved job in both output unit systems. Compare input and draft hashes before comparing results. Read the per-job limitations for nominal thread and tap behavior. The report checks correspondence to planner geometry. It cannot establish machining accuracy.
+
+### Template coverage
+
+Run `python -I research/boundaries.py --templates` from an installation with the desktop extra. The script reads the chooser's registry directly without creating a window. Every factory must return the same immutable job twice and survive serialization. The input digest identifies the template as supplied, before the change of units. Each output row identifies its units and listing digest. This mode regenerates motion separately for each unit system. Compare checkpoint counts, bounds and motion counts across each pair. The default saved-file mode still formats the same plan twice to isolate output effects.
+
+A small replay bound measures the discrepancy between planned material and material reconstructed from the formatted movements. Both use the same kernel and tool model. Review drawing accuracy, unresolved stock and the limitations field separately.
