@@ -310,3 +310,7 @@ Six new isolated LinuxCNC 2.9.10 cases cover those three narrow openings in both
 In the journal reproducer, a direct 2 mm radial clearance override changed the draft but the old result retained 1.27 mm. Regenerating that result's job changed the listing. The [domain regression](tests/test_domain.py) now saves and reloads the effective 2 mm job, compares listings byte for byte and rejects its replay evidence against the 1.27 mm original. It also checks that invalid in-memory fields cannot reach blank construction.
 
 Windows wheel `027e942de572c0eed732b967df931f12d8ada19e709af3f0d5c912fc593c97d9` passed 479 tests. The three native interpreter and binding tests skipped on Windows. Five additional contact research tests passed against the development checkout. This run precedes the template browser update.
+
+## Searchable template review
+
+Windows wheel `ac895bc75477509a5a4608a9f9b638780d678a6c7703cd79554298b5b76abafe` passed 83 desktop, environment and domain tests. [Desktop checks](tests/test_desktop.py) open every one of the 29 examples, validate persistence and draw all 56 operations without planning. They cover name and tool matching, keyboard browsing, no match, cancel, use, machine defaults and undo. The [offscreen preview](examples/templates.png) shows the paired groove case. A separate 680 × 410 layout check showed the ID groove for the search “bushing groove”. Operator display review remains open.

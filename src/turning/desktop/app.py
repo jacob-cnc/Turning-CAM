@@ -40,7 +40,7 @@ from ..post import draft
 from ..report import assemble, setup, unfinished_grooves, with_catalog
 from ..stock import Rejected
 from ..storage import dumps, loads, save
-from . import create
+from . import create, templates
 from . import machine as defaults
 from .edit import Editor, change_profile
 from .inspection import Inspection
@@ -197,8 +197,11 @@ class Window(QMainWindow):
         helpbox = QTextBrowser()
         helpbox.setHtml("""<h2>Start a job</h2>
         <p>New (Ctrl+N) opens a fresh stock definition in the current units. Check diameter, rear and front Z and the optional pilot. Undo restores the previous job. Add a tool from the example list and confirm the actual dimensions.</p>
+        <p><b>Templates.</b> Search by name, tool or operation. Try “bushing groove” to see the ID groove in the stepped bushing. Use the arrow keys in the search box to browse. Select another operation above the drawing to check its target on the original stock. Use template loads the entire job in its own units. Undo returns to the previous job. Generate to see the actual cut sequence.</p>
         <p>Use + Profile to enter a closed section. Each row ends an edge from the previous row. The first row closes the loop from the last point. Do not repeat the first point. Double-click Incoming to choose contour for a part surface or boundary for a closure. Under Divisions connect vertex IDs. Use + Op to choose this profile, operation and starting tool. For a facing and turning job select OD + face. Review the cutting data before accepting. A final part-off stays last.</p>
-        <h2>Check the profile</h2><p>Click a vertex or its label in the drawing to select its table row. The highlighted line or arc ends at that point. Hide Stock or Vertex IDs to reduce clutter. For a division, select Pick division and click two vertices. Zoom in if they overlap. A valid connection appears under Divisions. Remove its row to undo that draft division. Only accepting the editor changes the project.</p><h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
+        <h2>Check the profile</h2><p>Click a vertex or its label in the drawing to select its table row. The highlighted line or arc ends at that point. Hide Stock or Vertex IDs to reduce clutter. For a division, select Pick division and click two vertices. Zoom in if they overlap. A valid connection appears under Divisions. Remove its row to undo that draft division. Only accepting the editor changes the project.</p>
+        <p><b>Arcs and corners.</b> To keep both endpoints fixed, select the row at the end of the edge and choose Tangent arc. Previous and Next refer to the adjoining edges. Both means the same arc fits both sides. For example, use a radial face ending at X10 Z0, a line to X16 Z−2 and a cylinder toward −Z in mm. Replacing the line gives R3.25 tangent to the face or R2.166667 tangent to the cylinder. For a known radius at a vertex, Round corner trims both neighbors. Chamfer measures equal distances along them. Reassign attached divisions first. Recheck tangencies after later edits.</p>
+        <h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
         <h3>Inspect</h3><p>Generate with F5. Inspect shows the stock immediately after each modeled operation. Select an operation from its list. Amber shows stock remaining in the target, including intentional allowance. Focus area enlarges small remnants. After a rejected stock check, red marks the conflicting section where available. The insert is shown at segment start. Edit the tool, zone or sequence and regenerate. No rejected move becomes part of the listing.</p>
         <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
         <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent, gold marks authored contour edges within the region or the explicit finish request. The first click replaces All. Click again to toggle or use the checkboxes. At a shared corner, zoom or pick the middle of an edge. Red marks an explicit request outside permission. These maps show intent. Check generated moves and remaining material separately.</p>
@@ -644,7 +647,8 @@ class Window(QMainWindow):
             self.revise(dlg.result_job)
             self.tree.setCurrentItem(self.tree.topLevelItem(row).child(data[1]))
 
-    def templates(self):
+    @staticmethod
+    def template_choices():
         from ..examples import (
             bore_thread,
             center_work,
@@ -694,11 +698,12 @@ class Window(QMainWindow):
             "Tapered OD thread": tapered_thread,
             "Bushing section": bushing,
         }
-        choice, ok = QInputDialog.getItem(
-            self, "Templates", "Replace working copy · Undo restores it", list(choices), 0, False
-        )
-        if ok:
-            self.revise(defaults.choose(self, choices[choice]()))
+        return choices
+
+    def templates(self):
+        job = templates.choose(self, self.template_choices())
+        if job is not None:
+            self.revise(defaults.choose(self, job))
 
     def export(self):
 

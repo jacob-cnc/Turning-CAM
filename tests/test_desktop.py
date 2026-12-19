@@ -1040,7 +1040,7 @@ def test_machine_defaults_workflow(desktop, monkeypatch, tmp_path):
     assert w.job.target == "Lathe" and w.job.park == source.park
     w.undo()
     assert w.job == job
-    monkeypatch.setattr(app.QInputDialog, "getItem", lambda *a: ("Manual changes", True))
+    monkeypatch.setattr(app.templates, "choose", lambda w, choices: choices["Manual changes"]())
     w.templates()
     assert w.job.target == "Lathe" and w.job.changes[0].position == source.changes[0].position
     notes = []
@@ -1686,3 +1686,70 @@ def test_inspect_individual_sections(desktop):
     panel.reset()
     assert panel.section.isHidden() and not panel.parts and not panel.section.count()
     panel.close()
+
+
+def test_template_browser_search_and_preview(desktop, monkeypatch):
+    app, instance = desktop
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.storage import dumps, loads
+
+    def no_motion(*args):
+        pytest.fail("Browsing ran the planner")
+
+    monkeypatch.setattr(app, "generate", no_motion)
+    w = app.Window()
+    initial = w.job
+    d = app.templates.Browser(w, w.template_choices())
+    d.show()
+    instance.processEvents()
+    assert d.matches.count() == len(w.template_choices()) and d.job == initial
+    for i in range(d.matches.count()):
+        d.matches.setCurrentRow(i)
+        assert loads(dumps(d.job)) == d.job
+        for n in range(d.operation.count()):
+            d.operation.setCurrentIndex(n)
+            assert not d.preview.bounds.isEmpty() and d.preview.scene().items()
+            assert d.job.operations[n].name in d.operation.currentText()
+    d.search.setText("groove")
+    assert "groove" in d.matches.currentItem().text().lower()
+    d.search.setText("BUSHING groove")
+    assert "groove" in d.operation.currentText()
+    d.search.setText("CNMG")
+    assert d.matches.currentItem().text() == "Journal"
+    d.search.setText("thread")
+    assert "ideal thread" in d.caption.text()
+    QTest.keyClick(d.search, Qt.Key.Key_Down)
+    assert d.matches.currentRow() == 1
+    QTest.keyClick(d.search, Qt.Key.Key_Up)
+    assert d.matches.currentRow() == 0
+    d.search.setText("no such example")
+    assert d.job is None and d.empty.isVisible() and not d.apply_button.isEnabled()
+    QTest.keyClick(d.search, Qt.Key.Key_Return)
+    assert d.isVisible()
+    d.search.setText("undercut")
+    assert d.matches.count() == 1
+    d.reject()
+    assert w.job is initial and not w.undo_stack
+    d.close()
+    w.close()
+
+
+def test_use_template_and_undo(desktop, monkeypatch):
+    app, _instance = desktop
+    w = app.Window()
+    original = w.job
+
+    def choose(d):
+        d.search.setText("paired face")
+        assert d.matches.count() == 1 and d.job.operations[0].face
+        d.apply_button.click()
+        return d.result()
+
+    monkeypatch.setattr(app.templates.Browser, "exec", choose)
+    w.templates()
+    assert w.job.operations[0].face and w.job != original
+    w.undo()
+    assert w.job == original
+    w.close()

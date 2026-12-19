@@ -1,6 +1,6 @@
 # 2. Architecture and decision record
 
-**Status.** Planning only. The operator approved the substance of decisions 1–122, subject to later corrections. This is a consolidated interpretation. The rules below are self-contained. Numbers 19–31 describe a superseded branch wherever they conflict with the closed removal loop or the single finish allowance. New proposals are marked below or in the review log. No inherited document overrides this record.
+**Architecture baseline.** See [phase tracking](TRACKER.csv) for current implementation status. The operator approved the substance of decisions 1–122, subject to later corrections. This is a consolidated interpretation. The rules below are self-contained. Numbers 19–31 describe a superseded branch wherever they conflict with the closed removal loop or the single finish allowance. New proposals are marked below or in the review log. No inherited document overrides this record.
 
 ## Decision trail
 

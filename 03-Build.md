@@ -1,6 +1,6 @@
 # 3. Build sequence and acceptance
 
-This is a proposed order for a Turning-CAM project. No implementation has started. Keep one working vertical example throughout. A phase earns acceptance from reproducible artifacts on an identified target. Passing a research script is background evidence only.
+This plan defines the Turning-CAM phase gates. The [offline implementation](BUILD.md) is in progress. Compare [current evidence](QUALIFICATION.md) with each [tracked exit](TRACKER.csv). Keep one working vertical example throughout. A phase earns acceptance from reproducible artifacts on an identified target. Passing a research script is background evidence only.
 
 ## Phase exits
 

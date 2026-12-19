@@ -341,3 +341,7 @@ For grooves and reliefs, resolve the selected windows with the planner's frame a
 Pass a complete immutable job to the planner. A caller using the optional clearance argument gets a new job snapshot on the result. Save and hash that snapshot to reproduce the review. The original stays unchanged. The builder derives clearances from the result's job alone.
 
 The project writer and planner share the closed field and domain checks. Validate before blank construction to catch mutable collections, fractional counts, booleans masquerading as numbers and nonfinite dimensions in direct calls. Oversized integers in length fields produce a field-specific error. Geometry, mount and access checks follow separately.
+
+### Template preview
+
+The [chooser](src/turning/desktop/templates.py) builds the same immutable examples used for editing. Search includes names, tool numbers and operations. Prefer name matches, then use the best matching operation for the drawing. The [shared preview](src/turning/desktop/scene.py) renders the authored target on the original stock. A thread adds its ideal section. No planning or stock replay runs while browsing. Confirming returns the displayed job to the existing machine-defaults review and undoable revision path.

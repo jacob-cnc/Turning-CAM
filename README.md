@@ -246,3 +246,9 @@ Choose **Templates → Undercut review**, generate and open **Inspect**. The 4 m
 ![Both sections behind the opening](examples/undercut.png)
 
 [View a single flank](examples/flank.png). The 2 mm extension is measured along Z for OD and ID grooves, radially for face grooves. Section area includes the residual at the nose radius. Evaluate additional operations and tooling separately.
+
+### Find a starting job
+
+Open **Templates** and search for a tool, operation or example. Type `paired` to compare OD, ID and face grooves. Type `bushing groove` to jump to the first matching operation inside the stepped bushing. The arrow keys browse matching jobs. Change the operation above the preview to inspect another target on the original stock. Choose **Use template** to load the whole job. Check units and tool definitions before generating.
+
+![Preview of two selected groove zones in the template browser](examples/templates.png)

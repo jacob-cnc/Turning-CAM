@@ -1,6 +1,6 @@
 # Turning CAM · Architecture review
 
-**Architecture baseline 0.1 · planning only.** All three operator decisions below are closed. Implementation and machine qualification have not started. Engineering verification remains tracked separately.
+**Architecture baseline 0.1.** All three operator decisions below are closed. The [offline build](BUILD.md) is under review. See [phase tracking](TRACKER.csv) and [qualification evidence](QUALIFICATION.md) for implemented coverage and remaining checks. No machine qualification is claimed.
 
 **Recommended direction.** Start with standard Z and X staircase roughing and a separately validated cleanup contour. Provide a plain staircase by disabling cleanup. Qualify contour-parallel as the other primary strategy. Keep the short follow exit experimental until its contact, retreat and coverage tests beat the simpler alternative on equal work. On the worked taper the exit saves one reset. A different insert, shoulder or interrupted cut may take away that advantage.
 
