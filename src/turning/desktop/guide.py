@@ -20,7 +20,6 @@ TOPICS = {
     Family.SPOT: "Spot, drill and ream",
     Family.DRILL: "Spot, drill and ream",
     Family.REAM: "Spot, drill and ream",
-    Family.TAP: "Blind tapped hole",
     Family.PART: "Grooves and parting",
     Family.GROOVE: "Profile groove",
     Family.RELIEF: "OD and ID split relief",
@@ -91,7 +90,7 @@ class Guide(QWidget):
         )
         if group == "operations":
             op = job.operations[index]
-            heading = TOPICS[op.family]
+            heading = TOPICS.get(op.family, "Start a job")
             if op.family == Family.PROFILE and op.internal:
                 heading = "Face and bore"
             elif op.family in (Family.GROOVE, Family.RELIEF) and op.face:
@@ -131,6 +130,7 @@ or type a word and press Enter to find the next match.</p>
 front Z and the optional pilot. Undo restores the previous job. Add a tool from the example list
 and confirm the actual dimensions.</p>
 
+<p>On Rough choose DOC for fixed radial or axial increments with a smaller last cut, or # of roughing passes to distribute the depth. Finish allowance is a diameter value. For example 0.010 inch leaves 0.005 inch normal to the surface. Rough cleanup uses the roughing tool. Spring passes on Finish use the finishing tool.</p>
 <p><b>Templates.</b> Search by name, tool or operation. Try “bushing groove” to see the ID
 groove in the stepped bushing. Use the arrow keys in the search box to browse. Select another
 operation above the drawing to check its target on the original stock. Use template loads the
@@ -152,6 +152,7 @@ division and click two vertices. Zoom in if they overlap. A valid connection app
 Divisions. Remove its row to undo that draft division. Only accepting the editor changes the
 project.</p>
 
+<p><b>90° quadrant.</b> Select the row after the start. Enter a physical radius, choose the starting tangent and pick a quarter of the circle. Check the computed endpoint before applying. Arc by radius keeps both endpoints and offers the possible sweeps. Select an arc row to edit its center and G2/G3 direction or restore a line.</p>
 <p><b>Arcs and corners.</b> To keep both endpoints fixed, select the row at the end of the edge
 and choose Tangent arc. Previous and Next refer to the adjoining edges. Both means the same arc
 fits both sides. For example, use a radial face ending at X10 Z0, a line to X16 Z−2 and a
@@ -164,8 +165,7 @@ tangencies after later edits.</p>
 
 <p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool
 or profile, split edges, break corners, add an operation or change operation order. X is
-diameter. Z is signed. All dimensional entries follow job units. Change the display unit under
-Stock.</p>
+diameter. Z is signed. All dimensional entries follow job units. Choose Inch or mm on the toolbar before entering dimensions. Switching units preserves physical dimensions and changes generated units. Review handwritten code separately.</p>
 
 <h3>Inspect</h3>
 
@@ -180,7 +180,7 @@ or sequence and regenerate. No rejected move becomes part of the listing.</p>
 <p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to
 Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming
 role belongs to the endpoint. The first row defines the closing edge. For an arc provide both
-center coordinates and CW or CCW in the Z-right, X-up view.</p>
+center coordinates. The operator view has +Z to the right and +X down. G2 and G3 retain their controller direction.</p>
 
 <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the
 points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent,
@@ -227,12 +227,11 @@ missing edge or unproven exit stops generation.</p>
 <p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag
 to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert.
 Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal
-motion time. Pause and open Draft listing to see the highlighted source line. Several movements
-can share a G83 block or TAP annotation. Rapids assume 1500 mm/min (about 59 in/min).
+motion time. Turn on G-code beside Play to follow the highlighted line. Several movements can share a G83 block. Rapids assume 1500 mm/min (about 59 in/min).
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier
 or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
 dimensions, tools in first-use order, operations and remaining material, including any
-unreachable sharp corners. In Report, select Setup sheet only as the file type to omit the draft
+unreachable sharp corners. In Save setup, select Setup sheet only as the file type to omit the draft
 listing. Review any handwritten tool calls separately. The listing stops before any motion. No
 controller connection.</p>
 
@@ -243,14 +242,12 @@ reams to Z−18 and returns at feed. Compare the conical pilot bottom with the f
 reamed section. The Bushing section template assumes a Ø10 through pilot. The Stepped bushing
 starts solid.</p>
 
-<h2>Blind tapped hole · nominal review</h2>
-
-<p>Spot and drill the Ø9.5 pilot to tip Z−24. Choose T4 on Tap tool. Its pitch sets both feed
-and return. The rectangular window spans the pilot to Ø11, face Z0 to deepest allowed tip Z−18.
-A 2 mm reversal reserve puts the reversal request at Z−16. The 3 mm tap lead puts the nominal
-last full thread at Z−13. Reserve is an example only. Determine both spindle overshoots
-independently before use. No tapping code is enabled. Playback omits actual reversal dynamics
-and retains the pilot.</p>
+<h2>Edit G-code</h2>
+<p>Generate fills Edit with a copy of the guarded draft until you edit or open a file.
+In Edit, Ctrl+O, Ctrl+S and Ctrl+Shift+S apply to G-code. Elsewhere they apply to the project.
+Ctrl+F or Ctrl+H opens Find and Replace. F3 finds the next match. Check NGC scans the current
+text against project units and available tools. Use draft restores the generated copy.
+Playback always follows generated moves. Edited and imported text is never simulated.</p>
 
 <h2>Stepped bushing · millimeters</h2>
 

@@ -2,7 +2,7 @@
 
 from dataclasses import fields, replace
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QStyledItemDelegate,
     QTableWidget,
@@ -77,10 +78,8 @@ class Form(QFormLayout):
             read = w.isChecked
         else:
             numeric = mode == "length"
-            if numeric:
-                label += f" ({self.u.value})"
             initial = (
-                "" if value is None else f"{self.u.display(value):.14g}" if numeric else str(value)
+                "" if value is None else f"{self.u.display(value):.9g}" if numeric else str(value)
             )
             w = QLineEdit(initial)
 
@@ -126,6 +125,13 @@ def grid_point(grid, row, column, units):
 
 
 class EdgeChoice(QStyledItemDelegate):
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if index.column() == 3:
+            turn = index.siblingAtColumn(6).data()
+            if turn:
+                option.text += "  G2" if turn == "CW" else "  G3"
+
     def createEditor(self, parent, option, index):
         box = QComboBox(parent)
         box.addItems(["contour", "boundary"] if index.column() == 3 else ["", "CW", "CCW"])
@@ -158,10 +164,32 @@ def table(headers, rows, make_row=None):
     box.addWidget(tab)
     buttons = QHBoxLayout()
     box.addLayout(buttons)
-    for title, fn in [
-        ("Add row", lambda: append(make_row(tab) if make_row else [""] * len(headers))),
-        ("Remove row", lambda: tab.removeRow(tab.currentRow())),
-    ]:
+
+    def add():
+        old = tab.currentRow()
+        append(make_row(tab) if make_row else [""] * len(headers))
+        tab.setCurrentCell(tab.rowCount() - 1, 1 if make_row else 0)
+        if make_row and old >= 0 and any(tab.item(old, j).text().strip() for j in (1, 2)):
+            move(old + 1 - tab.currentRow())
+
+    def move(delta):
+        start = tab.currentRow()
+        target = start + delta
+        if not delta or start < 0 or not 0 <= target < tab.rowCount():
+            return
+        with QSignalBlocker(tab):
+            items = [tab.takeItem(start, j) for j in range(tab.columnCount())]
+            tab.removeRow(start)
+            tab.insertRow(target)
+            for j, item in enumerate(items):
+                tab.setItem(target, j, item)
+        tab.setCurrentCell(target, 1)
+        tab.itemChanged.emit(tab.item(target, 0))
+
+    actions = [("Add row", add), ("Remove row", lambda: tab.removeRow(tab.currentRow()))]
+    if make_row:
+        actions += [("Move up", lambda: move(-1)), ("Move down", lambda: move(1))]
+    for title, fn in actions:
         b = QPushButton(title)
         buttons.addWidget(b)
         b.clicked.connect(fn)
@@ -311,7 +339,7 @@ class Editor(QDialog):
             self.positions = Positions(job, getattr(parent, "result", None))
             v = job.stock
             f.add("name", "Job", job.name, str)
-            f.add("units", "Display and post", u, [(x.value, x) for x in type(u)])
+            f.addRow("Input and output", QLabel(f"{u.value}   ·   Change on the project toolbar"))
             for key, title in [
                 ("diameter", "Blank Ø"),
                 ("rear", "Rear Z"),
@@ -342,7 +370,6 @@ class Editor(QDialog):
                     clearance=replace(job.clearance, **options.values()),
                     **self.positions.values(),
                     name=d.pop("name"),
-                    units=d.pop("units"),
                     chuck_z=d.pop("chuck_z"),
                     stock=replace(v, **d),
                 )
@@ -368,7 +395,7 @@ class Editor(QDialog):
                 mode = {
                     "number": int,
                     "name": str,
-                    "kind": [(x.value, x) for x in Kind],
+                    "kind": [(x.value, x) for x in Kind if x != Kind.TAP or tool.kind == Kind.TAP],
                     "q": int,
                     "mount": float,
                     "tip_angle": float,
@@ -493,7 +520,7 @@ class Editor(QDialog):
             )
 
             from ..geometry import arc_solutions, corner, incoming, tangent_solutions
-            from .arcs import Selector
+            from .arcs import Quarter, Selector
 
             grid = vertices.itemAt(0).widget()
             self.grid = grid
@@ -506,11 +533,84 @@ class Editor(QDialog):
                 remember_point(grid, row, 1, v.point)
                 remember_point(grid, row, 4, v.center)
 
+            for column in (4, 5, 6):
+                grid.hideColumn(column)
+            grid.horizontalHeader().setStretchLastSection(True)
+            details = QWidget()
+            fields_layout = QHBoxLayout(details)
+            fields_layout.setContentsMargins(0, 0, 0, 0)
+            centers = [QLineEdit(), QLineEdit()]
+
+            def update_cell(j, text):
+                i = grid.currentRow()
+                if i >= 0 and grid.item(i, j):
+                    grid.item(i, j).setText(text)
+
+            for j, title in enumerate(("Center X Ø", "Z")):
+                fields_layout.addWidget(QLabel(title))
+                fields_layout.addWidget(centers[j])
+                centers[j].textEdited.connect(lambda text, col=j + 4: update_cell(col, text))
+            direction = QComboBox()
+            direction.addItems(["G2", "G3"])
+            direction.activated.connect(lambda index: update_cell(6, ("CW", "CCW")[index]))
+            fields_layout.addWidget(direction)
+
+            def straighten():
+                for col in (6, 4, 5):
+                    update_cell(col, "")
+
+            straight = QPushButton("To line")
+            straight.clicked.connect(straighten)
+            fields_layout.addWidget(straight)
+            vertices.insertWidget(0, details)
+
+            def show_arc(*_):
+                i = grid.currentRow()
+                turn = grid.item(i, 6) if i >= 0 else None
+                details.setVisible(bool(turn and turn.text()))
+                grid.viewport().update()
+                if turn and turn.text():
+                    for j, field in enumerate(centers, 4):
+                        cell = grid.item(i, j)
+                        if cell and field.text() != cell.text():
+                            field.setText(cell.text())
+                    direction.setCurrentIndex(int(turn.text() == "CCW"))
+
+            grid.currentCellChanged.connect(show_arc)
+            grid.itemChanged.connect(show_arc)
+            grid.model().rowsRemoved.connect(show_arc)
+            show_arc()
+
+            def quarter():
+                i = grid.currentRow()
+                if i < 0 or grid.rowCount() < 2:
+                    return
+                try:
+                    start = grid_point(grid, (i - 1) % grid.rowCount(), 1, u).zx
+                except ValueError:
+                    QMessageBox.warning(
+                        self, "Quarter arc", "Fill in the previous row’s X and Z first."
+                    )
+                    return
+                try:
+                    end = grid_point(grid, i, 1, u).zx
+                except ValueError:
+                    end = None
+                dlg = Quarter(self, start, u, end)
+                if dlg.exec() and dlg.choice:
+                    pt = Point(dlg.choice.b.real, dlg.choice.b.imag)
+                    for col, val in enumerate(xy(pt), 1):
+                        update_cell(col, val)
+                    remember_point(grid, i, 1, pt)
+                    set_arc(i, dlg.choice)
+
             def choose_arc(i, curves, *, titles=(), neighbors=()):
                 dlg = Selector(self, curves, u, titles=titles, neighbors=neighbors)
                 if not dlg.exec():
                     return
-                c = dlg.choice
+                set_arc(i, dlg.choice)
+
+            def set_arc(i, c):
                 center = Point(c.center.real, c.center.imag)
                 for j, val in enumerate([*xy(center), "CW" if c.sweep < 0 else "CCW"], 4):
                     grid.item(i, j).setText(val)
@@ -548,9 +648,9 @@ class Editor(QDialog):
                     radius, ok = QInputDialog.getDouble(
                         self,
                         "Radius-defined arc",
-                        f"Physical radius ({u.value})",
+                        f"Physical radius ({u.value}) · minimum {u.display(abs(a - b) / 2):.10g}",
                         u.display(abs(a - b) * 0.6),
-                        0,
+                        u.display(abs(a - b) / 2),
                         1e6,
                         8,
                     )
@@ -600,8 +700,17 @@ class Editor(QDialog):
 
             bar = QHBoxLayout()
             for title, fn in [
+                ("90° quadrant…", quarter),
                 ("Arc by radius…", edit_arc),
                 ("Tangent arc…", tangent),
+            ]:
+                button = QPushButton(title)
+                button.clicked.connect(fn)
+                bar.addWidget(button)
+            vertices.insertLayout(0, bar)
+            bar = QHBoxLayout()
+            bar.addWidget(QLabel("Selected vertex"))
+            for title, fn in [
                 ("Round corner…", lambda: trim(True)),
                 ("Chamfer…", lambda: trim(False)),
             ]:
@@ -611,7 +720,7 @@ class Editor(QDialog):
             vertices.insertLayout(0, bar)
             name = QLineEdit(p.name)
             prompt = QLabel(
-                "Each row ends an edge. The first closes from the last. Choose contour for part surfaces or boundary for closure."
+                "Pick a vertex here or in the drawing. Each row ends an edge. Row 1 closes the wire. Dashed edges are boundaries."
             )
             prompt.setWordWrap(True)
             vertices.insertWidget(0, prompt)
@@ -666,7 +775,7 @@ class Editor(QDialog):
             split.addWidget(tabs)
             self.section = ProfilePreview(self, job, draft_profile, draft_vertex)
             split.addWidget(self.section)
-            split.setSizes([670, 420])
+            split.setSizes([430, 660])
             layout.addWidget(split)
 
             def build():
@@ -681,7 +790,12 @@ class Editor(QDialog):
             o = job.operations[index]
             p = next(p for p in job.profiles if p.id == o.profile)
             f.add("name", "Operation", o.name, str)
-            f.add("family", "Operation type", o.family, [(x.value, x) for x in Family])
+            f.add(
+                "family",
+                "Operation type",
+                o.family,
+                [(x.value, x) for x in Family if x != Family.TAP or o.family == Family.TAP],
+            )
             f.add("internal", "Internal", o.internal)
             f.add("tap_reserve", "Reserve per reversal", o.tap_reserve)
             self.tap_note = QLabel()
@@ -700,7 +814,6 @@ class Editor(QDialog):
             )
             self.finish_note = QLabel()
             self.finish_note.setWordWrap(True)
-            f.addRow(self.finish_note)
             spacing = [
                 ("Automatic", None),
                 ("Maximum step", "step"),
@@ -730,11 +843,18 @@ class Editor(QDialog):
                 "X cuts radially. In a recess the opening plunge can engage the full insert width. DOC sets the following Z steps. Equal count includes both end stations."
             )
             self.radial_note.setWordWrap(True)
-            f.addRow(self.radial_note)
-            f.add("leave_dia", "Leave on diameter", o.leave_dia)
-            f.add("counted", "Equal pass count", o.count is not None)
-            f.add("doc", "Physical DOC", o.doc or 1.27)
-            f.add("count", "Pass count", o.count or 1, int)
+            f.add("leave_dia", "Finish allowance", o.leave_dia)
+            f.controls["leave_dia"].setToolTip(
+                "Diameter value. Half this amount remains normal to each surface."
+            )
+            self.by_depth = QRadioButton("DOC")
+            self.by_count = QRadioButton("# of roughing passes")
+            self.by_depth.setChecked(o.count is None)
+            self.by_count.setChecked(o.count is not None)
+            f.controls["counted"] = self.by_count
+            f.readers["counted"] = self.by_count.isChecked
+            f.add("doc", self.by_depth, o.doc or 1.27)
+            f.add("count", self.by_count, o.count or 1, int)
             f.add("cleanup", "Rough cleanup", o.cleanup)
             f.add("allow_corrections", "Allow corrective layers beyond count", o.allow_corrections)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
@@ -760,6 +880,31 @@ class Editor(QDialog):
                 h.add("rpm", "RPM", c.rpm, int)
                 page(label, h)
                 stages.append(h)
+            self.stages = stages
+            owners = {}
+
+            def move_setting(key, owner):
+                source = owners.get(key, f)
+                if source is owner:
+                    return
+                control = f.controls[key]
+                row = source.takeRow(control)
+                owner.addRow(row.labelItem.widget(), control)
+                owners[key] = owner
+
+            for setting in (
+                "strategy",
+                "doc",
+                "count",
+                "leave_dia",
+                "cleanup",
+                "allow_corrections",
+            ):
+                move_setting(setting, stages[0])
+            for setting in ("finish_passes", "spring", "groove_finish"):
+                move_setting(setting, stages[1])
+            stages[0].addRow(self.radial_note)
+            stages[1].addRow(self.finish_note)
             region = resolve(p)
             z, extent = scope_forms(region, u, o)
             page("Zones", z)
@@ -1096,7 +1241,7 @@ class Editor(QDialog):
                         GrooveFinish.SEPARATE: "Finish both walls separately, then traverse the flat floor.",
                     }[style]
                 )
-                f.setRowVisible(
+                stages[1].setRowVisible(
                     self.finish_note, groove and not part and stages[1].readers["active"]()
                 )
                 from ..cycles import profiled
@@ -1110,7 +1255,7 @@ class Editor(QDialog):
                     )
                 except (ValueError, RuntimeError):
                     show_cleanup = False
-                f.labelForField(f.controls["cleanup"]).setText(
+                stages[0].labelForField(f.controls["cleanup"]).setText(
                     "Follow rough profile" if groove else "Rough cleanup"
                 )
                 f.controls["cleanup"].setToolTip(
@@ -1122,10 +1267,15 @@ class Editor(QDialog):
                 quick = active == Family.QUICK
                 counted = f.readers["counted"]()
                 radial = surface and f.readers["strategy"]() == Strategy.X
-                f.setRowVisible(self.radial_note, radial and stages[0].readers["active"]())
-                f.labelForField(f.controls["doc"]).setText(
-                    ("Axial DOC" if radial else "Physical DOC") + f" ({u.value})"
-                )
+                stages[0].setRowVisible(self.radial_note, radial and stages[0].readers["active"]())
+                self.by_depth.setText("Axial DOC" if radial else "DOC")
+                move_setting("spring", stages[single_stage()] if thread else stages[1])
+                rough_on = stages[0].readers["active"]()
+                finish_on = stages[1].readers["active"]()
+                f.controls["doc"].setEnabled(rough_on and not counted)
+                f.controls["count"].setEnabled(rough_on and counted)
+                self.by_depth.setEnabled(rough_on)
+                self.by_count.setEnabled(rough_on)
                 for key, visible in {
                     "internal": surface or thread or active in (Family.GROOVE, Family.RELIEF),
                     "face": surface or active in (Family.GROOVE, Family.RELIEF),
@@ -1136,9 +1286,8 @@ class Editor(QDialog):
                     and counted
                     and f.readers["cleanup"]()
                     and stages[0].readers["active"](),
-                    "counted": surface,
-                    "doc": surface and not counted,
-                    "count": surface and counted,
+                    "doc": surface,
+                    "count": surface,
                     "spacing": plunge,
                     "chip_break": plunge or part,
                     "part_stop": part,
@@ -1146,13 +1295,13 @@ class Editor(QDialog):
                     "grooving": patterned and not part,
                     "groove_finish": groove and not part and stages[1].readers["active"](),
                     "leave_dia": surface or groove,
-                    "finish_passes": surface or groove,
-                    "spring": surface or groove or thread,
+                    "finish_passes": (surface or groove) and finish_on,
+                    "spring": ((surface or groove) and finish_on) or thread,
                     "cycle83": active == Family.DRILL,
                     "tap_reserve": tap,
                     "peck": patterned or active in (Family.DRILL, Family.SPOT),
                 }.items():
-                    f.setRowVisible(f.controls[key], visible)
+                    owners.get(key, f).setRowVisible(f.controls[key], visible)
                 f.labelForField(f.controls["face"]).setText(
                     "Face groove" if groove else "Include face"
                 )
@@ -1218,6 +1367,7 @@ class Editor(QDialog):
                 part = f.readers["family"]() == Family.PART
                 choice = f.readers["spacing"]() if plunge and not part else None
                 inactive = {key for _, key in spacing if key and key != choice}
+                inactive.add("doc" if self.by_count.isChecked() else "count")
                 if not plunge and not part:
                     inactive.add("chip_break")
                 if finish_only:

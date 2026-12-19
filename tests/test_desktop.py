@@ -315,7 +315,7 @@ def test_radial_doc_editor(desktop):
     assert e.radial_note.isHidden()
     f.controls["strategy"].setCurrentText("X")
     assert not e.radial_note.isHidden()
-    assert f.labelForField(f.controls["doc"]).text() == "Axial DOC (mm)"
+    assert e.stages[0].labelForField(f.controls["doc"]).text() == "Axial DOC"
     assert e.build().operations[0].strategy == Strategy.X
 
 
@@ -576,7 +576,7 @@ def test_clock_and_kernel_pause(desktop, monkeypatch):
     block = w.review_listing.text.splitlines()[line - 1]
     assert block.startswith(("G2 ", "G3 "))
     assert w.source.text() == f"Draft L{line}   {block}"
-    w.tabs.setCurrentWidget(w.code)
+    w.show_code.setChecked(True)
     assert w.code.textCursor().blockNumber() == line - 1
     marks = w.code.extraSelections()
     assert marks[0].cursor.block().text() == block
@@ -702,7 +702,7 @@ def test_groove_finish_editor(desktop):
     f = app.Editor(w, candidate, "operations", 0)
     assert f.build() == candidate
     assert not f.form.isRowVisible(f.form.controls["peck"])
-    assert f.form.isRowVisible(f.form.controls["groove_finish"])
+    assert f.stages[1].isRowVisible(f.form.controls["groove_finish"])
     w.close()
 
 
@@ -715,7 +715,7 @@ def test_profile_groove_desktop_and_residual_warning(desktop):
     for key in ["operations", "tools", "profiles"]:
         assert app.Editor(w, job, key, 0).build() == job
     editor = app.Editor(w, job, "operations", 0)
-    assert editor.form.isRowVisible(editor.form.controls["cleanup"])
+    assert editor.stages[0].isRowVisible(editor.form.controls["cleanup"])
     editor.form.controls["cleanup"].setChecked(False)
     wide = replace(editor.build(), tools=(replace(job.tools[0], width=6.1),))
     w.revise(wide)
@@ -1171,7 +1171,7 @@ def test_button_arcs(desktop):
     instance.processEvents()
     arcs = e.form.controls["cutting_arcs"]
     assert arcs.isVisible() and arcs.value() == 15
-    for i, (x, y) in enumerate(((92, 28), (28, 28), (28, 92), (92, 92))):
+    for i, (x, y) in enumerate(((92, 92), (28, 92), (28, 28), (92, 28))):
         QTest.mouseClick(arcs.dial, Qt.MouseButton.LeftButton, pos=QPoint(x, y))
         assert not arcs.boxes[i].isChecked()
     with pytest.raises(ValueError, match="cutting arc"):
@@ -1330,8 +1330,9 @@ def test_new_tool_seeds_and_operation_sides(desktop):
         dialog = app.Editor(w, j, "tools", i)
         assert dialog.build() == j
     start = app.create.Start(w, 0)
+    assert start.family.findData(Family.TAP.value) == -1
     for f in Family:
-        if f == Family.BLOCK:
+        if f in (Family.BLOCK, Family.TAP):
             continue
         start.family.setCurrentIndex(start.family.findData(f.value))
         assert start.ok.isEnabled()
@@ -1655,7 +1656,7 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     sheet = tmp_path / "setup.txt"
 
     def save_setup(_parent, _title, _path, filters):
-        review_filter, setup_filter = filters.split(";;")
+        setup_filter, review_filter = filters.split(";;")
         assert "Full review" in review_filter and "Setup sheet only" in setup_filter
         return str(sheet), setup_filter
 
@@ -1892,7 +1893,7 @@ def test_click_blended_entry_labels(desktop, monkeypatch):
     instance.processEvents()
     v = w.preview
     v.auto = False
-    v.fitInView(QRectF(-3, -12, 5, 4), Qt.AspectRatioMode.KeepAspectRatio)
+    v.fitInView(QRectF(-3, 8, 5, 4), Qt.AspectRatioMode.KeepAspectRatio)
     instance.processEvents()
     v.grab()
     assert len(set(v.names.values())) == len(v.names)
@@ -2252,7 +2253,7 @@ def test_display_arc_has_no_connector_or_displaced_end(desktop, angle):
     assert not any(q.elementAt(i).isLineTo() for i in range(1, q.elementCount()))
     for i in range(101):
         p = q.pointAtPercent(i / 100)
-        assert abs(abs(complex(p.x(), -p.y()) - c.center) - 500) < 0.00001
+        assert abs(abs(complex(p.x(), p.y()) - c.center) - 500) < 0.00001
 
 
 def test_context_guide_and_search_shortcuts(desktop, monkeypatch):
@@ -2267,7 +2268,7 @@ def test_context_guide_and_search_shortcuts(desktop, monkeypatch):
     w.show()
     instance.processEvents()
     g = w.guide
-    assert set(TOPICS) == set(Family)
+    assert set(TOPICS) == set(Family) - {Family.TAP}
     for prefix in TOPICS.values():
         assert g.topics.findText(prefix, Qt.MatchFlag.MatchStartsWith) >= 0
     assert g.topics.count() >= 30
@@ -2294,7 +2295,7 @@ def test_context_guide_and_search_shortcuts(desktop, monkeypatch):
 def test_template_help_targets(desktop):
     app, _ = desktop
     guide = app.Guide()
-    for create in app.template_choices().values():
+    for create in app.Window.template_choices().values():
         job = create()
         for index in range(len(job.operations)):
             guide.show_topic(job, ("operations", index))
@@ -2302,3 +2303,123 @@ def test_template_help_targets(desktop):
             assert title != "Start a job"
             assert title == guide.browser.textCursor().block().text().strip()
     guide.close()
+
+
+def test_mask_and_stage_ownership(desktop):
+    app, _ = desktop
+    w = app.Window()
+    original = w.job
+    assert "Blind tapped hole" not in w.template_choices()
+    from turning.domain import Kind
+
+    tool = app.Editor(w, w.job, "tools", 0)
+    assert tool.form.controls["kind"].findData(Kind.TAP) == -1
+    tool.close()
+    w.unit_mask.setCurrentIndex(w.unit_mask.findData(app.Units.MM))
+    assert w.job == replace(original, units=app.Units.MM)
+    d = app.Editor(w, w.job, "operations", 0)
+    c = d.form.controls
+    assert d.pages.widget(1).isAncestorOf(c["cleanup"])
+    assert d.pages.widget(2).isAncestorOf(c["spring"])
+    assert c["doc"].text() == "1.27" and not c["count"].isEnabled()
+    c["leave_dia"].setText("0.24")
+    c["doc"].setText("invalid")
+    d.by_count.click()
+    assert not c["doc"].isEnabled() and c["count"].isEnabled()
+    c["count"].setText("3")
+    op = d.build().operations[0]
+    assert op.count == 3 and op.doc is None and op.leave_dia == 0.24
+    d.by_depth.click()
+    c["doc"].setText("1.5")
+    assert d.build().operations[0].doc == 1.5
+    d.close()
+    w.undo()
+    assert w.job == original and w.unit_mask.currentData() == original.units
+    w.close()
+
+
+def test_quadrant_and_profile_rows(desktop, monkeypatch):
+    from math import pi
+
+    from PySide6.QtWidgets import QPushButton
+
+    from turning.desktop.arcs import Quarter
+
+    app, _ = desktop
+    w = app.Window()
+    q = Quarter(w, 10j, app.Units.MM)
+    for mode in [0, 1]:
+        q.tangent.setCurrentIndex(mode)
+        for (z, x), button in q.buttons.items():
+            button.click()
+            q.radius.setText("2")
+            c = q.choice
+            assert abs(c.sweep) == pytest.approx(pi / 2)
+            assert c.b == 10j + (2j * x - 2 * z if mode else 2 * z - 2j * x)
+            assert abs(c.point(1) - c.b) < 1e-9
+    q.radius.setText("nan")
+    assert q.choice is None and not q.apply.isEnabled()
+    d = app.Editor(w, w.job, "profiles", 0)
+    grid = d.grid
+    assert all(grid.isColumnHidden(j) for j in (4, 5, 6))
+
+    def press(name):
+        next(b for b in grid.parentWidget().findChildren(QPushButton) if b.text() == name).click()
+
+    grid.setCurrentCell(2, 1)
+    press("Add row")
+    assert grid.currentRow() == 3 and grid.item(4, 0).text() == "J"
+    press("Move down")
+    assert grid.currentRow() == 4 and grid.item(3, 0).text() == "J"
+    press("Move up")
+    press("Remove row")
+    assert d.build() == w.job
+
+    def choose(dialog):
+        dialog.radius.setText("0.01")
+        dialog.select((-1, -1))
+        return 1
+
+    monkeypatch.setattr(Quarter, "exec", choose)
+    grid.setCurrentCell(3, 1)
+    press("90° quadrant…")
+    assert grid.item(3, 6).text() and grid.item(3, 4).text()
+    press("To line")
+    assert all(not grid.item(3, j).text() for j in range(4, 7))
+    d.close()
+    w.close()
+
+
+def test_code_editor_isolation_and_save(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    e = w.editor
+    draft = "M2\nG1 X2\nG1 X3"
+    e.update_draft(draft)
+    w.tabs.setCurrentWidget(e)
+    instance.processEvents()
+    assert e.text.toPlainText() == draft
+    e.find.setText("G1")
+    e.replacement.setText("G10")
+    e.replace_all()
+    assert e.text.toPlainText() == draft.replace("G1", "G10")
+    e.update_draft("M2")
+    assert e.text.toPlainText() != e.draft
+    w.file_action("undo")
+    assert e.text.toPlainText() == draft
+    path = tmp_path / "program.ngc"
+    path.write_bytes(b"G20\r\nM2\r\n")
+    e.read(path)
+    e.text.insertPlainText("(test)")
+    w.file_action("save")
+    assert path.read_bytes() == b"(test)G20\r\nM2\r\n"
+    path.write_bytes(b"external")
+    messages = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda *args: messages.append(args[-1]))
+    assert not e.save() and messages and path.read_bytes() == b"external"
+    monkeypatch.setattr(w, "check_file", messages.append)
+    e.check()
+    assert messages[-1] == e.text.toPlainText()
+    e.use_draft()
+    assert e.text.toPlainText() == "M2"
+    w.close()

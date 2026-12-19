@@ -8,13 +8,15 @@ The operator defines the blank, closed machining profiles, divisions and operati
 
 ## Try the offline alpha
 
-Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Report** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
+Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
 Select a tool, profile or operation in the tree and press **F1** for its help topic. **Info / Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current operation and then the draft stroke being checked.
 
 In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
 
-During playback, the line below the part identifies the active move in **Draft listing**. Pause and open that tab to see the source highlighted. Several pecks or the two directions of nominal tapping can share one line. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
+Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
+
+During playback, toggle **G-code** beside the speed selector to follow the active line. Several pecks can share one block. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
 
 If a tool change fails, **Inspect** keeps stock snapshots from operations completed before the failed route’s operation. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
@@ -80,7 +82,7 @@ Press **F5** and open **Setup**. Check the initial blank, including whether a pi
 
 Under **Operation order**, a sequence such as T1 → T7 → T1 → T7 means the tools return for later stages within that operation. The stroke count excludes tool-change travel and park. A tool with no planned strokes can still be called by handwritten code. Check the block notes, any declared recovery positions and envelopes, and the original routines.
 
-Choose **Report** and select **Setup sheet only** as the file type to save the sheet without the draft listing. Both options include the replay digests, stock notes and attached tool advisories. For an offline terminal export use `turning-review part.json setup.txt --setup-only`.
+Choose **Save setup** and select **Setup sheet only** as the file type to save the sheet without the draft listing. Both options include the replay digests, stock notes and attached tool advisories. For an offline terminal export use `turning-review part.json setup.txt --setup-only`.
 
 ### Compare a saved report with its project
 
@@ -237,7 +239,7 @@ Choose **Templates → Spot, drill and ream** or open [the saved example](exampl
 
 ### Review rigid tapping
 
-Open **Templates → Blind tapped hole** or [the saved example](examples/tap.json). The tap uses the pilot diameter, major diameter, pitch, hand, usable length and distance from the tip to the first full thread. Define one closed rectangle from the pilot to the major diameter. Its rear edge is the deepest permitted tip position, including the reserve.
+The manual spindle desktop excludes tapping from operation choices and templates. The [saved example](examples/tap.json) is retained for offline regression checks. The tap uses the pilot diameter, major diameter, pitch, hand, usable length and distance from the tip to the first full thread. Define one closed rectangle from the pilot to the major diameter. Its rear edge is the deepest permitted tip position, including the reserve.
 
 In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z−18. A 2 mm reserve puts the reversal request at Z−16. With 3 mm from the tap tip to full form, the nominal full thread reaches Z−13. Increasing the reserve moves both the request and full-thread limit toward the face. The example does not establish a safe reserve or cutting conditions for a machine.
 

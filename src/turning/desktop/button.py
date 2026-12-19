@@ -14,11 +14,11 @@ class Dial(QWidget):
         self.checks = checks
         self.setFixedSize(120, 120)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Toggle a quadrant. +X points up and +Z points right.")
+        self.setToolTip("Toggle a quadrant. +X points down and +Z points right.")
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            x, y = event.position().x() - 60, 60 - event.position().y()
+            x, y = event.position().x() - 60, event.position().y() - 60
             if 6 < abs(complex(x, y)) <= 60 and x and y:
                 i = (0 if x > 0 else 1) if y > 0 else (3 if x > 0 else 2)
                 self.checks[i].toggle()
@@ -34,7 +34,7 @@ class Dial(QWidget):
             active = box.isChecked()
             color = QColor("#ffc775" if active else "#637484")
             p.setPen(QPen(color, 9, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
-            p.drawArc(QRectF(9, 9, 102, 102), 16 * (90 * i + 2), 16 * 86)
+            p.drawArc(QRectF(9, 9, 102, 102), -16 * (90 * i + 2), -16 * 86)
         p.end()
 
 
@@ -49,7 +49,7 @@ class ButtonArcs(QWidget):
         for i, box in enumerate(self.boxes):
             box.setChecked(bool(mask & (1 << i)))
             box.toggled.connect(self.dial.update)
-            grid.addWidget(box, int(i >= 2), 2 if i in (0, 3) else 0)
+            grid.addWidget(box, int(i < 2), 2 if i in (0, 3) else 0)
         note = QLabel("Gold arcs may cut. Gray arcs must clear stock. Q changes the datum only.")
         note.setWordWrap(True)
         grid.addWidget(note, 2, 0, 1, 3)

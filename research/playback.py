@@ -44,7 +44,7 @@ def compare(w):
                     count += 1
                     if midpoint is None:
                         midpoint = record.frame(0.5)
-                    distances.append(k.edge_distance(midpoint, complex(point.x(), -point.y())))
+                    distances.append(k.edge_distance(midpoint, complex(point.x(), point.y())))
         mismatch.append(count)
     return {
         "cut_midpoints": len(mismatch),

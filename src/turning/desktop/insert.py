@@ -104,7 +104,7 @@ class MountView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         bar = QHBoxLayout()
-        bar.addWidget(QLabel("Mounted insert    +X ↑    +Z →"), 1)
+        bar.addWidget(QLabel("Mounted insert    +X ↓    +Z →"), 1)
         fit = QPushButton("Fit")
         fit.setAutoDefault(False)
         bar.addWidget(fit)
@@ -170,7 +170,7 @@ class MountView(QWidget):
         bounds = view.scene().itemsBoundingRect()
         size = max(bounds.width(), bounds.height()) * 0.016
         marker = QPainterPath()
-        z, x = m.control.real, -m.control.imag
+        z, x = m.control.real, m.control.imag
         for dz, dx in ((size, 0), (0, size)):
             marker.moveTo(z - dz, x - dx)
             marker.lineTo(z + dz, x + dx)

@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 
 from ..advisory import chuck_approaches
 from ..cancellation import cancellable, checkpoint
-from ..domain import Family, Job, Operation, uid
+from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
@@ -45,6 +45,7 @@ from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import create, templates
 from . import machine as defaults
+from .code_edit import Code, EditTab
 from .edit import Editor, change_profile
 from .guide import Guide
 from .inspection import Inspection
@@ -133,6 +134,11 @@ class Window(QMainWindow):
         QToolBar QToolButton {padding:6px 5px;}
         QTabBar::tab:selected,QToolButton:hover,QPushButton:hover {background:#185764;}
         QToolButton:disabled,QPushButton:disabled {color:#70869b;}
+        QRadioButton {spacing:7px;min-height:24px;}
+        QRadioButton::indicator {width:14px;height:14px;border-radius:8px;border:1px solid #86a7bd;background:#12202b;}
+        QRadioButton::indicator:checked {border:2px solid #62e4c3;border-radius:9px;background:#268776;}
+        QRadioButton:checked {color:#78f1d4;}
+        QLineEdit:disabled {background:#121f2e;color:#728698;border-color:#283a4b;}
         QCheckBox {spacing:7px;min-height:24px;}
         QCheckBox::indicator {width:18px;height:18px;background:#142638;border:1px solid #86a7bd;border-radius:4px;}
         QCheckBox::indicator:checked {background:#63dbc0;border-color:#63dbc0;}
@@ -168,16 +174,23 @@ class Window(QMainWindow):
             toolbar.addAction(a)
             return a
 
-        action("Templates", self.templates)
-        action("Open", self.open_file, "Ctrl+O")
-        self.save_action = action("Save", self.save_current, "Ctrl+S")
-        action("Save as", self.save_file, "Ctrl+Shift+S").setToolTip(
-            "Save as (Ctrl+Shift+S) · Save current project (Ctrl+S)"
+        self.unit_mask = QComboBox()
+        self.unit_mask.setToolTip(
+            "Drawing, input and output units. Physical dimensions are preserved."
         )
-        action("Undo", self.undo, "Ctrl+Z")
-        action("Redo", self.redo, "Ctrl+Y")
+        for unit in Units:
+            self.unit_mask.addItem("Inch" if unit == Units.IN else "mm", unit)
+        toolbar.addWidget(self.unit_mask)
+        self.unit_mask.currentIndexChanged.connect(self.change_units)
+        action("Templates", self.templates)
+        action("Open", lambda: self.file_action("open_file"), "Ctrl+O")
+        self.save_action = action("Save", lambda: self.file_action("save"), "Ctrl+S")
+        action("Save as", lambda: self.file_action("save_as"), "Ctrl+Shift+S").setToolTip(
+            "Save as (Ctrl+Shift+S) · G-code in Edit, project elsewhere"
+        )
+        action("Undo", lambda: self.file_action("undo"), "Ctrl+Z")
+        action("Redo", lambda: self.file_action("redo"), "Ctrl+Y")
         toolbar.addSeparator()
-        action("Edit", self.edit, "Return")
         self.run_action = action("Generate", self.plan, "F5")
         run_button = toolbar.widgetForAction(self.run_action)
         run_button.setMinimumWidth(86)
@@ -185,15 +198,17 @@ class Window(QMainWindow):
             "QToolButton {background:#17675e;border-color:#36958a;}"
             "QToolButton:hover {background:#237b71;}"
         )
-        self.export_action = action("Report", self.export)
+        self.export_action = action("Save setup", self.export)
+        self.export_action.setToolTip(
+            "Save a setup sheet with tools, operations and checks. Optionally include the guarded draft."
+        )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
         self.focus = action("Focus", lambda on: self.navigator.setVisible(not on), "F11", True)
-        action("Fit", lambda: self.preview.fit(), "F")
+        self.fit_action = action("Fit", lambda: self.preview.fit(), "F")
         self.paths = action("Paths", self.redraw, None, True)
         toolbar.addSeparator()
         action("Append", self.append)
-        action("Check NGC", self.check_file)
         split = QSplitter()
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
@@ -201,7 +216,7 @@ class Window(QMainWindow):
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.context_menu)
         self.tree.setMinimumWidth(210)
-        self.tree.itemDoubleClicked.connect(self.edit)
+        self.tree.itemActivated.connect(self.edit)
         self.tree.currentItemChanged.connect(self.select)
         self.navigator = QWidget()
         nav = QVBoxLayout(self.navigator)
@@ -235,7 +250,21 @@ class Window(QMainWindow):
                 "Several vertices overlap. Zoom in or click a label.", 5000
             )
         )
-        col.addWidget(self.preview)
+        self.pointer = QLabel()
+        self.pointer.setStyleSheet("color:#a8d8e6")
+        self.statusBar().addPermanentWidget(self.pointer)
+        self.preview.pointer.connect(self.pointer.setText)
+        self.preview.grid = True
+        self.review_split = QSplitter()
+        self.review_split.setChildrenCollapsible(False)
+        self.review_split.addWidget(self.preview)
+        self.code = Code()
+        self.code.setReadOnly(True)
+        self.code.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.review_split.addWidget(self.code)
+        self.review_split.setSizes([610, 330])
+        self.code.hide()
+        col.addWidget(self.review_split, 1)
         self.source = QLabel()
         self.source.setTextFormat(Qt.TextFormat.PlainText)
         self.source.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
@@ -254,12 +283,21 @@ class Window(QMainWindow):
             f"Nominal feed and RPM. Preview rapids assume {RAPID_MM_MIN:g} mm/min. Excludes acceleration, waits and tool changes."
         )
         row.addWidget(self.speed)
+        grid = QPushButton("Grid")
+        grid.setCheckable(True)
+        grid.setChecked(True)
+        grid.toggled.connect(self.toggle_grid)
+        row.addWidget(grid)
+        self.show_code = QPushButton("G-code")
+        self.show_code.setCheckable(True)
+        self.show_code.toggled.connect(self.toggle_code)
+        row.addWidget(self.show_code)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 100000)
         self.slider.valueChanged.connect(self.seek)
         row.addWidget(self.slider)
         self.slider.sliderPressed.connect(self.pause)
-        self.readout = QLabel("Z →    X Ø ↑")
+        self.readout = QLabel("Z →    X Ø ↓")
         self.readout.setMinimumWidth(320)
         row.addWidget(self.readout)
         self.tabs.addTab(page, "Section")
@@ -268,10 +306,10 @@ class Window(QMainWindow):
         self.sheet = QPlainTextEdit()
         self.sheet.setReadOnly(True)
         self.tabs.addTab(self.sheet, "Setup")
-        self.code = QPlainTextEdit()
-        self.code.setReadOnly(True)
-        self.tabs.addTab(self.code, "Draft listing")
+        self.editor = EditTab(self)
+        self.tabs.addTab(self.editor, "Edit")
         self.tabs.currentChanged.connect(self.follow_source)
+        self.tabs.currentChanged.connect(self.editor_focus)
         self.guide = Guide()
         self.tabs.addTab(self.guide, "Info / Help")
         self.help_action = QAction("Help for selection", self)
@@ -292,7 +330,43 @@ class Window(QMainWindow):
             + (" *" if self.job != self.saved else "")
         )
 
+    def editor_focus(self, *_):
+        self.fit_action.setEnabled(self.tabs.currentIndex() == 0)
+        if self.tabs.currentWidget() is self.editor:
+            self.pause()
+            self.editor.text.setFocus()
+
+    def file_action(self, key):
+        if self.tabs.currentWidget() is self.editor:
+            target = self.editor.text if key in ("undo", "redo") else self.editor
+            getattr(target, key)()
+        else:
+            getattr(self, {"save": "save_current", "save_as": "save_file"}.get(key, key))()
+
+    def toggle_code(self, enabled):
+        self.code.setVisible(enabled)
+        self.source.setVisible(not enabled and self.source_line is not None)
+        self.follow_source()
+
+    def toggle_grid(self, enabled):
+        self.preview.grid = enabled
+        self.preview.viewport().update()
+
+    def change_units(self):
+        units = Units(self.unit_mask.currentData())
+        if units != self.job.units:
+            self.revise(replace(self.job, units=units))
+            if any(
+                o.block and not o.block.event and o.block.units != units
+                for o in self.job.operations
+            ):
+                self.statusBar().showMessage(
+                    "Review handwritten blocks and rewrite them in the new units."
+                )
+
     def refresh(self):
+        with QSignalBlocker(self.unit_mask):
+            self.unit_mask.setCurrentIndex(self.unit_mask.findData(self.job.units))
         if self.worker:
             self.worker.cancel()
         self.update_title()
@@ -319,9 +393,10 @@ class Window(QMainWindow):
         self.slider.setValue(0)
         self.mark_source(None)
         self.code.clear()
+        self.editor.update_draft("")
         self.sheet.clear()
         self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
-        self.readout.setText("Z →    X Ø ↑")
+        self.readout.setText("Z →    X Ø ↓")
 
     def populate_tree(self):
         for key, title in [
@@ -697,7 +772,9 @@ class Window(QMainWindow):
             self.revise(dlg.result_job)
             self.tree.setCurrentItem(self.tree.topLevelItem(row).child(data[1]))
 
-    template_choices = staticmethod(template_choices)
+    @staticmethod
+    def template_choices():
+        return {name: fn for name, fn in template_choices().items() if name != "Blind tapped hole"}
 
     def templates(self):
         job = templates.choose(self, self.template_choices())
@@ -710,7 +787,7 @@ class Window(QMainWindow):
             return
         setup_filter = "Setup sheet only (*.txt)"
         name, selected = QFileDialog.getSaveFileName(
-            self, "Save offline review", "", f"Full review (*.txt);;{setup_filter}"
+            self, "Save setup sheet or full review", "", f"{setup_filter};;Full review (*.txt)"
         )
         if name:
             try:
@@ -758,7 +835,7 @@ class Window(QMainWindow):
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Cannot append", str(exc))
 
-    def check_file(self):
+    def check_file(self, content=None):
         from ..controller import inspect_import
 
         source = "Project tools"
@@ -766,15 +843,15 @@ class Window(QMainWindow):
         if self.snapshot is not None:
             path, tools, digest = self.snapshot
             source = f"Snapshot {path.name} · {digest}"
-        name, _ = QFileDialog.getOpenFileName(
-            self, f"Check NGC · {source}", "", "G-code (*.ngc *.nc *.txt)"
-        )
-        if not name:
-            return
         try:
-            report = inspect_import(
-                Path(name).read_text(encoding="utf-8-sig"), self.job.units, tools
-            )
+            if content is None:
+                name, _ = QFileDialog.getOpenFileName(
+                    self, f"Check NGC · {source}", "", "G-code (*.ngc *.nc *.txt)"
+                )
+                if not name:
+                    return
+                content = Path(name).read_text(encoding="utf-8-sig")
+            report = inspect_import(content, self.job.units, tools)
             details = report.summary()
             QMessageBox.information(
                 self,
@@ -873,6 +950,7 @@ class Window(QMainWindow):
         self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
+        self.editor.update_draft(w.code.text)
         self.base_sheet = w.setup_text
         self.review_listing = w.code
         self.review_evidence = w.evidence
@@ -929,10 +1007,10 @@ class Window(QMainWindow):
         self.seek(position)
 
     def follow_source(self, *_):
-        if self.tabs.currentWidget() is not self.code or self.source_line is None:
+        if self.code.isHidden() or self.source_line is None:
             return
         cursor = QTextCursor(self.code.document().findBlockByNumber(self.source_line - 1))
-        if not self.code.textCursor().hasSelection():
+        if self.timer.isActive() or not self.code.textCursor().hasSelection():
             self.code.setTextCursor(cursor)
             self.code.centerCursor()
 
@@ -948,13 +1026,17 @@ class Window(QMainWindow):
             block = self.code.document().findBlockByNumber(line - 1)
             mark = QTextEdit.ExtraSelection()
             mark.cursor = QTextCursor(block)
+            mark.cursor.select(QTextCursor.SelectionType.LineUnderCursor)
+            mark.cursor.movePosition(
+                QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor
+            )
             mark.format.setBackground(QColor("#195268"))
             mark.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
             self.code.setExtraSelections([mark])
             label = f"Draft L{line}   {block.text()}"
             self.source.setText(label)
             self.source.setToolTip(label)
-            self.source.show()
+            self.source.setVisible(not self.show_code.isChecked())
             self.follow_source()
 
     def seek(self, value):
@@ -996,6 +1078,9 @@ class Window(QMainWindow):
             and QMessageBox.question(self, "Close", "Discard unsaved edits?")
             != QMessageBox.StandardButton.Yes
         ):
+            event.ignore()
+            return
+        if not self.editor.can_replace():
             event.ignore()
             return
         super().closeEvent(event)

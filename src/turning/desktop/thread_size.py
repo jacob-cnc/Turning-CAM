@@ -42,9 +42,9 @@ class Section(QWidget):
         scale = min((self.width() - 125) / t.pitch, (self.height() - 44) / t.depth)
         x = self.width() * 0.5
         y = self.height() * 0.5
-        d = scale * t.depth * (-1 if self.internal else 1)
+        d = scale * t.depth * (1 if self.internal else -1)
         top, bottom = y - d / 2, y + d / 2
-        pitch = top + scale * (t.diameter - t.pitch_diameter) / 2
+        pitch = top - scale * (t.diameter - t.pitch_diameter) / 2
         a, b, c = (v * scale / 2 for v in (t.pitch, flats.crest, flats.root))
         points = [
             QPointF(x + dx, h)

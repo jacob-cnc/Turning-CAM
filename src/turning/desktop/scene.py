@@ -1,6 +1,6 @@
 """Draw analytic section boundaries as Qt paths. Rendering never drives stock."""
 
-from math import ceil, pi, tan
+from math import ceil, floor, log10, pi, tan
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -32,7 +32,7 @@ def vertex_label(index, vertex):
 
 
 def xy(z):
-    return QPointF(z.real, -z.imag)
+    return QPointF(z.real, z.imag)
 
 
 def path(curves):
@@ -131,6 +131,7 @@ class StockItem(QGraphicsPathItem):
 
 
 class Preview(QGraphicsView):
+    pointer = Signal(str)
     picked = Signal(str)
     crowded = Signal()
 
@@ -141,6 +142,9 @@ class Preview(QGraphicsView):
         self.setDragMode(self.DragMode.ScrollHandDrag)
         self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
         self.setBackgroundBrush(QColor("#0b151f"))
+        self.grid = False
+        self.units = None
+        self.setMouseTracking(True)
         self.auto = True
         self.mounted = None
         self.tool_items = []
@@ -158,7 +162,44 @@ class Preview(QGraphicsView):
         f = 1.18 ** (event.angleDelta().y() / 120)
         self.scale(f, f)
 
+    def grid_step(self):
+        # Screen spacing stays readable as the user pans and zooms.
+        size = self.units.display(58 / max(1e-10, self.transform().m11()))
+        base = 10 ** floor(log10(size))
+        return next(base * n for n in (1, 2, 5, 10) if base * n >= size)
+
+    def mouseMoveEvent(self, event):
+        super().mouseMoveEvent(event)
+        if self.units:
+            p = self.mapToScene(event.position().toPoint())
+            u = self.units
+            self.pointer.emit(
+                f"Cursor   XØ {u.display(2 * p.y()):.5f}   Z {u.display(p.x()):.5f}   {u.value}"
+            )
+
+    def leaveEvent(self, event):
+        self.pointer.emit("")
+        super().leaveEvent(event)
+
     def drawForeground(self, painter, rect):
+        if self.grid and self.units:
+            step = self.units.mm(self.grid_step())
+            painter.save()
+            for vertical, lo, hi in (
+                (True, rect.left(), rect.right()),
+                (False, rect.top(), rect.bottom()),
+            ):
+                first = ceil(lo / step)
+                for i in range(first, min(first + 300, floor(hi / step) + 1)):
+                    pen = QPen(QColor("#657bafbc" if i == 0 else "#264d859b"))
+                    pen.setCosmetic(True)
+                    painter.setPen(pen)
+                    v = i * step
+                    if vertical:
+                        painter.drawLine(QPointF(v, rect.top()), QPointF(v, rect.bottom()))
+                    else:
+                        painter.drawLine(QPointF(rect.left(), v), QPointF(rect.right(), v))
+            painter.restore()
         if not self.names:
             self.labels = {}
             return
@@ -237,10 +278,12 @@ class Preview(QGraphicsView):
         if not self.bounds.isEmpty():
             self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
-    def draw(self, q, color, width=1, fill=None, z=0):
+    def draw(self, q, color, width=1, fill=None, z=0, *, boundary=False):
         pen = QPen(QColor(color))
         pen.setCosmetic(True)
         pen.setWidthF(width)
+        if boundary:
+            pen.setStyle(Qt.PenStyle.DashLine)
         item = self.scene().addPath(q, pen, QBrush(QColor(fill)) if fill else QBrush())
         item.setZValue(z)
         return item
@@ -260,7 +303,7 @@ class Preview(QGraphicsView):
             if not self.scene().sceneRect().left() <= z <= self.scene().sceneRect().right():
                 continue
             q = QPainterPath(QPointF(z, 0))
-            q.lineTo(z, -job.stock.diameter / 2)
+            q.lineTo(z, job.stock.diameter / 2)
             guide = self.draw(q, "#ffa968", 1.5, z=3)
             pen = guide.pen()
             pen.setStyle(style)
@@ -268,6 +311,7 @@ class Preview(QGraphicsView):
             guide.setToolTip(f"{label} Z{job.units.display(z):.9g} {job.units.value}")
 
     def show_job(self, j, idx, labels=False, result=None, operation=None):
+        self.units = j.units
         self.scene().clear()
         self.points = {}
         self.names = {}
@@ -322,6 +366,7 @@ class Preview(QGraphicsView):
                     else "#8facbd",
                     3.5 if v.id in finish else 2 if v.role == Role.CONTOUR else 1,
                     z=2,
+                    boundary=v.role == Role.BOUNDARY,
                 )
                 if v.id in finish:
                     title = (

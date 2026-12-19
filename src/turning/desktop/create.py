@@ -53,7 +53,6 @@ def samples():
         "Spot drill": center.tools[0],
         "Drill": center.tools[1],
         "Flat reamer": center.tools[2],
-        "Tap": examples.tapped_hole().tools[-1],
         "OD thread": examples.twin_start().tools[0],
         "ID thread": examples.bore_thread().tools[0],
     }
@@ -93,7 +92,7 @@ class Start(QDialog):
         layout.addRow("Machining profile", self.profile)
         self.family = QComboBox()
         for family in Family:
-            if family != Family.BLOCK:
+            if family not in (Family.BLOCK, Family.TAP):
                 self.family.addItem(family.value.title(), family)
         layout.addRow("Operation", self.family)
         self.tool = QComboBox()
@@ -129,11 +128,10 @@ class Start(QDialog):
         kinds = {
             Family.PROFILE: (Kind.TURN, Kind.BORE, Kind.BUTTON, Kind.ID_BUTTON),
             Family.THREAD: (Kind.TURN, Kind.BORE),
-            Family.TAP: (Kind.TAP,),
             Family.PART: (Kind.BLADE,),
             Family.GROOVE: (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE),
             Family.RELIEF: (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE),
-            Family.QUICK: tuple(Kind),
+            Family.QUICK: tuple(t for t in Kind if t != Kind.TAP),
         }.get(family, (Kind.DRILL,))
         self.tool.clear()
         for t in self.job.tools:

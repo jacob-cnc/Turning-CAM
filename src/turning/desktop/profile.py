@@ -47,6 +47,8 @@ class ProfilePreview(QWidget):
         self.base = None
         self.region = None
         self.view = Drawing()
+        self.view.units = job.units
+        self.view.grid = True
         self.view.vertex.connect(self.pick)
         self.view.crowded.connect(
             lambda: self.message.setText("Several vertices overlap here. Zoom in to pick one.")
@@ -61,6 +63,18 @@ class ProfilePreview(QWidget):
         self.blank.setChecked(True)
         row.addWidget(self.ids)
         row.addWidget(self.blank)
+        grid = Check("Grid")
+        grid.setChecked(True)
+
+        def show_grid(on):
+            self.view.grid = on
+            self.view.viewport().update()
+
+        grid.toggled.connect(show_grid)
+        row.addWidget(grid)
+        pointer = QLabel()
+        self.view.pointer.connect(pointer.setText)
+        row.addWidget(pointer, 1)
         fit = QPushButton("Fit")
         fit.setAutoDefault(False)
         fit.clicked.connect(self.view.fit)
@@ -167,7 +181,13 @@ class ProfilePreview(QWidget):
         for i, c in self.curves.items():
             active = self.pages.currentIndex() == 0 and i == self.grid.currentRow()
             color = "#61dfc6" if self.rows[i].role == Role.CONTOUR else "#92a9c4"
-            view.draw(path([c]), "#ffd383" if active else color, 3 if active else 1.7, z=1)
+            view.draw(
+                path([c]),
+                "#ffd383" if active else color,
+                3 if active else 1.7,
+                z=1,
+                boundary=self.rows[i].role == Role.BOUNDARY,
+            )
         if self.base:
             pts = {v.id: v.point.zx for v in self.base.vertices}
             for i, d in enumerate(self.base.divisions):
@@ -213,7 +233,7 @@ class ProfilePreview(QWidget):
                 v = self.rows[i]
                 u = self.units
                 text += f"   ·   Row {i + 1}   XØ {u.display(2 * v.point.r):.8g}   Z {u.display(v.point.z):.8g} {u.value}"
-            text += "\nClick a point to select its row. X diameter ↑    Z →"
+            text += "\nClick a point to select its row. X diameter ↓    Z →"
         else:
             text = "Section unresolved. " + self.error
         self.message.setText(text)

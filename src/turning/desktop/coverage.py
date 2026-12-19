@@ -26,7 +26,9 @@ class ScopeMap(Preview):
             item.setToolTip(f"Zone {i}")
             self.zones[key] = item
         for i, v in enumerate(p.vertices):
-            item = self.draw(path([incoming(p, i)]), "#728a9e", 1, z=1)
+            item = self.draw(
+                path([incoming(p, i)]), "#728a9e", 1, z=1, boundary=v.role == Role.BOUNDARY
+            )
             if v.role == Role.CONTOUR:
                 item.setToolTip(f"{p.vertices[i - 1].id} → {v.id}")
                 self.edges[v.id] = item
