@@ -447,3 +447,7 @@ Windows 3.13.18 installed wheel a1102cf44391fce8ef4fe2d1a5071fdb641a42a863cb4abf
 ## Axial review
 
 Windows Python 3.13.18 installed wheel 3f0595de2af480f8bb231d369e0fd17cd10961161431e60fae2ddf4099849bf3 passed 95 desktop, axial depth, cycle, report and environment checks. Both units, flat and pointed tools, explicit and G83 first depths, changes between stages, and point-only versus full-diameter rear breakthrough are covered. With an existing Ø9.5 pilot to Z−11, three of five explicit feeds removed stock and a repeat removed none. Inspect switched from pilot to spot to flat reamer and cleared annotations on reset. The new views read generated history only.
+
+## Cooperative cancellation
+
+Windows Python 3.13.18 installed wheel 85ff5c3b96ff3f2c487bdf87d495c2ba60de45d8b7100fbb8a6938c5e19fd60d passed 85 checks covering desktop, environment, cancellation, review and axial depth. A deterministic worker barrier held the first Boolean before execution. Direct cancellation, edit followed by undo, close and declined unsaved-close each stopped the worker before that call completed. No partial result, export or diagnostic survived. The next generate succeeded. Separate tests interrupted posting and replay, verified that a different thread continued and checked that a fresh replay still matched. No wall-time guarantee applies to a single running native call.

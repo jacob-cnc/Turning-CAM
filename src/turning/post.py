@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from math import isfinite
 
+from .cancellation import checkpoint
 from .controller import signature
 from .domain import Units
 from .kernel import Curve
@@ -57,6 +58,7 @@ def draft(result: Result):
         return recovery
 
     for i, stroke in enumerate(result.strokes):
+        checkpoint()
         recovery = notes(i)
         setting = stroke.settings
         t = tools[setting.tool]
@@ -183,6 +185,7 @@ def decode(text):
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
     p = tool = speed = None
     for n, line in enumerate(lines[3:-2], 4):
+        checkpoint()
         if line.startswith("(TAP "):
             fields = line.removesuffix(")").split()[1:]
             if (
@@ -311,6 +314,7 @@ def verify_transitions(result, listing):
                 expected.extend((index, "; | " + part) for part in body.splitlines())
 
     for i, stroke in enumerate(result.strokes):
+        checkpoint()
         add_notes(i, stroke.first)
         number = stroke.settings.tool
         if number != previous:

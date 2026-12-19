@@ -1,6 +1,7 @@
 """Project editor, revision-bound background planning and offline review."""
 
 from argparse import ArgumentParser
+from concurrent.futures import CancelledError
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..advisory import chuck_approaches
+from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, resolve
@@ -55,19 +57,28 @@ class Worker(QThread):
         self.diagnostic = None
         self.discard = False
 
+    def cancel(self):
+        self.discard = True
+        self.requestInterruption()
+
     def run(self):
         try:
-            self.result = generate(self.job)
+            from ..remaining import changes
             from ..replay import replay
 
-            self.code = draft(self.result)
-            if not self.discard:
-                self.evidence = replay(self.result, self.code)
-                self.setup_text = setup(self.result, self.evidence)
-                if not self.discard:
-                    from ..remaining import changes
-
-                    self.stock_changes = changes(self.result)
+            with cancellable(lambda: self.discard or self.isInterruptionRequested()):
+                result = generate(self.job)
+                checkpoint()
+                code = draft(result)
+                checkpoint()
+                evidence = replay(result, code)
+                checkpoint()
+                sheet = setup(result, evidence)
+                changes_by_op = changes(result)
+            self.result, self.code, self.evidence = result, code, evidence
+            self.setup_text, self.stock_changes = sheet, changes_by_op
+        except CancelledError:
+            self.discard = True
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
             self.error = str(e) or type(e).__name__
             if isinstance(e, Rejected):
@@ -101,6 +112,7 @@ class Window(QMainWindow):
         QPlainTextEdit {font:10pt Consolas;}
         QStatusBar {padding:5px;color:#7cdecb;}
         """)
+        self.closing_after_cancel = False
         self.job = self.saved = job if job is not None else journal()
         self.snapshot = None
         self.machine = None
@@ -261,6 +273,8 @@ class Window(QMainWindow):
         self.refresh()
 
     def refresh(self):
+        if self.worker:
+            self.worker.cancel()
         self.setWindowTitle(
             f"Turning-CAM    /    {self.job.name}    ·    {self.job.units.value}    ·    Offline"
             + (f"    ·    {self.job.target}" if self.job.target != "offline" else "")
@@ -837,8 +851,7 @@ class Window(QMainWindow):
 
     def plan(self):
         if self.worker:
-            self.worker.discard = True
-            self.worker.requestInterruption()
+            self.worker.cancel()
             self.statusBar().showMessage("Discarding pending result")
             return
         if not self.job.operations:
@@ -856,6 +869,10 @@ class Window(QMainWindow):
         w = self.worker
         self.worker = None
         self.run_action.setText("Generate")
+        if self.closing_after_cancel:
+            self.closing_after_cancel = False
+            self.close()
+            return
         if w.discard or w.job != self.job:
             self.statusBar().showMessage("Discarded pending plan")
             return
@@ -951,8 +968,9 @@ class Window(QMainWindow):
 
     def closeEvent(self, event):
         if self.worker:
-            self.worker.discard = True
-            self.worker.requestInterruption()
+            self.closing_after_cancel = True
+            self.worker.cancel()
+            self.statusBar().showMessage("Stopping generation before closing…")
             event.ignore()
             return
         if (

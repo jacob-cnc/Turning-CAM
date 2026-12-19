@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from math import ceil, pi, sqrt
 
 from . import kernel as k
+from .cancellation import checkpoint
 from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy
 from .finish import finish_levels
 from .geometry import incoming, resolve, stock_face
@@ -614,6 +615,7 @@ def generate(job: Job, clearance: Clearance | None = None):
     ends = []
     ranges = []
     for op in job.operations:
+        checkpoint()
         first = len(b.strokes)
         count = len(b.residuals)
         entry = b.state

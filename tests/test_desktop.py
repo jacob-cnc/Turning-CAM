@@ -1977,3 +1977,67 @@ def test_inspect_drill_point_and_flat_depth(desktop):
     panel.reset()
     assert not panel.axial and not panel.view.scene().items()
     panel.close()
+
+
+@pytest.mark.parametrize("action", ["cancel", "undo", "close", "keep"])
+def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
+    import threading
+
+    from turning import kernel as k
+
+    app, instance = desktop
+    w = app.Window()
+    w.show()
+    instance.processEvents()
+    if action == "keep":
+        w.revise(replace(w.job, name="Unsaved test"))
+        monkeypatch.setattr(
+            app.QMessageBox, "question", lambda *a: app.QMessageBox.StandardButton.No
+        )
+    entered = threading.Event()
+    release = threading.Event()
+    original = k._boolean
+    main = threading.get_ident()
+    calls = []
+
+    def gate(*args):
+        if threading.get_ident() != main:
+            calls.append("attempt")
+            entered.set()
+            assert release.wait(10)
+        out = original(*args)
+        if threading.get_ident() != main:
+            calls.append("completed")
+        return out
+
+    monkeypatch.setattr(k, "_boolean", gate)
+    w.plan()
+    worker = w.worker
+    try:
+        assert entered.wait(10)
+        if action == "cancel":
+            w.plan()
+        elif action == "undo":
+            w.revise(replace(w.job, name="Edited"))
+            w.undo()
+            assert w.job == worker.job
+        else:
+            w.close()
+    finally:
+        release.set()
+        assert worker.wait(15000)
+        instance.processEvents()
+    assert calls == ["attempt"]
+    assert worker.discard and worker.error is None and not hasattr(worker, "result")
+    assert w.worker is None and not w.result and not w.inspection.records
+    assert not w.export_action.isEnabled() and not w.code.toPlainText()
+    assert w.isVisible() == (action != "close")
+    if action == "keep":
+        assert w.job != w.saved and not w.closing_after_cancel
+        w.undo()
+    if action == "cancel":
+        w.plan()
+        assert w.worker.wait(30000)
+        instance.processEvents()
+        assert w.result and w.export_action.isEnabled()
+    w.close()

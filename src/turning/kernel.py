@@ -45,6 +45,8 @@ from OCP.TopAbs import (
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Shape
 
+from .cancellation import checkpoint
+
 Shape = TopoDS_Shape
 # Construction consistency only. Never erode or grow authority by this value.
 EPS = 1e-7
@@ -416,11 +418,13 @@ def _collection(shapes):
 
 
 def _boolean(cls, s, others):
+    checkpoint()
     alg = cls()
     alg.SetNonDestructive(True)
     alg.SetArguments(_collection([s]))
     alg.SetTools(_collection(others))
     alg.Build()
+    checkpoint()
     if not alg.IsDone():
         raise GeometryError("Boolean failed")
     alg.SimplifyResult(True, True)
@@ -510,6 +514,7 @@ def offset(region, distance):
         if distance < 0:
             raise GeometryError("Inward offset requires a single simple loop")
         return dilate(region, distance)
+    checkpoint()
     solver = BRepOffsetAPI_MakeOffset(ff[0], GeomAbs_Arc)
     solver.Perform(distance)
     if not solver.IsDone():

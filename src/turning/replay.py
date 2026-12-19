@@ -7,6 +7,7 @@ from math import remainder
 
 from . import kernel as k
 from .accuracy import boundary_bound
+from .cancellation import checkpoint
 from .domain import Family
 from .geometry import resolve, stock_face
 from .post import TapWords, decode, verify
@@ -161,6 +162,7 @@ def replay(result, listing):
     for index, (stroke, owner) in enumerate(
         zip(result.strokes, stroke_owners(result), strict=True)
     ):
+        checkpoint()
         for block, status in events[index]:
             if status == "operator event":
                 continue

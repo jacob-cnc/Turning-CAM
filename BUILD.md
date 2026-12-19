@@ -411,3 +411,9 @@ A front pocket wall may taper inward or follow an arc. Where the selected front 
 For Spot, Drill and Ream, Setup and Inspect use the deepest programmed tool point. Gold in Inspect follows the tool from that point to its full radius, including any portion outside the stock. Each stage reports signed Z in the job units. A point passing the rear of the blank does not imply that the full diameter has passed it. The distances refer to tool geometry. No physical depth measurement or hole size verification is implied.
 
 Open Spot, drill and ream. The 90° spot reaches Z−1.5, with full tool diameter still ahead of the stock at Z1.5. The Ø9.5 drill reaches tip Z−24, full diameter Z−21.1459121. The flat reamer has both positions at Z−18. Explicit 5 mm pecks begin at the blank front and reach Z−5 on the first feed. The example G83 draft starts from R0.635 and first feeds to Z−4.365. Counts show how many feed strokes actually removed material in the chronological model. A repeat in an already cleared hole retains its programmed motion and reports no removal.
+
+## Canceling and closing
+
+Cancel requests a cooperative stop. The worker checks between material transactions, kernel booleans, offsets, posting and replay steps. It never interrupts a running native call or publishes an incomplete review. Editing the project, including undo or redo, invalidates any generation already in progress even if the same values are restored. Wait for Generate to become available and regenerate the current revision.
+
+Closing during generation requests cancellation and resumes the normal close flow after the thread finishes. Unsaved changes still require confirmation. Declining that prompt retains the project. Cancellation checks are scoped to the requesting worker. Other windows and independent headless calculations retain their own state.

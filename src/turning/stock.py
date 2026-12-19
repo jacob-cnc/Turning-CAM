@@ -6,6 +6,7 @@ from itertools import pairwise
 from math import pi
 
 from . import kernel as k
+from .cancellation import checkpoint
 from .center import CenterMount
 from .engagement import _stations, sweep
 from .tooling import Body, Mount, dot
@@ -304,6 +305,7 @@ class StockState:
         s = self.shape
         records = []
         for cmd in commands:
+            checkpoint()
             after = _ordered(s, cmd)
             records.append(Record(cmd, s, after, k.subtract(s, after)))
             s = after
