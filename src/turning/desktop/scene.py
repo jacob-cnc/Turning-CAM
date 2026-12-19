@@ -1,7 +1,6 @@
-"""Draw exact section boundaries as Qt paths. Rendering never drives stock."""
+"""Draw analytic section boundaries as Qt paths. Rendering never drives stock."""
 
-from cmath import phase
-from math import ceil, degrees, pi
+from math import ceil, pi, tan
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -43,12 +42,20 @@ def path(curves):
         if c.center is None:
             q.lineTo(xy(c.b))
         else:
-            r = abs(c.a - c.center)
-            q.arcTo(
-                QRectF(c.center.real - r, -c.center.imag - r, r * 2, r * 2),
-                degrees(phase(c.a - c.center)),
-                degrees(c.sweep),
-            )
+            # Qt arcTo can introduce a short connector and shift the end of
+            # a partial arc. Anchor tangent cubics to the actual endpoints.
+            # This subdivision is confined to drawing, including the live mask.
+            count = ceil(abs(c.sweep) / (pi / 12))
+            handle = 1j * (4 / 3) * tan(c.sweep / (4 * count))
+            a = c.a
+            for i in range(1, count + 1):
+                b = c.b if i == count else c.point(i / count)
+                q.cubicTo(
+                    xy(a + handle * (a - c.center)),
+                    xy(b - handle * (b - c.center)),
+                    xy(b),
+                )
+                a = b
     return q
 
 

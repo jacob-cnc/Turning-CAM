@@ -19,6 +19,7 @@ def compare(w):
     """Independent frame positions, including cuts shorter than a timer tick."""
     view = w.preview
     mismatch = []
+    distances = []
     for i, record in enumerate(w.result.stock.history):
         view.frame(w.result, i, 0.5, playing=True)
         if view.tool_items[0].pos() != xy(record.command.path.point(0.5)):
@@ -33,17 +34,24 @@ def compare(w):
             continue
         b = section(record.removed).boundingRect()
         count = 0
+        midpoint = None
         for x in range(32):
             for y in range(32):
                 point = QPointF(
                     b.left() + (x + 0.5) * b.width() / 32, b.top() + (y + 0.5) * b.height() / 32
                 )
-                count += (before.contains(point) and not cut.contains(point)) != ref.contains(point)
+                if (before.contains(point) and not cut.contains(point)) != ref.contains(point):
+                    count += 1
+                    if midpoint is None:
+                        midpoint = record.frame(0.5)
+                    distances.append(k.edge_distance(midpoint, complex(point.x(), -point.y())))
         mismatch.append(count)
     return {
         "cut_midpoints": len(mismatch),
         "different_samples": sum(mismatch),
         "max_per_cut": max(mismatch, default=0),
+        "max_mismatch_distance_to_kernel_edge_mm": max(distances, default=0.0),
+        "on_kernel_edge": sum(d <= k.EPS for d in distances),
     }
 
 

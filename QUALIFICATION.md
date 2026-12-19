@@ -489,3 +489,9 @@ Windows Python 3.13.18 wheel 77cbaee8cfd470d535e82fcf88bb6c1279effa7e34f5ab19db0
 ## Compact desktop and source display cost
 
 On Windows 11 Python 3.13.18, wheel ad1839b479e0f24c6b582eda7295c9ae1378b829baf017f23e17327ad627a6d4 passed seven focused checks. A hidden Windows window at 1024 × 630 kept Save, Generate and Report visible. The last action may move to the toolbar overflow menu. The offscreen playback script sampled 240 positions for each of six jobs. No update exceeded 24 ms. The 95th percentiles ranged from 5.77 to 6.50 ms. All 526 midpoint placements matched. The moving and paused display masks still differed at 71 of 155,648 sampled points. These are display measures only.
+
+## Drawing partial arcs
+
+[Windows 3.13.18 playback results](evidence/playback-313.json) cover the same six jobs after replacing Qt arcTo in the drawing layer with endpoint-anchored tangent cubics spanning at most 15°. Neither machining curves nor stock calculations use the drawing. The installed desktop wheel passed 89 checks including clockwise, short and long arcs at 500 mm radius.
+
+The 1,440 timed updates stayed below 24 ms. Each tool midpoint matched. Moving versus paused Qt containment differed at 33 of 155,648 samples. Open CASCADE measured 21 at or within 1e-7 mm of an edge and the farthest at 0.000256 mm or less. These distances apply only to the sampled points. The 32 × 32 grid follows the rendered bounding box, so a change to arc rendering can move the grid. A separate experiment holding the previous sampling grid fixed found 20 mismatches versus the prior 71.

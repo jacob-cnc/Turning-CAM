@@ -2238,3 +2238,18 @@ def test_compact_toolbar_keeps_generation_and_save_visible(desktop):
         instance.processEvents()
     assert w.run_action.text() == "Generate"
     w.close()
+
+
+@pytest.mark.parametrize("angle", [0.002, 0.73, -1.2, 5.91, -5.91])
+def test_display_arc_has_no_connector_or_displaced_end(desktop, angle):
+    from turning import kernel as k
+    from turning.desktop.scene import path, xy
+
+    c = k.Curve.rotate(301 + 405j, 1 + 5j, angle)
+    q = path([c])
+    assert q.currentPosition() == xy(c.b)
+    assert q.elementAt(0).isMoveTo()
+    assert not any(q.elementAt(i).isLineTo() for i in range(1, q.elementCount()))
+    for i in range(101):
+        p = q.pointAtPercent(i / 100)
+        assert abs(abs(complex(p.x(), -p.y()) - c.center) - 500) < 0.00001
