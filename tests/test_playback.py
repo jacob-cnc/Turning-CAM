@@ -1,0 +1,33 @@
+from dataclasses import replace
+from math import pi
+
+import pytest
+
+from turning import kernel as k
+from turning.domain import Cutting
+from turning.examples import journal
+from turning.playback import Timeline, seconds
+from turning.stock import Command, Sync
+from turning.tooling import mount
+
+
+def test_feed_arc_rapid_and_tapered_sync_clock():
+    settings = Cutting(1, 0.2, 600)
+    cmd = Command(k.Curve(0, -3 + 4j), mount(journal().tools[0]), None)
+    assert seconds(cmd, settings) == pytest.approx(0.2)
+    assert seconds(replace(cmd, label="feed return"), settings) == pytest.approx(2.5)
+    assert seconds(replace(cmd, allowed=k.box(-1, 0, 1, 2)), settings) == pytest.approx(2.5)
+    assert seconds(replace(cmd, path=k.Curve.rotate(2, 0, pi / 2)), settings) == pytest.approx(
+        pi / 2
+    )
+    # Three mm axial travel at two mm lead. The taper adds radial travel.
+    assert seconds(replace(cmd, sync=Sync(2, 180, True)), settings) == pytest.approx(0.15)
+
+
+def test_timeline_boundaries_and_final_pose():
+    t = Timeline((2, 5, 6), (1, 1, 3))
+    assert t.locate(0) == (0, 0)
+    assert t.locate(2) == (1, 0)
+    assert t.locate(3.5) == (1, 0.5)
+    assert t.locate(5) == (2, 0)
+    assert t.locate(6) == (2, 1)

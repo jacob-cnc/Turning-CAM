@@ -36,13 +36,18 @@ def _stations(c, side):
     return sorted(out)
 
 
+def linear_hull(body: Body, c: k.Curve):
+    """Rounded hull of a polygonal core translated along a line."""
+    corners = [v + p for v in body.core for p in (c.a, c.b)]
+    return Body(_hull(corners), body.radius)
+
+
 def sweep(body: Body, c: k.Curve):
     if len(body.core) == 1:
         return k.disk_sweep(c.translate(body.core[0]), body.radius)
     if c.center is None:
         # The sum of a convex polygon and a segment is their endpoint hull.
-        corners = [v + p for v in body.core for p in (c.a, c.b)]
-        return Body(_hull(corners), body.radius).at(0)
+        return linear_hull(body, c).at(0)
     # Dilation distributes over unions. Long arcs get exact quarter-turn
     # subarcs so the swept core stays simple before rounding. No chordal fit.
     n = ceil(abs(c.sweep) / (pi / 2))
@@ -51,22 +56,23 @@ def sweep(body: Body, c: k.Curve):
 
 def _arc_patch(body, c):
     pieces = [k.polygon(*(v + p for v in body.core)) for p in (c.a, c.b)]
+    pieces.extend(k.face(edges) for edges in arc_ribbons(body, c))
+    return k.offset(k.union(pieces), body.radius)
+
+
+def arc_ribbons(body, c):
+    """Simple swept core-edge boundaries shared with the transient display."""
     for u, v in itertools.pairwise(body.core + body.core[:1]):
         e = k.Curve(u, v)
         ts = _stations(c, e.b - e.a)
         for a, b in itertools.pairwise(ts):
             part = c.portion(a, b)
-            pieces.append(
-                k.face(
-                    [
-                        e.translate(part.a),
-                        part.translate(e.b),
-                        e.translate(part.b).reversed(),
-                        part.translate(e.a).reversed(),
-                    ]
-                )
-            )
-    return k.offset(k.union(pieces), body.radius)
+            yield [
+                e.translate(part.a),
+                part.translate(e.b),
+                e.translate(part.b).reversed(),
+                part.translate(e.a).reversed(),
+            ]
 
 
 def forbidden(protected, tool: Mount):

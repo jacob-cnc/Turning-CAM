@@ -12,6 +12,10 @@ Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtua
 
 Run `turning-check --desktop` to check generation, replay and offscreen rendering. The journal check passed on Windows and in Debian 12 and 13 guests. See [capabilities and release checks](QUALIFICATION.md) for scope and limitations. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
 
+### Inspect motion
+
+After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
+
 ### Compare a machine tool snapshot
 
 Run `turning-cam examples/stepped.json --catalog examples/tools.json` to open a project with an offline tool reference. Both paths are optional. A desktop or controller shortcut can supply local files with those same arguments. Launch does not start generation or contact a machine.

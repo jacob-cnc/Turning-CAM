@@ -21,13 +21,29 @@ The wheel contains project sources. The installer resolves external wheels indep
 
 [Recorded measurements](evidence/desktop-runtime.json) identify one wheel by SHA-256. Windows used pip in a clean virtual environment. The Debian checks used minimal x86-64 QEMU guests, each booted with a distribution kernel and a RAM filesystem containing matching Debian packages, Python, the unpacked application wheel and the pinned platform wheels. Networking was disabled. The guest invoked the same command entry point under isolated Python. Reproduce the application check with `turning-check --desktop` on an installed desktop environment.
 
-The probe checks a semicircle Boolean, opens the journal in the real window, runs generation in the worker, checks the setup text, leading M2 guard and resweep, and renders the preview at 0%, 43% and 100% of path distance. A draft hash covers the text displayed in the review pane, including comments. Replay measures serialization and geometry consistency for this one fixture. It cannot establish a general accuracy bound.
+The probe checks a semicircle Boolean, opens the journal in the real window, runs generation in the worker, checks the setup text, leading M2 guard and resweep, and renders the preview at 0%, 43% and 100% of nominal motion time. A draft hash covers the text displayed in the review pane, including comments. Replay measures serialization and geometry consistency for this one fixture. It cannot establish a general accuracy bound.
 
-The clean Windows wheel suite passed 184 tests. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
+The clean Windows wheel suite passed 189 tests. Two native LinuxCNC tests skipped because the standalone interpreter and Python binding were absent there.
 
-The Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5 runs produced identical draft hashes and identical replay records. Each retained two arcs in 33 moves and showed moves 1, 15 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
+The Windows Python 3.11.9, Debian 12 Python 3.11.2 and Debian 13 Python 3.13.5 runs produced identical draft hashes and identical replay records. Each retained two arcs in 33 moves and showed moves 1, 14 and 33. The symmetric difference was zero at kernel resolution. The largest recorded shape tolerance was about 1.01e-7 mm or less.
 
 Linux also loaded libqxcb.so with the dynamic loader. No display server was running. Both minimal images reported a non-UTF-8 locale warning and the offscreen plugin warned about size hints. Verify a UTF-8 locale, fonts, window layout, keyboard and mouse on the intended desktop. Linux package installation, desktop interaction and native controller integration require separate checks.
+
+## Playback checks
+
+Use `python -I research/playback.py` from the root with the installed desktop extra. It sends 240 equally spaced time positions through the real slider for each fixture and processes Qt events after each update. It reports elapsed update costs, including scheduled repaints, excluding generation. This is an offscreen workload. It cannot measure actual display refresh or prove every short move was drawn.
+
+The player uses a fractional clock between slider positions. A delayed tick advances by at most 60 ms of wall time before the multiplier. Each frame starts from that move's accepted stock, even after a seek. The moving mask uses the insert's linear hull or arc ribbons, Qt rounding and clipping, or the axial drill sweep. A rapid or a move that removed nothing keeps the recorded stock. This mask can have display artifacts. Pausing recomputes the partial kernel sweep at the same fraction. A failed reconstruction hides the frame. Neither mask nor preview result is available as planner input.
+
+[Windows frame measurements](evidence/playback.json) use a subsequent wheel with refined Qt clipping scales. Its desktop check matched the earlier wheel and 24 targeted tests passed. The scale refinement has only been exercised on Windows.
+
+| Fixture | Moves | Median ms | 95th percentile ms | Worst ms | Updates above 24 ms |
+|---|---:|---:|---:|---:|---:|
+| Journal | 33 | 3.16 | 3.76 | 17.11 | 0 |
+| Stepped bushing | 191 | 3.20 | 4.46 | 7.65 | 0 |
+| Twin start | 56 | 3.31 | 4.31 | 5.83 | 0 |
+
+The separate midpoint pass verified tool translation on all 280 movements. For the 68 moves with recorded removal, it compared the moving mask with the paused kernel section rendered by Qt on a 32 × 32 grid across each removal bounding box. Eight out of 69,632 samples differed, all on journal blends. Thread stock stays nominal. This check samples visual consistency only. Never use these masks to infer dimensional error or material clearance.
 
 ## What to inspect
 
@@ -40,7 +56,7 @@ Linux also loaded libqxcb.so with the dynamic loader. No display server was runn
 |Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
 |Manual|Controlled Quick Moves, operator stop, unknown-state barrier, input-unit check, append, tool signatures|Full handwritten parsing, detached regeneration, operator-managed shared catalog and external controller UI are outside the current desktop implementation.|
 |Inspection|Chronological residuals, conflict area with XØ/Z bounds, failed segment and mounted insert, noncutting edge when known, stage and T reference|Review scale and visibility on the actual operator display. A rejected alternative is diagnostic only. No guaranteed exact contact instant or physical interference assessment.|
-|Playback|Distance-based interpolation and progressive section with selectable path overlay|Measure actual frame time under operator hardware and large jobs. Ghost shows only modeled bars. Workholding, toolpost and machine travel are absent.|
+|Playback|Feed, RPM, lead and assumed rapid timing, interpolated insert and progressive section. Exact kernel reconstruction on pause|Measure actual frame time under operator hardware and large jobs. Ghost shows only modeled bars. Workholding, toolpost and machine travel are absent.|
 |Output|Review dialect reparse in both units, arc sense, feed, full-curve error bounds, explicit pecks and reswept stock|Offline native replay below. No compensated tool-change or park qualification. The motion decoder does not model arbitrary programs. A passing area or point check cannot certify a global .001 mm bound.|
 
 ## Computational checks

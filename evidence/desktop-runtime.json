@@ -10,7 +10,7 @@
         "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
         "frames": [
           "1/33",
-          "15/33",
+          "14/33",
           "33/33"
         ],
         "replay": {
@@ -43,7 +43,7 @@
         "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
         "frames": [
           "1/33",
-          "15/33",
+          "14/33",
           "33/33"
         ],
         "replay": {
@@ -76,7 +76,7 @@
         "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
         "frames": [
           "1/33",
-          "15/33",
+          "14/33",
           "33/33"
         ],
         "replay": {
@@ -99,6 +99,6 @@
     }
   },
   "probe": "python -I -m turning.environment --desktop",
-  "sha256": "68555ecfd944aa05428e0ad632b1363a3f7e74ba65c0afb8e5fdbfa3b20c6e7b",
+  "sha256": "6ba6603217c2c0094a2b39c1ac4d54465ef2b58dc384353535da35c5b9287db8",
   "wheel": "turning_cam-0.1.0a1-py3-none-any.whl"
 }

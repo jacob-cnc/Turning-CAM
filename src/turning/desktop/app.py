@@ -1,17 +1,16 @@
 """Project editor, revision-bound background planning and offline review."""
 
 from argparse import ArgumentParser
-from bisect import bisect_right
 from dataclasses import replace
 from hashlib import sha256
-from itertools import accumulate
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import Qt, QThread, QTimer
+from PySide6.QtCore import QSignalBlocker, Qt, QThread, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QInputDialog,
@@ -35,6 +34,7 @@ from ..domain import Cutting, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
+from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
 from ..report import setup
 from ..stock import Rejected
@@ -146,10 +146,19 @@ class Window(QMainWindow):
         self.play = QPushButton("Play")
         row.addWidget(self.play)
         self.play.clicked.connect(self.toggle)
+        self.speed = QComboBox()
+        for rate in (0.25, 0.5, 1, 2, 5, 10):
+            self.speed.addItem(f"{rate}×", rate)
+        self.speed.setCurrentIndex(2)
+        self.speed.setToolTip(
+            f"Nominal feed and RPM. Preview rapids assume {RAPID_MM_MIN:g} mm/min. Excludes acceleration, waits and tool changes."
+        )
+        row.addWidget(self.speed)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 100000)
         self.slider.valueChanged.connect(self.seek)
         row.addWidget(self.slider)
+        self.slider.sliderPressed.connect(self.pause)
         self.readout = QLabel("Z →    X Ø ↑")
         self.readout.setMinimumWidth(320)
         row.addWidget(self.readout)
@@ -170,7 +179,7 @@ class Window(QMainWindow):
         <p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on Zones and keep Include face and Follow entire selected region enabled. This faces the full blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock obstructing the next pass. In the second operation disable Include face and select both land zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish enabled. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p>
         <h3>Finish extent</h3><p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to follow. On the journal, clear Follow entire selected region and pick only J → D. The whole roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half of the land as far as the nose permits. Pick adjacent face and land edges together for a continuous transition. The insert may touch neighboring material within the granted zone. A missing edge or unproven exit stops generation.</p>
-        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
+        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
         helpbox.append("""<h2>Stepped bushing · millimeters</h2>
         <p>Generate the Stepped bushing template. Blank Ø40, front Z.6, rear Z−46. T1 faces to Z0 and turns two lands. A button smaller than the physical step can leave uncut strips. Reduce DOC or increase pass count.</p>
         <p><b>Spot and drill.</b> Select Pilot. T4 drills Ø10 to tip Z−42 in 5 mm pecks. The point reaches full diameter at Z−39. Explicit pecks use the stock front as the depth reference. Optional G83 draft measures from the R plane and re-enters .254 mm above the prior depth. Check both the first depth and the return behavior. The draft expands every child before it accepts the formatted cycle. A spot has the same axial model with a shallower window and an appropriate point angle. Set the angle and cutting reach under Tools. A rectangular flat bottom cannot be inferred from a drill tip.</p>
@@ -203,7 +212,9 @@ class Window(QMainWindow):
     def clear_review(self):
         self.inspection.reset()
         self.export_action.setEnabled(False)
-        self.times = []
+        self.timeline = Timeline((), ())
+        self.times = self.timeline.ends
+        self.cursor = 0.0
         self.result = None
         self.timer.stop()
         self.play.setText("Play")
@@ -246,7 +257,7 @@ class Window(QMainWindow):
             self.job, self.index, self.ids.isChecked(), self.result, self.active_operation
         )
         if self.result:
-            self.seek(self.slider.value())
+            self.seek(self.cursor)
 
     def identify(self, key):
         self.preview.highlight = key
@@ -689,7 +700,8 @@ class Window(QMainWindow):
         self.code.setPlainText(w.code.text)
         self.base_sheet = w.setup_text
         self.update_catalog()
-        self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
+        self.timeline = Timeline.build(w.result)
+        self.times = self.timeline.ends
         self.slider.setValue(0)
         self.play.setEnabled(bool(self.times))
         self.slider.setEnabled(bool(self.times))
@@ -699,40 +711,62 @@ class Window(QMainWindow):
             f"{len(self.times)} moves    ·    Review remaining stock under Inspect    ·    Offline only"
         )
 
-    def toggle(self):
+    def pause(self):
         if self.timer.isActive():
             self.timer.stop()
             self.play.setText("Play")
+            self.seek(self.cursor)
+
+    def toggle(self):
+        if self.timer.isActive():
+            self.pause()
             return
         if self.slider.value() == 100000:
             self.slider.setValue(0)
+        if not self.times:
+            return
         self.last = monotonic()
         self.timer.start()
         self.play.setText("Pause")
 
     def tick(self):
         now = monotonic()
-        self.slider.setValue(
-            self.slider.value()
-            + max(1, int(100000 * min(0.06, now - self.last) * 12 / self.times[-1]))
-        )
+        if not self.timer.isActive():
+            return
+        # Preserve fractional ticks on long jobs. Bound jumps after a stalled UI.
+        delta = 100000 * min(0.06, now - self.last) * self.speed.currentData() / self.times[-1]
         self.last = now
-        if self.slider.value() == 100000:
-            self.toggle()
+        position = min(100000, self.cursor + delta)
+        with QSignalBlocker(self.slider):
+            self.slider.setValue(int(position))
+        if position == 100000:
+            self.timer.stop()
+            self.play.setText("Play")
+        self.seek(position)
 
     def seek(self, value):
         if not self.result or not self.times:
             return
-        d = self.times[-1] * value / 100000
-        i = min(len(self.times) - 1, bisect_right(self.times, d))
+        self.cursor = value
+        d = self.times[-1] * (value / 100000)
+        i, f = self.timeline.locate(d)
         rec = self.result.stock.history[i]
-        f = max(0, min(1, 1 - (self.times[i] - d) / rec.command.path.length))
-        self.preview.frame(self.result, i, f)
-        step = next(s for s in self.result.strokes if s.first <= i < s.stop)
+        try:
+            self.preview.frame(self.result, i, f, playing=self.timer.isActive())
+        except (ValueError, RuntimeError) as exc:
+            self.timer.stop()
+            self.play.setText("Play")
+            self.readout.setText("Frame unavailable")
+            self.preview.hide_frame()
+            self.statusBar().showMessage(f"Cannot display partial stock at move {i + 1}: {exc}")
+            return
+        if self.readout.text() == "Frame unavailable":
+            self.statusBar().showMessage("Preview restored    ·    Offline only")
+        self.slider.setToolTip(f"Nominal motion {d:.2f} / {self.times[-1]:.2f} s")
         v = rec.command.path.point(f) + rec.command.tool.control
         u = self.job.units
         self.readout.setText(
-            f"{i + 1}/{len(self.times)}    T{step.settings.tool}   {rec.command.label}    X{u.display(v.imag * 2):.4f} Z{u.display(v.real):.4f}"
+            f"{i + 1}/{len(self.times)}    T{self.timeline.tools[i]}   {rec.command.label}    X{u.display(v.imag * 2):.4f} Z{u.display(v.real):.4f}"
         )
 
     def closeEvent(self, event):

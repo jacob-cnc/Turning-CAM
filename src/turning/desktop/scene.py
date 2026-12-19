@@ -1,14 +1,24 @@
 """Draw exact section boundaries as Qt paths. Rendering never drives stock."""
 
 from cmath import phase
-from math import degrees
+from math import ceil, degrees, pi
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QPainter,
+    QPainterPath,
+    QPainterPathStroker,
+    QPen,
+    QTransform,
+)
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsView
 
 from .. import kernel as k
+from ..center import Drill
 from ..domain import Family, Role
+from ..engagement import arc_ribbons, linear_hull
 from ..geometry import incoming, resolve, stock_face
 
 ACTIVE = "#23696c"
@@ -37,6 +47,53 @@ def path(curves):
     return q
 
 
+def section(shape):
+    q = QPainterPath()
+    for loop in k.loops(shape):
+        q.addPath(path(loop))
+    return q
+
+
+# Qt flattens curves in path operations. Work in enlarged display coordinates.
+# Keep rounded polygon ribbons at a lower scale. Qt creates a large
+# number of nearly coincident edges if these are stroked at stock scale.
+_SCALE = QTransform.fromScale(64, 64)
+_CORE = QTransform.fromScale(16, 16)
+_TO_STOCK = _CORE.inverted()[0] * _SCALE
+_UNSCALE = _SCALE.inverted()[0]
+
+
+def display_sweep(insert, c):
+    """Temporary mask in enlarged Qt coordinates. Never used for planning."""
+    if isinstance(insert, Drill):
+        return _SCALE.map(section(insert.sweep(c)))
+    if len(insert.core) > 1 and c.center is None:
+        return _SCALE.map(path(linear_hull(insert, c).outline()))
+    rounded = QPainterPathStroker()
+    rounded.setWidth(2 * insert.radius * _SCALE.m11())
+    rounded.setCapStyle(Qt.PenCapStyle.RoundCap)
+    rounded.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    if len(insert.core) == 1:
+        rounded.setCurveThreshold(0.001)
+        return rounded.createStroke(_SCALE.map(path([c.translate(insert.core[0])])))
+    # Use the kernel sweep's own arc boundaries. Combine the core patches
+    # before rounding so internal edges never become holes in the mask.
+    rounded.setWidth(2 * insert.radius * _CORE.m11())
+    core = QPainterPath()
+    n = ceil(abs(c.sweep) / (pi / 2))
+    for i in range(n):
+        part = c.portion(i / n, (i + 1) / n)
+        for p in (part.a, part.b):
+            end = QPainterPath()
+            for j, v in enumerate(insert.core):
+                (end.lineTo if j else end.moveTo)(xy(v + p))
+            end.closeSubpath()
+            core = core.united(_CORE.map(end))
+        for ribbon in arc_ribbons(insert, part):
+            core = core.united(_CORE.map(path(ribbon)))
+    return _TO_STOCK.map(core.united(rounded.createStroke(core)))
+
+
 class Preview(QGraphicsView):
     picked = Signal(str)
 
@@ -48,7 +105,10 @@ class Preview(QGraphicsView):
         self.setTransformationAnchor(self.ViewportAnchor.AnchorUnderMouse)
         self.setBackgroundBrush(QColor("#0b151f"))
         self.auto = True
-        self.frame_items = []
+        self.mounted = None
+        self.tool_items = []
+        self.stock_item = None
+        self.record = None
         self.show_paths = False
         self.highlight = None
         self.bounds = QRectF()
@@ -84,14 +144,14 @@ class Preview(QGraphicsView):
         return item
 
     def solid(self, s, color, fill, z=0):
-        q = QPainterPath()
-        for loop in k.loops(s):
-            q.addPath(path(loop))
-        return self.draw(q, color, 1, fill, z)
+        return self.draw(section(s), color, 1, fill, z)
 
     def show_job(self, j, idx, labels=False, result=None, operation=None):
         self.scene().clear()
-        self.frame_items = []
+        self.mounted = None
+        self.tool_items = []
+        self.stock_item = None
+        self.record = None
         stock = stock_face(j.stock)
         self.solid(stock, "#6a8096", "#233443" if result is None else "#101b26", -4)
         if result and self.show_paths:
@@ -163,14 +223,45 @@ class Preview(QGraphicsView):
         if result and result.stock.history:
             self.frame(result, 0, 0)
 
-    def frame(self, result, index, fraction):
-        for item in self.frame_items:
-            self.scene().removeItem(item)
-        self.frame_items = []
+    def hide_frame(self):
+        if self.stock_item is not None:
+            self.stock_item.hide()
+        for item in self.tool_items:
+            item.hide()
+        self.record = None
+
+    def frame(self, result, index, fraction, *, playing=False):
         rec = result.stock.history[index]
         m = rec.command.tool
         pos = rec.command.path.point(fraction)
-        self.frame_items.append(self.solid(rec.frame(fraction), "#a2b4c6", "#334758", -2))
-        self.frame_items.append(self.solid(m.insert.at(pos), "#ffe39e", "#cd8d30", 4))
-        if m.holder:
-            self.frame_items.append(self.solid(m.holder.at(pos), "#555fa6c4", "#1947849a", 3))
+        if self.mounted != m:
+            for item in self.tool_items:
+                self.scene().removeItem(item)
+            self.tool_items = [self.solid(m.insert.at(0j), "#ffe39e", "#cd8d30", 4)]
+            if m.holder:
+                self.tool_items.append(self.solid(m.holder.at(0j), "#555fa6c4", "#1947849a", 3))
+            self.mounted = m
+        for item in self.tool_items:
+            item.setPos(xy(pos))
+        if self.stock_item is None:
+            self.stock_item = self.draw(QPainterPath(), "#a2b4c6", 1, "#334758", -2)
+        if self.record is not rec:
+            self.record = rec
+            self.before = section(rec.before)
+            self.cutting = bool(k.faces(rec.removed))
+        if fraction == 1:
+            stock = section(rec.after)
+        elif not self.cutting or fraction * rec.command.path.length <= k.EPS:
+            stock = self.before
+        elif playing:
+            try:
+                mask = display_sweep(m.insert, rec.command.path.portion(0, fraction))
+                stock = _UNSCALE.map(_SCALE.map(self.before).subtracted(mask))
+            except k.GeometryError:
+                stock = section(rec.frame(fraction))
+        else:
+            stock = section(rec.frame(fraction))
+        self.stock_item.setPath(stock)
+        self.stock_item.show()
+        for item in self.tool_items:
+            item.show()

@@ -536,3 +536,121 @@ def test_prepared_taper_inspection(desktop):
     assert "Nominal stock" in panel.info.text()
     assert not panel.zoom.isEnabled()
     assert panel.records["thread"][1] is None
+
+
+def test_clock_and_kernel_pause(desktop, monkeypatch):
+    from turning import kernel as k
+    from turning.desktop.scene import section, xy
+    from turning.stock import Record
+
+    app, instance = desktop
+    w = app.Window()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    history = w.result.stock.history
+    i = next(
+        i for i, r in enumerate(history) if k.faces(r.removed) and r.command.path.center is not None
+    )
+    mid = (w.times[i - 1] + w.times[i]) / 2
+    w.slider.setValue(round(100000 * mid / w.times[-1]))
+    calls = []
+    original = Record.frame
+
+    def exact(self, t):
+        calls.append(t)
+        return original(self, t)
+
+    monkeypatch.setattr(Record, "frame", exact)
+    now = [10.0]
+    monkeypatch.setattr(app, "monotonic", lambda: now[0])
+    start = w.cursor
+    insert = w.preview.tool_items[0]
+    w.speed.setCurrentIndex(w.speed.findData(2))
+    w.toggle()
+    now[0] += 0.01
+    w.tick()
+    assert w.cursor == pytest.approx(start + 2000 / w.times[-1])
+    assert not calls
+    n, f = w.timeline.locate(w.times[-1] * w.cursor / 100000)
+    assert n == i
+    assert w.preview.tool_items[0] is insert
+    assert insert.pos() == xy(history[i].command.path.point(f))
+    w.pause()
+    assert calls == pytest.approx([f])
+    assert w.preview.stock_item.path() == section(original(history[i], f))
+    w.slider.setValue(99999)
+    w.toggle()
+    now[0] += 2
+    w.tick()
+    assert not w.timer.isActive() and w.slider.value() == 100000
+    assert w.preview.stock_item.path() == section(history[-1].after)
+    w.toggle()
+    assert w.cursor == 0
+    w.refresh()
+    assert not w.timer.isActive() and w.preview.stock_item is None
+    w.close()
+
+
+def test_display_mask_tracks_kernel(desktop):
+    from math import pi
+
+    from PySide6.QtCore import QPointF
+
+    from turning import kernel as k
+    from turning.center import Drill
+    from turning.desktop.scene import _UNSCALE, display_sweep, section
+    from turning.engagement import sweep
+    from turning.tooling import mount
+
+    app, _ = desktop
+    for body in (mount(app.journal().tools[0]).insert, mount(app.bushing().tools[0]).insert):
+        for motion in (
+            k.Curve(0, 3 + 2j),
+            k.Curve.rotate(3, 0, pi / 2),
+            k.Curve.rotate(-1j, 0, -pi),
+            k.Curve.rotate(0.2, 0, 1.5 * pi),
+        ):
+            mask = _UNSCALE.map(display_sweep(body, motion))
+            ref = section(sweep(body, motion))
+            bounds = ref.boundingRect().united(mask.boundingRect())
+            missed = 0
+            for i in range(60):
+                for j in range(60):
+                    p = QPointF(
+                        bounds.left() + bounds.width() * (i + 0.5) / 60,
+                        bounds.top() + bounds.height() * (j + 0.5) / 60,
+                    )
+                    missed += mask.contains(p) != ref.contains(p)
+            # Display-only raster comparison. Paused review uses kernel geometry.
+            assert missed < 18
+    drill = Drill(2, 118, 12)
+    c = k.Curve(1, -4)
+    assert _UNSCALE.map(display_sweep(drill, c)) == section(drill.sweep(c))
+
+
+def test_failed_partial_frame_hides_old_stock_and_recovers(desktop, monkeypatch):
+    from turning import kernel as k
+    from turning.stock import Record
+
+    app, instance = desktop
+    w = app.Window()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    i = next(i for i, r in enumerate(w.result.stock.history) if k.faces(r.removed))
+    target = (w.times[i - 1] + w.times[i]) / 2
+
+    def fail(*_args):
+        raise k.GeometryError("partial sweep")
+
+    with monkeypatch.context() as m:
+        m.setattr(Record, "frame", fail)
+        w.slider.setValue(round(100000 * target / w.times[-1]))
+        assert not w.preview.stock_item.isVisible()
+        assert not w.preview.tool_items[0].isVisible()
+        assert "partial sweep" in w.statusBar().currentMessage()
+    w.slider.setValue(100000)
+    assert w.preview.stock_item.isVisible()
+    assert w.preview.tool_items[0].isVisible()
+    w.close()

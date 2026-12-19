@@ -16,7 +16,7 @@ Run `python -I -m turning.environment --desktop` in the installed environment to
 
 The proposed workflow in offline-ci.yml.example uses isolated installs. GitHub requires workflow permission to activate it. Do not add a sibling project to PYTHONPATH. The initial desktop choice is PySide6 Essentials to keep a small Qt 6 dependency and allow a clean frontend port. Existing PyQt bindings are outside the boundary. Record native and Qt redistribution terms before packaging installers.
 
-Launch with `.venv/Scripts/python -m turning.desktop.app` or `turning-cam` after installing the desktop extra. The full test suite uses that extra. F5 generates a journal review. Right-click a tree item to duplicate or modify it. Playback runs at constant physical distance per preview second, independent of spindle speed. Cancel discards an in-progress result when the kernel returns. The draft listing is for inspection only.
+Launch with `.venv/Scripts/python -m turning.desktop.app` or `turning-cam` after installing the desktop extra. The full test suite uses that extra. F5 generates a journal review. Right-click a tree item to duplicate or modify it. Playback uses nominal motion time. Feed moves follow feed per revolution and RPM. Thread moves use axial lead and RPM. Preview rapids assume 1500 mm/min. Use 0.25× to 10× for review. Timing excludes acceleration, overrides, spindle ramp-up, waiting, tool changes and freeform blocks. Cancel discards an in-progress result when the kernel returns. The draft listing is for inspection only.
 
 ## Gate evidence
 
