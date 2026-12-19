@@ -70,6 +70,11 @@ def test_regenerate_review_exactly_with_snapshot(tmp_path):
     assert "Tool snapshot" in text and "Draft SHA-256" in text
     assert sha256(text.split("\n\nDraft listing\n\n")[1].encode()).hexdigest() in text
     main([*args, "--check"])
+    setup_path = tmp_path / "setup.txt"
+    sheet_args = [str(project), str(setup_path), "--setup-only", "--catalog", str(snapshot)]
+    main(sheet_args)
+    main([*sheet_args, "--check"])
+    assert setup_path.read_text(encoding="utf-8") == text.split("\n\nDraft listing\n\n")[0] + "\n"
     with pytest.raises(SystemExit):
         main([*args[:2], "--check"])
     for old, new in [("G18", "G17"), ("Offline review", "Approved")]:
@@ -97,3 +102,62 @@ def test_count_actual_cycles_and_assumed_start_events():
         sheet = setup(r, ev)
         assert ("G83 cycles expanded" in sheet) == enabled
         assert "Assumed starts 1" in sheet
+
+
+def test_blank_condition_does_not_confuse_through_and_blind():
+    from turning.domain import Stock, Units
+    from turning.report import blank_description
+
+    s = Stock(25.4, -50.8, 0.508)
+    assert "Solid blank" in blank_description(s, Units.IN)
+    s = replace(s, pilot_diameter=6.35)
+    for bottom in (None, s.rear):
+        assert "Pilot Ø0.25 through" in blank_description(replace(s, pilot_bottom=bottom), Units.IN)
+    for bottom, label in [(0, "Z0 · depth 0.02"), (-25.4, "Z-1 · depth 1.02")]:
+        assert "Pilot Ø0.25 blind to " + label in blank_description(
+            replace(s, pilot_bottom=bottom), Units.IN
+        )
+    # A thin membrane still matters.
+    assert "blind" in blank_description(replace(s, pilot_bottom=s.rear + 0.001), Units.MM)
+
+
+def test_realized_setup_order_and_dimensions():
+    from turning.examples import manual_changes
+    from turning.report import sequence_rows
+
+    job = manual_changes()
+    spare = replace(job.tools[0], number=12, name="Spare")
+    job = replace(job, tools=(spare, *reversed(job.tools)))
+    result = generate(job)
+    assert any(s.transfer for s in result.strokes)
+    rows = list(sequence_rows(result))
+    assert [row.split()[0] for row in rows if row.startswith("T")] == ["T1", "T4", "T2", "T5", "T3"]
+    assert "No planned strokes   T12" in rows
+    assert "3. Pilot   ·   drill   ·   T4   ·   1 stroke" in rows
+    assert "11. Kerf   ·   part   ·   T3   ·   1 stroke" in rows
+    assert any("Bar Ø8   Length 40   Projection 1" in row for row in rows)
+    assert any("Width 3   Corner R0.2" in row for row in rows)
+    assert any("Ø10   Point 118.0725°   Flute length 50" in row for row in rows)
+
+
+def test_setup_event_and_tool_reuse():
+    from turning.domain import Event
+    from turning.report import sequence_rows
+
+    j = journal()
+    op = j.operations[0]
+    t = replace(j.tools[0], number=7)
+    op = replace(op, early_face=True, finish=replace(op.finish, tool=7))
+    pause = replace(
+        op,
+        id="pause",
+        name="Measure",
+        family=Family.BLOCK,
+        block=Block("M0", j.units, event=Event.PAUSE),
+    )
+    r = generate(replace(j, tools=(*j.tools, t), operations=(pause, op)))
+    lines = list(sequence_rows(r))
+    assert any("Measure   ·   custom block   ·   M0" in row for row in lines)
+    assert any("T1 → T7 → T1 → T7" in row for row in lines)
+    assert any("Nose R0.0314961   IC 0.5" in row for row in lines)
+    assert "Check custom blocks separately for handwritten tool calls." in lines

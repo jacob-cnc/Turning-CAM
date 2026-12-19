@@ -64,6 +64,14 @@ Open **Templates → Manual changes**, generate with **F5**, then open **Stock �
 
 Enter both coordinates or clear both. A blank change row inherits the default. Leaving the default blank assumes a separate starting position for each unspecified change. Generate again to review the travel and starting positions in **Setup**. Confirm the first position and re-establish the incoming tool position after every manual change. The preview cannot verify physical offsets or the swap itself.
 
+### Save a setup sheet
+
+Press **F5** and open **Setup**. Check the initial blank, including whether a pilot is through or blind. A blind pilot shows its bottom Z and depth from the stock front. The tool list follows first use. Dimensions are in project units and angles in degrees. Check Q, cutting edges, blade width, bar projection and axial reach against the mounted tools. Verify the physical offsets separately.
+
+Under **Operation order**, a sequence such as T1 → T7 → T1 → T7 means the tools return for later stages within that operation. The stroke count excludes tool-change travel and park. A tool with no planned strokes can still be called by handwritten code. Check the block notes, any declared recovery positions and envelopes, and the original routines.
+
+Choose **Report** and select **Setup sheet only** as the file type to save the sheet without the draft listing. Both options include the replay digests, stock notes and attached tool advisories. For an offline terminal export use `turning-review part.json setup.txt --setup-only`.
+
 ### Compare a saved report with its project
 
 Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Run the appropriate check below.
@@ -71,9 +79,10 @@ Save the project that generated the report. Use the same application build and, 
 ```text
 turning-review part.json review.txt --check
 turning-review part.json review.txt --check --catalog tools.json
+turning-review part.json setup.txt --check --setup-only
 ```
 
-The check regenerates the setup sheet, advisory text and guarded draft. It compares the complete report after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the project and draft with separate SHA-256 digests. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
+The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the project and draft with separate SHA-256 digests. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
 ### Reuse machine defaults
 

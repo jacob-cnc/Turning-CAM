@@ -36,6 +36,8 @@ def test_manual():
 
 
 def test_blocks():
+    from turning.report import setup
+
     j = journal()
     o = j.operations[0]
     b = replace(o, id="b", family=Family.BLOCK, block=Block("M0", Units.IN))
@@ -55,7 +57,12 @@ def test_blocks():
             unknown.block, restored_stock=j.stock, restored_pose=pose, modes_confirmed=True
         ),
     )
-    assert generate(replace(j, operations=(restored, o))).stock.shape is not None
+    result = generate(replace(j, operations=(restored, o)))
+    assert result.stock.shape is not None
+    assert "Declared work position   XØ0.475   Z0.065 in" in setup(result)
+    assert "Declared envelope   Blank Ø0.375" in setup(result)
+    pending = replace(restored, block=replace(restored.block, modes_confirmed=False))
+    assert "Declared" not in setup(generate(replace(j, operations=(pending,))))
 
 
 def test_advisories():
@@ -277,6 +284,8 @@ def test_retain_incoming_after_removal_only_declaration():
     idx = result.strokes[1].first
     assert result.stock.history[idx - 1].after is result.stock.history[idx].before
     assert setup(result).count("incoming stock retained") == 2
+    assert setup(result).count("Declared work position") == 2
+    assert "Declared envelope" not in setup(result)
     assert "unverified" in replay(result, draft(result)).limitation
     bad = replace(routine, block=replace(routine.block, restored_pose=Point(0, 1)))
     with pytest.raises(Rejected, match="pose"):

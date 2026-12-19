@@ -221,7 +221,7 @@ class Window(QMainWindow):
         <p><b>Split journal example.</b> Duplicate the operation. First select just the front cap on Zones and keep Include face and Follow entire selected region enabled. This faces the full blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock obstructing the next pass. In the second operation disable Include face and select both land zones. Select C → J and J → D for the journal without the shoulder, or leave the full finish enabled. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p><p><b>Finish selected spans.</b> On Journal, choose C and J under Finish extent to finish the face and the first half of the land. The joining arc belongs to both surfaces. With early finishing enabled, the face runs after face roughing and the arc starts the later land pass. Choose C and D instead to leave J for another operation. The two spans are approached separately. Choose the wall alone to leave face stock. Requested finish and spring passes apply to an early face as well as the later profile. Inspect the small amount of material the nose may remove next to a selected edge.</p>
         <h3>Finish extent</h3><p>Zones grant material for the whole operation. Finish extent chooses the exact surfaces to follow. On the journal, clear Follow entire selected region and pick only J → D. The whole roughing region keeps its normal schedule. Finishing starts at Z−.250 and follows the rear half of the land as far as the nose permits. Pick adjacent face and land edges together for a continuous transition. The insert may touch neighboring material within the granted zone. A missing edge or unproven exit stops generation.</p>
-        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
+        <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot dimensions, tools in first-use order, operations and remaining material, including any unreachable sharp corners. In Report, select Setup sheet only as the file type to omit the draft listing. Review any handwritten tool calls separately. The listing stops before any motion. No controller connection.</p>""")
         helpbox.append("""<h2>Spot, drill and ream · millimeters</h2>
         <p>Start with the matching template. T1 spots to Z−1.5. T2 drills to tip Z−24 in 5 mm pecks. T3 reams to Z−18 and returns at feed. Compare the conical pilot bottom with the flat end of the reamed section. The Bushing section template assumes a Ø10 through pilot. The Stepped bushing starts solid.</p>
         <h2>Blind tapped hole · nominal review</h2>
@@ -724,7 +724,10 @@ class Window(QMainWindow):
 
         if self.result is None or self.result.job != self.job:
             return
-        name, _ = QFileDialog.getSaveFileName(self, "Save offline review", "", "Review (*.txt)")
+        setup_filter = "Setup sheet only (*.txt)"
+        name, selected = QFileDialog.getSaveFileName(
+            self, "Save offline review", "", f"Full review (*.txt);;{setup_filter}"
+        )
         if name:
             try:
                 file = Path(name)
@@ -737,6 +740,7 @@ class Window(QMainWindow):
                         self.review_listing,
                         self.review_evidence,
                         self.snapshot,
+                        setup_only=selected == setup_filter,
                     ),
                     encoding="utf-8",
                     newline="\n",

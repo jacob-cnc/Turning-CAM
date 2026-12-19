@@ -43,6 +43,79 @@ def replay_notes(evidence, event_count):
     yield ""
 
 
+def blank_description(s, units):
+    def d(value):
+        return f"{units.display(value):.12g}"
+
+    pilot = "Solid blank"
+    if s.pilot_diameter:
+        hole = (
+            "through"
+            if s.pilot_bottom in (None, s.rear)
+            else (f"blind to Z{d(s.pilot_bottom)} · depth {d(s.front - s.pilot_bottom)}")
+        )
+        pilot = f"Pilot Ø{d(s.pilot_diameter)} {hole}"
+    return f"Blank Ø{d(s.diameter)}   Z {d(s.front)} to {d(s.rear)}   {pilot}   {units.value}"
+
+
+def tool_rows(t, units):
+    def d(value):
+        n = units.display(value)
+        shown = f"{n:.7f}".rstrip("0").rstrip(".")
+        return f"{n:.7g}" if n and shown in ("0", "-0") else shown
+
+    kind = t.kind.value.replace("id_", "ID ").replace("_", " ")
+    suffix = "" if t.name.casefold() == kind.casefold() else f"    {kind}"
+    yield f"T{t.number}   {t.name}{suffix}    Q{t.q}"
+    if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
+        yield f"    R{d(t.nose)}   Cutting arcs   " + arc_names(t.cutting_arcs)
+    elif t.kind in (Kind.TURN, Kind.BORE):
+        yield f"    Nose R{d(t.nose)}   IC {d(t.ic)}   Included {t.included:g}°   Mount {t.mount:g}°"
+        yield f"    Usable edges   Primary {d(t.primary)}   Secondary {d(t.secondary)}"
+    elif t.kind == Kind.DRILL:
+        yield f"    Ø{d(t.width)}   Point {t.tip_angle:.7g}°   Flute length {d(t.length)}"
+    elif t.kind == Kind.TAP:
+        hand = "Left" if t.tap_left else "Right"
+        yield f"    {hand} hand   Ø{d(t.width)}   Pitch {d(t.tap_pitch)}   Pilot Ø{d(t.tap_pilot)}"
+        yield f"    Lead length {d(t.tap_lead)}   Reach {d(t.length)}"
+    elif t.kind in (Kind.BLADE, Kind.ID_BLADE, Kind.FACE_BLADE):
+        side = "enabled" if t.lateral else "disabled"
+        yield f"    Width {d(t.width)}   Corner R{d(t.nose)}   Length {d(t.length)}   Side cutting {side}"
+    if t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE):
+        yield f"    Bar Ø{d(t.bar_diameter)}   Length {d(t.length)}   Projection {d(t.projection)}"
+
+
+def sequence_rows(r):
+    """Summarize realized strokes, including repeated tools and empty operations."""
+    from itertools import groupby
+
+    j = r.job
+    tools = {t.number: t for t in j.tools}
+    used = dict.fromkeys(s.settings.tool for s in r.strokes if not s.transfer)
+    yield f"Program tools in first-use order ({j.units.value})"
+    for number in used:
+        yield from tool_rows(tools[number], j.units)
+    if spare := [f"T{n}" for n in tools if n not in used]:
+        yield "No planned strokes   " + ", ".join(spare)
+    if r.events:
+        yield "Check custom blocks separately for handwritten tool calls."
+    yield ""
+    yield "Operation order · excludes manual-change travel and park"
+    for index, (op, (first, stop)) in enumerate(zip(j.operations, r.stroke_ranges, strict=True), 1):
+        prefix = f"{index}. {op.name}   ·   {op.family.value}"
+        if op.family == Family.BLOCK:
+            event = op.block.event
+            yield prefix + (f"   ·   {event.value}" if event else "   ·   see block notes")
+            continue
+        cuts = [s for s in r.strokes[first:stop] if not s.transfer]
+        if not cuts:
+            yield prefix + "   ·   no generated strokes"
+            continue
+        run = " → ".join(f"T{key}" for key, _ in groupby(s.settings.tool for s in cuts))
+        yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
+    yield ""
+
+
 def setup(r, evidence=None):
     j = r.job
     u = j.units
@@ -55,7 +128,7 @@ def setup(r, evidence=None):
     rows = [
         j.name + "   /   " + u.value + "   /   Offline review",
         f"Project SHA-256   {revision}",
-        f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
+        blank_description(s, u),
         "",
     ]
     if j.target != "offline" or j.limits:
@@ -69,10 +142,7 @@ def setup(r, evidence=None):
     rows.extend(transfer_summary(r))
     if evidence:
         rows.extend(replay_notes(evidence, len(r.events)))
-    for t in j.tools:
-        rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
-        if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
-            rows.append("    Cutting arcs   " + arc_names(t.cutting_arcs))
+    rows.extend(sequence_rows(r))
     for op in j.operations:
         if op.family in (Family.GROOVE, Family.RELIEF) and op.finish:
             rows.append(
@@ -117,6 +187,19 @@ def setup(r, evidence=None):
         if not event and status == "operator event":
             label += " · " + text.strip().splitlines()[0]
         rows.append(f"After {index} strokes · {op.name} · {label}")
+        b = op.block
+        if (
+            status != "operator event"
+            and b.modes_confirmed
+            and b.restored_pose
+            and (b.restored_stock or b.keep_incoming)
+        ):
+            pose = b.restored_pose
+            rows.append(
+                f"    Declared work position   XØ{u.display(2 * pose.r):.12g}   Z{u.display(pose.z):.12g} {u.value}"
+            )
+            if b.restored_stock:
+                rows.append("    Declared envelope   " + blank_description(b.restored_stock, u))
     part = next((o for o in j.operations if o.family == Family.PART), None)
     for step in r.strokes:
         c = step.settings
@@ -200,22 +283,25 @@ def with_catalog(job, sheet, snapshot):
     )
 
 
-def assemble(job, sheet, listing, evidence, snapshot=None):
+def assemble(job, sheet, listing, evidence, snapshot=None, *, setup_only=False):
     if (
         sha256(dumps(job).encode()).hexdigest() != evidence.project_sha256
         or sha256(listing.text.encode()).hexdigest() != evidence.draft_sha256
     ):
         raise ValueError("Project or listing changed after replay. Regenerate the review.")
-    return with_catalog(job, sheet, snapshot) + "\n\nDraft listing\n\n" + listing.text
+    text = with_catalog(job, sheet, snapshot)
+    if setup_only:
+        return text + "\n"
+    return text + "\n\nDraft listing\n\n" + listing.text
 
 
-def review_text(r, snapshot=None):
+def review_text(r, snapshot=None, *, setup_only=False):
     from .post import draft
     from .replay import replay
 
     listing = draft(r)
     evidence = replay(r, listing)
-    return assemble(r.job, setup(r, evidence), listing, evidence, snapshot)
+    return assemble(r.job, setup(r, evidence), listing, evidence, snapshot, setup_only=setup_only)
 
 
 def main(argv=None):
@@ -228,6 +314,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Create an inert setup and motion review")
     parser.add_argument("project", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--setup-only",
+        action="store_true",
+        help="Omit the draft listing. Keep the setup sheet, warnings and replay digests.",
+    )
     parser.add_argument(
         "--check",
         action="store_true",
@@ -246,14 +337,19 @@ def main(argv=None):
 
             raw = args.catalog.read_bytes()
             snapshot = args.catalog, decode(raw.decode("utf-8-sig")), sha256(raw).hexdigest()[:16]
-        text = review_text(generate(loads(args.project.read_text(encoding="utf-8-sig"))), snapshot)
+        text = review_text(
+            generate(loads(args.project.read_text(encoding="utf-8-sig"))),
+            snapshot,
+            setup_only=args.setup_only,
+        )
         if args.check:
             actual = args.output.read_text(encoding="utf-8")
             if actual != text:
                 parser.error(
                     "Review differs from regeneration. Check project, build, catalog and listing."
                 )
-            print("Review matches regenerated setup and draft. Machine qualification outstanding.")
+            item = "Setup sheet" if args.setup_only else "Review"
+            print(f"{item} matches regeneration. Machine qualification outstanding.")
             return
         with args.output.open("x", encoding="utf-8", newline="\n") as f:
             f.write(text)

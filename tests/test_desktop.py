@@ -1605,6 +1605,22 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     w.export()
     assert "Stale view" not in dest.read_text(encoding="utf8")
     main([str(project), str(dest), "--check", "--catalog", str(snapshot)])
+    full = dest.read_text(encoding="utf8")
+    sheet = tmp_path / "setup.txt"
+
+    def save_setup(_parent, _title, _path, filters):
+        review_filter, setup_filter = filters.split(";;")
+        assert "Full review" in review_filter and "Setup sheet only" in setup_filter
+        return str(sheet), setup_filter
+
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", save_setup)
+    w.sheet.setPlainText("Stale view")
+    w.export()
+    assert sheet.read_text(encoding="utf8") == full.split("\n\nDraft listing\n\n")[0] + "\n"
+    args = [str(project), str(sheet), "--check", "--catalog", str(snapshot)]
+    main([*args, "--setup-only"])
+    with pytest.raises(SystemExit):
+        main(args)
     w.close()
 
 
