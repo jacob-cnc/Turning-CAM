@@ -119,16 +119,30 @@ def detach(job, result, index):
 
 def block(builder, op):
     b = op.block
-    if b.units != builder.job.units or program_units(b.text) - {builder.job.units}:
+    if b.event is None and (
+        b.units != builder.job.units or program_units(b.text) - {builder.job.units}
+    ):
         raise Rejected("Inactive block. Rewrite in current job units.")
     plain = re.sub(r"\([^()\n]*\)|;[^\n]*", "", b.text).strip().upper()
-    event = plain in ("", "M0", "M00", "M1", "M01")
+    # LinuxCNC active comments may invoke embedded interpreter behavior.
+    active = re.search(r"[(;]\s*(?:py|pyrun|pyreload)\s*[,)]", b.text, re.IGNORECASE)
+    event = b.event is not None or (not active and plain in ("", "M0", "M00", "M1", "M01"))
     status = "operator event"
     if not event:
-        builder.state = builder.state.unknown()
+        incoming = builder.state
+        builder.state = incoming.unknown()
         builder.barrier = True
+        builder.pose = None
         status = "unknown stock, position and modes"
-        if b.restored_stock and b.restored_pose and b.modes_confirmed:
+        if b.keep_incoming:
+            if incoming.shape is None:
+                raise Rejected("Removal-only block needs known incoming stock")
+            builder.state = incoming
+            builder.pose = b.restored_pose.zx
+            status = (
+                "operator declared removal only, incoming stock retained, pose and modes supplied"
+            )
+        elif b.restored_stock and b.restored_pose and b.modes_confirmed:
             shape = stock_face(b.restored_stock)
             if k.faces(k.subtract(shape, builder.blank)):
                 raise Rejected("Restored envelope exceeds original setup")

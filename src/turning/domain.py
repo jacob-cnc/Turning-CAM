@@ -207,6 +207,18 @@ class Motion:
     air_only: bool = False  # feed without cutting permission
 
 
+class Event(StrEnum):
+    PAUSE = "M0"
+    OPTIONAL_STOP = "M1"
+    MIST_ON = "M7"
+    FLOOD_ON = "M8"
+    COOLANT_OFF = "M9"
+
+    @property
+    def title(self):
+        return self.name.replace("_", " ").capitalize()
+
+
 @dataclass(frozen=True, slots=True)
 class Block:
     text: str
@@ -214,6 +226,11 @@ class Block:
     restored_pose: Point | None = None
     restored_stock: Stock | None = None
     modes_confirmed: bool = False
+    event: Event | None = None
+    keep_incoming: bool = False
+
+    def unconfirmed(self):
+        return Block(self.text, self.units, event=self.event)
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,6 +297,7 @@ class Job:
     name: str = "Untitled"
     schema: int = 1
     clearance: Clearance = Clearance()
+    chuck_z: float | None = None  # work coordinates, advisory only
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,6 +316,7 @@ def issues(job: Job) -> tuple[Finding, ...]:
 
     require(job.schema == 1, "VERSION", "job", "Unsupported project revision")
     s = job.stock
+    require(job.chuck_z is None or isfinite(job.chuck_z), "CHUCK", "job", "Invalid chuck face Z")
     require(
         0 <= s.pilot_diameter < s.diameter and s.rear < s.front,
         "STOCK",
@@ -406,7 +425,22 @@ def issues(job: Job) -> tuple[Finding, ...]:
             "Provide block text only for custom blocks",
         )
         if o.block:
-            require(bool(o.block.text.strip()), "BLOCK", o.id, "Enter block text")
+            b = o.block
+            require(bool(b.text.strip()), "BLOCK", o.id, "Enter block text")
+            if b.event is not None:
+                require(
+                    isinstance(b.event, Event) and b.text == b.event.value and b == b.unconfirmed(),
+                    "EVENT",
+                    o.id,
+                    "Structured event does not match its command",
+                )
+            if b.keep_incoming:
+                require(
+                    b.restored_stock is None and b.modes_confirmed and b.restored_pose is not None,
+                    "RECOVERY",
+                    o.id,
+                    "Removal-only recovery needs a confirmed pose and modes without a replacement blank",
+                )
         require(
             (o.family == Family.THREAD) == (o.thread is not None),
             "THREAD",

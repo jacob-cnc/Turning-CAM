@@ -214,3 +214,91 @@ def test_fixed_partial_profile_keeps_its_zone_and_neighbor():
                 operations=(cap, *(replace(o, zones=cap.zones) for o in fixed.operations[1:])),
             )
         )
+
+
+def test_standard_events_and_untrusted_coolant():
+    from turning.domain import Event
+    from turning.replay import replay
+    from turning.report import setup
+
+    j = journal()
+    op = j.operations[0]
+    events = tuple(
+        replace(
+            op,
+            id=event.value,
+            name=event.title,
+            family=Family.BLOCK,
+            rough=None,
+            finish=None,
+            block=Block(event.value, Units.IN, event=event),
+        )
+        for event in Event
+    )
+    job = replace(j, units=Units.MM, operations=(*events, op, replace(events[-1], id="second")))
+    result = generate(loads(dumps(job)))
+    listing = draft(result)
+    assert len(result.events) == 6 and listing.text.count("; | M9") == 2
+    assert replay(result, listing).difference_mm2 == 0
+    assert "Flood on (M8)" in setup(result)
+    assert not any(line.startswith(("M7", "M8", "M9")) for line in listing.text.splitlines())
+    raw = replace(events[3], block=Block("M8", Units.IN))
+    with pytest.raises(Rejected, match="Restore stock"):
+        generate(replace(j, operations=(raw, op)))
+    with pytest.raises(Rejected, match="Inactive"):
+        generate(replace(j, units=Units.MM, operations=(raw, op)))
+    for text in ("M8 G0 Z0", "M9"):
+        bad = replace(raw, block=Block(text, Units.IN, event=Event.FLOOD_ON))
+        with pytest.raises(ValueError, match="EVENT"):
+            dumps(replace(j, operations=(bad, op)))
+
+
+def test_retain_incoming_after_removal_only_declaration():
+    from turning.manual import detach
+    from turning.replay import replay
+    from turning.report import setup
+
+    j = journal()
+    fixed = detach(j, generate(j), 0)
+    first, last = fixed.operations
+    pose = last.moves[0].end
+    assert first.moves[-1].end == pose
+    routine = replace(
+        j.operations[0],
+        id="call",
+        name="Deburr",
+        family=Family.BLOCK,
+        rough=None,
+        finish=None,
+        block=Block("o<deburr> call", j.units, pose, modes_confirmed=True, keep_incoming=True),
+    )
+    job = replace(fixed, operations=(first, routine, replace(routine, id="repeat"), last))
+    result = generate(loads(dumps(job)))
+    idx = result.strokes[1].first
+    assert result.stock.history[idx - 1].after is result.stock.history[idx].before
+    assert setup(result).count("incoming stock retained") == 2
+    assert "unverified" in replay(result, draft(result)).limitation
+    bad = replace(routine, block=replace(routine.block, restored_pose=Point(0, 1)))
+    with pytest.raises(Rejected, match="pose"):
+        generate(replace(job, operations=(first, bad, last)))
+    unknown = replace(routine, id="opaque", block=routine.block.unconfirmed())
+    with pytest.raises(Rejected, match="known incoming"):
+        generate(replace(job, operations=(unknown, routine, last)))
+    with pytest.raises(ValueError, match="RECOVERY"):
+        dumps(
+            replace(
+                job,
+                operations=(replace(routine, block=replace(routine.block, modes_confirmed=False)),),
+            )
+        )
+
+
+@pytest.mark.parametrize("text", ["(py, example)", ";pyrun, example", "(pyreload)"])
+def test_active_comment_requires_recovery(text):
+    job = journal()
+    op = job.operations[0]
+    raw = replace(
+        op, id="raw", family=Family.BLOCK, rough=None, finish=None, block=Block(text, job.units)
+    )
+    with pytest.raises(Rejected, match="Restore stock"):
+        generate(replace(job, operations=(raw, op)))

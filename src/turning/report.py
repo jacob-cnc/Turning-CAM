@@ -1,6 +1,7 @@
 from hashlib import sha256
 
 from . import kernel as k
+from .advisory import chuck_notes
 from .domain import Family, GrooveFinish
 from .storage import dumps
 
@@ -29,6 +30,7 @@ def setup(r, evidence=None):
         f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
         "",
     ]
+    rows.extend(chuck_notes(r))
     if evidence:
         rows.extend(
             [
@@ -63,8 +65,14 @@ def setup(r, evidence=None):
         rows.append(
             f"{evidence.sync_segments} synchronized segments · Maximum axial-equivalent phase error in draft {evidence.max_registration_error_mm:.5g} mm"
         )
-    for _, key, status, _ in r.events:
-        rows.append(f"Block {key} · {status}")
+    blocks = {o.id: o for o in j.operations if o.block}
+    for index, key, status, text in r.events:
+        op = blocks[key]
+        event = op.block.event
+        label = f"{event.title} ({event.value})" if event else status
+        if not event and status == "operator event":
+            label += " · " + text.strip().splitlines()[0]
+        rows.append(f"After {index} strokes · {op.name} · {label}")
     part = next((o for o in j.operations if o.family == Family.PART), None)
     for step in r.strokes:
         c = step.settings

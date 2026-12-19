@@ -152,6 +152,20 @@ Enable Finish and choose a finish path on the Operation tab. A separate finish t
 
 Independent paths are unpecked. For finish-only use, verify that the earlier operation already opened the groove. A blade removes intervening material throughout its swept width, including on wall plunges. Check Inspect for the actual residual and corner stock. A positive-width traverse requires lateral cutting capability. Exact blade fits collapse to a single track. Parting always follows one retained-edge track per stage. The software does not infer physical separation.
 
+## Setup reminder
+
+The optional job-level chuck face is a signed work Z. The destination setup owns it on append. Unset is distinct from Z0. The stock rear never supplies a default. For each tool and operation, minimize anchor Z over the complete recorded path, testing the negative Z extremum on each directed arc. Add the rear axial extent of the modeled insert and bar or use the axial tip. Subtract the face location. Report signed gaps below .125 in (3.175 mm), treating differences within 1e-10 mm of the boundary as equality. This calculation uses no additional stock Booleans.
+
+The guides do not change automatic fit. Very distant guides may be outside the scene. This axial reminder includes feeds, rapids and the nominal synchronized paths. It excludes unrecorded transitions and custom code and makes no radial distinction between an open spindle and a jaw. A warning never changes a path or inhibits generation.
+
+## Events and block recovery
+
+Structured pauses and coolant requests are a closed set of dimensionless events. Each event must match its exact command and cannot carry custom recovery fields. The listing records them as comments. Handwritten coolant commands retain unknown effects because [LinuxCNC coolant outputs can be wired to other functions](https://linuxcnc.org/docs/2.9/html/gcode/m-code.html). Ordinary comments and standalone M0/M1 pauses preserve stock. Python-style active comments require recovery. [LinuxCNC comment behavior](https://linuxcnc.org/docs/2.9/html/gcode/overview.html) includes active comments. The editor never runs them or expands O-words.
+
+A raw block retains its authoring units. A unit mismatch leaves it inactive until explicit review. Editing text in the mismatched editor clears unit confirmation. Text edits clear the recovery declaration. Duplicating a routine creates an independent occurrence without a confirmed pose or stock declaration. An unknown block clears the incoming pose and material confidence. To continue, supply modes, a controlled X diameter and Z, and a conservative stock envelope. The editor defaults to the setup blank when confirming a new declaration. A previously declared envelope must lie inside the blank.
+
+For operator-declared removal only, keep the known incoming section unchanged and require the same pose and mode confirmation. This cannot recover previously unknown stock. Subsequent checks can conservatively reject travel through material actually removed by the routine. A repeated routine does not subtract assumed material. Replay retains its own incoming envelope. The setup sheet distinguishes operator declarations from measured results.
+
 ## Detach to Quick Moves
 
 Generation records the start and stop stroke indexes for each operation, including empty ranges. These indexes belong to that result alone. The desktop requires a current successful generation before conversion. It uses the kernel paths translated to controlled coordinates before formatting. Each contiguous run of identical T number, feed and RPM becomes one independently editable operation. The first point is a start assumption. All subsequent positions are explicit, including approach, links, return, pecks and arc centers. Air-only feeds retain their restriction. Older Quick Moves without an air-only field keep their original cutting permission.

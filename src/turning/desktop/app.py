@@ -30,7 +30,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain import Cutting, Operation, uid
+from ..advisory import chuck_approaches
+from ..domain import Cutting, Family, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
@@ -199,6 +200,12 @@ class Window(QMainWindow):
         helpbox.append("""<h2>Thread setup</h2><p>Choose one Thread tool and RPM. Pitch means the spacing between adjacent crests. Enter pitch directly or use Enter TPI. Lead equals pitch times the number of starts. Every start uses the same usable Z span. Entry is added ahead of that span, then pullout continues toward negative Z. Enter crest and pitch diameters at the usable start. Enter taper as signed diameter change per unit toward negative Z. The gold inspection section uses ideal flats. It grants no clearance in the stock model.</p>
         <p><b>Metric ID thread.</b> T7 cuts a left-hand example on a Ø20 pilot. Pitch Ø20.9, 1.5 mm pitch, .9 mm radial depth, Z0 to Z−24. The entry begins at Z7. Reduce the pilot to Ø19 to see the preparation check. The clearance model includes the opposite wall.</p>
         <p><b>Tapered OD thread.</b> The first Quick Move uses a button to prepare the 1 in 16 diameter taper. The 14 TPI example uses T6. Remove preparation to see a crest mismatch. Dimensions illustrate the NPT angle and taper only. Obtain fit, gauge and tooling data independently. The post records drive distance, phase and hand as review comments only. Offline replay cannot qualify a spindle.</p>""")
+        helpbox.append("""<h2>Insert an event or custom block</h2>
+        <p>Right-click an operation and choose Insert event or block. For a standard setup choose Pause, Optional stop, Mist on, Flood on or Coolant off. The draft records these as comments. Verify actual machine mappings. Handwritten coolant commands remain opaque.</p>
+        <p>For a named routine choose Handwritten block, enter its text, then name it under Operation. Duplicate to make an independent copy. Confirm each occurrence separately. Rewriting text clears recovery. After a unit change rewrite or explicitly verify the text before enabling it. No automatic conversion is attempted.</p>
+        <p>A final unknown block needs no recovery. To continue, confirm the unchanged setup, modes, work coordinates and tool pose at the next entry. Confirm the conservative blank or select Removal only to retain the incoming material envelope. Use that option only when the routine cannot move the work or add material. No credit is taken for unverified cuts. An unknown incoming envelope cannot be retained.</p>""")
+        helpbox.append("""<h2>Optional chuck reminder</h2>
+        <p>Enter chuck face Z in work coordinates under Stock. Leave it blank to disable. For example, a face at Z−1.000 in puts the dashed guide at Z−.875 in. The solid amber line marks the face. Distant guides can be outside the view. Setup lists approaches closer than .125 in (3.175 mm) using the modeled insert, bar or axial tip. It includes rapid travel. A negative gap is behind the face. This does not model jaw positions, a hollow spindle, custom code or actual setup. Confirm clearance manually. The reminder never changes motion.</p>""")
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
 
@@ -228,6 +235,7 @@ class Window(QMainWindow):
         self.slider.setValue(0)
         self.code.clear()
         self.sheet.clear()
+        self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
         self.readout.setText("Z →    X Ø ↑")
 
     def populate_tree(self):
@@ -238,6 +246,10 @@ class Window(QMainWindow):
             ("operations", "Operations"),
         ]:
             root = QTreeWidgetItem(self.tree, [title])
+            if key == "stock" and self.job.chuck_z is not None:
+                root.setText(
+                    0, f"Stock   ·   Chuck Z{self.job.units.display(self.job.chuck_z):.8g}"
+                )
             entries = [self.job.stock] if key == "stock" else getattr(self.job, key)
             for i, obj in enumerate(entries):
                 name = (
@@ -348,12 +360,36 @@ class Window(QMainWindow):
             menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
             menu.addAction("Split edge or break corner", self.break_corner)
         if key == "operations":
+            menu.addAction("Insert event or block before…", lambda: self.insert_block(i))
+            if self.job.operations[i].family != Family.PART:
+                menu.addAction("Insert event or block after…", lambda: self.insert_block(i + 1))
             menu.addAction("Detach to Quick Moves…", lambda: self.detach_operation(i))
             if i:
                 menu.addAction("Move earlier", lambda: self.modify(key, i, "earlier"))
             if i + 1 < len(self.job.operations):
                 menu.addAction("Move later", lambda: self.modify(key, i, "later"))
         menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def insert_block(self, index):
+        from ..domain import Block, Event
+
+        job = self.job
+        ops = job.operations
+        event = Operation(
+            Event.PAUSE.title,
+            ops[min(index, len(ops) - 1)].profile,
+            None,
+            None,
+            family=Family.BLOCK,
+            block=Block("M0", job.units, event=Event.PAUSE),
+        )
+        proposed = replace(job, operations=ops[:index] + (event,) + ops[index:])
+        editor = Editor(self, proposed, "operations", index)
+        editor.pages.setCurrentWidget(editor.block_page)
+        editor.form.controls["family"].setEnabled(False)
+        if editor.exec() and self.job == job:
+            self.revise(editor.result_job)
+            self.tree.setCurrentItem(self.tree.topLevelItem(3).child(index))
 
     def detach_operation(self, index):
         from ..manual import detach
@@ -504,7 +540,7 @@ class Window(QMainWindow):
                     ),
                 )
             else:
-                copy = replace(v, id=uid())
+                copy = replace(v, id=uid(), block=v.block.unconfirmed() if v.block else None)
             rows.insert(i + 1, replace(copy, name=v.name + " copy"))
         elif action == "remove":
             rows.pop(i)
@@ -756,6 +792,10 @@ class Window(QMainWindow):
         review = "Review remaining stock under Inspect"
         if unfinished_grooves(w.result):
             review = "Stock remains after groove finish · Check corners and access under Inspect"
+        approaches = chuck_approaches(w.result)
+        if approaches and approaches[0].near:
+            self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup · Check chuck")
+            review = f"Check chuck · T{approaches[0].tool} move {approaches[0].move} · See Setup"
         self.statusBar().showMessage(
             f"{len(self.times)} moves    ·    {review}    ·    Offline only"
         )

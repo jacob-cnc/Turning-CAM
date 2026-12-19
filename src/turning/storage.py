@@ -11,7 +11,7 @@ from pathlib import Path
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from .domain import GrooveFinish, Job, Motion, Operation, issues
+from .domain import Block, GrooveFinish, Job, Motion, Operation, issues
 
 
 @cache
@@ -36,6 +36,10 @@ def _convert(t, v, where, reading):
         spec = _schema(t)
         if reading:
             # Preserve earlier alpha jobs without opting them into new motion.
+            if t is Block and type(v) is dict:
+                v = {"event": None, "keep_incoming": False, **v}
+            if t is Job and type(v) is dict:
+                v = {"chuck_z": None, **v}
             if t is Motion and type(v) is dict:
                 v = {"air_only": False, **v}
             if t is Operation and type(v) is dict:

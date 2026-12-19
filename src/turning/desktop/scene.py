@@ -14,6 +14,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsView
 
 from .. import kernel as k
+from ..advisory import CHUCK_MARGIN
 from ..center import Drill
 from ..domain import Family, Role
 from ..engagement import edge_ribbons, linear_hull
@@ -169,6 +170,25 @@ class Preview(QGraphicsView):
     def solid(self, s, color, fill, z=0):
         return self.draw(section(s), color, 1, fill, z)
 
+    def chuck_guides(self, job):
+        # Draw after setting fit bounds. An off-screen face must never shrink the work.
+        face = job.chuck_z
+        if face is None:
+            return
+        for z, label, style in (
+            (face, "Chuck face", Qt.PenStyle.SolidLine),
+            (face + CHUCK_MARGIN, "Chuck advisory", Qt.PenStyle.DashLine),
+        ):
+            if not self.scene().sceneRect().left() <= z <= self.scene().sceneRect().right():
+                continue
+            q = QPainterPath(QPointF(z, 0))
+            q.lineTo(z, -job.stock.diameter / 2)
+            guide = self.draw(q, "#ffa968", 1.5, z=3)
+            pen = guide.pen()
+            pen.setStyle(style)
+            guide.setPen(pen)
+            guide.setToolTip(f"{label} Z{job.units.display(z):.9g} {job.units.value}")
+
     def show_job(self, j, idx, labels=False, result=None, operation=None):
         self.scene().clear()
         self.mounted = None
@@ -241,6 +261,7 @@ class Preview(QGraphicsView):
         pad = self.bounds.width() * 0.07
         self.bounds = self.bounds.adjusted(-pad, -pad, pad, pad)
         self.scene().setSceneRect(self.bounds.adjusted(-pad * 4, -pad * 4, pad * 4, pad * 4))
+        self.chuck_guides(j)
         if self.auto:
             self.fit()
         if result and result.stock.history:

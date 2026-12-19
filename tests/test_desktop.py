@@ -814,3 +814,114 @@ def test_detach_dialog_and_undo(desktop, monkeypatch):
     w.redo()
     assert w.job == fixed
     w.close()
+
+
+def test_optional_chuck_guides_and_reminder(desktop):
+    from turning.domain import Units
+
+    app, instance = desktop
+    w = app.Window(app.journal())
+    bounds = w.preview.bounds
+
+    def guides():
+        return [i for i in w.preview.scene().items() if i.toolTip().startswith("Chuck ")]
+
+    assert not guides()
+    editor = app.Editor(w, w.job, "stock", 0)
+    editor.form.controls["chuck_z"].setText("-0.6")
+    w.revise(editor.build())
+    assert len(guides()) == 2 and w.preview.bounds == bounds
+    assert w.job.chuck_z == pytest.approx(-15.24)
+    assert "Chuck Z-0.6" in w.tree.topLevelItem(0).text(0)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.export_action.isEnabled() and len(guides()) == 2
+    tab = w.tabs.indexOf(w.sheet)
+    assert "Check chuck" in w.tabs.tabText(tab) and "Check chuck" in w.sheet.toPlainText()
+    w.revise(replace(w.job, units=Units.MM))
+    assert w.tabs.tabText(tab) == "Setup"
+    e = app.Editor(w, w.job, "stock", 0)
+    assert float(e.form.controls["chuck_z"].text()) == pytest.approx(-15.24)
+    e.form.controls["chuck_z"].clear()
+    w.revise(e.build())
+    assert not guides() and w.job.chuck_z is None
+    w.revise(replace(w.job, chuck_z=-10000))
+    assert not guides() and w.preview.bounds == bounds
+    w.revise(w.saved)
+    w.close()
+
+
+def test_event_insert_edit_repeat_and_cancel(desktop, monkeypatch):
+    from turning.domain import Event
+
+    app, _ = desktop
+    w = app.Window()
+    job = w.job
+
+    def pick(editor):
+        assert editor.pages.currentWidget() is editor.block_page
+        editor.event_picker.setCurrentIndex(editor.event_picker.findData("M8"))
+        editor.result_job = editor.build()
+        return True
+
+    monkeypatch.setattr(app.Editor, "exec", pick)
+    w.insert_block(1)
+    assert w.job.operations[1].block.event == Event.FLOOD_ON
+    assert w.job.operations[1].name == "Flood on"
+    e = app.Editor(w, w.job, "operations", 1)
+    assert e.build() == w.job
+    e.event_picker.setCurrentIndex(0)
+    e.block_text.setPlainText("o<routine> call")
+    e.restore.controls["confirm"].setChecked(True)
+    e.restore.controls["retain"].setChecked(True)
+    with pytest.raises(ValueError, match="restored X"):
+        e.build()
+    e.restore.controls["x"].setText("0.5")
+    e.restore.controls["z"].setText("0")
+    w.revise(e.build())
+    assert w.job.operations[1].block.keep_incoming
+    e = app.Editor(w, w.job, "operations", 1)
+    assert e.build() == w.job
+    e.block_text.setPlainText("o<different> call")
+    assert not e.build().operations[1].block.modes_confirmed
+    w.modify("operations", 1, "duplicate")
+    a, b = w.job.operations[1:]
+    assert a.id != b.id and a.block.keep_incoming and b.block == a.block.unconfirmed()
+    w.undo()
+    w.undo()
+    w.undo()
+    assert w.job == job
+    monkeypatch.setattr(app.Editor, "exec", lambda editor: False)
+    w.insert_block(0)
+    assert w.job == job
+    w.close()
+
+
+def test_inactive_block_unit_confirmation_is_revision_specific(desktop):
+    from turning.domain import Block, Family, Units
+
+    app, _ = desktop
+    j = app.journal()
+    op = replace(
+        j.operations[0],
+        family=Family.BLOCK,
+        block=Block("G1 Z25.4", Units.MM),
+        rough=None,
+        finish=None,
+    )
+    j = replace(j, operations=(op,))
+    w = app.Window(j)
+    e = app.Editor(w, j, "operations", 0)
+    verify = e.restore.controls["current"]
+    assert not verify.isChecked() and not verify.isHidden()
+    assert e.build().operations[0].block.units == Units.MM
+    verify.setChecked(True)
+    e.block_text.setPlainText("G1 Z1")
+    assert not verify.isChecked()
+    verify.setChecked(True)
+    changed = e.build()
+    assert changed.operations[0].block == Block("G1 Z1", Units.IN)
+    e2 = app.Editor(w, changed, "operations", 0)
+    assert e2.restore.controls["current"].isHidden()
+    w.close()

@@ -27,6 +27,7 @@ from ..domain import (
     Block,
     Cutting,
     Division,
+    Event,
     Family,
     FormType,
     GrooveFinish,
@@ -83,7 +84,7 @@ class Form(QFormLayout):
                 raw = w.text().strip()
                 if raw == initial:
                     return value
-                if not raw and (value is None or key == "part_stop"):
+                if not raw and (value is None or key in ("part_stop", "pilot_bottom", "chuck_z")):
                     return None
                 return self.u.mm(float(raw)) if numeric else mode(raw)
 
@@ -157,7 +158,7 @@ class Editor(QDialog):
         self.setWindowTitle(f"Edit {group}  ·  {job.units.value}")
         self.resize(680, 620)
         layout = QVBoxLayout(self)
-        tabs = QTabWidget()
+        self.pages = tabs = QTabWidget()
         layout.addWidget(tabs)
 
         def page(title, form):
@@ -184,6 +185,11 @@ class Editor(QDialog):
             ]:
                 f.add(key, title, getattr(v, key))
 
+            f.add("chuck_z", "Chuck face Z · optional", job.chuck_z)
+            f.controls["chuck_z"].setToolTip(
+                "Work Z. Leave blank to disable. Warn within 0.125 in (3.175 mm). "
+                "No jaw model or automatic change to travel."
+            )
             options = Form(u)
             for key, title in [
                 ("radial", "Radial positioning"),
@@ -200,6 +206,7 @@ class Editor(QDialog):
                     clearance=replace(job.clearance, **options.values()),
                     name=d.pop("name"),
                     units=d.pop("units"),
+                    chuck_z=d.pop("chuck_z"),
                     stock=replace(v, **d),
                 )
 
@@ -611,29 +618,88 @@ class Editor(QDialog):
 
             manual = QVBoxLayout()
             original = o.block
-            code = QPlainTextEdit(original.text if original else "")
-            manual.addWidget(
-                QLabel(
-                    f"Original units · {original.units.value if original else u.value}. Freeform text ends verified motion."
-                )
+            self.event_picker = picker = QComboBox()
+            picker.addItem("Handwritten block", None)
+            for event in Event:
+                picker.addItem(f"{event.title} · {event.value}", event.value)
+            if original and original.event:
+                picker.setCurrentIndex(picker.findData(original.event.value))
+            manual.addWidget(picker)
+            self.block_text = code = QPlainTextEdit(
+                original.text if original and not original.event else ""
             )
+            info = QLabel()
+            info.setWordWrap(True)
+            manual.addWidget(info)
             manual.addWidget(code)
             restore = Form(u)
-            restore.add(
-                "current",
-                "Confirmed rewritten for current units",
-                not original or original.units == u,
-            )
+            unit = original.units if original and not original.event else u
+            restore.add("current", f"Verified block values in {u.value}", unit == u)
             restore.add(
                 "confirm",
-                "Confirm modes, pose and conservative blank after block",
+                "Confirm modes, pose and material envelope",
                 bool(original and original.modes_confirmed),
             )
+            restore.add(
+                "retain",
+                "Removal only · reuse incoming stock",
+                bool(original and original.keep_incoming),
+            )
             pose = original.restored_pose if original else None
-            restore.add("x", "Restored X Ø", 2 * pose.r if pose else 0)
-            restore.add("z", "Restored Z", pose.z if pose else 0)
+            restore.add("x", "Restored X Ø", 2 * pose.r if pose else None)
+            restore.add("z", "Restored Z", pose.z if pose else None)
+            self.restore = restore
+
+            def update_block():
+                raw = picker.currentData() is None
+                code.setVisible(raw)
+                for key, w in restore.controls.items():
+                    visible = (
+                        unit != u
+                        if key == "current"
+                        else key == "confirm" or restore.readers["confirm"]()
+                    )
+                    restore.setRowVisible(w, raw and visible)
+                if raw:
+                    note = (
+                        f"Inactive {unit.value} block. Verify or rewrite all values in {u.value}."
+                        if unit != u and not restore.readers["current"]()
+                        else f"Block units · {u.value}."
+                    )
+                    info.setText(
+                        note
+                        + " To plan later motion, confirm the full blank and restored pose. Choose Removal only to keep the incoming envelope instead, provided the setup is unchanged and no material can be added."
+                    )
+                else:
+                    info.setText(
+                        "Standard event. No motion or stock change. Verify machine mappings, including coolant outputs. Recorded for review only."
+                    )
+
+            def changed_block():
+                if unit != u:
+                    restore.controls["current"].setChecked(False)
+                restore.controls["confirm"].setChecked(False)
+                restore.controls["retain"].setChecked(False)
+                update_block()
+
+            def select_event():
+                name = f.controls["name"]
+                if name.text() in {"Custom block", *(e.title for e in Event)}:
+                    name.setText(
+                        Event(picker.currentData()).title
+                        if picker.currentData()
+                        else "Custom block"
+                    )
+                changed_block()
+
+            picker.currentIndexChanged.connect(select_event)
+            code.textChanged.connect(changed_block)
+            restore.controls["current"].toggled.connect(update_block)
+            restore.controls["confirm"].toggled.connect(update_block)
             manual.addLayout(restore)
             page("Custom block", manual)
+            self.block_page = tabs.widget(tabs.count() - 1)
+            update_block()
 
             def coords(pt):
                 return (u.display(2 * pt.r), u.display(pt.z)) if pt else ("", "")
@@ -916,16 +982,30 @@ class Editor(QDialog):
                     contour(d["thread"], d["internal"])
                 d["block"] = None
                 d["moves"] = ()
-                if d["family"] == Family.BLOCK:
-                    a = restore.values()
-                    pose = Point(a["z"], a["x"] / 2) if a["confirm"] else None
+                if d["family"] == Family.BLOCK and picker.currentData():
+                    event = Event(picker.currentData())
+                    d["block"] = (
+                        original
+                        if original and original.event == event
+                        else Block(event.value, u, event=event)
+                    )
+                elif d["family"] == Family.BLOCK:
+                    a = {key: restore.readers[key]() for key in ("current", "confirm", "retain")}
+                    pose = None
+                    if a["confirm"]:
+                        x, axial = restore.readers["x"](), restore.readers["z"]()
+                        if x is None or axial is None:
+                            raise ValueError(
+                                "Enter restored X diameter and Z or clear recovery confirmation"
+                            )
+                        pose = Point(axial, x / 2)
                     stock = (
                         (
                             original.restored_stock
                             if original and original.restored_stock
                             else job.stock
                         )
-                        if pose
+                        if pose and not a["retain"]
                         else None
                     )
                     d["block"] = Block(
@@ -934,6 +1014,7 @@ class Editor(QDialog):
                         pose,
                         stock,
                         a["confirm"],
+                        keep_incoming=a["confirm"] and a["retain"],
                     )
                 if d["family"] == Family.QUICK:
                     path = []

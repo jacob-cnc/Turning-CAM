@@ -74,6 +74,10 @@ def replay(result, listing):
         for block, status in events[index]:
             if status == "operator event":
                 continue
+            if block.keep_incoming:
+                if shape is None:
+                    raise k.GeometryError("No incoming envelope to retain")
+                continue
             if not (block.restored_stock and block.restored_pose and block.modes_confirmed):
                 shape = None
             else:
@@ -138,7 +142,7 @@ def replay(result, listing):
         notes.append(
             "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified."
         )
-    if result.events:
+    if any(status != "operator event" for _, _, status, _ in result.events):
         notes.append(
             "Recorded moves only. Block effects and supplied recovery states are unverified."
         )

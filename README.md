@@ -16,6 +16,20 @@ Run `turning-check --desktop` to check generation, replay and offscreen renderin
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
+### Check an optional chuck face
+
+In **Stock**, set **Chuck face Z** in work coordinates. Leaving this field blank disables the reminder. In the inch Journal template try −.600. The solid amber line marks the chuck face and the dashed line marks the .125 in margin. Generate and open **Setup**. T1 reaches Z−.500 at move 31, leaving a .100 in axial gap. Motion stays unchanged. Check the actual jaws, spindle opening and tool assembly separately.
+
+![Journal with chuck face, advisory margin and nearest move in the status bar](examples/chuck.png)
+
+### Insert an event or a named block
+
+Right-click an operation and choose **Insert event or block**. Select a standard pause or coolant event, or choose **Handwritten block** and name the routine under **Operation**. The draft records events and block text as comments. Verify machine-specific output mappings independently.
+
+A final unknown routine needs no further input. To continue after it, confirm the post-block setup, modes, conservative blank and restored tool position. **Removal only** retains the material that existed before the routine. Use it only when the work has stayed in place and the routine cannot add material. The next entry must match the declared position. Review each copy separately.
+
+![Handwritten block with a removal-only declaration awaiting restored coordinates](examples/event.png)
+
 ### Edit generated moves
 
 Generate the journal, right-click **Face and turn** and choose **Detach to Quick Moves**. Confirm to replace it with editable groups split by tool, feed or RPM changes. Open either group and choose **Move tool** or **Quick Moves**. Use absolute tool control coordinates, including X diameters for arc centers. A **Start** row states the assumed entry point. **G0** requires clear travel. **G1 air**, **G2 air** and **G3 air** require clear travel at feed.
