@@ -9,7 +9,7 @@ from . import kernel as k
 from .cancellation import checkpoint
 from .center import CenterMount
 from .engagement import _stations, sweep
-from .tooling import Body, Mount, dot
+from .tooling import Body, Mount, SideLimit, dot
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,54 @@ class Diagnostic:
     operation: str = ""
     limiting_edge: k.Curve | None = None
     completed: tuple[tuple[str, k.Shape, k.Shape | None], ...] = ()
+
+
+@dataclass(frozen=True)
+class SideContact:
+    limit: SideLimit
+    reach: float | None = None
+    translation: complex = 0j
+
+
+def side_contact(diagnostic: Diagnostic) -> SideContact | None:
+    """Identify a split straight side, with optional local reach from nose tangency."""
+    m, c, edge = diagnostic.mount, diagnostic.curve, diagnostic.limiting_edge
+    if not isinstance(m, Mount) or c is None or edge is None:
+        return None
+    limit = next((e.limit for e in m.edges if e.limit and e.curve.translate(c.a) == edge), None)
+    if limit is None:
+        return None
+    # Translation along a straight feed has zero projection on its normal.
+    # Projecting a witness onto that normal thus recovers the position along
+    # the insert side even though each contact happened at a different time.
+    # A turning feed direction has no such invariant.
+    if c.center is not None or diagnostic.witness is None:
+        return SideContact(limit)
+    normal = 1j * c.tangent(0)
+    scale = dot(limit.direction, normal)
+    if abs(scale) <= k.EPS:
+        return SideContact(limit)
+    if scale < 0:
+        normal = -normal
+    origin = c.a + limit.tangent
+    reach = limit.usable
+    point = None
+    for arc in k.boundary(diagnostic.witness):
+        points = [arc.a, arc.b]
+        if arc.center is not None:
+            extreme = arc.center + normal * abs(arc.a - arc.center)
+            if k.fraction(arc, extreme) is not None:
+                points.append(extreme)
+        for p in points:
+            distance = dot(p - origin, normal) / abs(scale)
+            if distance > reach:
+                reach, point = distance, p
+    if point is None or reach > limit.usable + edge.length + k.EPS:
+        return SideContact(limit)
+    along = dot(point - origin - limit.direction * reach, c.tangent(0))
+    if along < -k.EPS or along > c.length + k.EPS:
+        return SideContact(limit)
+    return SideContact(limit, reach, c.tangent(0) * min(c.length, max(0, along)))
 
 
 class Rejected(k.GeometryError):

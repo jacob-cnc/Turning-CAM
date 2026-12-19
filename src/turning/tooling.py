@@ -19,9 +19,18 @@ def dot(v, w):
 
 
 @dataclass(frozen=True)
+class SideLimit:
+    side: str
+    usable: float
+    tangent: complex
+    direction: complex
+
+
+@dataclass(frozen=True)
 class Edge:
     role: str
     curve: Curve
+    limit: SideLimit | None = None
 
 
 @dataclass(frozen=True)
@@ -90,14 +99,15 @@ class EdgeLengthError(GeometryError):
 def _label(c, amount, role, reverse=False):
     if amount < 0 or amount > c.length + EPS:
         raise EdgeLengthError(role, c.length)
+    limit = SideLimit(role, amount, c.b if reverse else c.a, c.tangent(0) * (-1 if reverse else 1))
     if amount == 0:
-        return [Edge("body", c)]
+        return [Edge("body", c, limit)]
     if abs(amount - c.length) < EPS:
         return [Edge(role, c)]
     t = amount / c.length
     if reverse:
-        return [Edge("body", c.portion(0, 1 - t)), Edge(role, c.portion(1 - t, 1))]
-    return [Edge(role, c.portion(0, t)), Edge("body", c.portion(t, 1))]
+        return [Edge("body", c.portion(0, 1 - t), limit), Edge(role, c.portion(1 - t, 1))]
+    return [Edge(role, c.portion(0, t)), Edge("body", c.portion(t, 1), limit)]
 
 
 def q_shift(q: int, r: float):

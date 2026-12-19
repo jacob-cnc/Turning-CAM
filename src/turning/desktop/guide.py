@@ -184,6 +184,12 @@ allowance. Focus area enlarges small remnants. After a rejected stock check, red
 conflicting section where available. The insert is shown at segment start. Edit the tool, zone
 or sequence and regenerate. No rejected move becomes part of the listing.</p>
 
+<p>For contact beyond a straight cutting edge, pink marks the noncutting section.
+Inspect identifies the primary or secondary side and shows its usable length from nose tangency.
+On a straight feed the contact distance describes only the rejected segment. Later motion can
+require more edge. Verify the actual tool and mounting before editing a measurement. A different
+tool or cut may be needed. Curved feeds show the configured length only.</p>
+
 <p>After profile finishing, pick a remaining section in Inspect. Contact length measures how
 far that stock touches each selected finish edge along its line or arc. For example, a 0.8 mm
 nose can leave stock touching 0.8 mm of each adjacent edge at a sharp square shoulder.

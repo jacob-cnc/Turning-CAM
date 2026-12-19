@@ -107,3 +107,51 @@ def test_arc_with_both_endpoints_positive_can_reach_opposite_wall():
         state.apply([Command(path, disk, state.shape)])
     assert k.area(exc.value.witness) == pytest.approx(0.01)
     assert not state.history
+
+
+@pytest.mark.parametrize(
+    "side,usable,span", [("primary", 0.2, 2), ("secondary", 0.1, 1), ("secondary", 0, 1)]
+)
+def test_side_contact_measures_from_nose_tangency(side, usable, span):
+    from math import cos, radians, sin
+
+    from turning.stock import side_contact
+
+    tool = mount(replace(journal().tools[0], **{side: usable}))
+    feed = k.Curve(2 + 8j, -6 + 8j) if side == "primary" else k.Curve(-1 + 12j, -1 + 0j)
+    with pytest.raises(Rejected, match="Nonproductive") as caught:
+        StockState(block).apply([Command(feed, tool, block)])
+    d = caught.value.diagnostic
+    contact = side_contact(d)
+    limit, reach = contact.limit, contact.reach
+    assert limit.side == side and limit.usable == usable
+    # Stock extends span beyond the anchor across the feed. The corner
+    # consumes a projection of R sin(5 degrees) before straight contact.
+    angle = radians(5)
+    assert reach == pytest.approx((span - 0.8 * sin(angle)) / cos(angle), abs=1e-7)
+    curved = k.Curve.rotate(feed.a, feed.a + 1j, 0.2)
+    assert side_contact(replace(d, curve=curved)).reach is None
+    assert side_contact(replace(d, witness=None)).reach is None
+    assert side_contact(replace(d, limiting_edge=None)) is None
+
+
+def test_side_contact_on_internal_insert_with_rounded_stock():
+    from cmath import rect
+    from math import pi
+
+    from turning.stock import side_contact
+
+    t = replace(bushing().tools[1], primary=0.2)
+    tool = replace(mount(t), holder=None)
+    # Rounded stock maximum is between the arc endpoints.
+    path = k.Curve(2 + 6j, -6 + 6j)
+    center = -2 + 4j
+    part = k.face(k.Curve.rotate(center + rect(0.7, a), center, pi) for a in (0, pi))
+    with pytest.raises(Rejected, match="Nonproductive") as caught:
+        StockState(part).apply([Command(path, tool, part)])
+    contact = side_contact(caught.value.diagnostic)
+    limit, reach = contact.limit, contact.reach
+    point = path.a + contact.translation + limit.tangent + limit.direction * reach
+    assert point == pytest.approx(-2 + 3.3j, abs=1e-7)
+    assert limit.side == "primary"
+    assert (path.a + limit.tangent + limit.direction * reach).imag == pytest.approx(3.3, abs=1e-7)

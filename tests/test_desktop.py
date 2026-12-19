@@ -3109,3 +3109,29 @@ def test_project_rows_share_header_margin(desktop):
             for y in range(pixels.height())
         )
     w.close()
+
+
+def test_inspect_reports_local_edge_reach_in_project_units(desktop):
+    from turning import kernel as k
+    from turning.domain import Units
+    from turning.stock import Command, Rejected, StockState
+    from turning.tooling import mount
+
+    app, _ = desktop
+    original = app.journal()
+    tool = replace(original.tools[0], primary=0.2)
+    job = replace(original, tools=(tool,))
+    block = k.box(-10, 0, 0, 10)
+    cmd = Command(k.Curve(2 + 8j, -6 + 8j), mount(tool), block)
+    with pytest.raises(Rejected, match="Nonproductive") as caught:
+        StockState(block).apply([cmd])
+    w = app.Window(job)
+    for units in (Units.MM, Units.IN):
+        w.inspection.rejected(replace(job, units=units), caught.value.diagnostic)
+        text = w.inspection.info.text()
+        assert "Teal usable" in text and "Pink noncutting" in text
+        assert f"Primary usable length {units.display(0.2):.6g} {units.value}" in text
+        assert f"segment reaches {units.display(1.937648744):.6g} {units.value}" in text
+        assert w.inspection.zoom.isEnabled()
+    assert w.job == job and not w.export_action.isEnabled()
+    w.close()

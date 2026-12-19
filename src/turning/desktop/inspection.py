@@ -7,6 +7,7 @@ from .. import kernel as k
 from ..center import axial_depths
 from ..domain import Family
 from ..remaining import extent_text, sections
+from ..stock import side_contact
 from .scene import Preview, path, xy
 
 
@@ -298,10 +299,39 @@ class Inspection(QWidget):
             if error.reason == "Off-center axial envelope meets material":
                 lines.append("The travel check uses the full tool diameter through the tip.")
         if error.limiting_edge is not None:
-            self.view.draw(path([error.limiting_edge]), "#ff79bd", 4, z=5)
-            lines.append(
-                "Pink marks the noncutting edge. Check usable edge lengths and orientation."
-            )
+            detail = side_contact(error)
+            edge = error.limiting_edge
+            if detail:
+                limit, reach = detail.limit, detail.reach
+                units = job.units
+                message = (
+                    f"{limit.side.capitalize()} usable length {units.display(limit.usable):.6g} {units.value} "
+                    "from nose tangency."
+                )
+                if reach is not None:
+                    edge = edge.translate(detail.translation)
+                    if limit.usable > k.EPS:
+                        nose = error.curve.a + detail.translation + limit.tangent
+                        usable = k.Curve(nose, nose + limit.direction * limit.usable)
+                        self.view.draw(path([usable]), "#56e3d2", 3, z=7)
+                    message += f" Contact on this segment reaches {units.display(reach):.6g} {units.value}."
+                    legend = (
+                        "Teal usable · Pink noncutting"
+                        if limit.usable > k.EPS
+                        else "Pink noncutting"
+                    )
+                    lines.append(f"Edge at farthest contact on this segment · {legend}")
+                else:
+                    lines.append("Pink marks the noncutting section at segment start.")
+                lines.append(message)
+                lines.append(
+                    "Verify the measured length and mount, or review the cut and tool choice."
+                )
+            else:
+                lines.append(
+                    "Pink marks the noncutting edge. Check cutting geometry and orientation."
+                )
+            self.view.draw(path([edge]), "#ff79bd", 4, z=8)
         if error.witness is not None:
             lines.append(
                 "Red shows the conflicting section. " + extent_text(error.witness, job.units)
