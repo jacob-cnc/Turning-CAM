@@ -459,3 +459,9 @@ Windows Python 3.13.18 installed wheel 85ff5c3b96ff3f2c487bdf87d495c2ba60de45d8b
 ## Save destination and recovery
 
 Windows Python 3.13.18 installed wheel 27656ceff1a76c9262415fda9694acb1350805eb12a16d720a6733688094609f passed 98 desktop, environment, catalog, geometry and review checks. Ctrl+S action tests covered first save, editing and saving a generated project, switching to a template, undo and redo across the switch, Save as followed by redo, external replacement and relocation of a command-line project, and recovery to a separate copy. The loaded UTF-8 BOM file was fingerprinted using its original bytes. Tested conflicts left no temporary project file.
+
+## Installed template comparison and target record
+
+On Windows 11, Python 3.13.18 wheel 56885a7b4aad16ed128720e19afefa8f1b74c8ac139b0fdc218606dae3a3e5b3 matched all 60 archived cases with 4,908 moves, 1,552 stock checkpoints, maximum path bound 7.049e-11 mm and maximum diameter bound 1.390e-7 mm rounded upward. The eight nominal stock thread and tap rows retained their limitations. Twelve focused environment, template and desktop checks passed. A synthetic inch INI check included its source digest, converted rate and supplied version. A changed draft, a missing row and an added row were individually identified with nonzero status. Duplicate keys and excessive bounds were rejected.
+
+The isolated Debian 13 guest running Python 3.13.5 read the same installed modules and all 30 input digests without importing Qt first. Its separate Qt probe wrote and reread a new JSON record with the same journal digest, zero replay area difference and three sampled frames. The minimal guest lacked distribution metadata and a UTF-8 locale. Qt reported locale and offscreen sizing warnings. No real machine configuration, display or controller behavior was verified.

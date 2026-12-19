@@ -40,6 +40,7 @@ def probe() -> dict:
         "application": version("turning-cam"),
         "source_sha256": source_id(),
         "system": platform.system(),
+        "os_release": platform.release(),
         "python": platform.python_version(),
         "arch": platform.machine(),
         "binding": version("cadquery-ocp-novtk"),
@@ -106,8 +107,53 @@ def main():
     parser.add_argument(
         "--wheel", type=Path, help="Compare installed Python files and metadata with this wheel"
     )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--templates",
+        action="store_true",
+        help="Generate all bundled examples in both units without Qt",
+    )
+    group.add_argument(
+        "--compare-templates",
+        type=Path,
+        metavar="REFERENCE",
+        help="Run template checks against a prior record or template-boundaries.json",
+    )
+    parser.add_argument(
+        "--ini", type=Path, help="Read rates and digest from a self-contained LinuxCNC INI copy"
+    )
+    parser.add_argument("--linuxcnc-version", help="Operator-reported version, used with --ini")
+    parser.add_argument(
+        "--record", type=Path, help="Write a new JSON file without replacing an existing file"
+    )
     args = parser.parse_args()
+    if args.linuxcnc_version is not None and not args.ini:
+        parser.error("--linuxcnc-version requires --ini")
+    if args.record and (args.record.suffix.lower() != ".json" or args.record.exists()):
+        parser.error("Choose a new .json file for --record")
     record = probe()
+    if platform.system() == "Linux":
+        try:
+            record["distribution"] = platform.freedesktop_os_release().get("PRETTY_NAME", "unknown")
+        except OSError:
+            record["distribution"] = "unknown"
+    try:
+        if args.ini:
+            from dataclasses import asdict
+
+            from .linuxcnc import read_ini
+
+            record["ini_copy"] = asdict(read_ini(args.ini, args.linuxcnc_version or "unknown"))
+        if args.compare_templates:
+            from hashlib import sha256
+
+            from .audit import reference
+
+            raw = args.compare_templates.read_bytes()
+            expected = reference(raw)
+            record["template_reference_sha256"] = sha256(raw).hexdigest()
+    except (OSError, ValueError, OverflowError) as exc:
+        parser.error(str(exc))
     if args.wheel is not None:
         try:
             record["wheel_sha256"] = check_wheel(args.wheel)
@@ -128,7 +174,31 @@ def main():
                 shiboken=version("shiboken6"),
                 desktop=desktop_check(app),
             )
-    print(json.dumps(record, sort_keys=True))
+    if args.templates or args.compare_templates:
+        from .audit import audit, differences, totals
+
+        try:
+            observed = audit(
+                None, True, lambda name: print(f"Checking {name}", file=sys.stderr, flush=True)
+            )
+            record["templates"] = observed
+            record["template_totals"] = totals(observed)
+            if args.compare_templates:
+                record["template_differences"] = differences(expected, observed)
+        except (ValueError, RuntimeError, OverflowError) as exc:
+            parser.error(str(exc))
+    payload = json.dumps(record, sort_keys=True, allow_nan=False)
+    if args.record:
+        try:
+            with args.record.open("x", encoding="utf8", newline="\n") as f:
+                f.write(payload + "\n")
+        except OSError as exc:
+            parser.error(str(exc))
+        print(json.dumps({k: v for k, v in record.items() if k != "templates"}, sort_keys=True))
+    else:
+        print(payload)
+    if record.get("template_differences"):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

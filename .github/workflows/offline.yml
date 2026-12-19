@@ -38,6 +38,11 @@ jobs:
       - run: .venv-ci/bin/python -I -m pytest -q
       - run: .venv-ci/bin/ruff check src tests
       - run: .venv-ci/bin/ruff format --check src tests
+      - name: Compare installed templates in both units
+        if: matrix.image == '3.13-trixie' && github.event_name == 'push' && contains(github.event.head_commit.message, '[template audit]')
+        run: |
+          .venv-ci/bin/python -I -m turning.environment --desktop --wheel dist/*.whl \
+            --compare-templates evidence/template-boundaries.json --record template-check.json
   headless:
     runs-on: ubuntu-latest
     timeout-minutes: 45

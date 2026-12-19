@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 from ..advisory import chuck_approaches
 from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Job, Operation, uid
-from ..examples import bushing, journal, stepped, twin_start
+from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
 from ..playback import RAPID_MM_MIN, Timeline
@@ -47,6 +47,8 @@ from . import machine as defaults
 from .edit import Editor, change_profile
 from .inspection import Inspection
 from .scene import Preview
+
+__all__ = ["Window", "bushing", "journal", "main", "startup", "stepped", "twin_start"]
 
 
 @dataclass
@@ -710,60 +712,7 @@ class Window(QMainWindow):
             self.revise(dlg.result_job)
             self.tree.setCurrentItem(self.tree.topLevelItem(row).child(data[1]))
 
-    @staticmethod
-    def template_choices():
-        from ..examples import (
-            blended_bore,
-            bore_thread,
-            center_work,
-            divided_recesses,
-            face_groove,
-            face_taper,
-            faced_bore,
-            interrupted_groove,
-            manual_changes,
-            paired_grooves,
-            profile_groove,
-            recesses,
-            split_relief,
-            tapered_thread,
-            tapped_hole,
-            undercut_groove,
-        )
-
-        choices = {
-            "Journal": journal,
-            "Face and bore": faced_bore,
-            "Blended bore entrance": blended_bore,
-            "Face to taper": face_taper,
-            "Reverse taper": lambda: face_taper(True),
-            "Stepped bushing": stepped,
-            "Manual changes": manual_changes,
-            "Spot, drill and ream": center_work,
-            "Blind tapped hole": tapped_hole,
-            "Face groove": face_groove,
-            "OD interrupted groove": interrupted_groove,
-            "ID interrupted groove": lambda: interrupted_groove("ID"),
-            "Face interrupted groove": lambda: interrupted_groove("face"),
-            "OD paired grooves": paired_grooves,
-            "ID paired grooves": lambda: paired_grooves("ID"),
-            "Face paired grooves": lambda: paired_grooves("face"),
-            "Undercut review": undercut_groove,
-            "OD profile groove": profile_groove,
-            "ID profile groove": lambda: profile_groove("ID"),
-            "Face profile groove": lambda: profile_groove("face"),
-            "OD split relief": split_relief,
-            "ID split relief": lambda: split_relief(True),
-            "OD recesses": recesses,
-            "ID recesses": lambda: recesses(True),
-            "Divided OD recesses": divided_recesses,
-            "Divided ID recesses": lambda: divided_recesses(True),
-            "Twin start": twin_start,
-            "Metric ID thread": bore_thread,
-            "Tapered OD thread": tapered_thread,
-            "Bushing section": bushing,
-        }
-        return choices
+    template_choices = staticmethod(template_choices)
 
     def templates(self):
         job = templates.choose(self, self.template_choices())

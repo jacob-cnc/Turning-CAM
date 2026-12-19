@@ -86,11 +86,18 @@ turning-review part.json review.txt --check --catalog tools.json
 turning-review part.json setup.txt --check --setup-only
 ```
 
-The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
+The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
-For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.
+### Compare two offline installations
 
-Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
+On the first PC, run the installed checks against the reference from the same revision. The second PC can use the resulting file without a source checkout.
+
+```text
+turning-check --desktop --compare-templates evidence/template-boundaries.json --record first-pc.json
+turning-check --desktop --compare-templates first-pc.json --record second-pc.json
+```
+
+Each run regenerates all templates in both units. Allow several minutes. Leave off `--desktop` for a headless installation. Use `--templates` instead of `--compare-templates FILE` to record results without a reference. Compare the source digests separately. A match describes offline program generation and stock replay only. See the [record fields and limitations](BUILD.md#installed-offline-comparison).
 
 ### Reuse machine defaults
 

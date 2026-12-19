@@ -743,3 +743,39 @@ def manual_changes():
         park=Point(24, 36),
         changes=(Change(j.operations[2].id, 1, 1, 4, Point(22, 38)),),
     )
+
+
+def template_choices():
+    """One registry for the operator chooser and the installed offline audit."""
+    return {
+        "Journal": journal,
+        "Face and bore": faced_bore,
+        "Blended bore entrance": blended_bore,
+        "Face to taper": face_taper,
+        "Reverse taper": lambda: face_taper(True),
+        "Stepped bushing": stepped,
+        "Manual changes": manual_changes,
+        "Spot, drill and ream": center_work,
+        "Blind tapped hole": tapped_hole,
+        "Face groove": face_groove,
+        "OD interrupted groove": interrupted_groove,
+        "ID interrupted groove": lambda: interrupted_groove("ID"),
+        "Face interrupted groove": lambda: interrupted_groove("face"),
+        "OD paired grooves": paired_grooves,
+        "ID paired grooves": lambda: paired_grooves("ID"),
+        "Face paired grooves": lambda: paired_grooves("face"),
+        "Undercut review": undercut_groove,
+        "OD profile groove": profile_groove,
+        "ID profile groove": lambda: profile_groove("ID"),
+        "Face profile groove": lambda: profile_groove("face"),
+        "OD split relief": split_relief,
+        "ID split relief": lambda: split_relief(True),
+        "OD recesses": recesses,
+        "ID recesses": lambda: recesses(True),
+        "Divided OD recesses": divided_recesses,
+        "Divided ID recesses": lambda: divided_recesses(True),
+        "Twin start": twin_start,
+        "Metric ID thread": bore_thread,
+        "Tapered OD thread": tapered_thread,
+        "Bushing section": bushing,
+    }
