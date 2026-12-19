@@ -120,18 +120,21 @@ def detach(job, result, index):
     )
 
 
+def operator_event(b):
+    plain = re.sub(r"\([^()\n]*\)|;[^\n]*", "", b.text).strip().upper()
+    # LinuxCNC active comments may invoke embedded interpreter behavior.
+    active = re.search(r"[(;]\s*(?:py|pyrun|pyreload)\s*[,)]", b.text, re.IGNORECASE)
+    return b.event is not None or (not active and plain in ("", "M0", "M00", "M1", "M01"))
+
+
 def block(builder, op):
     b = op.block
     if b.event is None and (
         b.units != builder.job.units or program_units(b.text) - {builder.job.units}
     ):
         raise Rejected("Inactive block. Rewrite in current job units.")
-    plain = re.sub(r"\([^()\n]*\)|;[^\n]*", "", b.text).strip().upper()
-    # LinuxCNC active comments may invoke embedded interpreter behavior.
-    active = re.search(r"[(;]\s*(?:py|pyrun|pyreload)\s*[,)]", b.text, re.IGNORECASE)
-    event = b.event is not None or (not active and plain in ("", "M0", "M00", "M1", "M01"))
     status = "operator event"
-    if not event:
+    if not operator_event(b):
         incoming = builder.state
         builder.state = incoming.unknown()
         builder.barrier = True

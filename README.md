@@ -96,6 +96,19 @@ turning-review part.json setup.txt --check --setup-only
 
 The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
+### Reproduce a rejected cut
+
+Save the failing project. From the installed environment, give the second argument a new directory name.
+
+```text
+turning-reproduce part.json case-01
+turning-reproduce --check case-01
+```
+
+Open `case-01/job.json` in the desktop and press F5. For a rejected cut or motion recheck, **Inspect** shows the reported move and tool when available. `failure.json` records the failure, build identity, project digests and analytic sections in physical millimeters. A successful check means the same failure occurred again. If a fix changes the result, the check exits with an error.
+
+The command runs locally and can take several planning passes. It replaces names, IDs and handwritten blocks, and tries deleting unnecessary operations. It refuses to write a case if the changed job cannot reproduce the original problem. **Review both files before sharing.** Real part geometry, tool dimensions, work positions, speeds and feeds remain. Treat the copy as diagnostic material only.
+
 ### Compare two offline installations
 
 On the first PC, run the installed checks against the reference from the same revision. The second PC can use the resulting file without a source checkout.

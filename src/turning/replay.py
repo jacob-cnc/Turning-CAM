@@ -11,7 +11,7 @@ from .cancellation import checkpoint
 from .domain import Family
 from .geometry import resolve, stock_face
 from .post import TapWords, decode, verify
-from .stock import StockState
+from .stock import Diagnostic, Rejected, StockState
 from .storage import dumps
 from .tooling import mount
 
@@ -33,6 +33,54 @@ class Evidence:
     assumed_starts: int = 0
     peck_cycles: int = 0
     max_thread_depth_error_mm: float = 0.0
+
+
+class ReplayDivergence(k.GeometryError):
+    """First failed resweep. The observed shape is absent if the move was rejected."""
+
+    def __init__(
+        self,
+        reason,
+        *,
+        line,
+        move,
+        operation,
+        stroke,
+        planned,
+        decoded,
+        incoming,
+        observed,
+        bound,
+        checkpoints,
+        previous_bound,
+    ):
+        super().__init__(f"Replay line {line} failed. {reason}")
+        self.reason = str(reason)
+        self.line = line
+        self.move = move
+        self.operation = operation
+        self.stroke = stroke
+        self.planned = planned
+        self.decoded = decoded
+        self.incoming = incoming
+        self.observed = observed
+        self.checked_states = checkpoints
+        self.prior_boundary_bound_mm = previous_bound
+        # A rejected re-sweep may already carry a narrower collision witness.
+        detail = reason.diagnostic if isinstance(reason, Rejected) else None
+        self.diagnostic = Diagnostic(
+            reason=str(self),
+            stage=stroke.key,
+            movement=decoded.label,
+            operation=operation,
+            tool=stroke.settings.tool,
+            mount=decoded.tool,
+            curve=decoded.path,
+            stock=incoming,
+            witness=detail.witness if detail else None,
+            limiting_edge=detail.limiting_edge if detail else None,
+        )
+        self.path_bound_mm = bound
 
 
 def thread_depth_error(op, step, tool, path):
@@ -228,6 +276,8 @@ def replay(result, listing, *, progress=None):
             rec = original[i]
             cmd = rec.command
             decoded = replace(cmd, path=path.translate(-cmd.tool.control))
+            incoming = nominal if synchronized and cmd.label == "return" else shape
+            observed = None
             try:
                 if cmd.sync and cmd.sync.tap_reserve:
                     drift = path.length * abs(words.pitch - cmd.sync.lead) / words.pitch
@@ -245,11 +295,10 @@ def replay(result, listing, *, progress=None):
                     registration_error = max(
                         registration_error, registration(t, start, cmd, decoded.path, words)
                     )
-                if synchronized and cmd.label == "return":
-                    # Discard the scratch cut before checking the return.
-                    shape = nominal
-                state = StockState(shape).apply([decoded])
+                # Thread returns use the nominal envelope, not the scratch cut.
+                state = StockState(incoming).apply([decoded])
                 shape = state.shape
+                observed = shape
                 worst = max(worst, k.tolerance(shape))
                 if not cmd.sync and bool(k.faces(state.history[-1].removed)) != bool(
                     k.faces(rec.removed)
@@ -266,7 +315,20 @@ def replay(result, listing, *, progress=None):
                     checkpoints += 1
                     checked = (rec.after, shape)
             except k.GeometryError as exc:
-                raise k.GeometryError(f"Replay line {n} failed. {exc}") from exc
+                raise ReplayDivergence(
+                    exc,
+                    line=n,
+                    move=i + 1,
+                    operation=owner.id,
+                    stroke=stroke,
+                    planned=rec,
+                    decoded=decoded,
+                    incoming=incoming,
+                    observed=observed,
+                    checkpoints=checkpoints,
+                    previous_bound=boundary_error,
+                    bound=bound,
+                ) from exc
             processed += 1
     if processed != len(original):
         raise k.GeometryError("Unmapped motion in replay")

@@ -40,6 +40,7 @@ from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
+from ..replay import ReplayDivergence
 from ..report import assemble, setup, unfinished_grooves, with_catalog
 from ..stock import Rejected
 from ..storage import dumps, loads, save
@@ -113,7 +114,7 @@ class Worker(QThread):
             self.discard = True
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
             self.error = str(e) or type(e).__name__
-            if isinstance(e, Rejected):
+            if isinstance(e, (Rejected, ReplayDivergence)):
                 self.diagnostic = e.diagnostic
 
 

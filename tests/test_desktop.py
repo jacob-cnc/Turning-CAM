@@ -2423,3 +2423,26 @@ def test_code_editor_isolation_and_save(desktop, tmp_path, monkeypatch):
     e.use_draft()
     assert e.text.toPlainText() == "M2"
     w.close()
+
+
+def test_replay_failure_opens_inspect_without_an_export(desktop, monkeypatch):
+    from turning import kernel as k
+    from turning import replay as replay_module
+
+    app, instance = desktop
+    w = app.Window()
+
+    def reject(*args):
+        raise k.GeometryError("Injected boundary rejection")
+
+    monkeypatch.setattr(replay_module, "boundary_bound", reject)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.tabs.currentWidget() == w.inspection
+    assert "Replay line" in w.inspection.info.text()
+    assert "Injected boundary rejection" in w.inspection.info.text()
+    assert w.inspection.failure.tool == 1
+    assert not w.export_action.isEnabled() and not w.play.isEnabled()
+    assert not w.code.toPlainText() and not w.editor.draft
+    w.close()

@@ -513,3 +513,9 @@ Windows Python 3.13.18 installed wheel c3c676bc833c9621558e1b09599678239115bade9
 The installed 60-case template audit also matched every prior value except the two Metric ID thread draft hashes. Both references now reflect the hand correction. All 4,908 movements and 1,552 stock checkpoints were retained.
 
 [Run 50535768975](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50535768975) on 69a2d4d, before these spindle changes, verified the help and arc display updates. Both Debian desktop jobs passed 629 with three native skips. Headless passed 549 with 83 skips.
+
+## Operator view and local failure records
+
+[Run 50538660853](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50538660853) on 32c3d43 passed 638 tests with four skips on each Debian desktop and 555 with 87 skips headless. Windows 3.13.18 passed 87 desktop and environment tests. The installed shortcut environment followed 41 journal slider positions. The midpoint probe sampled 53 journal, internal relief and profile groove cuts. The largest distance from a differing display sample to the kernel boundary was 0.000256 mm rounded up. This sampled comparison cannot certify the whole preview. The manual spindle chooser now exposes 29 templates with 54 operations. The tapping example remains only in offline regression data and previously saved jobs.
+
+Windows 3.13.18 wheel 44f177cb5eeda55b4e689970131a3d9e7c4e68870bea00022dd704980400b9e6 passed 114 tests across environment, reproduction, replay, manual operations and desktop. A fresh CLI process reproduced a saved partial face finish followed by a land cut outside its permission. The reduced case retained two of three operations, including the prior stock change, and identified T1 at the first Z level. A second process checked the exact saved failure. Replay rejection and boundary mismatch tests inject faults. These exercise reporting only. No controller was involved.
