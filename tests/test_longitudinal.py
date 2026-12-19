@@ -1,4 +1,5 @@
 from dataclasses import replace
+from itertools import pairwise
 from math import pi
 
 import pytest
@@ -57,3 +58,20 @@ def test_divided_journal():
     assert k.symmetric_area(r.stock.shape, generate(j).stock.shape) < 1e-7
     with pytest.raises(Rejected, match="permission"):
         generate(replace(j, operations=(replace(face, zones=(a, b)), replace(land, zones=(c,)))))
+
+
+def test_counterbore_x_passes_share_front_position():
+    from turning.replay import replay
+
+    result = generate(case(2, 12, Strategy.X, 2))
+    h = result.stock.history
+    passes = [s for s in result.strokes if "/x-" in s.key]
+    assert len(passes) == 7
+    for left, right in pairwise(passes):
+        end = h[left.stop - 1].command
+        start = h[right.first].command
+        assert end.label == "return" and start.label == "approach"
+        assert end.path.b == start.path.a
+        assert end.path.a.imag == end.path.b.imag == start.path.b.imag > 0
+        assert end.path.b.real > result.job.stock.front
+    assert replay(result, draft(result)).difference_mm2 == 0

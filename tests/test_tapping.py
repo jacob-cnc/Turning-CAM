@@ -128,12 +128,12 @@ def test_tap_annotation_tampering():
     result = generate(piloted())
     good = draft(result)
     for a, b in [
-        ("Z-16.", "Z-17."),
+        ("Z-16 ", "Z-17 "),
         ("K1.5", "K1.6"),
-        ("R2.", "R1."),
+        ("R2 ", "R1 "),
         ("H0", "H1"),
         ("S200", "S300"),
-        ("X0.", "X1."),
+        ("X0 ", "X1 "),
     ]:
         assert a in good.text
         with pytest.raises(ValueError):

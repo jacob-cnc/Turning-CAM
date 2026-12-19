@@ -113,7 +113,8 @@ def test_replay_requires_matching_modal_events():
 def test_manual_changes_bushing():
     job = manual_changes()
     r = generate(job)
-    assert len(list(sites(r))) == 5 and len(r.stock.history) == 215
+    # Same five manual changes. Seven intermediate bore returns were redundant.
+    assert len(list(sites(r))) == 5 and len(r.stock.history) == 208
     assert replay(r, draft(r)).difference_mm2 == 0
     assert "Material under blade" in setup(r)
     for i, site in sites(r):

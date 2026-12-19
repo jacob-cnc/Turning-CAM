@@ -1,13 +1,14 @@
 """Front-accessible ID and OD cuts on a longitudinal closed window."""
 
 from cmath import phase
+from dataclasses import replace
 from math import pi
 
 from . import kernel as k
 from .domain import Kind, Role, Strategy
 from .finish import finish_levels
 from .geometry import incoming, resolve
-from .stock import Command, Rejected
+from .stock import Command, Rejected, StockState
 from .tooling import mount
 
 
@@ -206,6 +207,54 @@ def bore_face(p, zone, datum, rear, rim):
     if k.faces(k.subtract(k.box(z, -rim, datum.front, R), zone)):
         raise Rejected("Include the entire annular face and bore in the selected zones")
     return face, keys, wall
+
+
+def link_bore_passes(builder, first):
+    """Shorten only backtracking radial rapids at the common front clearance.
+
+    Wait until cleanup trials and optional skips are resolved. Keep the entry
+    and exit of the operation and all cutting records unchanged.
+    """
+    strokes = builder.strokes
+    if len(strokes) - first < 2:
+        return
+    history = builder.state.history
+    records = list(history[: strokes[first].first])
+    rebuilt = []
+    for s in strokes[first:]:
+        part = history[s.first : s.stop]
+        if rebuilt and rebuilt[-1].settings.tool == s.settings.tool:
+            previous = records[-1]
+            a, b = previous.command, part[0].command
+            if (
+                a.label == "return"
+                and b.label == "position"
+                and not a.feed_motion
+                and not b.feed_motion
+                and a.tool == b.tool
+                and a.path.b == b.path.a
+                and a.path.b.imag == 0
+                and a.path.a.real == a.path.b.real == b.path.b.real
+                and a.path.a.real >= builder.job.stock.front + builder.clearance.axial
+                and a.path.a.imag * b.path.b.imag > 0
+                and (a.path.a == b.path.b or abs(a.path.a - b.path.b) > k.EPS)
+                and previous.after is part[0].before
+                and rebuilt[-1].stop - rebuilt[-1].first > 1
+                and len(part) > 1
+            ):
+                start, end = a.path.a, b.path.b
+                link = ()
+                if start != end:
+                    # A shortened rapid must pass the normal insert and bar checks.
+                    cmd = replace(b, path=k.Curve(start, end))
+                    link = StockState(previous.before).apply((cmd,)).history
+                records.pop()
+                rebuilt[-1] = replace(rebuilt[-1], stop=len(records))
+                part = link + part[1:]
+        rebuilt.append(replace(s, first=len(records), stop=len(records) + len(part)))
+        records.extend(part)
+    builder.state = replace(builder.state, history=tuple(records))
+    strokes[first:] = rebuilt
 
 
 def plan(builder, op, p):
@@ -524,6 +573,7 @@ def plan(builder, op, p):
 
         return rough, trace, face_pass
 
+    first = len(builder.strokes)
     leave = op.leave_dia / 2
     if op.rough:
         rough, _, face_pass = stage(op.rough, leave)
@@ -543,4 +593,6 @@ def plan(builder, op, p):
     if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
         for index, left in finish_levels(op):
             stage(op.finish, left, finishing=True)[1](f"finish-{index}", False)
+    if op.internal:
+        link_bore_passes(builder, first)
     builder.residuals.append((op.id, k.common(builder.state.shape, zone)))

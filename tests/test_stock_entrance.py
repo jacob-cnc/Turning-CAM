@@ -96,3 +96,50 @@ def test_radial_bore_roughing_with_crossing(rounded):
     result = generate(replace(job, operations=(op,)))
     assert replay(result, draft(result)).max_boundary_bound_mm <= 0.001
     assert k.area(result.residuals[0][1]) == pytest.approx(job.tools[0].nose ** 2 * (1 - pi / 4))
+
+
+def test_radial_link_replaces_only_intermediate_center_returns(monkeypatch):
+    from turning import longitudinal
+    from turning.playback import Timeline
+
+    job = make(True, True, 0.35)
+    linked = generate(job)
+    monkeypatch.setattr(longitudinal, "link_bore_passes", lambda *_: None)
+    reference = generate(job)
+    a, b = linked.stock.history, reference.stock.history
+    assert len(a) == len(b) - len(linked.strokes) + 1
+    assert a[0].command == b[0].command
+    assert a[-1].command == b[-1].command
+
+    def feeds(history):
+        return [
+            (r.command.path, r.command.label, r.command.tool)
+            for r in history
+            if r.command.feed_motion
+        ]
+
+    assert feeds(a) == feeds(b)
+    for prev, nxt in zip(linked.strokes, linked.strokes[1:]):
+        assert prev.stop == nxt.first
+        withdraw = a[prev.stop - 1].command
+        link = a[nxt.first].command
+        assert withdraw.label == "withdraw" and withdraw.path.b == link.path.a
+        assert not link.feed_motion and link.path.a.real == link.path.b.real
+        assert min(link.path.a.imag, link.path.b.imag) > 0
+        assert not k.faces(a[nxt.first].removed)
+    assert Timeline.build(linked).ends[-1] < Timeline.build(reference).ends[-1]
+    assert k.symmetric_area(linked.stock.shape, reference.stock.shape) == 0
+    assert replay(linked, draft(linked)).difference_mm2 == 0
+
+
+def test_distinct_tool_keeps_bore_return():
+    job = make(True, False, 0.35)
+    op = job.operations[0]
+    tool = replace(job.tools[0], number=91)
+    op = replace(op, finish=replace(op.finish, tool=tool.number))
+    result = generate(replace(job, tools=(*job.tools, tool), operations=(op,)))
+    finish = result.strokes[-1]
+    history = result.stock.history
+    assert history[finish.first - 1].command.path.b.imag == 0
+    assert history[finish.first].command.path.a.imag == 0
+    assert replay(result, draft(result)).difference_mm2 == 0

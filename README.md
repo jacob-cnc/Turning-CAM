@@ -224,6 +224,8 @@ After finishing, use **Inspect** and choose an amber section. Read **Stock conta
 
 For an already faced blank, choose **ID** or **OD** and leave **Include face** off. Draw the entrance as part of the contour. The chamfer or blend can cross the stock front. Keep the theoretical corner where it belongs, even in air. The planner uses the intersection with stock and follows the compensated contour onto the axial land. Review the entrance and any remaining material at the bottom in **Inspect**.
 
+For successive passes of one ID profile with the same tool, the planner checks for radial backtracking at the front clearance plane. After withdrawing from the bore it can move directly to the next pass diameter there. The shorter rapid goes through the same stock and tool checks. The operation keeps its original entry, tool-change returns and final exit.
+
 ### Face and bore in one operation
 
 Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through pilot and 0.6 mm on the face. The contour starts at Ø40 Z0, faces inward to Ø18, bores to Z−12 and returns to Ø10. The closing edges run to the axis, up to the stock front and back to the OD. Use the full region and full finish.
