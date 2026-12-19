@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..advisory import chuck_approaches
-from ..domain import Cutting, Family, Operation, uid
+from ..domain import Family, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
@@ -40,6 +40,7 @@ from ..post import draft
 from ..report import setup, unfinished_grooves
 from ..stock import Rejected
 from ..storage import dumps, loads, save
+from . import create
 from . import machine as defaults
 from .edit import Editor, change_profile
 from .inspection import Inspection
@@ -121,7 +122,7 @@ class Window(QMainWindow):
         toolbar.addSeparator()
         action("Edit", self.edit, "Return")
         self.ids = action("Vertex IDs", self.redraw, None, True)
-        self.focus = action("Focus", lambda on: self.tree.setVisible(not on), "F11", True)
+        self.focus = action("Focus", lambda on: self.navigator.setVisible(not on), "F11", True)
         action("Fit", lambda: self.preview.fit(), "F")
         self.paths = action("Paths", self.redraw, None, True)
         self.run_action = action("Generate", self.plan, "F5")
@@ -135,7 +136,26 @@ class Window(QMainWindow):
         self.tree.setMinimumWidth(210)
         self.tree.itemDoubleClicked.connect(self.edit)
         self.tree.currentItemChanged.connect(self.select)
-        split.addWidget(self.tree)
+        self.navigator = QWidget()
+        nav = QVBoxLayout(self.navigator)
+        nav.setContentsMargins(0, 0, 0, 0)
+        actions = QHBoxLayout()
+        actions.setSpacing(2)
+        nav.addLayout(actions)
+        for label, callback, tip in [
+            ("New", create.project, "New project (Ctrl+N)"),
+            ("+ Tool", create.tool, "Add a program tool"),
+            ("+ Profile", create.profile, "Draw a closed machining profile"),
+            ("+ Op", create.operation, "Add an operation"),
+        ]:
+            button = QPushButton(label)
+            button.setToolTip(tip)
+            if label == "New":
+                button.setShortcut("Ctrl+N")
+            button.clicked.connect(lambda checked=False, fn=callback: fn(self))
+            actions.addWidget(button)
+        nav.addWidget(self.tree)
+        split.addWidget(self.navigator)
         self.tabs = QTabWidget()
         split.addWidget(self.tabs)
         split.setSizes([265, 915])
@@ -175,7 +195,10 @@ class Window(QMainWindow):
         self.code.setReadOnly(True)
         self.tabs.addTab(self.code, "Draft listing")
         helpbox = QTextBrowser()
-        helpbox.setHtml("""<h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
+        helpbox.setHtml("""<h2>Start a job</h2>
+        <p>New (Ctrl+N) opens a fresh stock definition in the current units. Check diameter, rear and front Z and the optional pilot. Undo restores the previous job. Add a tool from the example list and confirm the actual dimensions.</p>
+        <p>Use + Profile to enter a closed section. Each row ends an edge from the previous row. The first row closes the loop from the last point. Do not repeat the first point. Double-click Incoming to choose contour for a part surface or boundary for a closure. Under Divisions connect vertex IDs. Use + Op to choose this profile, operation and starting tool. For a facing and turning job select OD + face. Review the cutting data before accepting. A final part-off stays last.</p>
+        <h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
         <h3>Inspect</h3><p>Generate with F5. Inspect shows the stock immediately after each modeled operation. Select an operation from its list. Amber shows stock remaining in the target, including intentional allowance. Focus area enlarges small remnants. After a rejected stock check, red marks the conflicting section where available. The insert is shown at segment start. Edit the tool, zone or sequence and regenerate. No rejected move becomes part of the listing.</p>
         <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
         <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. On Zones, teal marks permission. On Finish extent, gold marks authored contour edges within the region or the explicit finish request. The first click replaces All. Click again to toggle or use the checkboxes. At a shared corner, zoom or pick the middle of an edge. Red marks an explicit request outside permission. These maps show intent. Check generated moves and remaining material separately.</p>
@@ -276,7 +299,14 @@ class Window(QMainWindow):
         self.export_action.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.redraw()
-        self.statusBar().showMessage("Geometry only    ·    F5 to generate a review")
+        message = "Geometry only    ·    F5 to generate a review"
+        if not self.job.operations:
+            message = (
+                "Use + Tool and + Profile to define the setup."
+                if not self.job.profiles or not self.job.tools
+                else "Use + Op to add an operation."
+            )
+        self.statusBar().showMessage(message)
 
     def redraw(self):
         self.preview.show_paths = self.paths.isChecked()
@@ -355,7 +385,15 @@ class Window(QMainWindow):
             defaults.menu(self, menu)
             menu.exec(self.tree.viewport().mapToGlobal(pos))
             return
+        if item is self.tree.topLevelItem(2) or item is self.tree.topLevelItem(3):
+            if item is self.tree.topLevelItem(2):
+                menu.addAction("Add closed profile…", lambda: create.profile(self))
+            else:
+                menu.addAction("Add operation…", lambda: create.operation(self))
+            menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         if item is self.tree.topLevelItem(1):
+            menu.addAction("Add tool…", lambda: create.tool(self))
             self.catalog_menu(menu)
             menu.exec(self.tree.viewport().mapToGlobal(pos))
             return
@@ -373,7 +411,7 @@ class Window(QMainWindow):
             menu.addSeparator()
             self.catalog_menu(menu)
         if key == "profiles":
-            menu.addAction("New profile operation", lambda: self.modify(key, i, "operation"))
+            menu.addAction("New operation…", lambda: create.operation(self))
             menu.addAction("Split edge or break corner", self.break_corner)
         if key == "operations":
             menu.addAction("Insert event or block before…", lambda: self.insert_block(i))
@@ -560,20 +598,9 @@ class Window(QMainWindow):
             rows.insert(i + 1, replace(copy, name=v.name + " copy"))
         elif action == "remove":
             rows.pop(i)
-        elif action == "operation":
-            if not j.tools:
-                self.statusBar().showMessage("Add a program tool first")
-                return
-            c = Cutting(j.tools[0].number, 0.1, 500)
-            self.revise(
-                replace(j, operations=j.operations + (Operation(v.name, v.id, c, c, face=True),))
-            )
-            return
         else:
             rows.insert(i + (-1 if action == "earlier" else 1), rows.pop(i))
         try:
-            if key in ("profiles", "tools") and not rows:
-                raise ValueError("Keep one editable template")
             self.revise(replace(j, **{key: tuple(rows)}))
         except ValueError as exc:
             self.statusBar().showMessage(str(exc))
@@ -768,6 +795,9 @@ class Window(QMainWindow):
             self.worker.discard = True
             self.worker.requestInterruption()
             self.statusBar().showMessage("Discarding pending result")
+            return
+        if not self.job.operations:
+            self.statusBar().showMessage("Add an operation before generating.")
             return
         self.clear_review()
         self.redraw()

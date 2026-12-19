@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -118,7 +119,20 @@ def grid_point(grid, row, column, units):
     return Point(coordinate(column + 1), coordinate(column))
 
 
-def table(headers, rows):
+class EdgeChoice(QStyledItemDelegate):
+    def createEditor(self, parent, option, index):
+        box = QComboBox(parent)
+        box.addItems(["contour", "boundary"] if index.column() == 3 else ["", "CW", "CCW"])
+        return box
+
+    def setEditorData(self, editor, index):
+        editor.setCurrentText(index.data())
+
+    def setModelData(self, editor, model, index):
+        model.setData(index, editor.currentText())
+
+
+def table(headers, rows, make_row=None):
     tab = QTableWidget(0, len(headers))
     tab.setHorizontalHeaderLabels(headers)
 
@@ -130,13 +144,16 @@ def table(headers, rows):
 
     for row in rows:
         append(row)
+    if make_row and not rows:
+        for _ in range(4):
+            append(make_row(tab))
     tab.resizeColumnsToContents()
     box = QVBoxLayout()
     box.addWidget(tab)
     buttons = QHBoxLayout()
     box.addLayout(buttons)
     for title, fn in [
-        ("Add row", lambda: append([""] * len(headers))),
+        ("Add row", lambda: append(make_row(tab) if make_row else [""] * len(headers))),
         ("Remove row", lambda: tab.removeRow(tab.currentRow())),
     ]:
         b = QPushButton(title)
@@ -446,8 +463,17 @@ class Editor(QDialog):
                 ]
                 for v in p.vertices
             ]
+            used = {v.id for profile in job.profiles for v in profile.vertices}
+            used.update(d.id for profile in job.profiles for d in profile.divisions)
+            used.update(x.id for x in (*job.profiles, *job.operations))
+
+            def vertex_row(tab):
+                current = used | {tab.item(i, 0).text() for i in range(tab.rowCount())}
+                number = next(n for n in range(1, len(current) + 2) if f"V{n}" not in current)
+                return [f"V{number}", "", "", "contour", "", "", ""]
+
             vertices, read = table(
-                ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows
+                ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows, vertex_row
             )
 
             from ..geometry import arc_solutions, corner
@@ -455,6 +481,11 @@ class Editor(QDialog):
 
             grid = vertices.itemAt(0).widget()
             self.grid = grid
+            for col, width in enumerate((64, 92, 92, 92, 92, 92, 63)):
+                grid.setColumnWidth(col, width)
+            for col in (3, 6):
+                grid.setItemDelegateForColumn(col, EdgeChoice(grid))
+            grid.setCurrentCell(0, 1)
             for row, v in enumerate(p.vertices):
                 remember_point(grid, row, 1, v.point)
                 remember_point(grid, row, 4, v.center)
@@ -539,17 +570,22 @@ class Editor(QDialog):
                 bar.addWidget(button)
             vertices.insertLayout(0, bar)
             name = QLineEdit(p.name)
-            vertices.insertWidget(
-                0,
-                QLabel(
-                    "Incoming edge from previous row, including last to first. Use contour or boundary."
-                ),
+            prompt = QLabel(
+                "Each row ends an edge. The first closes from the last. Choose contour for part surfaces or boundary for closure."
             )
+            prompt.setWordWrap(True)
+            vertices.insertWidget(0, prompt)
             vertices.insertWidget(0, name)
             divs, getdiv = table(
                 ["ID", "From vertex", "To vertex"], [(d.id, d.start, d.end) for d in p.divisions]
             )
             page("Closed profile", vertices)
+            self.divisions = divs.itemAt(0).widget()
+            for col in range(3):
+                self.divisions.setColumnWidth(col, 150)
+            divs.insertWidget(
+                0, QLabel("Connect two vertex IDs. A blank division ID is assigned on save.")
+            )
             page("Divisions", divs)
 
             def build():
@@ -572,6 +608,11 @@ class Editor(QDialog):
                     vertices=tuple(vs),
                     divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv()),
                 )
+                if not p.vertices:
+                    if len(q.vertices) < 3:
+                        raise ValueError("Enter at least three distinct vertices")
+                    resolve(q)
+                    return replace(job, profiles=splice(job.profiles, index, q))
                 return change_profile(self, job, p, q)
         else:
             o = job.operations[index]

@@ -17,7 +17,7 @@ def desktop():
     return app, instance
 
 
-def test_forms(desktop):
+def test_forms(desktop, monkeypatch):
     app, _instance = desktop
     w = app.Window()
     for j in (app.journal(), app.bushing()):
@@ -31,7 +31,15 @@ def test_forms(desktop):
     assert t.result_job.operations[0].rough.tool == 7
     w.modify("tools", 0, "duplicate")
     w.modify("profiles", 0, "duplicate")
-    w.modify("profiles", 1, "operation")
+    w.tree.setCurrentItem(w.tree.topLevelItem(2).child(1))
+    monkeypatch.setattr(app.create.Start, "exec", lambda d: 1)
+
+    def accept(d):
+        d.result_job = d.build()
+        return 1
+
+    monkeypatch.setattr(app.Editor, "exec", accept)
+    app.create.operation(w)
     assert len(w.job.operations) == 2
     w.modify("operations", 1, "earlier")
     assert w.job.operations[0].profile == w.job.profiles[1].id
@@ -1174,3 +1182,174 @@ def test_designation_and_mounted_view(desktop, unit):
     f["primary"].setText("0")
     assert view.scene().items() and e.build().tools[0].primary == 0
     e.close()
+
+
+def test_blank_to_journal(desktop, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+
+    from turning.geometry import resolve
+    from turning.replay import replay
+    from turning.storage import dumps, loads
+
+    app, instance = desktop
+    w = app.Window()
+    w.show()
+    instance.processEvents()
+    before = w.job
+
+    def add_row(grid):
+        button = next(
+            b for b in grid.parentWidget().findChildren(QPushButton) if b.text() == "Add row"
+        )
+        button.click()
+
+    def accept(d):
+        if hasattr(d, "grid"):
+            grid = d.grid
+            assert grid.rowCount() == 4
+            for _ in range(5):
+                add_row(grid)
+            for i, (x, z) in enumerate(
+                [
+                    (0, 0.015),
+                    (0, 0),
+                    (0.25, 0),
+                    (0.25, -0.25),
+                    (0.25, -0.5),
+                    (0.375, -0.5),
+                    (0.375, -0.25),
+                    (0.375, 0),
+                    (0.375, 0.015),
+                ]
+            ):
+                assert grid.item(i, 0).text() == f"V{i + 1}"
+                grid.item(i, 1).setText(str(x))
+                grid.item(i, 2).setText(str(z))
+                if i not in (2, 3, 4, 5):
+                    grid.item(i, 3).setText("boundary")
+            for i, (a, b) in enumerate([("V3", "V8"), ("V4", "V7")]):
+                add_row(d.divisions)
+                d.divisions.item(i, 1).setText(a)
+                d.divisions.item(i, 2).setText(b)
+        elif "diameter" in d.form.controls:
+            d.form.controls["diameter"].setText(".375")
+            d.form.controls["front"].setText(".015")
+        d.result_job = d.build()
+        return 1
+
+    monkeypatch.setattr(app.Editor, "exec", lambda d: 0)
+    app.create.project(w)
+    assert w.job == before and not w.undo_stack
+    monkeypatch.setattr(app.Editor, "exec", accept)
+    app.create.project(w)
+    assert not w.job.tools and not w.job.profiles and not w.job.operations
+    w.plan()
+    assert w.worker is None
+    assert loads(dumps(w.job)) == w.job
+    app.create.profile(w)
+    assert len(resolve(w.job.profiles[0]).zones) == 3
+    app.create.operation(w)
+    assert not w.job.operations
+    monkeypatch.setattr(app.QInputDialog, "getItem", lambda *a: ("OD turning", True))
+    app.create.tool(w)
+
+    def select(d):
+        d.face.setCurrentIndex(1)
+        return 1
+
+    monkeypatch.setattr(app.create.Start, "exec", select)
+    app.create.operation(w)
+    assert len(w.job.operations) == 1 and w.job.operations[0].face
+    result = app.generate(loads(dumps(w.job)))
+    assert len(result.stock.history) == 33
+    assert replay(result, app.draft(result)).difference_mm2 == 0
+    for _ in range(4):
+        w.undo()
+    assert w.job == before
+
+
+def test_new_tool_seeds_and_operation_sides(desktop):
+    from turning.domain import Family, Kind
+
+    app, _ = desktop
+    seeds = tuple(replace(t, number=i) for i, t in enumerate(app.create.samples().values(), 1))
+    j = replace(app.journal(), tools=seeds, operations=())
+    w = app.Window(j)
+    for i, tool in enumerate(seeds):
+        dialog = app.Editor(w, j, "tools", i)
+        assert dialog.build() == j
+    start = app.create.Start(w, 0)
+    for f in Family:
+        if f == Family.BLOCK:
+            continue
+        start.family.setCurrentIndex(start.family.findData(f.value))
+        assert start.ok.isEnabled()
+        for i in range(start.tool.count()):
+            start.tool.setCurrentIndex(i)
+            op = start.candidate()
+            assert op.family == f
+            assert (op.rough or op.finish).tool == start.tool.currentData().number
+            if f == Family.PROFILE:
+                assert op.internal == (start.tool.currentData().kind in (Kind.BORE, Kind.ID_BUTTON))
+                assert not op.face
+                start.face.setCurrentIndex(1)
+                assert start.candidate().face
+            if f in (Family.GROOVE, Family.RELIEF):
+                assert op.face == (start.tool.currentData().kind == Kind.FACE_BLADE)
+
+
+def test_add_before_part_and_cancel(desktop, monkeypatch):
+    from turning.domain import Family
+
+    app, _ = desktop
+    j = app.stepped()
+    w = app.Window(j)
+    assert j.operations[-1].family == Family.PART
+    monkeypatch.setattr(app.create.Start, "exec", lambda d: 1)
+    monkeypatch.setattr(app.Editor, "exec", lambda d: 0)
+    app.create.operation(w)
+    assert w.job == j and not w.undo_stack
+
+    def accept(d):
+        d.result_job = d.build()
+        return 1
+
+    monkeypatch.setattr(app.Editor, "exec", accept)
+    app.create.operation(w)
+    assert w.job.operations[-1] == j.operations[-1]
+    assert w.job.operations[-2].profile == j.profiles[0].id
+    assert w.tree.currentItem() == w.tree.topLevelItem(3).child(len(j.operations) - 1)
+
+    def part(d):
+        d.family.setCurrentIndex(d.family.findData(Family.PART.value))
+        return 1
+
+    monkeypatch.setattr(app.create.Start, "exec", part)
+    app.create.operation(w)
+    assert "already" in w.statusBar().currentMessage()
+    w.undo()
+    assert w.job == j
+
+
+def test_remove_last_and_recreate(desktop, monkeypatch):
+    app, _ = desktop
+    j = app.journal()
+    w = app.Window(j)
+    w.modify("tools", 0, "remove")
+    w.modify("profiles", 0, "remove")
+    assert w.job == j
+    for group in ("operations", "tools", "profiles"):
+        w.modify(group, 0, "remove")
+    assert not w.job.operations and not w.job.tools and not w.job.profiles
+    monkeypatch.setattr(app.QInputDialog, "getItem", lambda *a: ("OD turning", True))
+
+    def accept(d):
+        d.result_job = d.build()
+        return 1
+
+    monkeypatch.setattr(app.Editor, "exec", accept)
+    app.create.tool(w)
+    assert w.job.tools == j.tools
+    w.revise(replace(j, tools=(*j.tools, replace(j.tools[0], number=3))))
+    app.create.tool(w)
+    assert [t.number for t in w.job.tools] == [1, 3, 2]

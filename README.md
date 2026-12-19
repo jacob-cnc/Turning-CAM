@@ -12,6 +12,28 @@ Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtua
 
 Run `turning-check --desktop` to check generation, replay and offscreen rendering. The journal check passed on Windows and in Debian 12 and 13 guests. See [capabilities and release checks](QUALIFICATION.md) for scope and limitations. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
 
+### Draw a journal from a blank job
+
+Start in inch mode and press **New** or **Ctrl+N**. Enter a .375 diameter blank with rear Z−2 and front Z.015. Leave the pilot diameter at zero. Use **+ Tool** to add the OD turning example. Check all example values before using them in a project.
+
+Choose **+ Profile**. Add five rows to the initial four. X is diameter. Each row describes the edge ending at that vertex. Double-click **Incoming** to select the edge role. V1 closes from V9, so enter each vertex only once.
+
+|ID|X diameter|Z|Incoming|
+|---|---:|---:|---|
+|V1|0|.015|boundary|
+|V2|0|0|boundary|
+|V3|.250|0|contour|
+|V4|.250|-.250|contour|
+|V5|.250|-.500|contour|
+|V6|.375|-.500|contour|
+|V7|.375|-.250|boundary|
+|V8|.375|0|boundary|
+|V9|.375|.015|boundary|
+
+In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank for automatic assignment. Confirm the profile. Choose **+ Op**, select **Profile**, T1 and **OD + face**. Review both stages and press **F5** after accepting the operation. The offline example produces 33 moves.
+
+![Choosing the profile, tool and facing option](examples/addop.png)
+
 ### Inspect motion
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.

@@ -58,6 +58,12 @@ For a circular feed, translating a circular edge gives the sum of two radius vec
 
 Intersect the inactive patches with incoming material. The existing chronological subdivision resolves possible earlier removal before rejecting. An unresolvable geometric patch falls back to testing the entire swept corner disk, which can reject valid travel. Other kernel failures abort generation. These patches classify contact only. Stock changes still use a single Open CASCADE sweep of the full insert.
 
+## Starting a project
+
+The navigator creates independent project, tool, profile and operation candidates. A new job inherits display units and starts with example stock of 25.4 mm diameter, front Z0 and rear Z−50.8 mm. Confirm stock before the blank job replaces the working copy. Loading defaults remains optional. An empty job can be saved. Generation needs an operation.
+
+Tool examples provide editable starting dimensions and use the first available positive project number. The loaded machine catalog remains advisory. The profile editor starts with four unfilled coordinate pairs, suggests unused vertex IDs and validates the closed section before committing. The operation chooser filters starting tools by family. The full editor controls the final settings, including separate rough and finish tools. New operations go before an existing terminal part-off. Use the operation context menu to insert a custom block. Each accepted creation is one undoable revision. Canceling the editor discards the candidate.
+
 ## Editing shared profiles
 
 The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
@@ -133,6 +139,12 @@ OD and ID buttons have four independent quarter arcs. In the Z + iR plane start 
 For a circular feed, translating a circular edge gives the sum of two radius vectors and their fixed centers. Fresh contact requires positive outward normal velocity. For CCW feed the leading normals lie between the path radius and its antipode, with the opposite half for CW. Intersect that moving interval with the edge span. Split at endpoint crossings. Between events a fixed edge endpoint follows the translated path, while a moving contact limit follows a concentric arc with signed radius R ± r. An equal-radius inner limit collapses to a point. The initial and final edge sections close each patch. No chord approximation is involved.
 
 Intersect the inactive patches with incoming material. The existing chronological subdivision resolves possible earlier removal before rejecting. An unresolvable geometric patch falls back to testing the entire swept corner disk, which can reject valid travel. Other kernel failures abort generation. These patches classify contact only. Stock changes still use a single Open CASCADE sweep of the full insert.
+
+## Starting a project
+
+The navigator creates independent project, tool, profile and operation candidates. A new job inherits display units and starts with example stock of 25.4 mm diameter, front Z0 and rear Z−50.8 mm. Confirm stock before the blank job replaces the working copy. Loading defaults remains optional. An empty job can be saved. Generation needs an operation.
+
+Tool examples provide editable starting dimensions and use the first available positive project number. The loaded machine catalog remains advisory. The profile editor starts with four unfilled coordinate pairs, suggests unused vertex IDs and validates the closed section before committing. The operation chooser filters starting tools by family. The full editor controls the final settings, including separate rough and finish tools. New operations go before an existing terminal part-off. Use the operation context menu to insert a custom block. Each accepted creation is one undoable revision. Canceling the editor discards the candidate.
 
 ## Editing shared profiles
 
