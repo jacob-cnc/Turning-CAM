@@ -5,7 +5,6 @@ from dataclasses import replace
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QPen
 from PySide6.QtWidgets import (
-    QCheckBox,
     QGraphicsItem,
     QHBoxLayout,
     QLabel,
@@ -18,6 +17,7 @@ from PySide6.QtWidgets import (
 from .. import kernel as k
 from ..domain import Division, Profile, Role, uid
 from ..geometry import incoming, resolve, stock_face
+from .check import Check
 from .scene import Preview, path, xy
 
 
@@ -113,9 +113,9 @@ class ProfilePreview(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()
-        self.ids = QCheckBox("Vertex IDs")
+        self.ids = Check("Vertex IDs")
         self.ids.setChecked(True)
-        self.blank = QCheckBox("Stock")
+        self.blank = Check("Stock")
         self.blank.setChecked(True)
         row.addWidget(self.ids)
         row.addWidget(self.blank)

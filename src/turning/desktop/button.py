@@ -2,9 +2,10 @@
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
 
 from ..tooling import ARC_NAMES
+from .check import Check
 
 
 class Dial(QWidget):
@@ -42,7 +43,7 @@ class ButtonArcs(QWidget):
         super().__init__()
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
-        self.boxes = [QCheckBox(label) for label in ARC_NAMES]
+        self.boxes = [Check(label) for label in ARC_NAMES]
         self.dial = Dial(self.boxes)
         grid.addWidget(self.dial, 0, 1, 2, 1)
         for i, box in enumerate(self.boxes):

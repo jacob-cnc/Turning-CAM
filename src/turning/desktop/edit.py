@@ -46,6 +46,7 @@ from ..geometry import rebind, rebind_edges, resolve
 from ..kernel import GeometryError
 from ..storage import dumps
 from ..tooling import mount
+from .check import Check, CheckLabel
 from .coverage import Coverage
 
 
@@ -70,7 +71,7 @@ class Form(QFormLayout):
             def read():
                 return mode[w.currentIndex()][1]
         elif type(value) == bool:
-            w = QCheckBox()
+            w = Check()
             w.setChecked(value)
             read = w.isChecked
         else:
@@ -92,7 +93,7 @@ class Form(QFormLayout):
 
         self.controls[key] = w
         self.readers[key] = read
-        self.addRow(label, w)
+        self.addRow(CheckLabel(label, w) if isinstance(w, Check) else label, w)
 
     def values(self):
         return {key: reader() for key, reader in self.readers.items()}

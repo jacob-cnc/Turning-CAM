@@ -1784,3 +1784,30 @@ def test_annulus_scope_picker_keeps_floor_unselected(desktop):
     dlg.reject()
     assert w.job == j
     w.close()
+
+
+def test_form_checkbox_caption_keyboard_and_accessibility(desktop):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    app, instance = desktop
+    w = app.Window()
+    d = app.Editor(w, w.job, "operations", 0)
+    d.show()
+    instance.processEvents()
+    form = d.form
+    box = form.controls["early_face"]
+    caption = form.labelForField(box)
+    assert box.accessibleName() == caption.text()
+    assert not box.isChecked() and box.height() >= 24
+    QTest.mouseClick(caption, Qt.MouseButton.LeftButton)
+    assert box.isChecked() and box.hasFocus()
+    QTest.keyClick(box, Qt.Key.Key_Space)
+    assert not box.isChecked()
+    box.setDisabled(True)
+    QTest.mouseClick(caption, Qt.MouseButton.LeftButton)
+    assert not box.isChecked()
+    caption.setText("New mode")
+    assert box.accessibleName() == "New mode"
+    d.reject()
+    w.close()
