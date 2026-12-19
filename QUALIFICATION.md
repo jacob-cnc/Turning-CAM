@@ -547,3 +547,9 @@ The Windows Python 3.13.18 wheel cc502284d2fb887042050527f4479659166e330eea9e268
 [Stock checks](tests/test_stock.py) exercise a 0.4 mm radius disk on two reversed, reflected near-axis paths. The old parent-circle minimum rejected both despite the actual center remaining at radius 0.12 mm or above. Independent probes check both sides of the calculated outside arc at four Z stations. The negative control reaches radius −0.33849 mm between two endpoints at positive radius 0.15 mm and still rejects the 0.01 mm² opposite-wall witness. This verifies the traveled-arc test on synthetic geometry only.
 
 [The previous run](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50543433310) passed both Debian desktop jobs. The headless checkout could not connect to GitHub before testing.
+
+### Entrances across the stock face
+
+[Stock entrance tests](tests/test_stock_entrance.py) cover ID and OD with a 1 mm chamfer or radius on a theoretical corner at Z0, Z+0.35 or Z+1.5 relative to a Z0 blank. The break begins at the face, crosses it or lies entirely in air. Independent radial probes on both sides of the expected contour check the entrance and wall. Each case checks the residual against the area left by a round nose in the rear corner. Where the break cuts material, the finish retains circular motion at the expected center. Two additional ID cases cover X roughing through a clipped entrance. An explicit facing request still requires an authored face and cannot silently turn into a bore alone.
+
+Windows Python 3.13.18 wheel d54c5dc5e49d30e2118b293c1de506a1b6c74cb8cd855c920f5aea3cc4789938 passed 192 desktop, profile, face, finish and entrance tests plus the two additional X roughing cases. These are offline checks for a single front-accessible entrance followed by an axial land. Multi-opening contours and arbitrary undercuts are outside this evidence.

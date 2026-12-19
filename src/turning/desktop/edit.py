@@ -1063,6 +1063,11 @@ class Editor(QDialog):
             f.addRow(self.kerf)
             f.add("chip_break", "Chip withdrawal · 0 full return", o.chip_break)
             f.add("face", "Include face", o.face)
+            self.face_hint = QLabel(
+                "A bore entrance chamfer or radius is part of the ID profile. Enable Include face only for a radial facing cut from stock OD."
+            )
+            self.face_hint.setWordWrap(True)
+            f.addRow(self.face_hint)
             f.add("early_face", "Finish face before profile roughing", o.early_face)
             f.add("strategy", "Roughing direction", o.strategy, [(x.value, x) for x in Strategy])
             self.radial_note = QLabel(
@@ -1536,6 +1541,7 @@ class Editor(QDialog):
                     "peck": patterned or active in (Family.DRILL, Family.SPOT),
                 }.items():
                     owners.get(key, f).setRowVisible(f.controls[key], visible)
+                f.setRowVisible(self.face_hint, surface and f.readers["internal"]())
                 f.labelForField(f.controls["face"]).setText(
                     "Face groove" if groove else "Include face"
                 )
@@ -1587,6 +1593,7 @@ class Editor(QDialog):
             f.controls["counted"].toggled.connect(toggle)
             f.controls["cleanup"].toggled.connect(toggle)
             f.controls["face"].toggled.connect(toggle)
+            f.controls["internal"].toggled.connect(toggle)
             toggle()
 
             def build():

@@ -214,6 +214,10 @@ The first operation leaves the face at Z0.20. The second roughs to Z0.08, then Z
 
 For OD profiles, Z roughing advances by radial depth and X roughing advances by axial depth. The first X plunge accounts for any face allowance still present. A previous OD cut can reduce the starting diameter. Setup lists face levels and actual cuts. If the face is already clear, roughing that face is skipped. Requested finishing and spring passes remain.
 
+### Chamfer or radius at the stock face
+
+For an already faced blank, choose **ID** or **OD** and leave **Include face** off. Draw the entrance as part of the contour. The chamfer or blend can cross the stock front. Keep the theoretical corner where it belongs, even in air. The planner uses the intersection with stock and follows the compensated contour onto the axial land. Review the entrance and any remaining material at the bottom in **Inspect**.
+
 ### Face and bore in one operation
 
 Choose **Templates → Face and bore**. The blank is Ø40 mm with a Ø10 through pilot and 0.6 mm on the face. The contour starts at Ø40 Z0, faces inward to Ø18, bores to Z−12 and returns to Ø10. The closing edges run to the axis, up to the stock front and back to the OD. Use the full region and full finish.

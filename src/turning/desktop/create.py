@@ -122,6 +122,12 @@ class Start(QDialog):
         self.face.addItem("Face groove" if kind == Kind.FACE_BLADE else side)
         if self.family.currentData() == Family.PROFILE:
             self.face.addItem(side + " + face")
+            if side == "ID":
+                self.hint.setText(
+                    "ID includes entrance chamfers and blends.\nID + face also cuts radially from the stock OD."
+                )
+            else:
+                self.hint.setText("Review stages, tools and cutting data in the next window.")
 
     def choose(self):
         family = Family(self.family.currentData())

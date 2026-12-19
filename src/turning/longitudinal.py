@@ -27,13 +27,48 @@ def limits(s, side):
     )
 
 
-def wall_path(shape, zfront, rear, extra, side, limit, pilot=None):
+def entrance_point(profile, kept, z, side):
+    """Return the physical intersection of the stock face and the flared contour.
+
+    A boundary drawn ahead of stock contributes no face material. Use the
+    kernel-trimmed end of the radial face, not the original vertex in air.
+    A straight cylinder still enters directly along its compensated land.
+    """
+    contours = [
+        incoming(profile, i) for i, v in enumerate(profile.vertices) if v.role == Role.CONTOUR
+    ]
+    candidates = []
+    for edge in k.boundary(kept):
+        if edge.center is not None or max(abs(pt.real - z) for pt in (edge.a, edge.b)) > k.EPS:
+            continue
+        point = max((edge.a, edge.b), key=lambda pt: side * pt.imag)
+        for c in contours:
+            if k.fraction(c, point) is None:
+                continue
+            # Ignore a chamfer ending exactly at the stock front or a
+            # coincident face return. There must be real depth behind it.
+            if not any(
+                v.real < z - k.EPS and side * (v.imag - point.imag) > k.EPS
+                for v in k.curve_extrema(c)
+            ):
+                continue
+            if not any(abs(point - other) <= k.EPS for other in candidates):
+                candidates.append(point)
+    if len(candidates) > 1:
+        raise Rejected("Multiple entrances meet the stock face. Select one machining zone.")
+    return candidates[0] if candidates else None
+
+
+def wall_path(shape, zfront, rear, extra, side, limit, pilot=None, *, mouth=None):
     # A front land running toward the chuck. Advance along the offset until the
     # terminal shoulder, or a through bore's permission boundary.
     for loop in k.loops(shape):
         for chain in (loop, tuple(e.reversed() for e in reversed(loop))):
             for i, c in enumerate(chain):
-                if abs(c.a.real - zfront) > k.EPS or abs(c.tangent(0) + 1) > k.EPS:
+                if mouth is not None:
+                    if abs(c.a - (mouth + extra)) > k.EPS or abs(c.tangent(0) - side * 1j) > k.EPS:
+                        continue
+                elif abs(c.a.real - zfront) > k.EPS or abs(c.tangent(0) + 1) > k.EPS:
                     continue
                 if side * c.a.imag >= limit - k.EPS:
                     continue
@@ -136,7 +171,7 @@ def bore_face(p, zone, datum, rear, rim):
     ]
     if len(candidates) != 1:
         raise Rejected(
-            "Define one radial face from stock OD inward to the bore, behind the stock front"
+            "Define one radial face from stock OD inward to the bore, behind the stock front. For an entrance chamfer or blend alone, turn off Include face."
         )
     first = candidates[0]
     face = None
@@ -187,7 +222,11 @@ def plan(builder, op, p):
         return
     rear, front, limit = limits(zone, side)
     datum = builder.job.stock
-    if op.face and abs(front - datum.front) > k.EPS:
+    if op.face and front > datum.front + k.EPS:
+        raise Rejected(
+            "The profile extends ahead of stock. Turn off Include face to machine a bore entrance only. For facing, define the radial cut from stock OD and close at the stock front."
+        )
+    if op.face and front < datum.front - k.EPS:
         raise Rejected("Include the stock front in the selected ID face")
     if front < datum.front - k.EPS and has_front_wall(p, zone, front, side):
         from .recess import plan as recess_plan
@@ -224,7 +263,8 @@ def plan(builder, op, p):
         and (op.finish_edges is None or face_keys.intersection(op.finish_edges))
     )
     early_complete = early and (op.finish_edges is None or face_keys.issubset(op.finish_edges))
-    wall_front = face.a.real if face else front
+    wall_front = face.a.real if face else min(front, datum.front)
+    mouth = entrance_point(p, kept, wall_front, side) if not face else None
 
     def stage(settings, leave, *, finishing=False):
         t = builder.tools[settings.tool]
@@ -248,7 +288,23 @@ def plan(builder, op, p):
             side,
             limit + t.nose,
             datum.pilot_diameter / 2 if face and datum.pilot_diameter else None,
+            mouth=mouth,
         )
+        # Roughing levels reference the cylindrical wall. Only the trace and
+        # station queries follow the compensated entrance above that wall.
+        entrance = ()
+        if mouth is not None:
+            split = next(
+                (
+                    n
+                    for n, c in enumerate(walls)
+                    if c.center is None and abs(c.tangent(0) + 1) < k.EPS
+                ),
+                None,
+            )
+            if split is None:
+                raise Rejected("No axial land behind the entrance.")
+            entrance, walls = walls[:split], walls[split:]
         target = side * walls[0].a.imag
         compound = face is not None and abs(face.b - wall) > k.EPS
         if face and abs(walls[0].a - (wall - extra * 1j)) > k.EPS:
@@ -331,7 +387,7 @@ def plan(builder, op, p):
             if finishing and op.finish_edges:
                 from .finish import restricted
 
-                path = finish_path()
+                path = (*entrance, *finish_path())
                 if face:
                     path = (*face_lead(), *path)
                 return restricted(
@@ -349,11 +405,12 @@ def plan(builder, op, p):
                     split_face_z=wall_front + extra if early else None,
                     early_pass=early_pass,
                 )
-            y = target
+            y = side * entrance[0].a.imag if entrance else target
             seq = [
                 (pos(zsafe, y), "position"),
                 (pos(zsafe - cl.axial + cl.approach, y), "approach"),
-                (walls[0].a, "cut"),
+                (entrance[0].a if entrance else walls[0].a, "cut"),
+                *((c, "cut") for c in entrance),
             ]
             if face:
                 z = wall_front + extra
@@ -385,7 +442,7 @@ def plan(builder, op, p):
             # Schedule against the live roughable stock after the face stages.
             # Keep original entry clearance for withdrawals and repeat finishes.
             _, current_front, current_rim = limits(remaining, side)
-            stations = (*face_lead()[1:], *walls) if compound else walls
+            stations = (*face_lead()[1:], *walls) if compound else (*entrance, *walls)
             if op.strategy == Strategy.Z:
                 finish_y = extra - face.b.imag if compound else target
                 if compound:

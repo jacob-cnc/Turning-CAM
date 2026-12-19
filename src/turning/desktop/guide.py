@@ -397,6 +397,11 @@ Drilling cycles become individual moves. Reaming, threads and parting retain the
 checks and cannot be detached.</p>
 
 <h2>Face and bore</h2>
+<p><b>Already faced?</b> Choose ID and leave Include face off. Draw the entrance chamfer
+or radius as part of the bore profile. For example, with stock front Z0 and a bore at Ø18,
+a 1 mm radius at a theoretical corner on Z+0.35 can intersect the face and run onto
+the wall at Z−0.65. Keep the original corner. The planner trims against stock.
+Choose ID + face when you also want to machine the face from the stock OD.</p>
 
 <p>Open Face and bore. The stock has a 10 mm through pilot. From stock diameter 40 at Z0 draw
 the face inward to diameter 18. Follow the bore to Z−12 and return to diameter 10. Close the

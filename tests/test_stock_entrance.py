@@ -1,0 +1,98 @@
+from dataclasses import replace
+from math import pi, sqrt
+
+import pytest
+
+from turning import kernel as k
+from turning.domain import Kind, Point, Profile, Role, Strategy, Vertex
+from turning.examples import bushing
+from turning.geometry import corner
+from turning.planner import generate
+from turning.post import draft
+from turning.replay import replay
+from turning.stock import Rejected
+
+
+def make(inside, rounded, delta, strategy=Strategy.Z):
+    j = bushing()
+    side = -1 if inside else 1
+    r = 9 if inside else 16
+    rim = 6 if inside else 20
+    job = replace(j, stock=replace(j.stock, front=0, pilot_diameter=12 if inside else 0))
+    points = [(2, rim), (2, r - side * 2), (delta, r - side * 2), (delta, r), (-10, r), (-10, rim)]
+    p = Profile(
+        "Opening",
+        tuple(
+            Vertex(Point(z, y), Role.CONTOUR if i in (2, 3, 4, 5) else Role.BOUNDARY, id=str(i))
+            for i, (z, y) in enumerate(points)
+        ),
+        id="open",
+    )
+    p = corner(p, "3", 1.0, rounded=rounded)
+    op = replace(
+        j.operations[0],
+        profile=p.id,
+        internal=inside,
+        doc=None,
+        count=6,
+        allow_corrections=True,
+        strategy=strategy,
+    )
+    return replace(
+        job,
+        tools=(
+            replace(
+                j.tools[0],
+                kind=Kind.ID_BUTTON if inside else Kind.BUTTON,
+                bar_diameter=6,
+                length=40,
+                projection=1,
+            ),
+        ),
+        profiles=(p,),
+        operations=(op,),
+    )
+
+
+@pytest.mark.parametrize("inside", [True, False])
+@pytest.mark.parametrize("rounded", [True, False])
+@pytest.mark.parametrize("delta", [0.0, 0.35, 1.5])
+def test_stock_clips_entry(inside, rounded, delta):
+    job = make(inside, rounded, delta)
+    result = generate(job)
+    ev = replay(result, draft(result))
+    assert ev.max_boundary_bound_mm <= 0.001
+    side = -1 if inside else 1
+    wall = 9 if inside else 16
+    for z in (-0.1, -2.0):
+        depth = max(0, 1 - delta + z)
+        extension = 1 - sqrt(1 - depth**2) if rounded else depth
+        pt = complex(z, wall - side * extension)
+        assert k.location(result.stock.shape, pt + side * 0.001j) == "free"
+        assert k.location(result.stock.shape, pt - side * 0.001j) == "inside"
+    assert k.area(result.residuals[0][1]) == pytest.approx(job.tools[0].nose ** 2 * (1 - pi / 4))
+    if delta < 1:
+        arcs = [
+            rec.command.path
+            for rec in result.stock.history[result.strokes[-1].first :]
+            if rec.command.path.center is not None
+        ]
+        if rounded:
+            assert any(abs(c.center - complex(delta - 1, wall - side)) < k.EPS for c in arcs)
+        else:
+            assert any(abs(c.center - complex(delta - 1, wall)) < k.EPS for c in arcs)
+
+
+def test_no_silent_facing_fallback():
+    job = make(True, False, 0.35)
+    with pytest.raises(Rejected, match="Turn off Include face"):
+        generate(replace(job, operations=(replace(job.operations[0], face=True),)))
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+def test_radial_bore_roughing_with_crossing(rounded):
+    job = make(True, rounded, 0.35, Strategy.X)
+    op = replace(job.operations[0], count=15)
+    result = generate(replace(job, operations=(op,)))
+    assert replay(result, draft(result)).max_boundary_bound_mm <= 0.001
+    assert k.area(result.residuals[0][1]) == pytest.approx(job.tools[0].nose ** 2 * (1 - pi / 4))
