@@ -476,7 +476,7 @@ class Editor(QDialog):
                 ["ID", "X Ø", "Z", "Incoming", "Center X Ø", "Center Z", "Turn"], rows, vertex_row
             )
 
-            from ..geometry import arc_solutions, corner
+            from ..geometry import arc_solutions, corner, incoming, tangent_solutions
             from .arcs import Selector
 
             grid = vertices.itemAt(0).widget()
@@ -489,6 +489,37 @@ class Editor(QDialog):
             for row, v in enumerate(p.vertices):
                 remember_point(grid, row, 1, v.point)
                 remember_point(grid, row, 4, v.center)
+
+            def choose_arc(i, curves, *, titles=(), neighbors=()):
+                dlg = Selector(self, curves, u, titles=titles, neighbors=neighbors)
+                if not dlg.exec():
+                    return
+                c = dlg.choice
+                center = Point(c.center.real, c.center.imag)
+                for j, val in enumerate([*xy(center), "CW" if c.sweep < 0 else "CCW"], 4):
+                    grid.item(i, j).setText(val)
+                remember_point(grid, i, 4, center)
+
+            def tangent():
+                i = grid.currentRow()
+                if i < 0:
+                    return
+                try:
+                    profile = draft_profile()
+                    if len(profile.vertices) < 3:
+                        raise ValueError("Enter three or more vertices first.")
+                    choices = tangent_solutions(profile, i)
+                    prev = incoming(profile, (i - 1) % len(profile.vertices))
+                    following = incoming(profile, (i + 1) % len(profile.vertices))
+                    span = 0.45 * abs(choices[0][1].b - choices[0][1].a)
+                    neighbors = (
+                        prev.portion(max(0, 1 - span / prev.length), 1),
+                        following.portion(0, min(1, span / following.length)),
+                    )
+                    titles, arcs = zip(*choices, strict=True)
+                    choose_arc(i, arcs, titles=titles, neighbors=neighbors)
+                except (ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(self, "Tangent arc", str(exc))
 
             def edit_arc():
                 i = grid.currentRow()
@@ -509,18 +540,7 @@ class Editor(QDialog):
                     )
                     if not ok:
                         return
-                    dlg = Selector(self, arc_solutions(a, b, u.mm(radius)), u)
-                    if dlg.exec():
-                        c = dlg.choice
-                        for j, val in enumerate(
-                            [
-                                *xy(Point(c.center.real, c.center.imag)),
-                                "CW" if c.sweep < 0 else "CCW",
-                            ],
-                            4,
-                        ):
-                            grid.item(i, j).setText(val)
-                        remember_point(grid, i, 4, Point(c.center.real, c.center.imag))
+                    choose_arc(i, arc_solutions(a, b, u.mm(radius)))
                 except ValueError as exc:
                     QMessageBox.warning(self, "Arc", str(exc))
 
@@ -531,7 +551,9 @@ class Editor(QDialog):
                 size, ok = QInputDialog.getDouble(
                     self,
                     "Radius" if rounded else "Chamfer",
-                    f"Physical size ({u.value})",
+                    f"Physical radius ({u.value})"
+                    if rounded
+                    else f"Distance along each edge ({u.value})",
                     u.display(0.25),
                     0,
                     1e6,
@@ -563,6 +585,7 @@ class Editor(QDialog):
             bar = QHBoxLayout()
             for title, fn in [
                 ("Arc by radius…", edit_arc),
+                ("Tangent arc…", tangent),
                 ("Round corner…", lambda: trim(True)),
                 ("Chamfer…", lambda: trim(False)),
             ]:

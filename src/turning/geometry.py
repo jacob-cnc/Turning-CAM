@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 from dataclasses import dataclass, replace
-from math import acos, tan
+from math import acos, isfinite, tan
 
 from . import kernel as k
 from .domain import Point, Profile, Role, Stock, Vertex
@@ -212,25 +212,31 @@ def insert_vertex(p: Profile, edge_id: str, fraction: float) -> Profile:
 
 
 def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
-    """Explicit line-line trim. Chamfer size is equal physical setback, fillet size is radius."""
-    if size <= 0:
+    """Chamfer uses equal distances along each edge. A round uses physical radius."""
+    if not isfinite(size) or size <= k.EPS:
         raise k.GeometryError("Select a positive size")
     if any(key in (d.start, d.end) for d in p.divisions):
         raise k.GeometryError("Reassign attached divider before trimming")
     i = next(i for i, v in enumerate(p.vertices) if v.id == key)
     j = (i + 1) % len(p.vertices)
     a, b = incoming(p, i), incoming(p, j)
-    if a.center is not None or b.center is not None:
-        raise k.GeometryError("Corner requires straight neighbors")
     u, v = a.tangent(1), b.tangent(0)
     turn = u.conjugate() * v
     if abs(turn.imag) < 1e-10:
         raise k.GeometryError("No distinct corner")
-    trim = size * tan(acos(max(-1.0, min(1.0, turn.real))) / 2) if rounded else size
-    if trim >= min(a.length, b.length) - k.EPS:
-        raise k.GeometryError("Break exceeds available edge")
-    x, y = a.b - u * trim, b.a + v * trim
-    center = x + u * 1j * (size if turn.imag > 0 else -size)
+    curved = a.center is not None or b.center is not None
+    if curved and rounded:
+        fillet = k.curved_fillet(a, b, size)
+        x, y, center = fillet.a, fillet.b, fillet.center
+    else:
+        trim = size * tan(acos(max(-1.0, min(1.0, turn.real))) / 2) if rounded else size
+        if trim >= min(a.length, b.length) - k.EPS:
+            raise k.GeometryError("Break exceeds available edge")
+        if curved:
+            x, y = a.point(1 - trim / a.length), b.point(trim / b.length)
+        else:
+            x, y = a.b - u * trim, b.a + v * trim
+        center = x + u * 1j * (size if turn.imag > 0 else -size)
     end = replace(p.vertices[i], point=Point(x.real, x.imag))
     arc = Vertex(
         Point(y.real, y.imag),
@@ -242,6 +248,53 @@ def corner(p: Profile, key: str, size: float, *, rounded: bool) -> Profile:
     out = replace(p, vertices=p.vertices[:i] + (end, arc) + p.vertices[i + 1 :])
     resolve(out)
     return out
+
+
+def with_arc(p, i, arc):
+    """Change only the incoming support, preserving both endpoints and vertex roles."""
+    v = p.vertices[i]
+    if (
+        arc.center is None
+        or abs(arc.a - p.vertices[i - 1].point.zx) > k.EPS
+        or abs(arc.b - v.point.zx) > k.EPS
+    ):
+        raise k.GeometryError("Arc does not join the selected endpoints")
+    replacement = replace(
+        v, center=Point(arc.center.real, arc.center.imag), clockwise=arc.sweep < 0
+    )
+    out = replace(p, vertices=p.vertices[:i] + (replacement,) + p.vertices[i + 1 :])
+    resolve(out)
+    return out
+
+
+def tangent_solutions(p, i):
+    """Fixed endpoints, tangent to either adjoining edge, no automatic trims."""
+    a, b = p.vertices[i - 1].point.zx, p.vertices[i].point.zx
+    previous = incoming(p, (i - 1) % len(p.vertices))
+    following = incoming(p, (i + 1) % len(p.vertices))
+    choices = []
+    errors = []
+    for title, build in (
+        ("Previous", lambda: k.tangent_arc(a, b, previous.tangent(1))),
+        ("Next", lambda: k.tangent_arc(b, a, -following.tangent(0)).reversed()),
+    ):
+        try:
+            arc = build()
+            with_arc(p, i, arc)
+        except (ValueError, RuntimeError) as exc:
+            errors.append(f"{title} edge · {exc}")
+            continue
+        if (
+            choices
+            and abs(choices[0][1].center - arc.center) <= k.EPS
+            and choices[0][1].sweep * arc.sweep > 0
+        ):
+            choices[0] = ("Both", choices[0][1])
+        else:
+            choices.append((title, arc))
+    if not choices:
+        raise k.GeometryError("\n".join(errors))
+    return tuple(choices)
 
 
 def arc_solutions(a, b, radius):

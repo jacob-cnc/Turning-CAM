@@ -286,3 +286,9 @@ Windows wheel `fb9de44b650a055a6b79a63ed3452adf4392570251009fc1a9a7b57e1baa8375`
 [Transfer checks](tests/test_transfers.py) cover both axis orders, blocked travel, stock on the opposite wall, repeated T1 to T2 changes within an early face finish operation, stale overrides, custom state and final park. A separate development run applied X diameter 70 Z20 and park X72 Z24 mm to 16 saved jobs. Replay retained nominal stock in all 16. This gives no material-removal credit for threading or tapping.
 
 The native fixture substitutes positioning for assumed starts, uses zero offsets and has no physical M6. It cannot establish a safe tool change, an actual starting pose, clearance from fixtures or machine limits. Blank change positions imply no verified travel across that boundary.
+
+## Tangent arcs and curved corner breaks
+
+Windows wheel `06d4e3001a8990846eb648d35aad27d1267bab7e974e0b473b4b925934afd7f4` passed 126 focused checks, including the offscreen thumbnail selection, journal replay, curved trims and research contact suite. [Example selector](examples/tangency.png) shows the two distinct solutions. The separate journal case replaces a 0.4 mm setback chamfer with a single arc tangent to both sides. The resolved region matches a 0.4 mm corner round.
+
+The new inch and metric journal fixtures each retained two arcs in 33 moves in the isolated Debian 13 LinuxCNC 2.9.10 probes. The installed wheel regenerated all 108 ordinary inputs byte for byte and reproduced [the report](evidence/debian13-rs274-2.9.10.json) from recorded standalone and geometry traces. The preceding 106 records were unchanged. These synthetic probes bypass the review stop in the fixture harness only. They do not exercise drives or determine machining accuracy.

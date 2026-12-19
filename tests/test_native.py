@@ -67,7 +67,17 @@ def annulus_fixtures():
     )
 
 
+def tangent_fixtures():
+    from turning.geometry import corner, tangent_solutions, with_arc
+
+    j = journal()
+    p = corner(replace(j.profiles[0], divisions=()), "C", 0.4, rounded=False)
+    ((_, arc),) = tangent_solutions(p, 3)
+    yield from fixture_rows({"tangent_journal": replace(j, profiles=(with_arc(p, 3, arc),))})
+
+
 def fixtures():
+    yield from tangent_fixtures()
     yield from annulus_fixtures()
     yield from cone_fixtures()
     yield from shelf_fixtures()

@@ -7,7 +7,6 @@ from . import kernel as k
 from .cycles import plunge_count
 from .domain import GrooveFinish, Grooving
 from .engagement import forbidden, sweep
-from .finish import _fraction
 from .longitudinal import extrema, limits
 from .planner import crossings, levels
 from .stock import Command, Rejected
@@ -124,7 +123,7 @@ def divide(path, station):
             return path[:i], path[i:]
         if c.a.real < station < c.b.real - k.EPS:
             for x in crossings(c.quarter_turn(), station):
-                f = _fraction(c, complex(station, -x))
+                f = k.fraction(c, complex(station, -x))
                 if f is not None and 0 < f < 1:
                     return path[:i] + [c.portion(0, f)], [c.portion(f, 1)] + path[i + 1 :]
     raise Rejected("Cannot locate a split on the compensated groove")

@@ -4,7 +4,7 @@ from dataclasses import replace
 from math import pi
 
 from . import kernel as k
-from .finish import _fraction, selected_runs
+from .finish import selected_runs
 
 
 def fragment(path, contact, previous, side):
@@ -12,7 +12,7 @@ def fragment(path, contact, previous, side):
     from .planner import crossings
 
     for edge in path:
-        start = _fraction(edge, contact)
+        start = k.fraction(edge, contact)
         if start is None or start >= 1 or abs(edge.sweep) > pi / 2 + k.EPS:
             continue
         # For an arc of at most a quadrant, endpoint tangents in the same
@@ -24,7 +24,7 @@ def fragment(path, contact, previous, side):
         end = 1.0
         if side * edge.b.imag > previous + k.EPS:
             hits = (
-                _fraction(edge, complex(z, side * previous))
+                k.fraction(edge, complex(z, side * previous))
                 for z in crossings(edge, side * previous)
             )
             end = min((t for t in hits if t is not None and t > start), default=start)

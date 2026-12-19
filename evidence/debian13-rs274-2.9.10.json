@@ -846,5 +846,21 @@
     "max_path_bound_mm": 1.0615952561465754e-14,
     "moves": 191,
     "trace_sha256": "d107233d8292f6c8778b93a0d0ec354e4c3490e3d2b258eb4f5b3b4311e909f9"
+  },
+  "tangent_journal_IN": {
+    "arcs": 2,
+    "canonical_moves": 34,
+    "fixture_sha256": "a2aa90f597c7c20006a683e3ae2768591271432dbc031d4547192e3bb4ec5aa4",
+    "max_path_bound_mm": 1.1589565259772536e-11,
+    "moves": 33,
+    "trace_sha256": "aed5d4732e3a7b4f5fd11280cc531119c693047a3c5d1bd8178b65b28427c230"
+  },
+  "tangent_journal_MM": {
+    "arcs": 2,
+    "canonical_moves": 34,
+    "fixture_sha256": "78bddf93d493a442ea2b8439b4937547afb385be8627b0ac1245fd4d2fc79fbc",
+    "max_path_bound_mm": 2.272863670049705e-15,
+    "moves": 33,
+    "trace_sha256": "8df3b9359242f0f663043723f28e96799f605c93c2c4c74310e07af440d0a83c"
   }
 }

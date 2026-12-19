@@ -323,3 +323,9 @@ Use Groove or Relief with a closed nonrectangular section. The selected zone nee
 - **Continuous** follows the reachable profile from one lip to the other. **Split** starts at both lips and divides the compensated path at the middle station, preserving arcs. **Separate** requires a distinct flat between the walls.
 - **Walls only** protects the shared floor leave. **Floor only** traverses the central flat inset from both tangencies by the shared leave. The whole blade must fit. Use Inspect to review remaining blends.
 - A wide blade can enter an opening without reaching the bottom. Full finish requests with residual stock are flagged in the status bar and setup. Check the section before choosing a narrower tool or another operation. Re-entrant anchor paths and ambiguous openings require separate zones or a revised setup.
+
+### Tangent construction and curved corners
+
+[Profile actions](src/turning/geometry.py) keep fixed-end interpolation separate from corner trimming. The [kernel adapter](src/turning/kernel.py) uses GC_MakeArcOfCircle with the directed incoming tangent or with the reversed outgoing tangent and reversed result. Preserve major arcs. Validate each choice in the closed profile including divisions before presenting it. Save the center and direction using the existing schema.
+
+For a round against one or two circles, solve support tangencies with GccAna_Circ2d2TanRad. Reject extension contacts, reversed tangents, wrong radii and sweeps over half a turn. Require one distinct local solution. A chamfer uses arclength on the finite source edges. Geometry acceptance is separate from mounted tool access. Exercise the [construction tests](tests/test_tangency.py) and the desktop picker before changing the shared finite-curve parameter calculation.

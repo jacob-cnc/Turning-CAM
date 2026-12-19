@@ -230,3 +230,11 @@ Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_threa
 - [Reuse ledger](REUSE.csv) · reference candidates only. No predecessor code transferred.
 
 The journal, stepped bushing and two-start intent have offline regression cases. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
+
+### Drawing an arc
+
+Select the row where the arc ends. **Tangent arc…** keeps both endpoints fixed. Choose the adjoining edge to match by clicking its picture. **Both** means the same circle fits both tangents. For example, in mm, join X10 Z0 to X16 Z−2 between a radial face and a cylinder running toward negative Z. Following the face gives R3.25 and following the cylinder gives R2.166667. X is diameter, R is physical radius.
+
+![Previous and next edge tangent choices](examples/tangency.png)
+
+Use **Round corner…** at the actual intersection when you know the radius and want the endpoints calculated. **Chamfer…** measures equal distances back along the two edges, including arc length on a curved edge. Reassign any division attached to the corner first. Review the profile and apply the edit. These actions construct geometry once. Recheck tangency after changing adjacent edges.

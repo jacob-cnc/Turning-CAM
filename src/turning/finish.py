@@ -1,29 +1,11 @@
 """Match selected authored surfaces to analytic compensated path intervals."""
 
-from cmath import phase
 from itertools import pairwise, product
-from math import pi
 
 from . import kernel as k
 from .engagement import sweep
 from .geometry import incoming
 from .stock import Command, Rejected
-
-
-def _fraction(c, p):
-    if abs(p - c.a) < k.EPS:
-        return 0.0
-    if abs(p - c.b) < k.EPS:
-        return 1.0
-    if c.center is None:
-        f = (p - c.a) / (c.b - c.a)
-        if abs(f.imag) * c.length > k.EPS:
-            return None
-        return f.real if 0 < f.real < 1 else None
-    if abs(abs(p - c.center) - abs(c.a - c.center)) > k.EPS:
-        return None
-    angle = (phase((p - c.center) / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
-    return angle / abs(c.sweep) if angle < abs(c.sweep) else None
 
 
 def selected_runs(profile, keys, path, side, offset, *, require_all=True):
@@ -61,7 +43,7 @@ def selected_runs(profile, keys, path, side, offset, *, require_all=True):
         splits = {0.0, 1.0}
         for e in source.values():
             for p in (e.a, e.b):
-                t = _fraction(footprint, p)
+                t = k.fraction(footprint, p)
                 if t is not None:
                     splits.add(t)
         for lo, hi in pairwise(sorted(splits)):
@@ -73,9 +55,9 @@ def selected_runs(profile, keys, path, side, offset, *, require_all=True):
                 for key, e in source.items()
                 if (e.center is None) == (footprint.center is None)
                 and (e.center is None or abs(e.center - footprint.center) < k.EPS)
-                and _fraction(e, mid) is not None
-                and _fraction(e, footprint.point(lo)) is not None
-                and _fraction(e, footprint.point(hi)) is not None
+                and k.fraction(e, mid) is not None
+                and k.fraction(e, footprint.point(lo)) is not None
+                and k.fraction(e, footprint.point(hi)) is not None
             ]
             if len(owners) > 1:
                 raise Rejected("Ambiguous finish ownership")
@@ -102,7 +84,7 @@ def clip_runs(runs, side, outer):
         for c in run:
             splits = {0.0, 1.0}
             for z in crossings(c, side * outer):
-                fraction = _fraction(c, complex(z, side * outer))
+                fraction = k.fraction(c, complex(z, side * outer))
                 if fraction is not None:
                     splits.add(fraction)
             for a, b in pairwise(sorted(splits)):

@@ -27,9 +27,7 @@ def width(record):
         if edge.center is not None:
             for unit in (n, -n):
                 p = edge.center + abs(edge.a - edge.center) * unit
-                from turning.finish import _fraction
-
-                if _fraction(edge, p) is not None:
+                if k.fraction(edge, p) is not None:
                     values.append(dot(p, n))
     return max(values) - min(values)
 

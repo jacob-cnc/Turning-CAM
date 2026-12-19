@@ -1606,3 +1606,51 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     assert "Stale view" not in dest.read_text(encoding="utf8")
     main([str(project), str(dest), "--check", "--catalog", str(snapshot)])
     w.close()
+
+
+def test_pick_tangent_arc_in_profile_editor(desktop, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QPushButton
+
+    from turning.desktop.arcs import Selector
+    from turning.geometry import corner, incoming
+
+    app, instance = desktop
+    j = app.journal()
+    p = corner(replace(j.profiles[0], divisions=()), "C", 0.4, rounded=False)
+    j = replace(j, profiles=(p,))
+    w = app.Window(j)
+    e = app.Editor(w, j, "profiles", 0)
+    e.show()
+    instance.processEvents()
+    grid = e.grid
+    grid.setCurrentCell(3, 1)
+    action = next(
+        button for button in e.findChildren(QPushButton) if button.text() == "Tangent arc…"
+    )
+    monkeypatch.setattr(Selector, "exec", lambda dlg: 0)
+    action.click()
+    assert e.build() == j
+
+    def pick(d):
+        d.show()
+        instance.processEvents()
+        assert len(d.views) == 1
+        assert "Both" in d.findChild(QPushButton).text()
+        view = d.views[0][0]
+        QTest.mouseClick(
+            view.viewport(), Qt.MouseButton.LeftButton, pos=view.viewport().rect().center()
+        )
+        return d.result()
+
+    monkeypatch.setattr(Selector, "exec", pick)
+    action.click()
+    e.section.refresh()
+    assert grid.item(3, 6).text() == "CCW"
+    assert float(grid.item(3, 4).text()) == pytest.approx(2 * 2.775 / 25.4)
+    assert float(grid.item(3, 5).text()) == pytest.approx(-0.4 / 25.4)
+    assert incoming(e.build().profiles[0], 3).center == pytest.approx(complex(-0.4, 2.775))
+    assert w.job == j
+    e.close()
+    w.close()

@@ -124,6 +124,22 @@ class Curve:
         return d / abs(d)
 
 
+def fraction(c, p):
+    if abs(p - c.a) < EPS:
+        return 0.0
+    if abs(p - c.b) < EPS:
+        return 1.0
+    if c.center is None:
+        f = (p - c.a) / (c.b - c.a)
+        if abs(f.imag) * c.length > EPS:
+            return None
+        return f.real if 0 < f.real < 1 else None
+    if abs(abs(p - c.center) - abs(c.a - c.center)) > EPS:
+        return None
+    angle = (phase((p - c.center) / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
+    return angle / abs(c.sweep) if angle < abs(c.sweep) else None
+
+
 def _pt(z: complex):
     return gp_Pnt(z.real, z.imag, 0.0)
 
@@ -195,6 +211,85 @@ def loops(s) -> Iterator[tuple[Curve, ...]]:
         if not edges or visited != sum(1 for _ in _walk(w, TopAbs_EDGE)):
             raise GeometryError("Unresolved wire")
         yield tuple(edges)
+
+
+def tangent_arc(a, b, direction):
+    """Circle through a and b with the specified forward tangent at a."""
+    chord = Curve(a, b)
+    if abs(direction) <= EPS or not isfinite(abs(direction)):
+        raise GeometryError("Missing tangent direction")
+    unit = direction / abs(direction)
+    if abs((unit.conjugate() * chord.tangent(0)).imag) < 1e-10:
+        raise GeometryError("Chord and tangent are collinear. No finite arc.")
+    try:
+        maker = GC_MakeArcOfCircle(_pt(a), gp_Vec(unit.real, unit.imag, 0), _pt(b))
+        if not maker.IsDone():
+            raise GeometryError("No tangent circle")
+        circle = maker.Value().BasisCurve().Circ()
+        arc = Curve.arc(a, b, _val(circle.Location()), circle.Axis().Direction().Z() < 0)
+    except RuntimeError as exc:
+        raise GeometryError("Cannot construct the tangent circle") from exc
+    if abs(arc.tangent(0) - unit) > EPS:
+        raise GeometryError("Circle does not follow the selected tangent")
+    return arc
+
+
+def curved_fillet(first, second, radius):
+    """Find a local minor fillet. Reject tangencies on extensions or reversed supports."""
+    from OCP.GccAna import GccAna_Circ2d2TanRad
+    from OCP.GccEnt import GccEnt
+    from OCP.gp import gp_Ax2d, gp_Circ2d, gp_Dir2d, gp_Lin2d, gp_Pnt2d
+
+    def support(c):
+        if c.center is None:
+            t = c.tangent(0)
+            shape = gp_Lin2d(gp_Pnt2d(c.a.real, c.a.imag), gp_Dir2d(t.real, t.imag))
+        else:
+            axis = gp_Ax2d(gp_Pnt2d(c.center.real, c.center.imag), gp_Dir2d(1, 0))
+            shape = gp_Circ2d(axis, abs(c.a - c.center))
+        return GccEnt.Unqualified_s(shape)
+
+    turn = (first.tangent(1).conjugate() * second.tangent(0)).imag
+    if not isfinite(radius) or radius <= EPS or abs(turn) < 1e-10:
+        raise GeometryError("Need a positive radius and distinct corner")
+    swap = first.center is None
+    a, b = (second, first) if swap else (first, second)
+    valid = []
+    try:
+        solver = GccAna_Circ2d2TanRad(support(a), support(b), radius, EPS / 10)
+        if not solver.IsDone():
+            raise GeometryError("Tangent circle construction failed")
+        for idx in range(1, 1 + solver.NbSolutions()):
+            if solver.IsTheSame1(idx) or solver.IsTheSame2(idx):
+                continue
+            p, q = gp_Pnt2d(), gp_Pnt2d()
+            solver.Tangency1(idx, p)
+            solver.Tangency2(idx, q)
+            if swap:
+                p, q = q, p
+            x, y = complex(p.X(), p.Y()), complex(q.X(), q.Y())
+            f, g = fraction(first, x), fraction(second, y)
+            if f is None or g is None or not (0 < f < 1 and 0 < g < 1) or abs(x - y) <= EPS:
+                continue
+            c = solver.ThisSolution(idx).Location()
+            center = complex(c.X(), c.Y())
+            if max(abs(abs(v - center) - radius) for v in (x, y)) > EPS:
+                continue
+            arc = Curve.arc(x, y, center, turn < 0)
+            if (
+                abs(arc.sweep) <= pi
+                and abs(first.tangent(f) - arc.tangent(0)) <= EPS
+                and abs(second.tangent(g) - arc.tangent(1)) <= EPS
+                and all(abs(other.center - center) > EPS for other in valid)
+            ):
+                valid.append(arc)
+    except RuntimeError as exc:
+        raise GeometryError("Cannot resolve corner tangencies") from exc
+    if len(valid) != 1:
+        raise GeometryError(
+            "No unique tangent round fits both edges. Reduce radius or split the edges."
+        )
+    return valid[0]
 
 
 def clip_line(s, probe: Curve):
