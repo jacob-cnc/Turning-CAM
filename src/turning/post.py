@@ -1,0 +1,134 @@
+"""Inert LinuxCNC review listing. The setup and initial position are unqualified."""
+
+from dataclasses import dataclass
+
+from .domain import Units
+from .kernel import Curve
+from .planner import Result
+
+
+@dataclass(frozen=True)
+class Listing:
+    text: str
+    motion_lines: tuple[int, ...]
+
+    def motion(self, line):
+        return self.motion_lines.index(line) if line in self.motion_lines else None
+
+
+def draft(result: Result):
+    job = result.job
+    units = job.units
+    tools = {t.number: t for t in job.tools}
+
+    def fmt(mm):
+        return f"{units.display(mm):.9f}"
+
+    def coords(p):
+        return f"X{fmt(p.imag * 2)} Z{fmt(p.real)}"
+
+    lines = [
+        "(TURNING-CAM REVIEW ONLY - NO MACHINE SETUP)",
+        "M2",
+        "G18 G7 G90 G91.1 G40 G80 G97 G95 G61 " + ("G20" if units == Units.IN else "G21"),
+    ]
+    previous = None
+    mapping = []
+    for stroke in result.strokes:
+        setting = stroke.settings
+        t = tools[setting.tool]
+        if t.number != previous:
+            c = result.stock.history[stroke.first].command
+            lines.extend(
+                [
+                    "M5",
+                    f"(TC_TOOL T{t.number} Q{t.q} R{fmt(t.nose)})",
+                    f"T{t.number} M6",
+                    "G43",
+                    f"(ASSUME {coords(c.path.a + c.tool.control)})",
+                ]
+            )
+            previous = t.number
+        lines.append(f"S{setting.rpm} M3")
+        for record in result.stock.history[stroke.first : stroke.stop]:
+            cmd = record.command
+            path = cmd.path.translate(cmd.tool.control)
+            if path.center is None:
+                word = "G0" if cmd.allowed is None else "G1"
+                center = ""
+            else:
+                word = "G3" if path.sweep > 0 else "G2"
+                delta = path.center - path.a
+                center = f" I{fmt(delta.imag)} K{fmt(delta.real)}"
+            feed = "" if word == "G0" else f" F{fmt(setting.feed)}"
+            lines.append(f"{word} {coords(path.b)}{center}{feed}")
+            mapping.append(len(lines))
+    lines.extend(["M5", "M2"])
+    output = Listing("\n".join(lines) + "\n", tuple(mapping))
+    verify(result, output)
+    return output
+
+
+def decode(text):
+    """Read only the closed review dialect. An unknown word invalidates the listing."""
+    lines = text.splitlines()
+    if lines[1] != "M2" or lines[-2:] != ["M5", "M2"]:
+        raise ValueError("Missing review guard")
+    mode = lines[2].split()
+    if mode[:-1] != ["G18", "G7", "G90", "G91.1", "G40", "G80", "G97", "G95", "G61"]:
+        raise ValueError("Unexpected modes")
+    scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
+    p = tool = speed = None
+    for n, line in enumerate(lines[3:-2], 4):
+        if line.startswith("(TC_TOOL ") and line.endswith(")"):
+            continue
+        if line in ("M5", "G43"):
+            continue
+        if line.startswith("T") and line.endswith(" M6"):
+            tool = int(line[1:-3])
+            p = None
+            continue
+        if line.startswith("S") and line.endswith(" M3"):
+            speed = int(line[1:-3])
+            continue
+        initial = line.startswith("(ASSUME ") and line.endswith(")")
+        op, *words = line.rstrip(")").split()
+        keys = "XZ" if initial else {"G0": "XZ", "G1": "XZF", "G2": "XZIKF", "G3": "XZIKF"}[op]
+        if "".join(w[0] for w in words) != keys:
+            raise ValueError("Unexpected motion words")
+        v = {w[0]: float(w[1:]) * scale for w in words}
+        q = complex(v["Z"], v["X"] / 2)
+        if not initial:
+            curve = (
+                Curve(p, q)
+                if "K" not in v
+                else Curve.arc(p, q, p + complex(v["K"], v["I"]), op == "G2")
+            )
+            yield n, tool, speed, v.get("F"), curve
+        p = q
+
+
+def verify(result, listing):
+    rows = list(decode(listing.text))
+    if len(rows) != len(result.stock.history) or tuple(r[0] for r in rows) != listing.motion_lines:
+        raise ValueError("Motion count or mapping differs")
+    for stroke in result.strokes:
+        for i in range(stroke.first, stroke.stop):
+            n, t, s, f, path = rows[i]
+            cmd = result.stock.history[i].command
+            target = cmd.path.translate(cmd.tool.control)
+            feed = (
+                stroke.settings.feed
+                if cmd.allowed is not None or target.center is not None
+                else None
+            )
+            if (
+                (t, s) != (stroke.settings.tool, stroke.settings.rpm)
+                or (f is None) != (feed is None)
+                or abs((f or 0) - (feed or 0)) > 1e-6
+            ):
+                raise ValueError(f"Cutting conditions changed at line {n}")
+            if (target.center is None) != (path.center is None) or max(
+                abs(path.point(x) - target.point(x)) for x in (0, 0.5, 1)
+            ) > 0.0001:
+                raise ValueError(f"Geometry changed at line {n}")
