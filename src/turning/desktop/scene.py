@@ -44,6 +44,8 @@ class Preview(QGraphicsView):
         self.setBackgroundBrush(QColor("#0b151f"))
         self.auto = True
         self.frame_items = []
+        self.show_paths = False
+        self.highlight = None
         self.bounds = QRectF()
 
     def wheelEvent(self, event):
@@ -87,7 +89,7 @@ class Preview(QGraphicsView):
         self.frame_items = []
         stock = stock_face(j.stock)
         self.solid(stock, "#6a8096", "#233443" if result is None else "#101b26", -4)
-        if result:
+        if result and self.show_paths:
             for rec in result.stock.history:
                 c = rec.command
                 self.draw(path([c.path]), "#738798" if c.allowed is None else "#5fb7cf", 1, z=1)
@@ -103,6 +105,8 @@ class Preview(QGraphicsView):
             if not result:
                 for i, (key, s) in enumerate(region.zones.items()):
                     item = self.solid(s, "#54768b", ["#184453", "#18394a"][i % 2])
+                    if self.highlight == key:
+                        item.setBrush(QBrush(QColor("#396585")))
                     item.setToolTip(f"Zone {i + 1}")
                     item.setData(0, key)
             for i, v in enumerate(p.vertices):
@@ -115,7 +119,7 @@ class Preview(QGraphicsView):
                 )
                 if labels:
                     txt = self.scene().addSimpleText(v.id[:8])
-                    txt.setBrush(QColor("#ffe3a5"))
+                    txt.setBrush(QColor("#53ffc8" if self.highlight == v.id else "#ffe3a5"))
                     txt.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
                     txt.setPos(xy(v.point.zx))
                     txt.setZValue(5)

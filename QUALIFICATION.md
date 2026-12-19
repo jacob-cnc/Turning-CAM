@@ -1,0 +1,43 @@
+# Offline alpha · release checks
+
+Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
+
+## Reproduce the Windows check
+
+Use Python 3.11 x64. Build and install in independent environments. Run pytest from the repository root. Choose a fresh destination for each report.
+
+```powershell
+python -m pip wheel --no-deps . --wheel-dir dist
+python -m venv .venv-clean
+.venv-clean/Scripts/python -m pip install "dist/turning_cam-0.1.0a1-py3-none-any.whl[desktop,dev]"
+.venv-clean/Scripts/python -I -m turning.environment --qt
+.venv-clean/Scripts/python -I -m turning.report examples/stepped.json bushing.txt
+.venv-clean/Scripts/python -I -m pytest -q
+```
+
+The wheel contains project sources. The installer resolves external wheels independently. Preserve the dependency pins. Recheck OCCT, Qt, font rendering and native library availability after a system change. The Qt offscreen plugin on Windows may require QT_QPA_FONTDIR pointing at the system Fonts directory. A real operator display remains a separate acceptance test.
+
+## What to inspect
+
+|Area|Repeatable offline example|Remaining work|
+|---|---|---|
+|Section|Journal divisions, shared shoulder, .0001 mm strip, analytic fillets, measured edges and reflected obstacles|Prove topology edits through more complex splits, multiple holes and narrow offsets. Conservative rejection remains possible on compound contacts.|
+|Planning|Face-first journal, early face finish, OD and ID Z/X, independent profile windows and contour levels|Extend isolated pockets, arbitrary contour subsets, heavy cleanup recovery and interrupted re-entry. A rejected generation may discard the whole candidate.|
+|Bushing|Compare supplied-motion matrix with the generated stepped bushing and ID groove first. Inspect the kerf and the discarded floor deviation in BUILD.md.|Qualify alternate tools and entry variants. Preserve both full-stock and part-only comparisons.|
+|Center and blade|Centerline spot, drill, explicit peck, flat ream, rectangular ID/OD plunges, terminal cutoff|Face and profiled grooves, specialized relief, lateral strategies, chip breaks, native G83 and tapping need independent checks.|
+|Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
+|Manual|Controlled Quick Moves, operator stop, unknown-state barrier, input-unit check, append, tool signatures|Full handwritten parsing, detached regeneration, operator-managed shared catalog and external controller UI are outside the current desktop implementation.|
+|Playback|Distance-based interpolation and progressive section with selectable path overlay|Measure actual frame time under operator hardware and large jobs. Ghost shows only modeled bars. Workholding, toolpost and machine travel are absent.|
+|Output|Review dialect reparse in both units, arc sense, feed, curve points, explicit pecks|No native LinuxCNC interpreter replay, compensated tool-change or park qualification. The motion decoder does not model arbitrary programs. A passing area or point check cannot certify a global .001 mm bound.|
+
+## Before target qualification
+
+1. Record OS, Python, OCCT, GUI and LinuxCNC versions and the machine configuration revision. Run the offline checks on the intended Debian installation. The workflow example is inactive.
+2. Review program unit handling, diameter X and radius I, direct T numbers, tool touch datum, active offsets, park, spindle direction, feed mode, path control and coordinate limits with the operator. Preserve the software boundary against offset writes.
+3. Compare replay from the native interpreter with the intended controlled path and physical swept tool. Include arc extrema, tiny moves, transitions, modal changes and every expanded cycle. Resolve every discrepancy exceeding .001 mm before marking the family eligible.
+4. Require spindle-correlated evidence for threading, including index, phase at the part, lead on taper, entry, pullout and actual fault attribution. Keep optional modes unavailable without evidence.
+5. Attach the recorded build, setup, family evidence, release notes and operator acceptance before enabling production exports. Keep test artifacts separate from executable machine files.
+
+## Controller references
+
+The Q translation follows [LinuxCNC interpreter source](https://github.com/LinuxCNC/linuxcnc/blob/master/src/emc/rs274ngc/interp_queue.cc). Review [lathe arcs and diameter mode](https://linuxcnc.org/docs/stable/html/lathe/lathe-user.html) and [G33 drive-line synchronization](https://linuxcnc.org/docs/stable/html/gcode/g-code.html#gcode:g33) against the actual target version. These references describe baseline conventions only.

@@ -4,6 +4,14 @@ Standalone conversational programming for two-axis LinuxCNC lathes. **Offline de
 
 The operator defines the blank, closed machining profiles, divisions and operation order. A shared Open CASCADE section records remaining stock. Each operation selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
 
+![Generated bushing at the end of playback](examples/desktop.png)
+
+## Try the offline alpha
+
+Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Report** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
+
+The current build runs on Windows with Python 3.11. See [capabilities and release checks](QUALIFICATION.md) before evaluating other platforms. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
+
 ## Planning baseline 0.1
 
 1. [Decision register and worked cases](00-Review.md) covers cleanup, groove leave and handwritten code.
@@ -18,4 +26,4 @@ The operator defines the blank, closed machining profiles, divisions and operati
 - [Decisions and verification questions](QUESTIONS.csv) · three operator decisions closed, ten engineering checks remain.
 - [Reuse ledger](REUSE.csv) · reference candidates only. No predecessor code transferred.
 
-The first end-to-end target is the stepped journal with native arcs, verified geometry and independent replay. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
+The journal, stepped bushing and two-start intent have offline regression cases. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.

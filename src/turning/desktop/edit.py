@@ -158,11 +158,27 @@ class Editor(QDialog):
             ]:
                 f.add(key, title, getattr(v, key))
 
+            options = Form(u)
+            for key, title in [
+                ("radial", "Radial positioning"),
+                ("axial", "Axial positioning"),
+                ("approach", "Feed approach"),
+                ("cushion", "Minimum cushion beyond contact"),
+            ]:
+                options.add(key, title, getattr(job.clearance, key))
+
             def build():
                 d = f.values()
-                return replace(job, name=d.pop("name"), units=d.pop("units"), stock=replace(v, **d))
+                return replace(
+                    job,
+                    clearance=replace(job.clearance, **options.values()),
+                    name=d.pop("name"),
+                    units=d.pop("units"),
+                    stock=replace(v, **d),
+                )
 
             page("Stock", f)
+            page("Advanced clearance", options)
         elif group == "tools":
             tool = job.tools[index]
             for field in fields(tool):

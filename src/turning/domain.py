@@ -225,6 +225,23 @@ class Operation:
     id: str = field(default_factory=uid)
 
 
+@dataclass(frozen=True)
+class Clearance:
+    radial: float = 1.27
+    axial: float = 1.27
+    approach: float = 0.635
+    cushion: float = 0.254
+    trial_exit: bool = False
+
+    def __post_init__(self):
+        if (
+            min(self.radial, self.axial) < self.approach
+            or self.approach < self.cushion
+            or self.cushion < 0.254
+        ):
+            raise ValueError("Need positioning >= approach >= cushion >= 0.254 mm")
+
+
 @dataclass(frozen=True, slots=True)
 class Job:
     stock: Stock
@@ -235,6 +252,7 @@ class Job:
     target: str = "offline"
     name: str = "Untitled"
     schema: int = 1
+    clearance: Clearance = Clearance()
 
 
 @dataclass(frozen=True, slots=True)

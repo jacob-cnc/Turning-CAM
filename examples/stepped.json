@@ -1,4 +1,11 @@
 {
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
   "name": "Stepped bushing",
   "operations": [
     {

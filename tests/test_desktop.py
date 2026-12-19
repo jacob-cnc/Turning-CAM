@@ -10,6 +10,7 @@ def desktop():
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     if Path("C:/Windows/Fonts").exists():
         os.environ["QT_QPA_FONTDIR"] = "C:/Windows/Fonts"
+    pytest.importorskip("PySide6")
     from turning.desktop import app
 
     instance = app.QApplication.instance() or app.QApplication([])

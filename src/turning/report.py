@@ -1,0 +1,65 @@
+from hashlib import sha256
+
+from . import kernel as k
+from .storage import dumps
+
+
+def setup(r):
+    j = r.job
+    u = j.units
+    s = j.stock
+    rows = [
+        j.name + "   /   " + u.value + "   /   Offline review",
+        sha256(dumps(j).encode()).hexdigest()[:16],
+        f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
+        "",
+    ]
+    for t in j.tools:
+        rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
+    for op in j.operations:
+        if op.thread:
+            t = op.thread
+            rows.append(
+                f"{t.form.value}   {t.starts} starts   lead {u.display(t.pitch * t.starts):g} {u.value}/rev   synchronization unqualified"
+            )
+    for _, key, status, _ in r.events:
+        rows.append(f"Block {key} · {status}")
+    for step in r.strokes:
+        c = step.settings
+        rows.append(
+            f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
+        )
+    for key, remaining in r.residuals:
+        rows.append(
+            f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"
+        )
+    rows.append("Initial poses, machine limits and offsets require separate qualification.")
+    return "\n".join(rows)
+
+
+def review_text(r):
+    from .post import draft
+
+    return setup(r) + "\n\nDraft listing\n\n" + draft(r).text
+
+
+def main():
+    import argparse
+    from pathlib import Path
+
+    from .planner import generate
+    from .storage import loads
+
+    parser = argparse.ArgumentParser(description="Create an inert setup and motion review")
+    parser.add_argument("project", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    if args.output.suffix.lower() != ".txt":
+        parser.error("Choose a .txt review destination")
+    text = review_text(generate(loads(args.project.read_text(encoding="utf-8"))))
+    with args.output.open("x", encoding="utf-8") as f:
+        f.write(text)
+
+
+if __name__ == "__main__":
+    main()

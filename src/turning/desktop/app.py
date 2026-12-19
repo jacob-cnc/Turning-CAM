@@ -2,7 +2,6 @@
 
 from bisect import bisect_right
 from dataclasses import replace
-from hashlib import sha256
 from itertools import accumulate
 from pathlib import Path
 from time import monotonic
@@ -30,48 +29,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import kernel as k
 from ..domain import Cutting, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
 from ..geometry import corner, insert_vertex, rebind, resolve
 from ..planner import generate
 from ..post import draft
+from ..report import setup
 from ..storage import dumps, loads, save
 from .edit import Editor
 from .scene import Preview
-
-
-def setup(r):
-    j = r.job
-    u = j.units
-    s = j.stock
-    rows = [
-        j.name + "   /   " + u.value + "   /   Offline review",
-        sha256(dumps(j).encode()).hexdigest()[:16],
-        f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
-        "",
-    ]
-    for t in j.tools:
-        rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
-    for op in j.operations:
-        if op.thread:
-            t = op.thread
-            rows.append(
-                f"{t.form.value}   {t.starts} starts   lead {u.display(t.pitch * t.starts):g} {u.value}/rev   synchronization unqualified"
-            )
-    for _, key, status, _ in r.events:
-        rows.append(f"Block {key} · {status}")
-    for step in r.strokes:
-        c = step.settings
-        rows.append(
-            f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
-        )
-    for key, remaining in r.residuals:
-        rows.append(
-            f"{key} remaining section at operation end   {k.area(remaining) / u.mm(1) ** 2:.8g} {u.value}²"
-        )
-    rows.append("Initial poses, machine limits and offsets require separate qualification.")
-    return "\n".join(rows)
 
 
 class Worker(QThread):
@@ -131,6 +97,7 @@ class Window(QMainWindow):
         action("Templates", self.templates)
         action("Open", self.open_file, "Ctrl+O")
         action("Append", self.append)
+        self.export_action = action("Report", self.export)
         action("Check NGC", self.check_file)
         action("Save as", self.save_file, "Ctrl+Shift+S")
         action("Undo", self.undo, "Ctrl+Z")
@@ -140,7 +107,9 @@ class Window(QMainWindow):
         self.ids = action("Vertex IDs", self.redraw, None, True)
         self.focus = action("Focus", lambda on: self.tree.setVisible(not on), "F11", True)
         action("Fit", lambda: self.preview.fit(), "F")
+        self.paths = action("Paths", self.redraw, None, True)
         self.run_action = action("Generate", self.plan, "F5")
+        toolbar.widgetForAction(self.run_action).setMinimumWidth(97)
         split = QSplitter()
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
@@ -169,6 +138,7 @@ class Window(QMainWindow):
         self.slider.valueChanged.connect(self.seek)
         row.addWidget(self.slider)
         self.readout = QLabel("Z →    X Ø ↑")
+        self.readout.setMinimumWidth(320)
         row.addWidget(self.readout)
         self.tabs.addTab(page, "Section")
         self.sheet = QPlainTextEdit()
@@ -180,9 +150,17 @@ class Window(QMainWindow):
         helpbox = QTextBrowser()
         helpbox.setHtml("""<h2>Face and turn a journal</h2><p>Start with the Journal template. Double-click a row to edit. Right-click to duplicate a tool or profile, split edges, break corners, add an operation or change operation order. X is diameter. Z is signed. All dimensional entries follow job units. Change the display unit under Stock.</p>
         <h3>Geometry</h3><p>Start at X0 Z.015 in. Return down the axis to Z0. Draw the face to X.250, then the land to Z−.500, then the shoulder to X.375. Return along stock and close across the front. The incoming role belongs to the endpoint. The first row defines the closing edge. For an arc provide both center coordinates and CW or CCW in the Z-right, X-up view.</p>
-        <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. Current generation supports the full face and shoulder example. Other profiles may remain geometry only.</p>
+        <p>Divisions join named vertices. J–K splits the land at Z−.250. Toggle IDs to inspect the points. Zone choices belong to the operation. For a separate face operation, select the full face zone. A divided land can leave a corner beyond the next operation’s authority. Select both neighboring zones where appropriate. Advanced clearance under Stock sets positioning, feed approach and minimum cushion.</p>
         <h3>Cutting</h3><p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050 in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing comes first. Early face finish separates the finish strokes. Otherwise the finish follows the face directly onto the land.</p>
         <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
+        helpbox.append("""<h2>Stepped bushing · millimeters</h2>
+        <p>Generate the Stepped bushing template. Blank Ø40, front Z.6, rear Z−46. T1 faces to Z0 and turns two lands. A button smaller than the physical step can leave uncut strips. Reduce DOC or increase pass count.</p>
+        <p><b>Spot and drill.</b> Select Pilot. T4 drills Ø10 to tip Z−42 in 5 mm pecks. The point reaches full diameter at Z−39. A spot has the same axial model with a shallower window and an appropriate point angle. Set the angle and cutting reach under Tools. A rectangular flat bottom cannot be inferred from a drill tip.</p>
+        <p><b>Ream.</b> Prepare Ø9.5 first. Use a flat 180° Ø9.9 tool in a rectangular Ø10 window. Set peck to zero. The planner rejects a missing pilot or an unprepared blind floor.</p>
+        <p><b>Boring.</b> Through uses T2 to Ø12 and Counterbore opens the front to Ø18. Reorder ahead of Pilot to see an access failure. X roughing starts inside the pilot, Z roughing starts at the front. Select Paths to see anchor travel.</p>
+        <p><b>Grooves and parting.</b> T5 opens the internal groove at Z−8. T3 plunges 3 mm wide at Z−25 and cuts the relief at Z−15. With an exact width tool use finish only. A narrower rougher can leave one common allowance. The last blade cuts the kerf from Z−35 to Z−32. Physical separation is an operator judgment.</p>
+        <h2>Twin start · inches</h2><p>T6 follows a two-start .0625 pitch with .125 lead. Both passes use Z.25 entry and Z0 to Z−1 usable span. Enter physical pitch, not TPI. Check pitch diameter between root and crest, flank angle and pullout. The gold thread section is idealized. SYNC records are review comments only.</p>
+        <h2>Quick Moves and blocks</h2><p>Duplicate Face and turn. Set type to Quick Move and enable one tool stage. For T1 on the inch journal, enter Start X.5 Z.1, G0 X.4 Z.1 then G1 X.4 Z.05. A rapid crossing stock fails. Centers use absolute X diameter and Z. Custom block M0 preserves stock. Freeform text such as G1 X0 leaves stock unknown. Confirm the actual pose, modal state and conservative envelope before resuming. Never treat the listing as machine code.</p>""")
         self.tabs.addTab(helpbox, "Info / Help")
         self.refresh()
 
@@ -219,24 +197,37 @@ class Window(QMainWindow):
                 child = QTreeWidgetItem(root, [name])
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
         self.tree.expandAll()
+        if len(self.job.operations) > 4:
+            self.tree.topLevelItem(2).setExpanded(False)
+        self.export_action.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.redraw()
         self.statusBar().showMessage("Geometry only    ·    F5 to generate a review")
 
     def redraw(self):
+        self.preview.show_paths = self.paths.isChecked()
         self.preview.show_job(self.job, self.index, self.ids.isChecked(), self.result)
         if self.result:
             self.seek(self.slider.value())
 
     def identify(self, key):
+        self.preview.highlight = key
+        self.redraw()
         keys = list(resolve(self.job.profiles[self.index]).zones)
         self.statusBar().showMessage(
             f"Zone {keys.index(key) + 1}" if key in keys else f"Vertex {key}"
         )
 
     def select(self, item, *args):
-        if item and (data := item.data(0, Qt.ItemDataRole.UserRole)) and data[0] == "profiles":
-            self.index = data[1]
+        if item and (data := item.data(0, Qt.ItemDataRole.UserRole)):
+            key, i = data
+            if key == "profiles":
+                self.index = i
+            elif key == "operations":
+                ref = self.job.operations[i].profile
+                self.index = next(n for n, p in enumerate(self.job.profiles) if p.id == ref)
+            else:
+                return
             self.redraw()
 
     def revise(self, j):
@@ -400,6 +391,21 @@ class Window(QMainWindow):
                 else bushing()
             )
 
+    def export(self):
+        from ..report import review_text
+
+        if self.result is None or self.result.job != self.job:
+            return
+        name, _ = QFileDialog.getSaveFileName(self, "Save offline review", "", "Review (*.txt)")
+        if name:
+            try:
+                file = Path(name)
+                if file.suffix.lower() != ".txt":
+                    raise ValueError("Use a .txt review file")
+                file.write_text(review_text(self.result), encoding="utf-8")
+            except (ValueError, OSError) as exc:
+                QMessageBox.warning(self, "Cannot save", str(exc))
+
     def append(self):
         from ..manual import append_job
 
@@ -477,6 +483,7 @@ class Window(QMainWindow):
             self.statusBar().showMessage(w.error)
             return
         self.result = w.result
+        self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
         self.sheet.setPlainText(setup(w.result))
         self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
@@ -518,7 +525,12 @@ class Window(QMainWindow):
         rec = self.result.stock.history[i]
         f = max(0, min(1, 1 - (self.times[i] - d) / rec.command.path.length))
         self.preview.frame(self.result, i, f)
-        self.readout.setText(f"{i + 1} / {len(self.times)}    {rec.command.label}")
+        step = next(s for s in self.result.strokes if s.first <= i < s.stop)
+        v = rec.command.path.point(f) + rec.command.tool.control
+        u = self.job.units
+        self.readout.setText(
+            f"{i + 1}/{len(self.times)}    T{step.settings.tool}   {rec.command.label}    X{u.display(v.imag * 2):.4f} Z{u.display(v.real):.4f}"
+        )
 
     def closeEvent(self, event):
         if self.worker:

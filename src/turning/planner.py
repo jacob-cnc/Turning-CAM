@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import ceil, pi, sqrt
 
 from . import kernel as k
-from .domain import Cutting, Family, Job, Kind, Operation, Role, Strategy, issues
+from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy, issues
 from .geometry import incoming, resolve, stock_face
 from .stock import Command, Rejected, StockState
 from .tooling import mount
@@ -119,23 +119,6 @@ class Result:
     strokes: tuple[Stroke, ...]
     residuals: tuple[tuple[str, k.Shape], ...]
     events: tuple[tuple[int, str, str, str], ...] = ()
-
-
-@dataclass(frozen=True)
-class Clearance:
-    radial: float = 1.27
-    axial: float = 1.27
-    approach: float = 0.635
-    cushion: float = 0.254
-    trial_exit: bool = False
-
-    def __post_init__(self):
-        if (
-            min(self.radial, self.axial) < self.approach
-            or self.approach < self.cushion
-            or self.cushion < 0.254
-        ):
-            raise ValueError("Need positioning >= approach >= cushion >= 0.254 mm")
 
 
 def cleanup(builder, op, kept, leave, spacing, trace_at):
@@ -428,11 +411,11 @@ class Builder:
         self.residuals.append((op.id, k.common(self.state.shape, zone)))
 
 
-def generate(job: Job, clearance=Clearance()):
+def generate(job: Job, clearance: Clearance | None = None):
     errors = issues(job)
     if errors:
         raise Rejected(errors[0].reason)
-    b = Builder(job, clearance)
+    b = Builder(job, clearance or job.clearance)
     profiles = {p.id: p for p in job.profiles}
     for op in job.operations:
         from . import cycles, manual
