@@ -443,3 +443,7 @@ Debian 13 LinuxCNC 2.9.10 offline comparisons matched all 168 cases. Twelve addi
 ## Sloped and circular pocket entrances
 
 Windows 3.13.18 installed wheel a1102cf44391fce8ef4fe2d1a5071fdb641a42a863cb4abf9fe390f7cbe94e52 passed 18 selected checks. Twelve combinations used an OD or ID recess, a 1.5 by 3 mm taper or R3 tangent front wall, and Z, X or contour roughing. Each preserved material outside the selected zone, matched the independently calculated three square corners plus any tapered corner remnant, and passed draft replay. The R3 feature persisted as a circular boundary. Selecting the reverse side did not identify a matching front wall. A divided journal with a shared front vertex retained its previous behavior. These are draft and geometry checks, separate from the 168-case interpreter run.
+
+## Axial review
+
+Windows Python 3.13.18 installed wheel 3f0595de2af480f8bb231d369e0fd17cd10961161431e60fae2ddf4099849bf3 passed 95 desktop, axial depth, cycle, report and environment checks. Both units, flat and pointed tools, explicit and G83 first depths, changes between stages, and point-only versus full-diameter rear breakthrough are covered. With an existing Ø9.5 pilot to Z−11, three of five explicit feeds removed stock and a repeat removed none. Inspect switched from pilot to spot to flat reamer and cleared annotations on reset. The new views read generated history only.

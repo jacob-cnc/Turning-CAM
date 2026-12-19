@@ -405,3 +405,9 @@ In either recess template change V7 from Z−22 to Z−19 while keeping the floo
 Every attempt starts from the same pre-stroke stock. Both return legs have zero removal authority and the tool must also clear the trip home. The first rejection remains visible if all attempts fail. Entry and cutting failures do not trigger exit retries. No changes to cutting direction, additional cut, or rapid shortcut are implied. The setup sheet gives the programmed Z station for these feed returns.
 
 A front pocket wall may taper inward or follow an arc. Where the selected front ends at one vertex, identify the physical wall by positive-length contour overlap and a longitudinal construction return toward the rear. Test the radial direction against OD or ID. A shared vertex on its own is insufficient. To compare the taper, open OD or ID recesses and change V0 from Z−3 to Z−1.5 while keeping V1 at Z−3.
+
+## Axial depth review
+
+For Spot, Drill and Ream, Setup and Inspect use the deepest programmed tool point. Gold in Inspect follows the tool from that point to its full radius, including any portion outside the stock. Each stage reports signed Z in the job units. A point passing the rear of the blank does not imply that the full diameter has passed it. The distances refer to tool geometry. No physical depth measurement or hole size verification is implied.
+
+Open Spot, drill and ream. The 90° spot reaches Z−1.5, with full tool diameter still ahead of the stock at Z1.5. The Ø9.5 drill reaches tip Z−24, full diameter Z−21.1459121. The flat reamer has both positions at Z−18. Explicit 5 mm pecks begin at the blank front and reach Z−5 on the first feed. The example G83 draft starts from R0.635 and first feeds to Z−4.365. Counts show how many feed strokes actually removed material in the chronological model. A repeat in an already cleared hole retains its programmed motion and reports no removal.

@@ -4,6 +4,7 @@ from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import kernel as k
+from ..center import axial_depths
 from ..domain import Family
 from ..remaining import extent_text, sections
 from .scene import Preview, path
@@ -47,6 +48,7 @@ class Inspection(QWidget):
 
     def reset(self):
         self.view.scene().clear()
+        self.axial = {}
         self.changes = {}
         self.failure = None
         self.records = {}
@@ -178,6 +180,7 @@ class Inspection(QWidget):
     def snapshots(self, result, selected, changes=None):
         self.reset()
         self.changes = changes or {}
+        self.axial = axial_depths(result)
         residuals = dict(result.residuals)
         self.add_records(
             result.job, ((key, stock, residuals.get(key)) for key, stock in result.end_stock)
@@ -197,6 +200,9 @@ class Inspection(QWidget):
     def overlay(self, shape, color, fill):
         self.detail = None
         self.info.setToolTip("")
+        for depth in self.axial.get(self.choice.currentData(), ()):
+            self.info.setText(self.info.text() + "\nGold · " + depth.description(self.job))
+            self.view.draw(path([depth.point_edge()]), "#ffd37a", 2, z=7)
         change = self.changes.get(self.choice.currentData())
         if change:
             message = change.message(self.units)

@@ -1958,3 +1958,22 @@ def test_inspect_earlier_contour_loss(desktop):
     assert not panel.changes
     w.revise(w.saved)
     w.close()
+
+
+def test_inspect_drill_point_and_flat_depth(desktop):
+    from turning.desktop.inspection import Inspection
+    from turning.examples import center_work
+    from turning.planner import generate
+
+    j = center_work()
+    panel = Inspection()
+    panel.snapshots(generate(j), j.operations[1])
+    assert "Tip Z-24" in panel.info.text() and "Z-21.1459121" in panel.info.text()
+    assert "5/5 feeds" in panel.info.text()
+    panel.choice.setCurrentIndex(0)
+    assert "Point only in blank" in panel.info.text() and "5/5 feeds" not in panel.info.text()
+    panel.choice.setCurrentIndex(2)
+    assert "Tip Z-18" in panel.info.text() and "at Z-18 mm" in panel.info.text()
+    panel.reset()
+    assert not panel.axial and not panel.view.scene().items()
+    panel.close()
