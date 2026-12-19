@@ -2216,3 +2216,25 @@ def test_progress_limits_queued_updates(desktop):
         worker.replaying(i, 10000, "Long cycle")
     assert len(messages) <= 102
     assert "1/10000 " in messages[0] and "10000/10000 " in messages[-1]
+
+
+def test_compact_toolbar_keeps_generation_and_save_visible(desktop):
+    from PySide6.QtWidgets import QToolBar
+
+    app, instance = desktop
+    w = app.Window()
+    w.resize(1024, 630)
+    w.show()
+    instance.processEvents()
+    bar = w.findChild(QToolBar)
+    for action in (w.save_action, w.run_action, w.export_action):
+        assert bar.widgetForAction(action).isVisible()
+    w.plan()
+    try:
+        assert w.run_action.text() == "Cancel"
+        assert bar.widgetForAction(w.run_action).isVisible()
+    finally:
+        assert w.worker.wait(30000)
+        instance.processEvents()
+    assert w.run_action.text() == "Generate"
+    w.close()

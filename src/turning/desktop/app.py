@@ -130,6 +130,7 @@ class Window(QMainWindow):
         QToolButton:checked {background:#20645f;}
         QToolBar {spacing:4px;border:0;padding:7px;}
         QToolButton,QPushButton,QLineEdit,QComboBox,QTabBar::tab {padding:6px 10px;background:#22364a;border:1px solid #344b61;border-radius:4px;}
+        QToolBar QToolButton {padding:6px 5px;}
         QTabBar::tab:selected,QToolButton:hover,QPushButton:hover {background:#185764;}
         QToolButton:disabled,QPushButton:disabled {color:#70869b;}
         QCheckBox {spacing:7px;min-height:24px;}
@@ -169,13 +170,7 @@ class Window(QMainWindow):
 
         action("Templates", self.templates)
         action("Open", self.open_file, "Ctrl+O")
-        action("Append", self.append)
-        self.export_action = action("Report", self.export)
-        action("Check NGC", self.check_file)
-        self.save_action = QAction("Save", self)
-        self.save_action.setShortcut("Ctrl+S")
-        self.save_action.triggered.connect(self.save_current)
-        self.addAction(self.save_action)
+        self.save_action = action("Save", self.save_current, "Ctrl+S")
         action("Save as", self.save_file, "Ctrl+Shift+S").setToolTip(
             "Save as (Ctrl+Shift+S) · Save current project (Ctrl+S)"
         )
@@ -183,12 +178,22 @@ class Window(QMainWindow):
         action("Redo", self.redo, "Ctrl+Y")
         toolbar.addSeparator()
         action("Edit", self.edit, "Return")
+        self.run_action = action("Generate", self.plan, "F5")
+        run_button = toolbar.widgetForAction(self.run_action)
+        run_button.setMinimumWidth(86)
+        run_button.setStyleSheet(
+            "QToolButton {background:#17675e;border-color:#36958a;}"
+            "QToolButton:hover {background:#237b71;}"
+        )
+        self.export_action = action("Report", self.export)
+        toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
         self.focus = action("Focus", lambda on: self.navigator.setVisible(not on), "F11", True)
         action("Fit", lambda: self.preview.fit(), "F")
         self.paths = action("Paths", self.redraw, None, True)
-        self.run_action = action("Generate", self.plan, "F5")
-        toolbar.widgetForAction(self.run_action).setMinimumWidth(97)
+        toolbar.addSeparator()
+        action("Append", self.append)
+        action("Check NGC", self.check_file)
         split = QSplitter()
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
