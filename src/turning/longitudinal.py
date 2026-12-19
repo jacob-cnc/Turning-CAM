@@ -32,7 +32,7 @@ def limits(s, side):
     )
 
 
-def wall_path(shape, zfront, zrear, side, limit):
+def wall_path(shape, zfront, rear, extra, side, limit):
     # A front land running toward the chuck. Advance along the offset until the
     # terminal shoulder, or a through bore's permission boundary.
     for loop in k.loops(shape):
@@ -63,7 +63,13 @@ def wall_path(shape, zfront, zrear, side, limit):
                         out.append(e.portion(0, fraction))
                         return tuple(out)
                     out.append(e)
-                    if abs(e.b.real - zrear) < k.EPS:
+                    # A taper can blend directly back to untouched stock. Its
+                    # offset ends at tangency with the rim, without a shoulder.
+                    if abs(e.b.real - (rear + extra)) < k.EPS or (
+                        abs(e.b.real - rear) < k.EPS
+                        and abs(side * e.b.imag - limit) < k.EPS
+                        and abs(e.tangent(1) + 1) < k.EPS
+                    ):
                         return tuple(out)
     raise Rejected("No continuous front-accessible offset to the rear boundary")
 
@@ -88,7 +94,7 @@ def has_front_wall(p, zone, front):
 
 
 def plan(builder, op, p):
-    from .planner import cleanup, crossings, schedule
+    from .planner import cleanup, contour_levels, crossings, schedule
 
     if op.face:
         raise Rejected("Select a longitudinal profile without a face or restricted finish")
@@ -144,7 +150,7 @@ def plan(builder, op, p):
         )
         allowed = k.subtract(zone, k.offset(kept, leave))
         centerline = k.offset(kept, extra)
-        walls = wall_path(centerline, front, rear + extra, side, limit + t.nose)
+        walls = wall_path(centerline, front, rear, extra, side, limit + t.nose)
         target = side * walls[0].a.imag
 
         def finish_path():
@@ -170,7 +176,7 @@ def plan(builder, op, p):
         def pos(z, y):
             return complex(z, side * y)
 
-        def stroke(key, steps, optional):
+        def stroke(key, steps, optional, previous=None):
             cmds = []
             cur = home
             for x, label in steps + [(home, "return")]:
@@ -184,6 +190,15 @@ def plan(builder, op, p):
                     c = k.Curve(cur, x)
                 cmds.append(Command(c, m, allowed if label == "cut" else None, label))
                 cur = c.b
+            if cl.trial_exit and previous is not None:
+                from .trial import candidate
+
+                trial = candidate(
+                    builder.state, cmds, region, op, walls, kept, extra, leave, previous
+                )
+                if trial:
+                    key = key.replace("z-", "exit-")
+                    cmds = trial
             builder.commit(op.id + "/" + key, settings, cmds, optional)
 
         def trace(key, optional):
@@ -222,6 +237,7 @@ def plan(builder, op, p):
         def rough():
             if op.strategy == Strategy.Z:
                 span = max(0, rim + t.nose - target)
+                previous = rim + t.nose
                 for i, d in enumerate(schedule(span, op, t)):
                     y = rim + t.nose - d
                     hits = [x for c in walls for x in crossings(c, side * y) if x < front - k.EPS]
@@ -236,7 +252,9 @@ def plan(builder, op, p):
                             (pos(zsafe, ysafe), "withdraw"),
                         ],
                         True,
+                        previous,
                     )
+                    previous = y
             elif op.strategy == Strategy.X:
                 # Rotate +90 degrees to reuse exact line/arc station queries.
                 rotated = [c.quarter_turn() for c in walls]
@@ -258,8 +276,11 @@ def plan(builder, op, p):
                     )
             else:
                 span = max(0, rim + t.nose - target)
-                for i, d in enumerate(schedule(span, op, t)):
-                    stage(settings, leave + span - d)[1](f"contour-{i + 1}", True)
+
+                def follow(gap, key):
+                    stage(settings, leave + gap)[1](key, True)
+
+                contour_levels(builder, op, kept, leave, t, span, follow)
                 return
             if op.cleanup:
                 amount = span if op.strategy == Strategy.Z else max(0, z0 - rear - leave)

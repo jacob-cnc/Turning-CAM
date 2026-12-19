@@ -92,3 +92,9 @@ Both recesses now run with contour roughing in G20 and G21. Each new program ret
 ### Separated pockets
 
 The 2.9.10 interpreter and callback checks passed 40 fixtures with 3,538 planned moves including 132 arcs and 3,602 canonical movement calls. All 36 prior entries were unchanged. The four additions cover separated OD and ID pockets with contour roughing in both units. The new cuts use straight walls and floors and do not blend across the skipped central land. Maximum commanded-path comparison bound stayed below 5.13e-11 mm. The installed Windows wheel passed 153 tests with the two native checks skipped locally and exercised separately in Debian. This evidence does not establish physical machine performance.
+
+### One-level exit and contour audit
+
+44 interpreter fixtures passed LinuxCNC 2.9.10 with 3,622 planned moves, 144 arcs and 3,690 canonical movements. All 40 prior rows stayed unchanged. The new OD and ID quarter blends each preserve three clipped arcs in inch and metric programs. The largest commanded-path bound across fixtures remained below 5.13e-11 mm. After sharing the contour band logic, regeneration reproduced the same fixture bytes and passed comparison against the recorded interpreter traces.
+
+The installed Windows wheel passed 162 tests with two native checks skipped locally. The separate contact measurement checks cover five travel directions. The [research report](research/README.md) records 57 replayed paths and 15 planner rejections. No lathe, spindle, physical mount or runtime trajectory was tested.

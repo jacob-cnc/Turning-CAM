@@ -1,0 +1,1772 @@
+{
+  "ramp/base/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 34.83274649851762,
+    "engaged_max_mm": 34.83274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 10.020000000000003,
+    "air_max_mm": 10.020000000000003,
+    "plan_s": 0.21093539998400956
+  },
+  "ramp/base/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 48.00204495404783,
+    "engaged_max_mm": 48.00204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 7.643885999883736,
+    "air_max_mm": 7.643885999883736,
+    "plan_s": 0.679685499984771
+  },
+  "ramp/base/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 49.08184495404783,
+    "engaged_max_mm": 49.08184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 18.537498430007368,
+    "air_max_mm": 18.537498430007368,
+    "plan_s": 0.3397423999849707
+  },
+  "ramp/base/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 65.10725431173678,
+    "engaged_max_mm": 65.10725431173678,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 5.605837505055263,
+    "air_max_mm": 5.605837505055263,
+    "plan_s": 0.5646744999685325
+  },
+  "ramp/short/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 34.83274649851762,
+    "engaged_max_mm": 34.83274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 10.020000000000003,
+    "air_max_mm": 10.020000000000003,
+    "plan_s": 0.2046459999983199
+  },
+  "ramp/short/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 48.00204495404783,
+    "engaged_max_mm": 48.00204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 7.643885999883736,
+    "air_max_mm": 7.643885999883736,
+    "plan_s": 0.6539698999840766
+  },
+  "ramp/short/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 49.08184495404783,
+    "engaged_max_mm": 49.08184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 18.537498430007368,
+    "air_max_mm": 18.537498430007368,
+    "plan_s": 0.3352912999689579
+  },
+  "ramp/short/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 65.10725431173678,
+    "engaged_max_mm": 65.10725431173678,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 5.605837505055263,
+    "air_max_mm": 5.605837505055263,
+    "plan_s": 0.5618874999927357
+  },
+  "ramp/flip/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 34.83274649851762,
+    "engaged_max_mm": 34.83274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 10.020000000000003,
+    "air_max_mm": 10.020000000000003,
+    "plan_s": 0.20402850001119077
+  },
+  "ramp/flip/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 48.00204495404783,
+    "engaged_max_mm": 48.00204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 7.643885999883736,
+    "air_max_mm": 7.643885999883736,
+    "plan_s": 0.6638007000437938
+  },
+  "ramp/flip/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 49.08184495404783,
+    "engaged_max_mm": 49.08184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 18.537498430007368,
+    "air_max_mm": 18.537498430007368,
+    "plan_s": 0.3503571000183001
+  },
+  "ramp/flip/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 65.10725431173678,
+    "engaged_max_mm": 65.10725431173678,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 5.605837505055263,
+    "air_max_mm": 5.605837505055263,
+    "plan_s": 0.5616915000136942
+  },
+  "interrupted/base/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 30.43274649851762,
+    "engaged_max_mm": 30.43274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 14.420000000000005,
+    "air_max_mm": 14.420000000000005,
+    "plan_s": 0.2710710000246763
+  },
+  "interrupted/base/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 43.60204495404783,
+    "engaged_max_mm": 43.60204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 12.043885999883742,
+    "air_max_mm": 12.043885999883742,
+    "plan_s": 0.7788691000314429
+  },
+  "interrupted/base/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 44.68184495404783,
+    "engaged_max_mm": 44.68184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 22.937498430007366,
+    "air_max_mm": 22.937498430007366,
+    "plan_s": 0.4078694999916479
+  },
+  "interrupted/base/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 58.47285323866539,
+    "engaged_max_mm": 58.47285323866539,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 12.240238578126657,
+    "air_max_mm": 12.240238578126657,
+    "plan_s": 0.6612499000038952
+  },
+  "interrupted/short/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 30.43274649851762,
+    "engaged_max_mm": 30.43274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 14.420000000000005,
+    "air_max_mm": 14.420000000000005,
+    "plan_s": 0.26972560002468526
+  },
+  "interrupted/short/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 43.60204495404783,
+    "engaged_max_mm": 43.60204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 12.043885999883742,
+    "air_max_mm": 12.043885999883742,
+    "plan_s": 0.742992699961178
+  },
+  "interrupted/short/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 44.68184495404783,
+    "engaged_max_mm": 44.68184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 22.937498430007366,
+    "air_max_mm": 22.937498430007366,
+    "plan_s": 0.4003546999883838
+  },
+  "interrupted/short/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 58.47285323866539,
+    "engaged_max_mm": 58.47285323866539,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      14.7497999999981
+    ],
+    "air_min_mm": 12.240238578126657,
+    "air_max_mm": 12.240238578126657,
+    "plan_s": 0.669879499997478
+  },
+  "interrupted/flip/A": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 0,
+    "feed_mm": 44.852746498517625,
+    "rapid_mm": 52.472746498517616,
+    "feed_s": 37.377288748764684,
+    "engaged_min_mm": 30.43274649851762,
+    "engaged_max_mm": 30.43274649851762,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 6.188949971096365,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 14.420000000000005,
+    "air_max_mm": 14.420000000000005,
+    "plan_s": 0.2690749999601394
+  },
+  "interrupted/flip/B": {
+    "entries": 3,
+    "corrections": 0,
+    "returns": 3,
+    "exits": 3,
+    "feed_mm": 55.64593095393157,
+    "rapid_mm": 66.29640249898269,
+    "feed_s": 46.37160912827631,
+    "engaged_min_mm": 43.60204495404783,
+    "engaged_max_mm": 43.60204495404783,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/exit-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 12.043885999883742,
+    "air_max_mm": 12.043885999883742,
+    "plan_s": 0.7593855999875814
+  },
+  "interrupted/flip/C": {
+    "entries": 4,
+    "corrections": 0,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 67.6193433840552,
+    "rapid_mm": 80.83174649851762,
+    "feed_s": 56.349452820046,
+    "engaged_min_mm": 44.68184495404783,
+    "engaged_max_mm": 44.68184495404783,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 22.937498430007366,
+    "air_max_mm": 22.937498430007366,
+    "plan_s": 0.4189369000378065
+  },
+  "interrupted/flip/D": {
+    "entries": 4,
+    "corrections": 1,
+    "returns": 4,
+    "exits": 0,
+    "feed_mm": 70.71309181679204,
+    "rapid_mm": 88.93694628084955,
+    "feed_s": 58.92757651399337,
+    "engaged_min_mm": 58.47285323866539,
+    "engaged_max_mm": 58.47285323866539,
+    "changed_edge_sets": 0,
+    "arcs": 1,
+    "posted_arcs": 1,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.0003944281947062529,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2699999999999996,
+    "at": [
+      "turn/contour-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.27,
+      16.3498000000044
+    ],
+    "air_min_mm": 12.240238578126657,
+    "air_max_mm": 12.240238578126657,
+    "plan_s": 0.6806043999968097
+  },
+  "floor/base/A": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.4104907000437379
+  },
+  "floor/base/B": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.41275799996219575
+  },
+  "floor/base/C": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.4623320000246167
+  },
+  "floor/base/D": {
+    "failed": "plan",
+    "reason": "Bar reaches material"
+  },
+  "floor/short/A": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.4050357999512926
+  },
+  "floor/short/B": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.41370800003642216
+  },
+  "floor/short/C": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.4618503000237979
+  },
+  "floor/short/D": {
+    "failed": "plan",
+    "reason": "Bar reaches material"
+  },
+  "floor/flip/A": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.48574450000887737
+  },
+  "floor/flip/B": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.43187299999408424
+  },
+  "floor/flip/C": {
+    "entries": 5,
+    "corrections": 0,
+    "returns": 5,
+    "exits": 0,
+    "feed_mm": 77.58800000000001,
+    "rapid_mm": 133.588,
+    "feed_s": 93.10559999999998,
+    "engaged_min_mm": 64.83800006322028,
+    "engaged_max_mm": 64.83800006322028,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.034336293856407886,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.7129758330653662,
+    "at": [
+      "op.Counterbore/z-2",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 12.74999993677973,
+    "air_max_mm": 12.74999993677973,
+    "plan_s": 0.4868885999894701
+  },
+  "floor/flip/D": {
+    "failed": "plan",
+    "reason": "Bar reaches material"
+  },
+  "undercut/base/A": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/base/B": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/base/C": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/base/D": {
+    "failed": "plan",
+    "reason": "No verified entry and exit for selected finish. First attempt \u00b7 Outside stage permission"
+  },
+  "undercut/short/A": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/short/B": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/short/C": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/short/D": {
+    "failed": "plan",
+    "reason": "No verified entry and exit for selected finish. First attempt \u00b7 Outside stage permission"
+  },
+  "undercut/flip/A": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/flip/B": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/flip/C": {
+    "failed": "plan",
+    "reason": "Nonproductive edge contacts stock"
+  },
+  "undercut/flip/D": {
+    "failed": "plan",
+    "reason": "No verified entry and exit for selected finish. First attempt \u00b7 Outside stage permission"
+  },
+  "counterbore-first/base/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 1.0079264999949373
+  },
+  "counterbore-first/base/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9085675000096671
+  },
+  "counterbore-first/base/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9902963999775238
+  },
+  "counterbore-first/base/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.68599999999999,
+    "rapid_mm": 97.08600000000001,
+    "feed_s": 94.42320000000001,
+    "engaged_min_mm": 50.125303308712176,
+    "engaged_max_mm": 50.125303308712176,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.8730000000000002,
+    "at": [
+      "op.Through/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.560696691287816,
+    "air_max_mm": 28.560696691287816,
+    "plan_s": 0.9489565000403672
+  },
+  "counterbore-first/short/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9134887999971397
+  },
+  "counterbore-first/short/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9033997000078671
+  },
+  "counterbore-first/short/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9750006999820471
+  },
+  "counterbore-first/short/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.68599999999999,
+    "rapid_mm": 97.08600000000001,
+    "feed_s": 94.42320000000001,
+    "engaged_min_mm": 50.125303308712176,
+    "engaged_max_mm": 50.125303308712176,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.8730000000000002,
+    "at": [
+      "op.Through/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.87,
+      0.4
+    ],
+    "air_min_mm": 28.560696691287816,
+    "air_max_mm": 28.560696691287816,
+    "plan_s": 0.9532298999838531
+  },
+  "counterbore-first/flip/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 1.1258982000290416
+  },
+  "counterbore-first/flip/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9958190999459475
+  },
+  "counterbore-first/flip/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.95899999999999,
+    "rapid_mm": 97.35900000000001,
+    "feed_s": 94.7508,
+    "engaged_min_mm": 50.19830330871217,
+    "engaged_max_mm": 50.19830330871217,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.5999999999999996,
+    "at": [
+      "op.Through/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 28.76069669128782,
+    "air_max_mm": 28.76069669128782,
+    "plan_s": 0.9757086000172421
+  },
+  "counterbore-first/flip/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 78.68599999999999,
+    "rapid_mm": 97.08600000000001,
+    "feed_s": 94.42320000000001,
+    "engaged_min_mm": 50.125303308712176,
+    "engaged_max_mm": 50.125303308712176,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.03433629385640733,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 0.8730000000000002,
+    "at": [
+      "op.Through/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.87,
+      -0.4
+    ],
+    "air_min_mm": 28.560696691287816,
+    "air_max_mm": 28.560696691287816,
+    "plan_s": 0.9662206000066362
+  },
+  "cross-zone/base/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.2101381000247784
+  },
+  "cross-zone/base/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.2569738000165671
+  },
+  "cross-zone/base/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.33616690000053495
+  },
+  "cross-zone/base/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 30.988,
+    "rapid_mm": 36.068,
+    "feed_s": 25.823333333333334,
+    "engaged_min_mm": 25.804179264347773,
+    "engaged_max_mm": 25.804179264347773,
+    "changed_edge_sets": 1,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.4605000000000046,
+    "at": [
+      "turn/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.183820735652226,
+    "air_max_mm": 5.183820735652226,
+    "plan_s": 0.2908076000167057
+  },
+  "cross-zone/short/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.21221710002282634
+  },
+  "cross-zone/short/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.2246953999856487
+  },
+  "cross-zone/short/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.23789420002140105
+  },
+  "cross-zone/short/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 30.988,
+    "rapid_mm": 36.068,
+    "feed_s": 25.823333333333334,
+    "engaged_min_mm": 25.804179264347773,
+    "engaged_max_mm": 25.804179264347773,
+    "changed_edge_sets": 1,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.4605000000000046,
+    "at": [
+      "turn/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.651,
+      6.0325
+    ],
+    "air_min_mm": 5.183820735652226,
+    "air_max_mm": 5.183820735652226,
+    "plan_s": 0.27255449997028336
+  },
+  "cross-zone/flip/A": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      7.632500000006299
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.20756449998589233
+  },
+  "cross-zone/flip/B": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      7.632500000006299
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.205860499991104
+  },
+  "cross-zone/flip/C": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 31.1785,
+    "rapid_mm": 36.2585,
+    "feed_s": 25.982083333333332,
+    "engaged_min_mm": 25.524679264347775,
+    "engaged_max_mm": 25.524679264347775,
+    "changed_edge_sets": 0,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.2700000000000022,
+    "at": [
+      "turn/z-1",
+      2
+    ],
+    "end_zr_mm": [
+      1.651,
+      7.632500000006299
+    ],
+    "air_min_mm": 5.653820735652225,
+    "air_max_mm": 5.653820735652225,
+    "plan_s": 0.23778739996487275
+  },
+  "cross-zone/flip/D": {
+    "entries": 2,
+    "corrections": 0,
+    "returns": 2,
+    "exits": 0,
+    "feed_mm": 30.988,
+    "rapid_mm": 36.068,
+    "feed_s": 25.823333333333334,
+    "engaged_min_mm": 25.804179264347773,
+    "engaged_max_mm": 25.804179264347773,
+    "changed_edge_sets": 1,
+    "arcs": 0,
+    "posted_arcs": 0,
+    "overlap_mm2": 0.0,
+    "missing_mm2": 0.0,
+    "excess_mm2": 0.13734517542563168,
+    "replay_mm2": 0.0,
+    "worst_span_mm": 1.4605000000000046,
+    "at": [
+      "turn/contour-2",
+      3
+    ],
+    "end_zr_mm": [
+      1.651,
+      7.632500000006299
+    ],
+    "air_min_mm": 5.183820735652226,
+    "air_max_mm": 5.183820735652226,
+    "plan_s": 0.2918636000249535
+  }
+}

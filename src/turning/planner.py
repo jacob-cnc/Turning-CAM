@@ -62,21 +62,6 @@ def crossings(c, r):
             yield p.real
 
 
-def local_exit(path, contact, previous):
-    """Trial B follows one uphill taper only. Never cross a branch or extension."""
-    for e in path:
-        v = e.b - e.a
-        if e.center is not None or v.real >= -k.EPS or v.imag <= k.EPS:
-            continue
-        f = (contact - e.a) / v
-        if abs(f.imag) * e.length > k.EPS or not -1e-10 <= f.real < 1:
-            continue
-        end = e.point(min(1, (previous - e.a.imag) / v.imag))
-        if end.imag > contact.imag + k.EPS:
-            return k.Curve(contact, end)
-    return None
-
-
 def chain_between(shape, start, end, tangent, rear_corner=None, clear_r=None):
     """Find an oriented, connected path between two named, resolved tangent points."""
     for loop in k.loops(shape):
@@ -121,6 +106,65 @@ class Result:
     residuals: tuple[tuple[str, k.Shape], ...]
     events: tuple[tuple[int, str, str, str], ...] = ()
     end_stock: tuple[tuple[str, k.Shape], ...] = ()
+
+
+def contour_levels(builder, op, kept, leave, t, span, trace):
+    """Validate each whole contour including entry and exit against its normal band."""
+    if span <= k.EPS:
+        return
+    spacing = op.doc or span / op.count
+
+    def level(gap, key):
+        before = builder.state
+        index = len(builder.strokes)
+        barrier, pose = builder.barrier, builder.pose
+        accepted = False
+        try:
+            trace(gap, key)
+            if before is builder.state:
+                return None
+            removed = k.subtract(before.shape, builder.state.shape)
+            excess = k.subtract(removed, k.offset(kept, leave + gap + spacing))
+            if k.faces(excess):
+                return excess
+            accepted = True
+            return None
+        finally:
+            if not accepted:
+                builder.state = before
+                builder.barrier, builder.pose = barrier, pose
+                del builder.strokes[index:]
+
+    previous = span
+    for i, d in enumerate(schedule(span, op, t), 1):
+        gap = span - d
+        excess = level(gap, f"contour-{i}")
+        for n in range(1, 5):
+            if excess is None:
+                break
+            if not op.cleanup or (op.count and not op.allow_corrections):
+                message = (
+                    "Enable Rough cleanup"
+                    if not op.cleanup
+                    else "Enable Allow corrective layers beyond count"
+                )
+                error = Rejected(
+                    f"Contour level {i} needs a corrective layer. {message} or plan separate rest work.",
+                    excess,
+                )
+                error.describe(
+                    stock=builder.state.shape,
+                    stage=f"{op.id}/contour-{i}",
+                    tool=t.number,
+                )
+                raise error
+            mid = gap + (previous - gap) / (2**n)
+            if level(mid, f"correction-{i}-{n}") is not None:
+                break
+            excess = level(gap, f"contour-{i}")
+        if excess is not None:
+            raise Rejected("Contour exceeds the normal band after bounded corrections", excess)
+        previous = gap
 
 
 def cleanup(builder, op, kept, leave, spacing, trace_at):
@@ -271,7 +315,7 @@ class Builder:
             rsafe = R + m.insert.support(-1j) + cl.radial
             home = complex(zsafe, rsafe)
 
-            def stroke(label, waypoints, optional=False):
+            def stroke(label, waypoints, optional=False, previous=None):
                 cur = home
                 cmds = []
                 for target, role in [*waypoints, (home, "return")]:
@@ -285,6 +329,15 @@ class Builder:
                         c = k.Curve(cur, target)
                     cmds.append(Command(c, m, mask if role in ("cut", "withdraw") else None, role))
                     cur = c.b
+                if cl.trial_exit and previous is not None:
+                    from .trial import candidate
+
+                    trial = candidate(
+                        self.state, cmds, region, op, path, kept, extra, leave, previous
+                    )
+                    if trial:
+                        label = label.replace("rough-", "exit-")
+                        cmds = trial
                 self.commit(op.id + "/" + label, settings, cmds, optional)
 
             def face(z, label):
@@ -323,9 +376,11 @@ class Builder:
                 floor = min(c.b.imag for c in path if c.tangent(0.5).real < -0.99)
                 span = max(0, R + t.nose - floor)
                 if op.strategy == Strategy.CONTOUR:
-                    for i, d in enumerate(schedule(span, op, t)):
-                        _, parallel, _, _ = stage(settings, leave + span - d)
-                        parallel(f"contour-{i + 1}", True)
+
+                    def follow(gap, key):
+                        stage(settings, leave + gap)[1](key, True)
+
+                    contour_levels(self, op, kept, leave, t, span, follow)
                     return
                 if op.strategy == Strategy.X:
                     rotated = [c.quarter_turn() for c in path]
@@ -367,23 +422,10 @@ class Builder:
                         (complex(zsafe - cl.axial + cl.approach, r), "approach"),
                         (complex(z, r), "cut"),
                     ]
-                    exit_path = local_exit(path, complex(z, r), previous) if cl.trial_exit else None
+                    stroke(
+                        f"rough-{i + 1}", [*base, (complex(z, rsafe), "withdraw")], True, previous
+                    )
                     previous = r
-                    if exit_path:
-                        try:
-                            stroke(
-                                f"exit-{i + 1}",
-                                [
-                                    *base,
-                                    (exit_path, "cut"),
-                                    (complex(exit_path.b.real, rsafe), "withdraw"),
-                                ],
-                                True,
-                            )
-                            continue
-                        except Rejected:
-                            pass
-                    stroke(f"rough-{i + 1}", [*base, (complex(z, rsafe), "withdraw")], True)
                 if op.cleanup:
                     cleanup(
                         self,

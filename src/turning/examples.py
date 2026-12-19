@@ -282,3 +282,39 @@ def divided_recesses(internal=False):
     owner = resolve(p).contour_owners()
     op = replace(job.operations[0], zones=(owner["V1"], owner["V7"]))
     return replace(job, name="Divided " + job.name, profiles=(p,), operations=(op,))
+
+
+def taper_trial(internal=False, *, blend=False):
+    """The full 0.137 inch reference ramp, closed directly at the stock rim."""
+    sign = -1 if internal else 1
+    rim = 10 + sign * 0.137 * 25.4
+    points = [(0, 10), (-6.35, 10), (-0.798 * 25.4, rim), (0, rim)]
+    p = Profile(
+        "Ramp",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i in (1, 2) else Role.BOUNDARY, id=f"V{i}")
+            for i, (z, r) in enumerate(points)
+        ),
+        id="ramp",
+    )
+    if blend:
+        a, b, c, d = p.vertices
+        v = replace(
+            c,
+            point=Point(b.point.z - abs(rim - b.point.r), rim),
+            center=Point(b.point.z, rim),
+            clockwise=not internal,
+        )
+        p = replace(p, vertices=(a, b, v, d))
+    tool = (
+        Tool(
+            1, "Bore", Kind.BORE, 3, 0.8, 6.35, 55, 4, 2, 2, length=40, bar_diameter=6, projection=1
+        )
+        if internal
+        else journal().tools[0]
+    )
+    s = Stock(24, -32, 0, rim * 2) if internal else Stock(rim * 2, -32, 0)
+    op = Operation(
+        "Ramp", p.id, Cutting(1, 0.12, 600), None, internal=internal, leave_dia=0, id="turn"
+    )
+    return Job(s, (tool,), (p,), (op,), Units.IN, name="Reference ramp")

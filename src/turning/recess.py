@@ -9,7 +9,7 @@ from .domain import Kind, Strategy
 from .engagement import forbidden
 from .finish import restricted
 from .longitudinal import extrema, limits
-from .planner import cleanup, crossings, schedule
+from .planner import cleanup, contour_levels, crossings, schedule
 from .stock import Command, Rejected
 from .tooling import mount
 
@@ -145,57 +145,14 @@ def plan(builder, op, region, zone):
             floor = min(sign * v.imag for v in extrema(eligible))
             span = outer - floor
             if op.strategy == Strategy.CONTOUR:
-                spacing = op.doc or span / op.count
                 envelope = outer + m.insert.support(-sign * 1j)
 
-                def level(gap, key):
-                    before = builder.state
-                    index = len(builder.strokes)
+                def follow(gap, key):
                     stage(settings, leave + gap)[1](
                         key, True, intermediate=gap > k.EPS, outer=envelope
                     )
-                    if before is builder.state:
-                        return None
-                    removed = k.subtract(before.shape, builder.state.shape)
-                    excess = k.subtract(removed, k.offset(kept, leave + gap + spacing))
-                    if not k.faces(excess):
-                        return None
-                    builder.state = before
-                    del builder.strokes[index:]
-                    return excess
 
-                previous = span
-                for i, d in enumerate(schedule(span, op, t), 1):
-                    gap = span - d
-                    excess = level(gap, f"contour-{i}")
-                    for n in range(1, 5):
-                        if excess is None:
-                            break
-                        if not op.cleanup or (op.count and not op.allow_corrections):
-                            message = (
-                                "Enable Rough cleanup"
-                                if not op.cleanup
-                                else "Enable Allow corrective layers beyond count"
-                            )
-                            error = Rejected(
-                                f"Contour level {i} needs a corrective layer. {message} or plan separate rest work.",
-                                excess,
-                            )
-                            error.describe(
-                                stock=builder.state.shape,
-                                stage=f"{op.id}/contour-{i}",
-                                tool=t.number,
-                            )
-                            raise error
-                        mid = gap + (previous - gap) / (2**n)
-                        if level(mid, f"correction-{i}-{n}") is not None:
-                            break
-                        excess = level(gap, f"contour-{i}")
-                    if excess is not None:
-                        raise Rejected(
-                            "Contour exceeds the normal band after bounded corrections", excess
-                        )
-                    previous = gap
+                contour_levels(builder, op, kept, leave, t, span, follow)
                 return
             hard = k.subtract(material, allowed)
             # Mirror the original opposite wall conservatively for bar access.

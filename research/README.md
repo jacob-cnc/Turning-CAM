@@ -1,0 +1,36 @@
+# Roughing pilot
+
+**Keep Z with separate cleanup as the normal choice.** A one-layer follow helped on the full taper and its interrupted counterpart. Keep it behind the existing trial flag. Fixed DOC contour levels need the same whole-cut band test as cleanup. Do not remove that test for speed.
+
+From an editable development installation, run `python -m pytest research` and `python -m research.pilot` from the repository root. The second command replaces [the 72-row report](../evidence/roughing-pilot.json). The research package stays outside the installed application. No controller is used.
+
+## Full taper
+
+Use the .137 inch radial depth, .250 land and .798 total length in chapter 1. Start from an already faced front, with the rough target including all leave. A mounted .8 mm radius CNMG replaces the pencil example's point cutter. Physical DOC is .050 inch followed by the smaller final step. Use the same entry clearance, home and .12 mm/rev at 600 rpm. Feed includes entry and feed withdrawal. Every stroke returns to its starting anchor.
+
+| Strategy | Returns | Feed mm | Rapid mm | Engaged mm | Ideal feed seconds | Excess mm² |
+|---|---:|---:|---:|---:|---:|---:|
+| A · staircase | 3 | 44.853 | 52.473 | 34.833 | 37.38 | 6.188950 |
+| B · short exits | 3 | 55.646 | 66.296 | 48.002 | 46.37 | .000394 |
+| C · separate cleanup | 4 | 67.619 | 80.832 | 49.082 | 56.35 | .000394 |
+| D · parallel contours | 4 | 70.713 | 88.937 | 65.107 | 58.93 | .000394 |
+
+A leaves the taper stepped. B, C and D reach matching sections, including the small corner inaccessible to this nose. B saves 11.97 mm of feed and 14.54 mm of rapid versus C. The insert at the first D level cannot reach a small corner at the land transition. The second level would remove .000394428 mm² outside its normal band. D therefore includes a corrective pass halfway between the first two targets. With correction disabled the planner rejects that level. The shortened shoulder fixture in the original P8 notes also needs corrections. Its first witness is at the outer face corner. The old timing and pass assumptions should not be applied to the updated planner.
+
+## Matrix
+
+For each of six input jobs, run all four choices with the base tool, a .1 mm usable secondary edge, and the opposite radial control datum (Q2 versus Q3). Q changes the control point. It does not mirror the physical insert or its holder. Neither variant changed the accepted strokes, feed lengths or failure classifications here. This does not demonstrate a physically inverted mounting. Each comparison checks the incoming section against the same independently generated setup. A/B disable separate cleanup. C/D permit corrections at fixed DOC. B falls back to A when no qualifying fragment exists. Only the two ramp cases produced local exits.
+
+- The interrupted shaft starts with a 3 mm wide groove across the land. B has the same travel as on the solid shaft with 4.4 mm less engaged feed. Air travel and re-entry stay visible.
+- The ID floor at the rear of the counterbore gives identical A/B/C results. D brings the modeled bar into stock near Z−9.6 on its second level. All three D variants fail. A separate regression with a different synthetic projection clears that floor. Production never modifies tool geometry to permit a cut.
+- The R1.5 blended undercut rejects all twelve combinations with this directional insert. Nine fail nonproductive contact. The three contour attempts cannot verify entry and exit. These are failed paths. Alternative tooling needs independent qualification.
+- Counterbore first, then through boring, produces two measured strokes for each method. The cross-zone shoulder after a separate facing operation also has two. The cap result is checked against a solid cylinder ending at Z0 before computing the OD allowance. Including the already removed face in the protected reference would invent a .127 mm axial strip.
+- The 57 accepted paths preserve commanded arcs, show no detected missing protected section or unauthorized removal, and match posted replay. No failed path gets a speed score.
+
+## Measurement limits
+
+The JSON uses case, mount and method as its key. Planning seconds include preparatory operations and exclude the separate measurement and replay work. Single runs on a shared development PC are diagnostic. All travel numbers are for the last operation only. Feed seconds assume constant rpm and feed, excluding acceleration, blending, rapid time, spindle transitions and setup. End coordinates are the posted controlled Z and physical radius in mm.
+
+For a straight move, transform each removed face into feed coordinates. At ordinate y, first contact travel equals the stock point's x minus the leading insert x at y. Evaluate endpoint, extrema and equal-slope candidates for the line and circle branches. Union the contact intervals over connected removed faces. The two-strip disk check gives 3.8 mm over five travel directions. A prefix Boolean search was discarded after losing tangent tails. A move with material removal on an arc would carry the full arc length as uncertainty. No such interval occurs in this report. Arc exit coverage is tested separately.
+
+The worst span is the projected width of a command's removed section normal to the midpoint tangent. Its location is the stroke key and zero-based command index. This can span disconnected material and overstate instantaneous engagement. The change count compares productive leading-edge role sets on consecutive removing commands within a stroke. It cannot resolve within-command transfers. Neither measure establishes cutting force, chip behavior or controller corner execution. Keep trial exits unavailable by default pending broader mount and motion evidence.

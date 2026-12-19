@@ -75,13 +75,17 @@ def test_trial():
         (Strategy.Z, False, False),
         (Strategy.Z, False, True),
         (Strategy.Z, True, False),
-        (Strategy.CONTOUR, False, False),
+        (Strategy.CONTOUR, True, False),
     ]:
         op = replace(j.operations[0], finish=None, strategy=strategy, cleanup=cleanup)
         r = generate(replace(j, operations=(op,)), Clearance(trial_exit=trial))
         draft(r)
         runs.append(r)
         print(strategy, cleanup, trial, len(r.strokes), k.area(r.residuals[0][1]))
+    assert [s.key for s in runs[3].strokes if "/correction-" in s.key] == [
+        "turn/correction-1-1",
+        "turn/correction-2-1",
+    ]
     assert any("exit-" in s.key for s in runs[1].strokes)
     assert k.area(runs[0].stock.shape) > k.area(runs[1].stock.shape)
     assert k.symmetric_area(runs[2].stock.shape, runs[3].stock.shape) < 1e-7
