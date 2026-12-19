@@ -26,6 +26,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# Emit thread stacks on slow checks without changing pass/fail thresholds.
+faulthandler_timeout = 120
 
 [tool.ruff]
 line-length = 100
