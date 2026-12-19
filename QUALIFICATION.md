@@ -28,7 +28,15 @@ The wheel contains project sources. The installer resolves external wheels indep
 |Thread|Phase intent at common Z, tapered lead correction and flat-root section preview|Unverified target phase, form standards, cutter fit, start acceleration and pullout. SYNC is an annotation only. No clearance credit from thread valleys.|
 |Manual|Controlled Quick Moves, operator stop, unknown-state barrier, input-unit check, append, tool signatures|Full handwritten parsing, detached regeneration, operator-managed shared catalog and external controller UI are outside the current desktop implementation.|
 |Playback|Distance-based interpolation and progressive section with selectable path overlay|Measure actual frame time under operator hardware and large jobs. Ghost shows only modeled bars. Workholding, toolpost and machine travel are absent.|
-|Output|Review dialect reparse in both units, arc sense, feed, curve points, explicit pecks|No native LinuxCNC interpreter replay, compensated tool-change or park qualification. The motion decoder does not model arbitrary programs. A passing area or point check cannot certify a global .001 mm bound.|
+|Output|Review dialect reparse in both units, arc sense, feed, full-curve error bounds, explicit pecks and reswept stock|No native LinuxCNC interpreter replay, compensated tool-change or park qualification. The motion decoder does not model arbitrary programs. A passing area or point check cannot certify a global .001 mm bound.|
+
+## Computational checks
+
+The offline listing uses 12 fractional places. At nine places a formatted inch bushing produced a high OCCT tolerance on motion 68 despite a small coordinate deviation. The resweep now decodes the actual formatted coordinates, subtracts the mounted control translation, repeats the stock transactions and compares the final faces in both directions. A change in air versus material contact also fails the check. Blocks and synchronization return a visible limitation.
+
+The line bound covers every point by convexity. For arcs the bound includes center displacement, starting radial vector displacement, maximum radius times sweep error and endpoint closure. Motion deviations above .0001 mm and recorded OCCT entity tolerances above .0001 mm are rejected. The latter measures topology metadata. It cannot certify physical accuracy or numerical error accumulation across all stages. Keep the .001 mm end-to-end requirement open pending independent evidence.
+
+The rounded convex tool sweep first sweeps its polygonal core over true arcs of at most a quarter turn and then applies a circular dilation. The operation distributes over the union of those patches. This reduced the largest recorded tolerance of the semicircle case from about .000102 mm to about .0000001 mm. The display and output continue to use the original whole arc.
 
 ## Before target qualification
 

@@ -50,7 +50,11 @@ class Worker(QThread):
     def run(self):
         try:
             self.result = generate(self.job)
+            from ..replay import replay
+
             self.code = draft(self.result)
+            if not self.discard:
+                self.evidence = replay(self.result, self.code)
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
             self.error = str(e) or type(e).__name__
 
@@ -392,7 +396,6 @@ class Window(QMainWindow):
             )
 
     def export(self):
-        from ..report import review_text
 
         if self.result is None or self.result.job != self.job:
             return
@@ -402,7 +405,10 @@ class Window(QMainWindow):
                 file = Path(name)
                 if file.suffix.lower() != ".txt":
                     raise ValueError("Use a .txt review file")
-                file.write_text(review_text(self.result), encoding="utf-8")
+                file.write_text(
+                    self.sheet.toPlainText() + "\n\nDraft listing\n\n" + self.code.toPlainText(),
+                    encoding="utf-8",
+                )
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, "Cannot save", str(exc))
 
@@ -485,7 +491,7 @@ class Window(QMainWindow):
         self.result = w.result
         self.export_action.setEnabled(True)
         self.code.setPlainText(w.code.text)
-        self.sheet.setPlainText(setup(w.result))
+        self.sheet.setPlainText(setup(w.result, w.evidence))
         self.times = list(accumulate(rec.command.path.length for rec in w.result.stock.history))
         self.slider.setValue(0)
         self.play.setEnabled(bool(self.times))

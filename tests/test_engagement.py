@@ -59,6 +59,8 @@ def test_arc(direction):
         [x + y * 1j for x in (-11, -6.799, -2, 1, 6.801) for y in (-12, -5, 0.5, 4, 6.799)],
     )
     sw = sweep(m.insert, arc)
+    assert k.tolerance(sw) < 1e-6
+    assert k.area(sw) == pytest.approx(447.34630689817, abs=1e-7)
     for f in (0.1, 0.39, 0.75):
         assert k.area(k.subtract(m.insert.at(arc.point(f)), sw)) < 1e-7
 

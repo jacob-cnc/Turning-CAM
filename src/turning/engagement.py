@@ -2,7 +2,7 @@
 
 import itertools
 from cmath import phase
-from math import pi
+from math import ceil, pi
 
 from . import kernel as k
 from .tooling import Body, Edge, Mount, dot, unit
@@ -74,11 +74,16 @@ def sweep(body: Body, c: k.Curve):
         # The sum of a convex polygon and a segment is their endpoint hull.
         corners = [v + p for v in body.core for p in (c.a, c.b)]
         return Body(_hull(corners), body.radius).at(0)
-    pieces = [body.at(c.a), body.at(c.b)]
-    pieces.extend(_round_sweep(c.translate(v), body.radius) for v in body.core)
-    for e in body.outline():
-        if e.center is not None:
-            continue
+    # Dilation distributes over unions. Long arcs get exact quarter-turn
+    # subarcs so the swept core stays simple before rounding. No chordal fit.
+    n = ceil(abs(c.sweep) / (pi / 2))
+    return k.union(_arc_patch(body, c.portion(i / n, (i + 1) / n)) for i in range(n))
+
+
+def _arc_patch(body, c):
+    pieces = [k.polygon(*(v + p for v in body.core)) for p in (c.a, c.b)]
+    for u, v in itertools.pairwise(body.core + body.core[:1]):
+        e = k.Curve(u, v)
         ts = _stations(c, e.b - e.a)
         for a, b in itertools.pairwise(ts):
             part = c.portion(a, b)
@@ -92,7 +97,7 @@ def sweep(body: Body, c: k.Curve):
                     ]
                 )
             )
-    return k.union(pieces)
+    return k.offset(k.union(pieces), body.radius)
 
 
 def forbidden(protected, tool: Mount):

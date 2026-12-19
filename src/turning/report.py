@@ -4,7 +4,7 @@ from . import kernel as k
 from .storage import dumps
 
 
-def setup(r):
+def setup(r, evidence=None):
     j = r.job
     u = j.units
     s = j.stock
@@ -14,6 +14,16 @@ def setup(r):
         f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
         "",
     ]
+    if evidence:
+        rows.extend(
+            [
+                f"Full-path formatting bound {evidence.max_path_bound_mm:.4g} mm",
+                f"Largest recorded OCCT tolerance {evidence.max_shape_tolerance_mm:.4g} mm",
+                evidence.limitation or "Offline resweep matched final stock at kernel resolution",
+                "Native interpreter replay outstanding",
+                "",
+            ]
+        )
     for t in j.tools:
         rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
     for op in j.operations:
@@ -39,8 +49,10 @@ def setup(r):
 
 def review_text(r):
     from .post import draft
+    from .replay import replay
 
-    return setup(r) + "\n\nDraft listing\n\n" + draft(r).text
+    listing = draft(r)
+    return setup(r, replay(r, listing)) + "\n\nDraft listing\n\n" + listing.text
 
 
 def main():

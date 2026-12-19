@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from math import isfinite, pi
 
+from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepAlgoAPI import (
     BRepAlgoAPI_Common,
@@ -32,7 +33,15 @@ from OCP.GC import GC_MakeArcOfCircle
 from OCP.GeomAbs import GeomAbs_Arc, GeomAbs_Circle, GeomAbs_Line
 from OCP.gp import gp_Dir, gp_Pln, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_FORWARD, TopAbs_IN, TopAbs_ON, TopAbs_WIRE
+from OCP.TopAbs import (
+    TopAbs_EDGE,
+    TopAbs_FACE,
+    TopAbs_FORWARD,
+    TopAbs_IN,
+    TopAbs_ON,
+    TopAbs_VERTEX,
+    TopAbs_WIRE,
+)
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS, TopoDS_Shape
 
@@ -184,9 +193,27 @@ def boundary(s):
     return tuple(c for w in loops(s) for c in w)
 
 
+def tolerance(shape):
+    """Largest tolerance stored by OCCT, separate from actual path error."""
+    return max(
+        (
+            BRep_Tool.Tolerance_s(cast(ent))
+            for kind, cast in (
+                (TopAbs_FACE, TopoDS.Face),
+                (TopAbs_EDGE, TopoDS.Edge),
+                (TopAbs_VERTEX, TopoDS.Vertex),
+            )
+            for ent in _walk(shape, kind)
+        ),
+        default=0.0,
+    )
+
+
 def valid(s: Shape) -> Shape:
     if s.IsNull() or not BRepCheck_Analyzer(s).IsValid():
         raise GeometryError("Invalid OCCT result")
+    if tolerance(s) > 0.0001:
+        raise GeometryError("OCCT entity tolerance exceeded 0.0001 mm")
     for e in _walk(s, TopAbs_EDGE):
         if BRepAdaptor_Curve(TopoDS.Edge(e)).GetType() not in (GeomAbs_Line, GeomAbs_Circle):
             raise GeometryError("Lost analytic curve")

@@ -1,6 +1,7 @@
 """Inert LinuxCNC review listing. The setup and initial position are unqualified."""
 
 from dataclasses import dataclass
+from math import isfinite
 
 from .controller import signature
 from .domain import Units
@@ -23,7 +24,7 @@ def draft(result: Result):
     tools = {t.number: t for t in job.tools}
 
     def fmt(mm):
-        return f"{units.display(mm):.9f}"
+        return f"{units.display(mm):.12f}"
 
     def coords(p):
         return f"X{fmt(p.imag * 2)} Z{fmt(p.real)}"
@@ -88,7 +89,12 @@ def draft(result: Result):
 def decode(text):
     """Read only the closed review dialect. An unknown word invalidates the listing."""
     lines = text.splitlines()
-    if lines[1] != "M2" or lines[-2:] != ["M5", "M2"]:
+    if (
+        len(lines) < 5
+        or lines[0] != "(TURNING-CAM REVIEW ONLY - NO MACHINE SETUP)"
+        or lines[1] != "M2"
+        or lines[-2:] != ["M5", "M2"]
+    ):
         raise ValueError("Missing review guard")
     mode = lines[2].split()
     if mode[:-1] != ["G18", "G7", "G90", "G91.1", "G40", "G80", "G97", "G95", "G61"]:
@@ -119,6 +125,8 @@ def decode(text):
         if "".join(w[0] for w in words) != keys:
             raise ValueError("Unexpected motion words")
         v = {w[0]: float(w[1:]) * scale for w in words}
+        if not all(isfinite(val) for val in v.values()):
+            raise ValueError("Nonfinite motion word")
         q = complex(v["Z"], v["X"] / 2)
         if not initial:
             curve = (
@@ -133,7 +141,37 @@ def decode(text):
         p = q
 
 
+def deviation(a, b):
+    """Upper bound over equal fractions of an entire line or arc in physical mm.
+
+    For lines the norm of interpolated endpoint error is convex. For arcs,
+    separate the center displacement and the rotated start vector error.
+    Rotation by an additional angle delta contributes at most radius*abs(delta).
+    Include endpoint inconsistency at the decoder's radial closure tolerance.
+    """
+    if (a.center is None) != (b.center is None):
+        return float("inf")
+    if a.center is None:
+        return max(abs(a.a - b.a), abs(a.b - b.b))
+    if a.sweep * b.sweep <= 0:
+        return float("inf")
+    v = a.a - a.center
+    w = b.a - b.center
+    return (
+        abs(a.center - b.center)
+        + abs(v - w)
+        + max(abs(v), abs(w)) * abs(a.sweep - b.sweep)
+        + abs(a.point(1) - a.b)
+        + abs(b.point(1) - b.b)
+    )
+
+
 def verify(result, listing):
+    worst = 0.0
+    if listing.text.splitlines()[2].split()[-1] != (
+        "G20" if result.job.units == Units.IN else "G21"
+    ):
+        raise ValueError("Output unit change")
     rows = list(decode(listing.text))
     if len(rows) != len(result.stock.history) or tuple(r[0] for r in rows) != listing.motion_lines:
         raise ValueError("Motion count or mapping differs")
@@ -170,7 +208,8 @@ def verify(result, listing):
                 or abs((f or 0) - (feed or 0)) > 1e-6
             ):
                 raise ValueError(f"Cutting conditions changed at line {n}")
-            if (target.center is None) != (path.center is None) or max(
-                abs(path.point(x) - target.point(x)) for x in (0, 0.5, 1)
-            ) > 0.0001:
+            distance = deviation(target, path)
+            if distance > 0.0001:
                 raise ValueError(f"Geometry changed at line {n}")
+            worst = max(worst, distance)
+    return worst
