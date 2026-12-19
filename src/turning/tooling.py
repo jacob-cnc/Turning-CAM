@@ -101,6 +101,13 @@ def q_shift(q: int, r: float):
     return r * complex(z, x)
 
 
+ARC_NAMES = ("+Z +X", "−Z +X", "−Z −X", "+Z −X")
+
+
+def arc_names(mask):
+    return ", ".join(name for i, name in enumerate(ARC_NAMES) if mask & (1 << i))
+
+
 def mount(t: Tool) -> Mount:
     r = t.nose
     if t.kind in (Kind.DRILL, Kind.TAP):
@@ -122,10 +129,15 @@ def mount(t: Tool) -> Mount:
             tuple(complex(x, y) for x, y in [(x0, low), (x1, low), (x1, high), (x0, high)]), fillet
         )
     if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
+        if type(t.cutting_arcs) is not int or not 1 <= t.cutting_arcs <= 15:
+            raise GeometryError("Select at least one button cutting arc")
         body = Body((0j,), r)
         return Mount(
             body,
-            tuple(Edge(f"quadrant{i}", e) for i, e in enumerate(body.outline())),
+            tuple(
+                Edge(f"quadrant{i}" if t.cutting_arcs & (1 << i) else "body", e)
+                for i, e in enumerate(body.outline())
+            ),
             q_shift(t.q, r),
             holder,
         )

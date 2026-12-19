@@ -336,6 +336,14 @@ class Editor(QDialog):
             f.addRow("Editable insert preset", picker)
             for field in fields(tool):
                 key = field.name
+                if key == "cutting_arcs":
+                    from .button import ButtonArcs
+
+                    arcs = ButtonArcs(tool.cutting_arcs)
+                    f.controls[key] = arcs
+                    f.readers[key] = arcs.value
+                    f.addRow("Cutting arcs", arcs)
+                    continue
                 mode = {
                     "number": int,
                     "name": str,
@@ -401,6 +409,8 @@ class Editor(QDialog):
 
             def build():
                 t = replace(tool, **f.values())
+                if t.kind not in (Kind.BUTTON, Kind.ID_BUTTON):
+                    t = replace(t, cutting_arcs=15)
                 if t.kind not in (Kind.DRILL, Kind.TAP):
                     mount(t)
 

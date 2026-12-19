@@ -50,6 +50,14 @@ P12 · Reinstalled a rebuilt 0.1.0a1 wheel into a separate Windows Python 3.11.9
 
 E8 follow-up. Rebuilt Windows wheel with 91 tests passing in the separate install. The stepped bushing's computed continuous formatting bound was 1.062e-14 mm in metric and 1.318e-11 mm in inches. Both formatted programs reproduced the final stock at OCCT resolution. The checks and their limitations are described in QUALIFICATION.md. Wheel availability checked on PyPI for Linux x86-64 CPython 3.11 and 3.13. Execution on Debian remains open.
 
+## Round insert cutting permission
+
+OD and ID buttons have four independent quarter arcs. In the Z + iR plane start at +Z and count counterclockwise. The low four bits of `cutting_arcs` identify productive sectors. Zero is invalid. The default 15 preserves the earlier fully productive button and its tool signature. A restricted mask changes the signature and is included in project and catalog comparison. The full body remains in sweep, configuration clearance, holder and opposite-wall checks. Q shifts only the control reference.
+
+For a circular feed, translating a circular edge gives the sum of two radius vectors and their fixed centers. Fresh contact requires positive outward normal velocity. For CCW feed the leading normals lie between the path radius and its antipode, with the opposite half for CW. Intersect that moving interval with the edge span. Split at endpoint crossings. Between events a fixed edge endpoint follows the translated path, while a moving contact limit follows a concentric arc with signed radius R ± r. An equal-radius inner limit collapses to a point. The initial and final edge sections close each patch. No chord approximation is involved.
+
+Intersect the inactive patches with incoming material. The existing chronological subdivision resolves possible earlier removal before rejecting. An unresolvable geometric patch falls back to testing the entire swept corner disk, which can reject valid travel. Other kernel failures abort generation. These patches classify contact only. Stock changes still use a single Open CASCADE sweep of the full insert.
+
 ## Editing shared profiles
 
 The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
@@ -118,7 +126,15 @@ Read [the six-job pilot](research/README.md) and [per-case evidence](evidence/ro
 
 Face, longitudinal and recessed contour plans share a normal-band check on the actual material removed by each whole level. A failed level restores its starting stock, stroke list and custom-block pose barrier. Fixed DOC with rough cleanup permits up to four bounded intermediate attempts. Counted work also requires explicit correction permission. The complete .137 inch ramp needs one correction with parallel contour roughing. Its mirrored ID counterpart does too. The shortened face and shoulder fixture needs two. A disabled correction now stops these contour plans with the failing witness.
 
-### Editing shared profiles
+### Round insert cutting permission
+
+OD and ID buttons have four independent quarter arcs. In the Z + iR plane start at +Z and count counterclockwise. The low four bits of `cutting_arcs` identify productive sectors. Zero is invalid. The default 15 preserves the earlier fully productive button and its tool signature. A restricted mask changes the signature and is included in project and catalog comparison. The full body remains in sweep, configuration clearance, holder and opposite-wall checks. Q shifts only the control reference.
+
+For a circular feed, translating a circular edge gives the sum of two radius vectors and their fixed centers. Fresh contact requires positive outward normal velocity. For CCW feed the leading normals lie between the path radius and its antipode, with the opposite half for CW. Intersect that moving interval with the edge span. Split at endpoint crossings. Between events a fixed edge endpoint follows the translated path, while a moving contact limit follows a concentric arc with signed radius R ± r. An equal-radius inner limit collapses to a point. The initial and final edge sections close each patch. No chord approximation is involved.
+
+Intersect the inactive patches with incoming material. The existing chronological subdivision resolves possible earlier removal before rejecting. An unresolvable geometric patch falls back to testing the entire swept corner disk, which can reject valid travel. Other kernel failures abort generation. These patches classify contact only. Stock changes still use a single Open CASCADE sweep of the full insert.
+
+## Editing shared profiles
 
 The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
 

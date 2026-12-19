@@ -62,6 +62,14 @@ Detaching freezes the coordinates. Edits to a tool or profile will no longer res
 
 To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot is already present. Choose **Stepped bushing** to start solid and drill the pilot as part of the job.
 
+### Choose cutting arcs on a round insert
+
+Open **Templates → Bushing section** and edit T1. Click the ring or use the checkboxes. +Z points right and +X points up. The two gold arcs below can cut toward the chuck. The two gray arcs still occupy space and must clear remaining material. Use the same axes for a boring button. Q locates the controlled point independently.
+
+![Two selected cutting quadrants on a button tool](examples/button.png)
+
+Existing button definitions start with all four arcs enabled. Check the actual mounting before narrowing the selection. Generate again and review **Setup**. A rejected contact identifies the inactive edge. Review the path and the measured tool before changing its cutting permission.
+
 ### Compare a machine tool snapshot
 
 Run `turning-cam examples/stepped.json --catalog examples/tools.json` to open a project with an offline tool reference. Both paths are optional. A desktop or controller shortcut can supply local files with those same arguments. Launch does not start generation or contact a machine.

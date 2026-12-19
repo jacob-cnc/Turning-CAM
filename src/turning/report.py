@@ -2,8 +2,9 @@ from hashlib import sha256
 
 from . import kernel as k
 from .advisory import chuck_notes
-from .domain import Family, GrooveFinish
+from .domain import Family, GrooveFinish, Kind
 from .storage import dumps
+from .tooling import arc_names
 
 
 def unfinished_grooves(result):
@@ -50,6 +51,8 @@ def setup(r, evidence=None):
         )
     for t in j.tools:
         rows.append(f"T{t.number}   {t.name}    Q{t.q}    R{u.display(t.nose):g}")
+        if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
+            rows.append("    Cutting arcs   " + arc_names(t.cutting_arcs))
     for op in j.operations:
         if op.family in (Family.GROOVE, Family.RELIEF) and op.finish:
             rows.append(

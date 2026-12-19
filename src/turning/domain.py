@@ -132,6 +132,7 @@ class Tool:
     tap_pilot: float = 0
     tap_lead: float = 0
     tap_left: bool = False
+    cutting_arcs: int = 15  # button quadrants, CCW from +Z toward +X
 
 
 class Family(StrEnum):
@@ -398,6 +399,17 @@ def issues(job: Job) -> tuple[Finding, ...]:
             )
         if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
             require(t.nose > 0, "RADIUS", ref, "Button needs radius")
+        require(
+            type(t.cutting_arcs) is int
+            and (
+                1 <= t.cutting_arcs <= 15
+                if t.kind in (Kind.BUTTON, Kind.ID_BUTTON)
+                else t.cutting_arcs == 15
+            ),
+            "ARCS",
+            ref,
+            "Select at least one button cutting arc",
+        )
         if t.kind == Kind.TAP:
             require(
                 0 < t.tap_pilot < t.width and 0 < t.tap_lead < t.length and t.tap_pitch > 0,

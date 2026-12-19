@@ -37,7 +37,14 @@ def _convert(t, v, where, reading):
         if reading:
             # Preserve earlier alpha jobs without opting them into new motion.
             if t is Tool and type(v) is dict:
-                v = {"tap_pitch": 0, "tap_pilot": 0, "tap_lead": 0, "tap_left": False, **v}
+                v = {
+                    "cutting_arcs": 15,
+                    "tap_pitch": 0,
+                    "tap_pilot": 0,
+                    "tap_lead": 0,
+                    "tap_left": False,
+                    **v,
+                }
             if t is Block and type(v) is dict:
                 v = {"event": None, "keep_incoming": False, **v}
             if t is Job and type(v) is dict:

@@ -27,6 +27,10 @@ def field_value(tool, key, u, precision=7):
     if key not in tool_fields(tool.kind):
         return "—"
     value = getattr(tool, key)
+    if key == "cutting_arcs":
+        from ..tooling import arc_names
+
+        return arc_names(value)
     if key in {"included", "tip_angle", "mount"}:
         return f"{value:.{precision}g}°"
     if key in {"kind", "q", "name"}:

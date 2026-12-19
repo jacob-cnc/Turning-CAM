@@ -1096,3 +1096,30 @@ def test_scope_reselection_transaction(desktop, monkeypatch):
     assert all(o.zones == (owners["J"],) for o in w.job.operations)
     w.undo()
     assert w.job == job
+
+
+def test_button_arcs(desktop):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.exchange import field_value
+
+    app, instance = desktop
+    j = app.bushing()
+    w = app.Window(j)
+    e = app.Editor(w, j, "tools", 0)
+    e.show()
+    instance.processEvents()
+    arcs = e.form.controls["cutting_arcs"]
+    assert arcs.isVisible() and arcs.value() == 15
+    for i, (x, y) in enumerate(((92, 28), (28, 28), (28, 92), (92, 92))):
+        QTest.mouseClick(arcs.dial, Qt.MouseButton.LeftButton, pos=QPoint(x, y))
+        assert not arcs.boxes[i].isChecked()
+    with pytest.raises(ValueError, match="cutting arc"):
+        e.build()
+    arcs.boxes[2].click()
+    copy = e.build()
+    assert copy.tools[0].cutting_arcs == 4
+    assert field_value(copy.tools[0], "cutting_arcs", j.units).endswith("X")
+    assert app.Editor(w, copy, "tools", 0).build() == copy
+    e.close()

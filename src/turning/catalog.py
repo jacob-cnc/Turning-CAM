@@ -155,6 +155,8 @@ def tool_fields(kind):
         return keys | {"width", "length", "tap_pitch", "tap_pilot", "tap_lead", "tap_left"}
     if kind != Kind.DRILL:
         keys.add("nose")
+    if kind in (Kind.BUTTON, Kind.ID_BUTTON):
+        keys.add("cutting_arcs")
     if kind in (Kind.TURN, Kind.BORE):
         keys.update(("ic", "included", "mount", "primary", "secondary"))
     if kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON):

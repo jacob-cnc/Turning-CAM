@@ -1,7 +1,9 @@
 """Immutable, chronological material transactions. All masks are analytic OCCT faces."""
 
+from cmath import phase
 from dataclasses import dataclass, replace
 from itertools import pairwise
+from math import pi
 
 from . import kernel as k
 from .center import CenterMount
@@ -82,15 +84,85 @@ class Record:
         return k.subtract(self.before, sweep(self.command.tool.insert, c.portion(0, t)))
 
 
+def _arc_leading(edge, path):
+    """Map the forward half of a translating circular edge into exact faces.
+
+    For a CCW convex insert the outward normal is radial. In edge-relative
+    angles it leads between the path radius and its antipode for CCW travel,
+    or in the other half for CW. Intersect that moving interval with the
+    fixed edge. A moving limit traces a concentric arc, a fixed one traces
+    the original path translated by the corresponding edge endpoint.
+    """
+    if not 0 < edge.sweep <= pi:
+        raise k.GeometryError("Expected a convex insert arc")
+    angle = phase((path.a - path.center) / (edge.a - edge.center))
+    if path.sweep < 0:
+        angle -= pi
+
+    def arc(a, b, center, sweep):
+        # A stationary antipode at equal radii, or a collapsed section
+        # exactly at tangency, can differ by a few arithmetic ulps.
+        if max(abs(a - center), abs(b - center)) <= 1e-12 or (
+            abs(sweep) <= 1e-14 and abs(a - b) <= 1e-12
+        ):
+            return []
+        return [k.Curve(a, b, center, sweep)]
+
+    def patch(start, stop, base):
+        mid = base + path.sweep * (start + stop) / 2
+        if mid >= edge.sweep or mid + pi <= 0:
+            return []
+
+        def interval(t):
+            theta = base + path.sweep * t
+            return (max(0, min(theta, edge.sweep)), max(0, min(theta + pi, edge.sweep)))
+
+        a, b = interval(start)
+        c, d = interval(stop)
+        p, q = path.point(start), path.point(stop)
+        lo, hi, end_lo, end_hi = (edge.point(x / edge.sweep) for x in (a, b, c, d))
+        center = path.center + edge.center
+        span = path.sweep * (stop - start)
+        return (
+            arc(p + lo, p + hi, p + edge.center, b - a)
+            + arc(
+                p + hi, q + end_hi, center if mid + pi < edge.sweep else path.center + edge.b, span
+            )
+            + arc(q + end_hi, q + end_lo, q + edge.center, c - d)
+            + arc(q + end_lo, p + lo, center if mid > 0 else path.center + edge.a, -span)
+        )
+
+    for n in range(-2, 3):
+        base = angle + 2 * pi * n
+        cuts = {0.0, 1.0}
+        for limit in (-pi, edge.sweep - pi, 0.0, edge.sweep):
+            t = (limit - base) / path.sweep
+            if (
+                0 < t < 1
+                and min(t, 1 - t) * max(path.length, abs(edge.a - edge.center) * abs(path.sweep))
+                > 1e-12
+            ):
+                cuts.add(t)
+        for start, stop in pairwise(sorted(cuts)):
+            boundary = patch(start, stop, base)
+            if boundary:
+                yield k.face(boundary)
+
+
 def _leading(edge, path):
     """Reject fresh stock swept by a forward-facing, nonproductive side.
 
     For a straight feed the leading boundary projects injectively normal to feed.
     For a curved feed an earlier pass through the same point may own it. Split
-    chronologically before rejecting. Round back corners use a conservative disk.
+    chronologically before rejecting. Unresolvable arc patches use a conservative disk.
     """
     if edge.center is not None and path.center is not None:
-        yield sweep(Body((edge.center,), abs(edge.a - edge.center)), path)
+        try:
+            patches = tuple(_arc_leading(edge, path))
+        except k.GeometryError:
+            yield sweep(Body((edge.center,), abs(edge.a - edge.center)), path)
+        else:
+            yield from patches
         return
     if edge.center is not None:
         parts = ((edge.portion(a, b), path) for a, b in pairwise(_stations(edge, path.b - path.a)))

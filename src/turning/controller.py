@@ -12,6 +12,8 @@ from .storage import _convert
 def signature(t: Tool):
     data = _convert(Tool, t, "tool", False)
     data.pop("name")
+    if t.cutting_arcs == 15:
+        data.pop("cutting_arcs")
     if t.kind != Kind.TAP:
         for key in ("tap_pitch", "tap_pilot", "tap_lead", "tap_left"):
             data.pop(key)
