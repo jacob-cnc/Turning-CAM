@@ -114,7 +114,7 @@ def opening(frame, zone, m, leave, style, shared):
             )
         ]
     lowest = min(frame.point(v).imag for v in extrema(free))
-    return mask, path, rim, lowest, kept
+    return mask, path, rim, lowest, kept, free
 
 
 def divide(path, station):
@@ -173,19 +173,22 @@ def stations(path, op, tool, leave):
         yield complex(u, min(hits))
 
 
-def layers(path, top, bottom, peck):
-    """Cut reachable cross sections, then follow the actual boundary."""
+def layers(path, top, bottom, peck, frame, free):
+    """Cut independent accessible spans at each depth before tracing the boundary."""
     if peck:
         for d in levels(top - bottom, peck)[:-1]:
             height = top - d
-            hits = []
-            for c in path:
-                for u in crossings(c, height):
-                    if not any(abs(u - v) <= k.EPS for v in hits):
-                        hits.append(u)
-            if len(hits) != 2:
-                raise Rejected("Traverse crosses an interrupted opening. Choose plunge roughing.")
-            yield [k.Curve(complex(min(hits), height), complex(max(hits), height))]
+            probe = k.Curve(
+                frame.point(complex(path[0].a.real, height)),
+                frame.point(complex(path[-1].b.real, height)),
+            )
+            spans = k.clip_line(free, probe)
+            if not spans:
+                raise Rejected("No accessible blade interval at the requested depth")
+            # Visit the front (or outer) opening first. Each span is a
+            # complete stroke with its own checked approach and withdrawal.
+            for span in reversed(spans):
+                yield [frame.edge(span)]
     yield path
 
 
@@ -206,7 +209,7 @@ def plan(builder, op, zone, axis, stage, prefix):
         raise Rejected("Select a blade for the chosen side")
     m = mount(tool)
     style = GrooveFinish.PATTERN if name == "rough" else op.groove_finish
-    mask, path, rim, lowest, kept = opening(frame, zone, m, leave, style, op.leave_dia / 2)
+    mask, path, rim, lowest, kept, free = opening(frame, zone, m, leave, style, op.leave_dia / 2)
     trace = style != GrooveFinish.PATTERN or op.grooving == Grooving.TRAVERSE
     cleanup = name == "rough" and not trace and op.cleanup
     if cleanup and not tool.lateral:
@@ -228,7 +231,7 @@ def plan(builder, op, zone, axis, stage, prefix):
             raise Rejected("Blade reach is shorter than the groove depth")
     if trace:
         if style == GrooveFinish.PATTERN:
-            runs = layers(path, rim + tool.nose + leave, lowest, op.peck)
+            runs = layers(path, rim + tool.nose + leave, lowest, op.peck, frame, free)
         else:
             runs = finish_runs(style, path)
         tracks = [(edges[0].a, edges) for edges in runs]

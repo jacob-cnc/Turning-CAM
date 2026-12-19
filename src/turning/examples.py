@@ -550,6 +550,21 @@ def paired_grooves(side="OD"):
     )
 
 
+def interrupted_groove(side="OD"):
+    """One open region that splits below a 5 mm central shelf."""
+    from .domain import Grooving
+
+    j = paired_grooves(side)
+    op = replace(
+        j.operations[0],
+        zones=None,
+        grooving=Grooving.TRAVERSE,
+        peck=0.5,
+        name="Interrupted traverse",
+    )
+    return replace(j, name=f"{side} interrupted groove", operations=(op,))
+
+
 def center_work():
     from math import radians, tan
 

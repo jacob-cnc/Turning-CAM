@@ -38,7 +38,16 @@ def pair_fixtures():
     )
 
 
+def shelf_fixtures():
+    from turning.examples import interrupted_groove
+
+    yield from fixture_rows(
+        {"shelf_" + side.lower(): interrupted_groove(side) for side in ("OD", "ID", "face")}
+    )
+
+
 def fixtures():
+    yield from shelf_fixtures()
     yield from pair_fixtures()
     yield from station_fixtures()
     yield from manual_fixtures()

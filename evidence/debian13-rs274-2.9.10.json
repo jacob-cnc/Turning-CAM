@@ -639,6 +639,54 @@
     "moves": 69,
     "trace_sha256": "4bab277a730147314f12607b6d2a02e8ff8f5bf914e16f41471b9fc87653bc9c"
   },
+  "shelf_face_IN": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "eb41d50ab55beb7482c725577301006689840d0b557d6cbdd0a210432da823e4",
+    "max_path_bound_mm": 1.385845479637666e-11,
+    "moves": 94,
+    "trace_sha256": "75adb19be23e375f2a061abf9ff6d783cc858478b4e862aae8924e2234e3ae1e"
+  },
+  "shelf_face_MM": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "430aed6df30cd193594d8d78a24a54360201680f1144da2a0392429f5023b6db",
+    "max_path_bound_mm": 1.4566126083082054e-13,
+    "moves": 94,
+    "trace_sha256": "9072afb42e54700c8f75d0d26f5b49e378b0b807ea25ed6252c8316916b822d7"
+  },
+  "shelf_id_IN": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "f255503d7fc22271c2a295f065e0df376b38ae73aef5656e0a5a02481fda965d",
+    "max_path_bound_mm": 3.1406344945547244e-11,
+    "moves": 94,
+    "trace_sha256": "19897095aefc259d365f7840a9ac863709338afb4aaf11c833452ed24ef187ae"
+  },
+  "shelf_id_MM": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "ee4beaf67544e98e496a82f8c29e916f6ebd59de517b2ae3b631b1659eadc5a5",
+    "max_path_bound_mm": 3.552713678800501e-13,
+    "moves": 94,
+    "trace_sha256": "6ed72f032a2ec29c34db9be5e17db6d3b04dedac4a976ffa6c2711e0d13f6202"
+  },
+  "shelf_od_IN": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "ef1eddc65d4df2b1c89a446c937bf1a7d91209961450286837b6182e9a93e3e0",
+    "max_path_bound_mm": 1.689055598883636e-11,
+    "moves": 94,
+    "trace_sha256": "cf3893b5ce436f4fec71ba3432855f3f5ffd00c87f9a045e7343826564ff0a7f"
+  },
+  "shelf_od_MM": {
+    "arcs": 12,
+    "canonical_moves": 95,
+    "fixture_sha256": "2b122070819cfa4a58324ebaadb0aade59a12513744d0da3fd4755d598cbbfd1",
+    "max_path_bound_mm": 3.5171977563686037e-13,
+    "moves": 94,
+    "trace_sha256": "cee1dd2837156f58e3d5affc83aba84430fd74949beb0b1cba32bf4bc0c83616"
+  },
   "split_IN": {
     "arcs": 0,
     "canonical_moves": 30,

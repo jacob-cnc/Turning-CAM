@@ -136,6 +136,10 @@ Open **Templates → OD paired grooves**. The two teal zones in **Zones** are se
 
 Generate with **F5**. Each roughing or finishing stage visits the front opening before the rear one. Face stages progress from the outside inward. Plunge count applies to each opening. Inspect the residuals at the square corners and check the arcs at the blended floor. Use separate operations when the openings need different settings, tools or approach directions.
 
+### Cut across a raised land
+
+Choose **Templates → OD interrupted groove** to compare the same profile with all zones selected. The blade crosses both pockets at depths of 0.5 and 1 mm. It then retracts between pockets at each deeper traverse level. The rough contour leaves 0.127 mm on the land for finishing. Check **Inspect** for the small amount the blade radius leaves in the square corners. ID and face examples use the same sequence.
+
 ### Follow a profiled groove
 
 Open the [OD](examples/od_profile_groove.json), [ID](examples/id_profile_groove.json) or [face](examples/face_profile_groove.json) example. Each has 1 mm mouth chamfers and R1 floor blends. **Follow rough profile** takes the steps off the plunge cuts with a side-cutting blade. Pause during finishing to compare the gold blade, remaining stock and teal target. Inspect shows any material that the blade could not reach.

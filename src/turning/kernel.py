@@ -195,6 +195,31 @@ def loops(s) -> Iterator[tuple[Curve, ...]]:
         yield tuple(edges)
 
 
+def clip_line(s, probe: Curve):
+    """Ordered portions of a straight probe in a section, including its boundary."""
+    if probe.center is not None:
+        raise GeometryError("Expected a straight section probe")
+    clipped = common(_edge(probe), s)
+    unit = (probe.b - probe.a) / probe.length
+    spans = []
+    for edge in _walk(clipped, TopAbs_EDGE):
+        line = _decode(edge)
+        if line.center is not None:
+            raise GeometryError("Nonlinear section of a line")
+        coords = [(p - probe.a) * unit.conjugate() for p in (line.a, line.b)]
+        a, b = sorted(z.real for z in coords)
+        if a < -EPS or b > probe.length + EPS or max(abs(z.imag) for z in coords) > EPS:
+            raise GeometryError("Section escaped probe")
+        spans.append((max(0.0, a), min(probe.length, b)))
+    merged = []
+    for a, b in sorted(spans):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return tuple(Curve(probe.a + a * unit, probe.a + b * unit) for a, b in merged)
+
+
 def boundary(s):
     return tuple(c for w in loops(s) for c in w)
 

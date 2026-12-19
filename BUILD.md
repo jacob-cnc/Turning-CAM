@@ -207,7 +207,7 @@ Groove and relief planning resolve the selected zone union before inspecting rem
 
 Visit openings in descending Z for OD and ID or descending physical radius for face work. For each stage, plan the entire ordered set before changing tools or reducing leave. The rectangular or profiled algorithm for each opening sees only its local permission mask and the full current stock. Return through checked travel between openings. Roughing strokes that would remove nothing are omitted. Keep requested finishing and spring traversals. Stage diagnostics identify the opening and tool. The operation has one combined residual and one undo boundary.
 
-A connected pocket whose cross section splits at a deeper traverse level still needs the existing interrupted-cut check. Disconnected opening support does not establish access to an undercut.
+For a connected pocket with a raised land, intersect a straight probe at each traverse level with the allowed blade reference region. Keep coincident boundary spans and join only touching or overlapping intervals. Visit the front or outer span first. Each interval requires its own checked entry and withdrawal. Complete roughing with the compensated contour, preserving arcs. A geometric interval alone cannot establish access to an undercut. The blade must still pass the approach and chronological contact checks.
 
 ## Rectangular grooves and relief
 
