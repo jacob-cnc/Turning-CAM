@@ -119,6 +119,18 @@ def rebind(old: Region, new: Region, keys: tuple[str, ...] | None):
         or any(av[i] != bv[i] for i in av)
     ):
         raise k.GeometryError("Authored references changed. Reselect.")
+    # A rotated start row is harmless. Reordering old vertices or assigning
+    # a new surface role to part of a split edge requires fresh consent.
+    order = [v.id for v in new.profile.vertices if v.id in av]
+    start = order.index(old.profile.vertices[0].id)
+    if order[start:] + order[:start] != list(av):
+        raise k.GeometryError("Boundary order changed. Reselect.")
+    role = av[order[0]]
+    for v in reversed(new.profile.vertices):
+        if v.id in av:
+            role = av[v.id]
+        elif v.role != role:
+            raise k.GeometryError("Split surface role changed. Reselect.")
     chosen = tuple(name for name, s in new.zones.items() if k.faces(k.common(s, original)))
     if not chosen:
         raise k.GeometryError("No corresponding material")
@@ -126,6 +138,65 @@ def rebind(old: Region, new: Region, keys: tuple[str, ...] | None):
     if k.faces(k.subtract(proposed, original)) or k.faces(k.subtract(original, proposed)):
         raise k.GeometryError("Authority changed. Review selection.")
     return chosen
+
+
+def rebind_edges(old: Region, new: Region, edges, zones):
+    """Follow the same directed curve through a chain of added vertices."""
+    if edges is None:
+        return None
+    if old.profile.id != new.profile.id:
+        raise k.GeometryError("Different profiles")
+    old_indices = {v.id: i for i, v in enumerate(old.profile.vertices)}
+    vertices = new.profile.vertices
+    indices = {v.id: i for i, v in enumerate(vertices)}
+    owners = new.contour_owners()
+    result = []
+    for key in edges:
+        if key not in old_indices or key not in indices:
+            raise k.GeometryError("Selected finish edge removed. Reselect.")
+        i = old_indices[key]
+        original = incoming(old.profile, i)
+        start = old.profile.vertices[i - 1]
+        j = indices[key]
+        pieces = [j]
+        while vertices[j - 1].id not in old_indices:
+            j = (j - 1) % len(vertices)
+            pieces.append(j)
+        if (
+            vertices[j - 1].id != start.id
+            or vertices[j - 1].point != start.point
+            or vertices[indices[key]].point != old.profile.vertices[i].point
+        ):
+            raise k.GeometryError(f"Endpoints of finish edge {key} changed. Reselect.")
+        sweep = 0.0
+        for index in reversed(pieces):
+            child = vertices[index]
+            owner = owners.get(child.id)
+            if owner is None or (zones is not None and owner not in zones):
+                raise k.GeometryError(f"Finish edge {key} lost zone permission. Reselect.")
+            piece = incoming(new.profile, index)
+            if piece.center != original.center:
+                raise k.GeometryError(f"Finish curve {key} changed. Reselect.")
+            if piece.center is None:
+                direction = (original.b - original.a) / original.length
+                extent = (piece.b - original.a) * direction.conjugate()
+                if (
+                    abs(extent.imag) > k.EPS
+                    or ((piece.b - piece.a) * direction.conjugate()).real <= 0
+                ):
+                    raise k.GeometryError(f"Finish line {key} changed. Reselect.")
+            else:
+                radius = abs(original.a - original.center)
+                if (
+                    piece.sweep * original.sweep <= 0
+                    or abs(abs(piece.b - piece.center) - radius) > k.EPS
+                ):
+                    raise k.GeometryError(f"Finish arc {key} changed. Reselect.")
+                sweep += piece.sweep
+            result.append(child.id)
+        if abs(sweep - original.sweep) > 1e-9:
+            raise k.GeometryError(f"Finish arc span {key} changed. Reselect.")
+    return tuple(result)
 
 
 def insert_vertex(p: Profile, edge_id: str, fraction: float) -> Profile:

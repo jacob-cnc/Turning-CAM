@@ -77,3 +77,94 @@ def test_blank():
     assert k.area(stock_face(Stock(10, -20, 0, 4, -6))) == pytest.approx(88)
     for p in bushing().profiles:
         assert k.area(resolve(p).section) > 0
+
+
+def test_explicit_finish_survives_multiple_splits_including_closing_edge():
+    from turning.geometry import rebind_edges
+
+    base = replace(journal().profiles[0], divisions=())
+    for p, key in ((base, "J"), (corner(base, "C", 0.4, rounded=True), "C.break")):
+        start = next(i for i, v in enumerate(p.vertices) if v.id == key)
+        p = replace(p, vertices=p.vertices[start:] + p.vertices[:start])
+        q = insert_vertex(insert_vertex(p, key, 0.3), key, 0.7)
+        old, new = resolve(p), resolve(q)
+        assert rebind_edges(old, new, (key,), None) == tuple(v.id for v in q.vertices[:3])
+        changed = replace(
+            q,
+            vertices=tuple(
+                replace(v, point=replace(v.point, r=v.point.r + 0.02)) if i == 0 else v
+                for i, v in enumerate(q.vertices)
+            ),
+        )
+        if key == "J":
+            with pytest.raises(k.GeometryError, match="line"):
+                rebind_edges(old, resolve(changed), (key,), None)
+        else:
+            with pytest.raises(k.GeometryError):
+                resolve(changed)
+
+
+def test_finish_rejects_retargeted_curve_or_wrong_zone():
+    from turning.geometry import rebind_edges
+
+    p = journal().profiles[0]
+    old = resolve(p)
+    allowed = old.contour_owners()["J"]
+    other = old.contour_owners()["D"]
+    new = resolve(insert_vertex(p, "J", 0.4))
+    keys = rebind(old, new, (allowed,))
+    assert len(rebind_edges(old, new, ("J",), keys)) == 2
+    with pytest.raises(k.GeometryError, match="permission"):
+        rebind_edges(old, new, ("J",), (other,))
+    with pytest.raises(k.GeometryError, match="Endpoints"):
+        rebind_edges(old, resolve(corner(p, "D", 0.2, rounded=False)), ("D",), None)
+
+
+def test_same_area_role_and_boundary_changes_require_review():
+    from turning.domain import Role
+
+    p = journal().profiles[0]
+    old = resolve(p)
+    key = old.contour_owners()["J"]
+    q = insert_vertex(p, "J", 0.5)
+    v = tuple(
+        replace(x, role=Role.BOUNDARY) if x.id not in {a.id for a in p.vertices} else x
+        for x in q.vertices
+    )
+    with pytest.raises(k.GeometryError, match="role"):
+        rebind(old, resolve(replace(q, vertices=v)), (key,))
+    reverse = replace(p, vertices=tuple(reversed(p.vertices)))
+    with pytest.raises(k.GeometryError, match="order"):
+        rebind(old, resolve(reverse), (key,))
+    moved = replace(p, vertices=p.vertices[1:] + p.vertices[:1])
+    assert rebind(old, resolve(moved), (key,)) == (key,)
+
+
+@pytest.mark.parametrize("key", ["J", "D", "C.break"])
+def test_split_finish_stock_and_output(key):
+    from turning.geometry import rebind_edges
+    from turning.planner import generate
+    from turning.post import draft
+    from turning.replay import replay
+
+    j = journal()
+    original = replace(j.profiles[0], divisions=())
+    if key == "C.break":
+        original = corner(original, "C", 0.4, rounded=True)
+    results = []
+    for profile in (original, insert_vertex(original, key, 0.3)):
+        edges = rebind_edges(resolve(original), resolve(profile), (key,), None)
+        op = replace(j.operations[0], finish_edges=edges)
+        result = generate(replace(j, profiles=(profile,), operations=(op,)))
+        listing = draft(result)
+        assert replay(result, listing).difference_mm2 == 0
+        if key == "C.break":
+            curves = [
+                record.command.path
+                for stroke in result.strokes
+                if "finish" in stroke.key
+                for record in result.stock.history[stroke.first : stroke.stop]
+            ]
+            assert sum(c.center is not None for c in curves) >= len(edges)
+        results.append(result.stock.shape)
+    assert not k.symmetric_area(*results)

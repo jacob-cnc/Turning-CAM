@@ -1043,3 +1043,56 @@ def test_machine_defaults_workflow(desktop, monkeypatch, tmp_path):
     assert w.job.target == "offline" and w.job.park == source.park
     w.undo()
     assert w.job.target == "Lathe"
+
+
+def test_scope_reselection_transaction(desktop, monkeypatch):
+    from turning.desktop.edit import CancelledEdit, Reselect, change_profile
+    from turning.geometry import insert_vertex, resolve
+
+    app, _ = desktop
+    j = app.journal()
+    p = j.profiles[0]
+    old = resolve(p)
+
+    def op(key):
+        return replace(
+            j.operations[0],
+            id="op-" + key,
+            name=key,
+            zones=(old.contour_owners()[key],),
+            finish_edges=(key,),
+        )
+
+    job = replace(j, operations=(op("J"), op("D")))
+    w = app.Window(job)
+    split = insert_vertex(p, "J", 0.5)
+    changed = change_profile(w, job, p, split)
+    assert len(changed.operations[0].finish_edges) == 2
+    assert changed.operations[1] == job.operations[1]
+    merged = replace(p, divisions=p.divisions[:1])
+    owners = resolve(merged).contour_owners()
+    steps = iter(["J", None, "J", "D"])
+
+    def choose(d):
+        key = next(steps)
+        if not key:
+            return 0
+        with pytest.raises(ValueError):
+            d.selection()
+        d.coverage.pick(0, owners[key])
+        d.coverage.pick(1, "C")
+        with pytest.raises(ValueError):
+            d.selection()
+        d.coverage.pick(1, "C")
+        d.coverage.pick(1, key)
+        return 1
+
+    monkeypatch.setattr(Reselect, "exec", choose)
+    with pytest.raises(CancelledEdit):
+        w.revise(change_profile(w, job, p, merged))
+    assert w.job == job and not w.undo_stack
+    w.revise(change_profile(w, job, p, merged))
+    assert [o.finish_edges for o in w.job.operations] == [("J",), ("D",)]
+    assert all(o.zones == (owners["J"],) for o in w.job.operations)
+    w.undo()
+    assert w.job == job

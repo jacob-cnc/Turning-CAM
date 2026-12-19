@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from ..advisory import chuck_approaches
 from ..domain import Cutting, Family, Operation, uid
 from ..examples import bushing, journal, stepped, twin_start
-from ..geometry import corner, insert_vertex, rebind, resolve
+from ..geometry import corner, insert_vertex, resolve
 from ..planner import generate
 from ..playback import RAPID_MM_MIN, Timeline
 from ..post import draft
@@ -41,7 +41,7 @@ from ..report import setup, unfinished_grooves
 from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import machine as defaults
-from .edit import Editor
+from .edit import Editor, change_profile
 from .inspection import Inspection
 from .scene import Preview
 
@@ -608,19 +608,7 @@ class Window(QMainWindow):
                 if split
                 else corner(p, key, self.job.units.mm(value), rounded=method == "Radius")
             )
-            ops = tuple(
-                replace(o, zones=rebind(resolve(p), resolve(q), o.zones))
-                if o.profile == p.id
-                else o
-                for o in self.job.operations
-            )
-            self.revise(
-                replace(
-                    self.job,
-                    profiles=tuple(q if x == p else x for x in self.job.profiles),
-                    operations=ops,
-                )
-            )
+            self.revise(change_profile(self, self.job, p, q))
         except (ValueError, RuntimeError) as exc:
             self.statusBar().showMessage(str(exc))
 

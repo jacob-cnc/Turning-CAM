@@ -50,6 +50,12 @@ P12 · Reinstalled a rebuilt 0.1.0a1 wheel into a separate Windows Python 3.11.9
 
 E8 follow-up. Rebuilt Windows wheel with 91 tests passing in the separate install. The stepped bushing's computed continuous formatting bound was 1.062e-14 mm in metric and 1.318e-11 mm in inches. Both formatted programs reproduced the final stock at OCCT resolution. The checks and their limitations are described in QUALIFICATION.md. Wheel availability checked on PyPI for Linux x86-64 CPython 3.11 and 3.13. Execution on Debian remains open.
 
+## Editing shared profiles
+
+The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
+
+An incoming edge belongs to its destination vertex. After a split that ID identifies only the final child. Walk backward to the previous original vertex, including across the closing edge. Require unchanged endpoints, consistent directed line or arc geometry and permission for every child. Retain all child IDs. If the mapping fails, the operator selects scope on the proposed geometry with prior explicit groups cleared. Each affected operation must resolve before the new project replaces the old one. Cancel discards the entire proposal.
+
 ## Tool snapshots
 
 Right-click a program tool to save a fresh catalog file or pull one reviewed definition. The operator chooses what to put into a machine-specific Git repository and when to synchronize it. Files use physical millimeters independent of the project. Import compares direct T numbers, refuses occupied destinations and never edits offsets. To update a snapshot, preserve the original and review the difference in version control. See [sample catalog](examples/tools.json).
@@ -112,7 +118,13 @@ Read [the six-job pilot](research/README.md) and [per-case evidence](evidence/ro
 
 Face, longitudinal and recessed contour plans share a normal-band check on the actual material removed by each whole level. A failed level restores its starting stock, stroke list and custom-block pose barrier. Fixed DOC with rough cleanup permits up to four bounded intermediate attempts. Counted work also requires explicit correction permission. The complete .137 inch ramp needs one correction with parallel contour roughing. Its mirrored ID counterpart does too. The shortened face and shoulder fixture needs two. A disabled correction now stops these contour plans with the failing witness.
 
-### Tool snapshots and project append
+### Editing shared profiles
+
+The profile grid and corner command use the same transaction. Whole-profile intent follows the edited geometry. Explicit zone assignments require equivalent kernel coverage in both directions plus compatible surface roles, retained vertex order and divider references. Rotating the starting row and reversing a divider preserve intent. A role change on an inserted vertex or a merged zone that adds material requires review.
+
+An incoming edge belongs to its destination vertex. After a split that ID identifies only the final child. Walk backward to the previous original vertex, including across the closing edge. Require unchanged endpoints, consistent directed line or arc geometry and permission for every child. Retain all child IDs. If the mapping fails, the operator selects scope on the proposed geometry with prior explicit groups cleared. Each affected operation must resolve before the new project replaces the old one. Cancel discards the entire proposal.
+
+## Tool snapshots and project append
 
 A snapshot is an operator-maintained JSON file of numbered tool geometries in millimeters. It has no offsets. Use one checkout per machine if desired. Choose the specific local file to compare. Publishing, pulling, resolving Git conflicts and checking freshness remain operator actions. There is no network or reconnect behavior.
 

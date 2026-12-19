@@ -41,7 +41,8 @@ from ..domain import (
     Vertex,
     uid,
 )
-from ..geometry import rebind, resolve
+from ..geometry import rebind, rebind_edges, resolve
+from ..kernel import GeometryError
 from ..storage import dumps
 from ..tooling import mount
 from .coverage import Coverage
@@ -149,6 +150,115 @@ def table(headers, rows):
         ]
 
     return box, read
+
+
+def scope_forms(region, u, o):
+    p = region.profile
+    z = Form(u)
+    z.add("all", "Whole profile", o.zones is None)
+    for i, key in enumerate(region.zones):
+        z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
+    extent = Form(u)
+    short = len({v.id[:8] for v in p.vertices}) == len(p.vertices)
+    extent.add("all", "Follow entire selected region", o.finish_edges is None)
+    for i, v in enumerate(p.vertices):
+        if v.role == Role.CONTOUR:
+            extent.add(
+                "edge:" + v.id,
+                f"{p.vertices[i - 1].id[:8]} → {v.id[:8]}"
+                if short
+                else f"{p.vertices[i - 1].id} → {v.id}",
+                o.finish_edges is None or v.id in o.finish_edges,
+            )
+
+    return z, extent
+
+
+class Reselect(QDialog):
+    """Only the proposed region is selectable. Cancel abandons the entire edit."""
+
+    def __init__(self, parent, region, units, op, reason):
+        super().__init__(parent)
+        self.setWindowTitle("Review machining scope")
+        self.resize(660, 570)
+        layout = QVBoxLayout(self)
+        note = QLabel(
+            f"{op.name}   /   {region.profile.name}\n{reason}\nSelect the intended area on the edited profile. Cancel keeps the original project."
+        )
+        note.setTextFormat(Qt.TextFormat.PlainText)
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        tabs = QTabWidget()
+        layout.addWidget(tabs)
+        empty = replace(
+            op,
+            zones=() if op.zones is not None else None,
+            finish_edges=() if op.finish_edges is not None else None,
+        )
+        zones, edges = scope_forms(region, units, empty)
+        self.coverage = Coverage(region, zones, edges)
+        self.coverage.finish = op.family == Family.PROFILE and op.finish is not None
+        self.coverage.update()
+        for title, form in [("Zones", zones), ("Finish extent", edges)]:
+            content = QWidget()
+            content.setLayout(form)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(content)
+            tabs.addTab(scroll, title)
+        tabs.setTabVisible(1, self.coverage.finish)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def selection(self):
+        zones, edges = (form.values() for form in self.coverage.forms)
+        chosen = None if zones.pop("all") else tuple(k for k, v in zones.items() if v)
+        finish = (
+            None
+            if edges.pop("all") or not self.coverage.finish
+            else tuple(k[5:] for k, v in edges.items() if v)
+        )
+        if chosen == () or finish == () or self.coverage.conflicts:
+            raise ValueError("Select zones and keep requested finish edges inside them.")
+        return chosen, finish
+
+    def accept(self):
+        try:
+            self.selection()
+        except ValueError as exc:
+            QMessageBox.warning(self, "Review selection", str(exc))
+            return
+        super().accept()
+
+
+class CancelledEdit(ValueError):
+    pass
+
+
+def change_profile(parent, job, p, q):
+    old, new = resolve(p), resolve(q)
+    updated = []
+    for op in job.operations:
+        if op.profile == p.id:
+            try:
+                zones = rebind(old, new, op.zones)
+                edges = rebind_edges(old, new, op.finish_edges, zones)
+            except GeometryError as exc:
+                dialog = Reselect(parent, new, job.units, op, str(exc))
+                if not dialog.exec():
+                    raise CancelledEdit("Profile change cancelled")
+                zones, edges = dialog.selection()
+            op = replace(op, zones=zones, finish_edges=edges)
+        updated.append(op)
+    return replace(
+        job,
+        profiles=tuple(q if x.id == p.id else x for x in job.profiles),
+        operations=tuple(updated),
+    )
 
 
 class Editor(QDialog):
@@ -459,12 +569,7 @@ class Editor(QDialog):
                     vertices=tuple(vs),
                     divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv()),
                 )
-                new = resolve(q)
-                ops = tuple(
-                    replace(o, zones=rebind(resolve(p), new, o.zones)) if o.profile == p.id else o
-                    for o in job.operations
-                )
-                return replace(job, profiles=splice(job.profiles, index, q), operations=ops)
+                return change_profile(self, job, p, q)
         else:
             o = job.operations[index]
             p = next(p for p in job.profiles if p.id == o.profile)
@@ -548,25 +653,9 @@ class Editor(QDialog):
                 h.add("rpm", "RPM", c.rpm, int)
                 page(label, h)
                 stages.append(h)
-            z = Form(u)
-            z.add("all", "Whole profile", o.zones is None)
             region = resolve(p)
-            for i, key in enumerate(region.zones):
-                z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
+            z, extent = scope_forms(region, u, o)
             page("Zones", z)
-            extent = Form(u)
-            short = len({v.id[:8] for v in p.vertices}) == len(p.vertices)
-            extent.add("all", "Follow entire selected region", o.finish_edges is None)
-            for i, v in enumerate(p.vertices):
-                if v.role == Role.CONTOUR:
-                    extent.add(
-                        "edge:" + v.id,
-                        f"{p.vertices[i - 1].id[:8]} → {v.id[:8]}"
-                        if short
-                        else f"{p.vertices[i - 1].id} → {v.id}",
-                        o.finish_edges is None or v.id in o.finish_edges,
-                    )
-
             self.coverage = Coverage(region, z, extent)
             page("Finish extent", extent)
             spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
@@ -1142,6 +1231,8 @@ class Editor(QDialog):
         try:
             candidate = self.build()
             dumps(candidate)
+        except CancelledEdit:
+            return
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             QMessageBox.warning(self, "Review inputs", str(exc))
             return

@@ -16,6 +16,14 @@ Run `turning-check --desktop` to check generation, replay and offscreen renderin
 
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
+### Edit a shared profile
+
+Split a selected finish line or arc using **Split edge or break corner**. Both pieces remain selected when they follow the original curve. If you merge a selected zone with an unselected one, the editor asks you to review each affected operation before changing the job.
+
+![Reviewing a journal after merging two zones](examples/reselect.png)
+
+Select permitted material in **Zones** and requested surfaces in **Finish extent**. Here the operation can use the entire teal zone and finishes only the gold edge. Red edges need a different selection. Cancel at any step to keep the original profile and all its assignments. Undo restores the entire accepted edit in one step.
+
 ### Plan manual changes and parking
 
 Open **Templates → Manual changes**, generate with **F5**, then open **Stock → Tool changes and park**. The bushing uses a work-coordinate change default of X diameter 70, Z20 mm. The change from T1 to T4 for the pilot uses X76, Z22. The final park is X72, Z24. These example positions belong to this project.
