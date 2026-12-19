@@ -10,6 +10,8 @@ The operator defines the blank, closed machining profiles, divisions and operati
 
 Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Report** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
+Select a tool, profile or operation in the tree and press **F1** for its help topic. **Info / Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current operation and then the draft stroke being checked.
+
 In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
 
 During playback, the line below the part identifies the active move in **Draft listing**. Pause and open that tab to see the source highlighted. Several pecks or the two directions of nominal tapping can share one line. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.

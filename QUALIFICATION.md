@@ -495,3 +495,9 @@ On Windows 11 Python 3.13.18, wheel ad1839b479e0f24c6b582eda7295c9ae1378b829baf0
 [Windows 3.13.18 playback results](evidence/playback-313.json) cover the same six jobs after replacing Qt arcTo in the drawing layer with endpoint-anchored tangent cubics spanning at most 15°. Neither machining curves nor stock calculations use the drawing. The installed desktop wheel passed 89 checks including clockwise, short and long arcs at 500 mm radius.
 
 The 1,440 timed updates stayed below 24 ms. Each tool midpoint matched. Moving versus paused Qt containment differed at 33 of 155,648 samples. Open CASCADE measured 21 at or within 1e-7 mm of an edge and the farthest at 0.000256 mm or less. These distances apply only to the sampled points. The 32 × 32 grid follows the rendered bounding box, so a change to arc rendering can move the grid. A separate experiment holding the previous sampling grid fixed found 20 mismatches versus the prior 71.
+
+## Help and selection
+
+[Run 50534878653](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50534878653) on 0fdb139 passed 622 checks with three native skips on each Debian desktop runtime. The headless job passed 549 with 76 skips. This run predates the arc drawing change and guide.
+
+Windows Python 3.13.18 installed wheel e106cda6936310e292f2cd9f428bdef9c45c62fbe9761754d900e34e95faf69e passed 91 desktop, environment and review checks. Context help covered 57 operations across all 30 templates. A keyboard test opened help on a twin start, searched without opening the operation editor, recovered from an unsuccessful search and switched to mounted tool help without generating a plan.

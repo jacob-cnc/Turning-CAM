@@ -2253,3 +2253,52 @@ def test_display_arc_has_no_connector_or_displaced_end(desktop, angle):
     for i in range(101):
         p = q.pointAtPercent(i / 100)
         assert abs(abs(complex(p.x(), -p.y()) - c.center) - 500) < 0.00001
+
+
+def test_context_guide_and_search_shortcuts(desktop, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from turning.desktop.guide import TOPICS
+    from turning.domain import Family
+
+    app, instance = desktop
+    w = app.Window(app.twin_start())
+    w.show()
+    instance.processEvents()
+    g = w.guide
+    assert set(TOPICS) == set(Family)
+    for prefix in TOPICS.values():
+        assert g.topics.findText(prefix, Qt.MatchFlag.MatchStartsWith) >= 0
+    assert g.topics.count() >= 30
+    w.tree.setCurrentItem(w.tree.topLevelItem(3).child(0))
+    QTest.keyClick(w.tree, Qt.Key.Key_F1)
+    assert w.tabs.currentWidget() is g
+    assert g.topics.currentText().startswith("Twin start")
+    assert g.browser.textCursor().block().text().strip() == g.topics.currentText()
+    monkeypatch.setattr(app.Editor, "exec", lambda *_: pytest.fail("Search opened an editor"))
+    QTest.keyClicks(g.search, "finish")
+    QTest.keyClick(g.search, Qt.Key.Key_Return)
+    assert g.browser.textCursor().selectedText().lower() == "finish"
+    g.search.setText("xyzzy123")
+    g.find_next()
+    assert g.note.text() == "No match"
+    w.tree.setCurrentItem(w.tree.topLevelItem(1).child(0))
+    w.open_help()
+    assert g.topics.currentText() == "Mounted tool geometry"
+    assert not g.search.text() and not g.note.text()
+    assert w.job == app.twin_start() and w.worker is None
+    w.close()
+
+
+def test_template_help_targets(desktop):
+    app, _ = desktop
+    guide = app.Guide()
+    for create in app.template_choices().values():
+        job = create()
+        for index in range(len(job.operations)):
+            guide.show_topic(job, ("operations", index))
+            title = guide.topics.currentText()
+            assert title != "Start a job"
+            assert title == guide.browser.textCursor().block().text().strip()
+    guide.close()
