@@ -66,11 +66,25 @@ Enter both coordinates or clear both. A blank change row inherits the default. L
 
 ### Reuse machine defaults
 
-In **Stock → Tool changes and park**, set a change default and an optional final park. Right-click **Stock** and choose **Save project positions as new machine defaults**. Enter the lathe name and pick a new JSON file. The file excludes individual overrides, chuck position and tool offsets.
+In **Stock → Tool changes and park**, set a change default and an optional final park. Right-click **Stock** and choose **Save project positions and limits as new machine defaults**. Enter the lathe name and pick a new JSON file. The file excludes individual overrides, chuck position and tool offsets.
 
 Load that file from **Stock** or launch with `turning-cam examples/stepped.json --machine lathe.json`. Hover over **Stock** to compare, then choose **Review and apply defaults**. Confirm that the work origin fits this setup. The dialog shows positions in project units. A blank in the machine file clears that project default on approval. Individual overrides remain in place. Press **F5** to regenerate and check Setup.
 
-Templates offer the loaded defaults. Opening a saved project keeps its own positions. Disconnecting leaves copied values intact. Use **Clear project machine name and keep positions** to remove the association. Both applying and clearing a name support undo.
+Templates offer the loaded defaults. Opening a saved project keeps its own positions. Disconnecting leaves copied values intact. Use **Clear machine name and limits, keep positions** to remove the association. Both applying and clearing a name support undo.
+
+### Compare programmed rates with a LinuxCNC INI
+
+Open [Twin start](examples/twin_start.json). Right-click **Stock → Read velocity limits from LinuxCNC INI** and select the [synthetic example](examples/rate-review.ini). Give it a machine name and review the proposed rates. **F5 → Setup** shows the requested speeds. At S200, Z needs 10.58 mm/s. The pullout at move 23 needs 7.23 mm/s on X and 12.82 mm/s along the path. Both exceed this example’s limits. The report recommends reviewing spindle speed. No speed or move changes automatically.
+
+Use a self-contained copy of your INI for a real comparison. Importing rates this way keeps the current work positions. The project stores the rates and source digest, so reload if the machine changes. **Remove configured velocity limits** keeps the machine name. A missing limit remains unknown. The file’s native linear units are independent of G20/G21.
+
+To carry the snapshot to a disconnected PC, save machine defaults in the desktop or run the following with your own paths and observed controller version.
+
+```text
+turning-machine lathe.ini new-machine.json --name "Shop lathe" --version 2.9.10 --positions old-machine.json
+```
+
+Omit `--positions` to create a profile with blank work positions. Applying those blanks clears the project defaults, so review the comparison before accepting. Omit `--version` if unknown. No controller connection is made. Configuration values cannot establish tracking, phase, physical setup or actual machine capability.
 
 ### Check an optional chuck face
 

@@ -265,6 +265,10 @@ Windows wheel `8f9b87f8e06a39d4334bf5f9da623c9d1d39d0cfeab7940e22805d611424c60f`
 
 The [offscreen transaction](tests/test_desktop.py) merged two independently assigned zones, rejected a finish selection outside permission and canceled the second operation without committing the first. Accepting both selections and undoing restored the original job. See the [review dialog](examples/reselect.png). These fixtures cover authored edits only. They cannot establish edge ancestry after external file manipulation.
 
+### Configured velocity comparison
+
+Windows wheel `c32e5a1262eb98dc8ee4933b7d05a175bb35a65817ac441497aed6dd5ae7d722` passed 139 focused tests. [Rate checks](tests/test_rates.py) cover native units, missing values, spindle direction, axial lead, peak arc tangents, pullout and reversal. The installed `turning-machine` entry point read the [synthetic INI](examples/rate-review.ini). With those defaults applied to the saved twin-start fixture, `turning-review` identified move 23 at S200. X requested 7.2333333 mm/s against 6.35 and coordinated travel requested 12.81905 mm/s against 12.7. Z requested 10.583333 mm/s against 25.4. The review guard remained present. A comparison test verifies identical motion with and without limits. No actual machine data was used.
+
 ### Reusable machine defaults
 
 Windows wheel `a3475b8184258c9b81082baeaddd067ff8ba09a5038b9d62e4eb5a84500c295b` passed 87 focused tests across machine defaults, desktop, transfers, import and manual operations. [Machine tests](tests/test_machine.py) check mm diameter exchange with an inch job, strict input, named setup output, deliberate clearing of positions, preservation of overrides and new-file writes. The [offscreen workflow](tests/test_desktop.py) includes startup arguments, opening a job while attached, accepting and declining defaults, template use, undo, failed replacement, project save protection, disconnect and clearing the target name. The installed command exposed both file options. No actual machine positions were supplied or qualified.

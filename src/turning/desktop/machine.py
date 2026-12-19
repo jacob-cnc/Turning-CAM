@@ -87,14 +87,54 @@ def disconnect(w):
     w.statusBar().showMessage("Machine defaults disconnected. Project retained.")
 
 
+def attach_ini(w):
+    from ..linuxcnc import read_ini
+
+    path, _ = QFileDialog.getOpenFileName(
+        w, "Read configured velocities", "", "LinuxCNC INI (*.ini)"
+    )
+    if not path:
+        return
+    try:
+        limits = read_ini(Path(path))
+        name = w.job.target
+        if name == "offline":
+            name, ok = QInputDialog.getText(w, "Identify this machine", "Machine name")
+            if not ok:
+                return
+            name = name.strip()
+            capture(w.job, name)
+        proposed = replace(w.job, target=name, limits=limits)
+        buttons = QMessageBox.StandardButton
+        msg = (
+            describe(proposed)
+            + "\n\nUse these limits for offline comparison? Work positions stay unchanged. "
+            "No offsets, controller commands or machine qualification are included."
+        )
+        if (
+            QMessageBox.question(
+                w, "Review LinuxCNC limits", msg, buttons.Yes | buttons.No, buttons.No
+            )
+            == buttons.Yes
+        ):
+            w.revise(proposed)
+    except (OSError, ValueError, OverflowError) as exc:
+        QMessageBox.warning(w, "Cannot read LinuxCNC limits", str(exc))
+
+
 def menu(w, m):
+    m.addAction("Read velocity limits from LinuxCNC INI…", lambda: attach_ini(w))
+    if w.job.limits:
+        m.addAction(
+            "Remove configured velocity limits", lambda: w.revise(replace(w.job, limits=None))
+        )
     m.addAction("Load machine defaults…", lambda: load(w))
-    m.addAction("Save project positions as new machine defaults…", lambda: save(w))
+    m.addAction("Save project positions and limits as new machine defaults…", lambda: save(w))
     if w.machine:
         m.addAction("Review and apply defaults…", lambda: w.revise(choose(w, w.job)))
         m.addAction("Disconnect machine defaults", lambda: disconnect(w))
     if w.job.target != "offline":
         m.addAction(
-            "Clear project machine name and keep positions",
-            lambda: w.revise(replace(w.job, target="offline")),
+            "Clear machine name and limits, keep positions",
+            lambda: w.revise(replace(w.job, target="offline", limits=None)),
         )

@@ -48,7 +48,14 @@ def _convert(t, v, where, reading):
             if t is Block and type(v) is dict:
                 v = {"event": None, "keep_incoming": False, **v}
             if t is Job and type(v) is dict:
-                v = {"chuck_z": None, "change_position": None, "changes": [], "park": None, **v}
+                v = {
+                    "limits": None,
+                    "chuck_z": None,
+                    "change_position": None,
+                    "changes": [],
+                    "park": None,
+                    **v,
+                }
             if t is Motion and type(v) is dict:
                 v = {"air_only": False, **v}
             if t is Operation and type(v) is dict:
@@ -99,6 +106,8 @@ def checked(job):
 def dumps(job: Job) -> str:
     raw = _convert(Job, job, "job", False)
     checked(job)
+    if job.limits is None:
+        raw.pop("limits")
     return json.dumps(raw, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
 
 

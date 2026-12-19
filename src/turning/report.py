@@ -31,10 +31,11 @@ def setup(r, evidence=None):
         f"Blank Ø{u.display(s.diameter):g}   Z {u.display(s.front):g} to {u.display(s.rear):g}   Pilot Ø{u.display(s.pilot_diameter):g}",
         "",
     ]
-    if j.target != "offline":
+    if j.target != "offline" or j.limits:
         from .machine import describe
+        from .rates import review
 
-        rows.extend(["Project work positions", describe(j), ""])
+        rows.extend(["Project work positions", describe(j), *review(r), ""])
     from .transfers import summary as transfer_summary
 
     rows.extend(chuck_notes(r))

@@ -8,6 +8,8 @@ from enum import StrEnum
 from math import isfinite
 from uuid import uuid4
 
+from .linuxcnc import Limits
+
 
 def uid() -> str:
     return uuid4().hex
@@ -322,6 +324,7 @@ class Job:
     change_position: Point | None = None
     changes: tuple[Change, ...] = ()
     park: Point | None = None
+    limits: Limits | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -1552,3 +1552,32 @@ def test_thread_size_calculator(desktop, monkeypatch):
     d.entries["top"].setText("nan")
     assert d.candidate is None and not d.apply.isEnabled()
     w.close()
+
+
+def test_machine_ini_review_is_explicit_and_reversible(desktop, tmp_path, monkeypatch):
+    from turning.desktop import machine
+
+    app, _ = desktop
+    j = app.journal()
+    w = app.Window(j)
+    path = tmp_path / "shop.ini"
+    path.write_text("[TRAJ]\nLINEAR_UNITS=mm\n[AXIS_X]\nMAX_VELOCITY=2.5\n")
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    monkeypatch.setattr(app.QInputDialog, "getText", lambda *a: ("Lathe", True))
+    buttons = app.QMessageBox.StandardButton
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *a: buttons.No)
+    machine.attach_ini(w)
+    assert w.job == j
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *a: buttons.Yes)
+    machine.attach_ini(w)
+    assert w.job.limits.x_mm_s == 2.5
+    assert w.job.target == "Lathe" and replace(w.job, target="offline", limits=None) == j
+    menu = app.QMenu(w)
+    machine.menu(w, menu)
+    next(a for a in menu.actions() if "Remove configured" in a.text()).trigger()
+    assert w.job.limits is None and w.job.target == "Lathe"
+    w.undo()
+    assert w.job.limits.x_mm_s == 2.5
+    w.undo()
+    assert w.job == j
+    w.close()
