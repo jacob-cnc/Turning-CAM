@@ -62,6 +62,16 @@ Open the [OD](examples/od_profile_groove.json), [ID](examples/id_profile_groove.
 
 Choose **Templates → Spot, drill and ream** or open [the saved example](examples/center.json) to inspect a blind hole in Ø24 mm stock with the face at Z0. T1 spots a Ø3 mm opening with a 90° point. T2 drills a Ø9.5 mm pilot to tip positions Z−5, −10, −15, −20 and −24 mm. The 118° point leaves a conical bottom. T3 reams to Ø10 mm through the first 18 mm and withdraws at feed. Inspect the pilot below the reamed section. The example dimensions and cutting settings are for offline review only.
 
+### Review rigid tapping
+
+Open **Templates → Blind tapped hole** or [the saved example](examples/tap.json). The tap uses the pilot diameter, major diameter, pitch, hand, usable length and distance from the tip to the first full thread. Define one closed rectangle from the pilot to the major diameter. Its rear edge is the deepest permitted tip position, including the reserve.
+
+In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z−18. A 2 mm reserve puts the reversal request at Z−16. With 3 mm from the tap tip to full form, the nominal full thread reaches Z−13. Increasing the reserve moves both the request and full-thread limit toward the face. The example does not establish a safe reserve or cutting conditions for a machine.
+
+![Inspection of the blind tap window, nominal full form, requested reversal and travel reserve](examples/tap.png)
+
+**Offline only.** Playback shows nominal synchronized travel in and out. The pilot remains in the material model. The guarded draft contains an inert TAP annotation. Actual spindle reversal, stopping travel, encoder behavior and clearance require separate verification.
+
 ### Review thread geometry
 
 Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.

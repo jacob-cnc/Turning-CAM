@@ -137,6 +137,18 @@ The selected zone and existing material must contain the entire crest-to-root ba
 The draft stores synchronized drives in comments. The replay reader derives their axial-equivalent registration error from the posted distance per revolution and phase relative to each start at the usable datum. It checks the unwrapped drift across each straight drive, including withdrawal, with a .0001 mm rejection threshold. It resweeps each decoded pass on scratch material and restores the incoming section before return. It then checks any later moves and final nominal stock. The physical thread stock difference stays unspecified. A manual recovery supplies an explicit start assumption even when retaining the same T number. Opaque text itself is never executed. These checks cannot qualify encoder phase, tracking, pullout timing, thread fit, tool orientation at the machine or tapping.
 
 
+## Rigid tap planning
+
+The tap definition travels in the project and tool catalog. Its pitch sets the synchronized distance per revolution. The editor updates dependent tapping feeds when the tool pitch changes. The four tap-specific fields affect tap signatures. Earlier non-tap signatures are unchanged. A tap cannot be used as a turning insert, a drill or a detached Quick Move.
+
+The profile grants a rectangular band between the required pilot diameter and the major diameter. Its front is the thread entrance. Its rear is the deepest tip extent allowed by the operator. Both are absolute work Z. The operation requires an explicit positive reserve per reversal. For a front approach toward decreasing Z, the request is rear Z plus reserve. Add the measured axial tap lead-in length to obtain the nominal full-form limit. A longer reserve consumes nominal thread depth at fixed geometry. A through window may extend past the rear of the stock.
+
+The pilot must be clear through the reserved depth. The model checks for stock throughout the full-form band within the axial stock extent. It rejects an interrupted band, an enlarged pilot or a chamfer that removes required material there. It compares the tapered axial tool envelope over both reserved travel limits with the selected region. This checks a linear lead-in from the pilot to the major diameter. It cannot prove tooth-by-tooth engagement, flute evacuation or shank clearance beyond the defined reach. The current model supports a straight, centered, single-lead axial tap with equal nominal entry and return rates. Operator-entered limits remain assumptions.
+
+One guarded TAP annotation maps to two nominal movements. It records requested Z, lead per revolution, reversal reserve, hand and RPM. R denotes a travel reserve only in this private review notation. It is not a LinuxCNC cycle word here. Replay expands back to X0 and the original Z, checks the serialized lead and accumulated error, and checks the reserved envelope using decoded parameters. No tap valley is subtracted. A subsequent operation sees the incoming pilot unchanged. The chuck advisory includes the deepest reserved tip.
+
+[LinuxCNC 2.9 G33.1](https://linuxcnc.org/docs/2.9/html/gcode/g-code.html#gcode:g33.1) describes continued motion beyond both reversal requests and a final unsynchronized return. The player omits the unknown reversal transients. The four fixed interpreter probes in tests/test_native.py exercise those interpreter words in isolation. No conversion from an arbitrary TAP annotation to machine output is available.
+
 ## Rectangular grooves and relief
 
 Enable Finish and choose a finish path on the Operation tab. A separate finish tool keeps its own width, Q datum, radius, reach, feed, RPM and lateral capability. Every path uses the selected closed zone and current stock. A single shared leave is entered on diameter and applied at half that value on each surface. On a face groove, the smaller radius is the first wall. On an OD or ID groove, the more negative Z is first.
@@ -172,11 +184,11 @@ Generation records the start and stop stroke indexes for each operation, includi
 
 Detaching replaces the selected operation in one undo step. It retains its profile and selected zones. The operator accepts manual cutting authority in those zones in place of automatic intermediate leave, finish edge selection and cutting schedules. The setup sheet flags fixed coordinates. Regeneration checks the revised moves against current chronological material, zone boundaries and actual tooling. Quick Moves infer no finish coverage. A shared tool number still requires continuous positions. Changing a tool, moving a group or narrowing a zone can invalidate a path.
 
-Profile, groove, relief, spot and drill are eligible. G83 becomes its explicit reference sequence. Axial moves must remain on center, linear and within reach. Reaming retains its pilot requirement, parting retains its terminal constraint and threading retains its synchronization contract. These three operations cannot be detached. Blocks, existing Quick Moves and operations with no motion are also excluded.
+Profile, groove, relief, spot and drill are eligible. G83 becomes its explicit reference sequence. Axial moves must remain on center, linear and within reach. Reaming retains its pilot requirement, parting retains its terminal constraint and threading and tapping retain their synchronization contracts. These operations cannot be detached. Blocks, existing Quick Moves and operations with no motion are also excluded.
 
 ## Coordinate precision in the editor
 
-Profile and Quick Move cells keep the original coordinate alongside the displayed value. Applying an unchanged row preserves both components. Editing X parses a new diameter and leaves Z untouched. The stored values travel with the cells when earlier rows are removed. The desktop round-trip test opens every stock, tool, profile and operation editor across all 15 saved jobs and checks the entire project for changes.
+Profile and Quick Move cells keep the original coordinate alongside the displayed value. Applying an unchanged row preserves both components. Editing X parses a new diameter and leaves Z untouched. The stored values travel with the cells when earlier rows are removed. The desktop round-trip test opens every stock, tool, profile and operation editor across the saved example jobs and checks the entire project for changes.
 
 ## Profiled grooves
 

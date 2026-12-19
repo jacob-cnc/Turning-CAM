@@ -238,6 +238,10 @@ class Editor(QDialog):
                         "primary": "Primary usable length",
                         "secondary": "Secondary usable length",
                         "ic": "Inscribed circle Ø",
+                        "tap_pitch": "Tap pitch / revolution",
+                        "tap_pilot": "Required pilot Ø",
+                        "tap_lead": "Tip to first full thread",
+                        "tap_left": "Left hand",
                         "mount": "Mount angle (°)",
                         "included": "Included angle (°)",
                         "projection": "Bar radial setback",
@@ -263,6 +267,16 @@ class Editor(QDialog):
             def visible():
                 kind = f.readers["kind"]()
                 keys = tool_fields(kind)
+                f.labelForField(f.controls["width"]).setText(
+                    (
+                        "Tap major Ø"
+                        if kind == Kind.TAP
+                        else "Diameter"
+                        if kind == Kind.DRILL
+                        else "Width"
+                    )
+                    + f" ({u.value})"
+                )
                 f.setRowVisible(picker, "ic" in keys)
                 for field in fields(tool):
                     f.setRowVisible(f.controls[field.name], field.name in keys)
@@ -272,14 +286,18 @@ class Editor(QDialog):
 
             def build():
                 t = replace(tool, **f.values())
-                if t.kind != Kind.DRILL:
+                if t.kind not in (Kind.DRILL, Kind.TAP):
                     mount(t)
 
-                def renumber(c):
-                    return replace(c, tool=t.number) if c and c.tool == tool.number else c
+                def renumber(c, op):
+                    if not c or c.tool != tool.number:
+                        return c
+                    if op.family == Family.TAP and t.kind == Kind.TAP:
+                        return replace(c, tool=t.number, feed=t.tap_pitch)
+                    return replace(c, tool=t.number)
 
                 ops = tuple(
-                    replace(o, rough=renumber(o.rough), finish=renumber(o.finish))
+                    replace(o, rough=renumber(o.rough, o), finish=renumber(o.finish, o))
                     for o in job.operations
                 )
                 return replace(job, tools=splice(job.tools, index, t), operations=ops)
@@ -441,6 +459,10 @@ class Editor(QDialog):
             f.add("name", "Operation", o.name, str)
             f.add("family", "Operation type", o.family, [(x.value, x) for x in Family])
             f.add("internal", "Internal", o.internal)
+            f.add("tap_reserve", "Reserve per reversal", o.tap_reserve)
+            self.tap_note = QLabel()
+            self.tap_note.setWordWrap(True)
+            f.addRow(self.tap_note)
             f.add("cycle83", "G83 draft · peck from R plane", o.cycle83)
             f.add("peck", "Peck · 0 continuous", o.peck)
             f.add(
@@ -789,10 +811,36 @@ class Editor(QDialog):
                     return f.readers["groove_finish"]()
                 return GrooveFinish.PATTERN
 
+            def selected_tap():
+                number = stages[1].readers["tool"]() if job.tools else None
+                tool = next(
+                    (t for t in job.tools if t.number == number and t.kind == Kind.TAP), None
+                )
+                if not tool:
+                    raise ValueError("Select an axial tap under Tap tool")
+                return tool
+
+            def show_tap():
+                from ..tapping import description
+
+                if f.readers["family"]() != Family.TAP:
+                    return
+                try:
+                    self.tap_note.setText(
+                        "\n".join(
+                            description(selection(), selected_tap(), f.readers["tap_reserve"](), u)
+                        )
+                    )
+                except (ValueError, RuntimeError) as exc:
+                    self.tap_note.setText(str(exc))
+
             def toggle():
                 show_kerf()
                 active = f.readers["family"]()
                 surface = active == Family.PROFILE
+                tap = active == Family.TAP
+                f.setRowVisible(self.tap_note, tap)
+                show_tap()
                 groove = active in (Family.GROOVE, Family.RELIEF, Family.PART)
                 part = active == Family.PART
                 style = groove_style()
@@ -860,6 +908,7 @@ class Editor(QDialog):
                     "finish_passes": surface or groove,
                     "spring": surface or groove or thread,
                     "cycle83": active == Family.DRILL,
+                    "tap_reserve": tap,
                     "peck": patterned or active in (Family.DRILL, Family.SPOT),
                 }.items():
                     f.setRowVisible(f.controls[key], visible)
@@ -867,11 +916,13 @@ class Editor(QDialog):
                     "Face groove" if groove else "Include face"
                 )
                 for index_stage, h in enumerate(stages):
-                    h.setRowVisible(h.controls["feed"], not thread)
-                    h.setRowVisible(h.controls["active"], not (thread or quick))
+                    h.setRowVisible(h.controls["feed"], not (thread or tap))
+                    h.setRowVisible(h.controls["active"], not (thread or quick or tap))
                     tabs.setTabText(
                         index_stage + 1,
-                        "Thread tool"
+                        "Tap tool"
+                        if tap
+                        else "Thread tool"
                         if thread
                         else "Move tool"
                         if quick
@@ -880,7 +931,11 @@ class Editor(QDialog):
                     tabs.setTabVisible(
                         index_stage + 1,
                         active != Family.BLOCK
-                        and (not (thread or quick) or index_stage == single_stage()),
+                        and (
+                            index_stage == 1
+                            if tap
+                            else (not (thread or quick) or index_stage == single_stage())
+                        ),
                     )
                 tabs.setTabVisible(3, active != Family.BLOCK)
                 self.coverage.finish = surface and stages[1].readers["active"]()
@@ -889,6 +944,8 @@ class Editor(QDialog):
                 for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
                     tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
+            stages[1].controls["tool"].currentIndexChanged.connect(show_tap)
+            f.controls["tap_reserve"].textChanged.connect(show_tap)
             for stage in stages:
                 stage.controls["tool"].currentIndexChanged.connect(show_kerf)
                 stage.controls["active"].toggled.connect(show_kerf)
@@ -926,6 +983,8 @@ class Editor(QDialog):
                     inactive.add("peck")
                 if not part:
                     inactive.add("part_stop")
+                if f.readers["family"]() != Family.TAP:
+                    inactive.add("tap_reserve")
                 d = {
                     key: 0 if key in inactive else read()
                     for key, read in f.readers.items()
@@ -944,6 +1003,15 @@ class Editor(QDialog):
                     raise ValueError("Enter a positive spacing value or choose Automatic")
                 d["doc" if d.pop("counted") else "count"] = None
                 for key, h in zip(("rough", "finish"), stages, strict=True):
+                    if d["family"] == Family.TAP:
+                        tool = selected_tap()
+                        d.update(spring=0, finish_passes=1, peck=0, face=False, internal=True)
+                        d[key] = (
+                            Cutting(tool.number, tool.tap_pitch, h.readers["rpm"]())
+                            if key == "finish"
+                            else None
+                        )
+                        continue
                     if d["family"] == Family.THREAD:
                         if h is not stages[single_stage()]:
                             d[key] = None

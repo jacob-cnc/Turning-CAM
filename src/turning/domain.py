@@ -107,6 +107,7 @@ class Kind(StrEnum):
     ID_BLADE = "id_blade"
     FACE_BLADE = "face_blade"
     DRILL = "drill"
+    TAP = "tap"
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,12 +128,17 @@ class Tool:
     projection: float = 0
     lateral: bool = False
     tip_angle: float = 118
+    tap_pitch: float = 0
+    tap_pilot: float = 0
+    tap_lead: float = 0
+    tap_left: bool = False
 
 
 class Family(StrEnum):
     PROFILE = "profile"
     SPOT = "spot"
     DRILL = "drill"
+    TAP = "tap"
     REAM = "ream"
     GROOVE = "groove"
     RELIEF = "relief"
@@ -255,6 +261,7 @@ class Operation:
     family: Family = Family.PROFILE
     peck: float = 0
     cycle83: bool = False
+    tap_reserve: float = 0
     step: float = 0
     step_percent: float = 0
     overlap: float = 0
@@ -362,6 +369,13 @@ def issues(job: Job) -> tuple[Finding, ...]:
             )
         if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
             require(t.nose > 0, "RADIUS", ref, "Button needs radius")
+        if t.kind == Kind.TAP:
+            require(
+                0 < t.tap_pilot < t.width and 0 < t.tap_lead < t.length and t.tap_pitch > 0,
+                "TAP",
+                ref,
+                "Tap needs pilot < major diameter, positive pitch and usable lead length",
+            )
         if t.kind == Kind.DRILL:
             require(t.width > 0, "DRILL", ref, "Drill needs diameter")
         if t.kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON):
@@ -406,6 +420,20 @@ def issues(job: Job) -> tuple[Finding, ...]:
             pairs.add(pair)
     for o in job.operations:
         register(o.id)
+        if o.family == Family.TAP:
+            require(
+                o.finish
+                and not o.rough
+                and o.tap_reserve > 0
+                and not o.peck
+                and not o.spring
+                and o.finish_passes == 1,
+                "TAP",
+                o.id,
+                "Tapping needs one finish setting and a positive reversal reserve",
+            )
+        else:
+            require(o.tap_reserve == 0, "TAP", o.id, "Reversal reserve applies only to tapping")
         require(
             not o.cycle83 or (o.family == Family.DRILL and o.peck > 0),
             "G83",

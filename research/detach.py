@@ -42,7 +42,14 @@ def compare(job):
     assert worst < 1e-8, worst
     area = k.symmetric_area(original.stock.shape, result.stock.shape)
     assert area < 1e-7, area
-    assert replay(result, listing).difference_mm2 == 0
+    evidence = replay(result, listing)
+    taps = sum(o.family == Family.TAP for o in job.operations)
+    if taps:
+        assert evidence.tap_cycles == taps
+        assert evidence.difference_mm2 is None
+        assert "nominal stock" in evidence.limitation
+    else:
+        assert evidence.difference_mm2 == 0
     return len(targets), len(rows), worst, area
 
 

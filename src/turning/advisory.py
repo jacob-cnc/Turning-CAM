@@ -58,6 +58,9 @@ def chuck_approaches(result):
                 cmd = result.stock.history[i].command
                 offset, feature = rear_extent(cmd.tool)
                 z = minimum_z(cmd.path) + offset
+                if cmd.sync and cmd.sync.tap_reserve:
+                    z -= cmd.sync.tap_reserve
+                    feature = "reserved tip"
                 if key not in closest or z < closest[key].z:
                     closest[key] = Approach(op.name, tool, i + 1, feature, z, z - face)
     return tuple(sorted(closest.values(), key=lambda x: x.z))

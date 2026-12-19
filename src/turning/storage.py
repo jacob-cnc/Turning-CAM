@@ -11,7 +11,7 @@ from pathlib import Path
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from .domain import Block, GrooveFinish, Job, Motion, Operation, issues
+from .domain import Block, GrooveFinish, Job, Motion, Operation, Tool, issues
 
 
 @cache
@@ -36,6 +36,8 @@ def _convert(t, v, where, reading):
         spec = _schema(t)
         if reading:
             # Preserve earlier alpha jobs without opting them into new motion.
+            if t is Tool and type(v) is dict:
+                v = {"tap_pitch": 0, "tap_pilot": 0, "tap_lead": 0, "tap_left": False, **v}
             if t is Block and type(v) is dict:
                 v = {"event": None, "keep_incoming": False, **v}
             if t is Job and type(v) is dict:
@@ -43,7 +45,12 @@ def _convert(t, v, where, reading):
             if t is Motion and type(v) is dict:
                 v = {"air_only": False, **v}
             if t is Operation and type(v) is dict:
-                v = {"allow_corrections": False, "groove_finish": GrooveFinish.PATTERN.value, **v}
+                v = {
+                    "tap_reserve": 0,
+                    "allow_corrections": False,
+                    "groove_finish": GrooveFinish.PATTERN.value,
+                    **v,
+                }
             if type(v) is not dict or set(v) != set(spec):
                 raise ValueError(f"{where} fields do not match schema 1")
         elif type(v) is not t:

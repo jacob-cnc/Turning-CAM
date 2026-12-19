@@ -4,6 +4,7 @@ from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import kernel as k
+from ..domain import Family
 from ..longitudinal import extrema
 from .scene import Preview, path
 
@@ -69,7 +70,32 @@ class Inspection(QWidget):
         self.draw_stock(stock)
         if residual is None:
             op = self.operations[key]
-            if op.thread:
+            if op.family == Family.TAP:
+                from ..geometry import resolve
+                from ..tapping import description, window
+
+                profile = next(p for p in self.job.profiles if p.id == op.profile)
+                zone = resolve(profile).select(op.zones)
+                t = next(t for t in self.job.tools if t.number == op.finish.tool)
+                w = window(zone, t, op.tap_reserve)
+                self.view.solid(zone, "#73c4ca", "#2423697a", 1)
+                for z, color in (
+                    (w.full_end, "#ffd37a"),
+                    (w.reversal, "#ff956b"),
+                    (w.bottom, "#73c4ca"),
+                ):
+                    self.view.draw(
+                        path([k.Curve(complex(z), complex(z, t.width / 2))]), color, 2, z=3
+                    )
+                self.info.setText(
+                    "\n".join(
+                        (
+                            *description(zone, t, op.tap_reserve, u),
+                            "Gold · full form limit     Orange · reversal request     Blue · reserve limit",
+                        )
+                    )
+                )
+            elif op.thread:
                 from ..threading import contour, summary
 
                 self.view.draw(path(contour(op.thread, op.internal)), "#ffd37a", 1.5, z=3)
@@ -99,6 +125,7 @@ class Inspection(QWidget):
 
     def snapshots(self, result, selected):
         self.reset()
+        self.job = result.job
         self.units = result.job.units
         self.operations = {op.id: op for op in result.job.operations}
         residuals = dict(result.residuals)

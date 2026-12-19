@@ -37,7 +37,31 @@ class Drill:
 
 
 @dataclass(frozen=True)
+class Tap:
+    radius: float
+    pilot: float
+    lead: float
+    reach: float
+
+    def at(self, p):
+        if abs(p.imag) > k.EPS:
+            raise k.GeometryError("Tap must remain centered")
+        return self.section(p.real, p.real + self.reach)
+
+    def section(self, front, back):
+        r = 1j * self.radius
+        p = 1j * self.pilot
+        z = front + self.lead
+        return k.polygon(front - p, z - r, back - r, back + r, z + r, front + p)
+
+    def sweep(self, c):
+        if c.center is not None or max(abs(c.a.imag), abs(c.b.imag)) > k.EPS:
+            raise k.GeometryError("Axial tapping only")
+        return self.section(min(c.a.real, c.b.real), max(c.a.real, c.b.real) + self.reach)
+
+
+@dataclass(frozen=True)
 class CenterMount:
-    insert: Drill
+    insert: Drill | Tap
     control: complex = 0j
     holder: None = None

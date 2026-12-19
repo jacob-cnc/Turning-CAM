@@ -925,3 +925,30 @@ def test_inactive_block_unit_confirmation_is_revision_specific(desktop):
     e2 = app.Editor(w, changed, "operations", 0)
     assert e2.restore.controls["current"].isHidden()
     w.close()
+
+
+def test_tap_editor_and_inspection(desktop):
+    from turning.center import Tap
+    from turning.examples import tapped_hole
+
+    app, instance = desktop
+    j = tapped_hole()
+    w = app.Window(j)
+    e = app.Editor(w, j, "operations", 2)
+    assert e.build() == j
+    assert "Z-13" in e.tap_note.text()
+    e.form.controls["tap_reserve"].setText("3")
+    assert "Z-12" in e.tap_note.text()
+    assert e.build().operations[2].tap_reserve == 3
+    tool = app.Editor(w, j, "tools", 2)
+    tool.form.controls["tap_pitch"].setText("1.25")
+    assert tool.build().operations[2].finish.feed == 1.25
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.export_action.isEnabled()
+    w.inspection.choice.setCurrentIndex(2)
+    assert "Z-16" in w.inspection.info.text()
+    w.slider.setValue(100000)
+    assert isinstance(w.preview.mounted.insert, Tap)
+    w.close()

@@ -103,7 +103,7 @@ def q_shift(q: int, r: float):
 
 def mount(t: Tool) -> Mount:
     r = t.nose
-    if t.kind == Kind.DRILL:
+    if t.kind in (Kind.DRILL, Kind.TAP):
         raise GeometryError("Use drill point and axial tool model")
     holder = None
     if t.kind in (Kind.BORE, Kind.ID_BLADE, Kind.ID_BUTTON):

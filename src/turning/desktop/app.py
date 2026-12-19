@@ -183,6 +183,8 @@ class Window(QMainWindow):
         <h3>Review</h3><p>F5 generates an offline review. Drag to pan and roll to zoom. F fits the job. F11 hides the tree. The gold silhouette is the insert. Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal motion time. Rapids assume 1500 mm/min (about 59 in/min). Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports remaining material, including any unreachable sharp corners. The listing stops before any motion. No controller connection.</p>""")
         helpbox.append("""<h2>Spot, drill and ream · millimeters</h2>
         <p>Start with the matching template. T1 spots to Z−1.5. T2 drills to tip Z−24 in 5 mm pecks. T3 reams to Z−18 and returns at feed. Compare the conical pilot bottom with the flat end of the reamed section. The Bushing section template assumes a Ø10 through pilot. The Stepped bushing starts solid.</p>
+        <h2>Blind tapped hole · nominal review</h2>
+        <p>Spot and drill the Ø9.5 pilot to tip Z−24. Choose T4 on Tap tool. Its pitch sets both feed and return. The rectangular window spans the pilot to Ø11, face Z0 to deepest allowed tip Z−18. A 2 mm reversal reserve puts the reversal request at Z−16. The 3 mm tap lead puts the nominal last full thread at Z−13. Reserve is an example only. Determine both spindle overshoots independently before use. No tapping code is enabled. Playback omits actual reversal dynamics and retains the pilot.</p>
         <h2>Stepped bushing · millimeters</h2>
         <p>Generate the Stepped bushing template. Blank Ø40, front Z.6, rear Z−46. T1 faces to Z0 and turns two lands. A button smaller than the physical step can leave uncut strips. Reduce DOC or increase pass count.</p>
         <p><b>Spot and drill.</b> Select Pilot. T4 drills Ø10 to tip Z−42 in 5 mm pecks. The point reaches full diameter at Z−39. Explicit pecks use the stock front as the depth reference. Optional G83 draft measures from the R plane and re-enters .254 mm above the prior depth. Check both the first depth and the return behavior. The draft expands every child before it accepts the formatted cycle. A spot has the same axial model with a shallower window and an appropriate point angle. Set the angle and cutting reach under Tools. A rectangular flat bottom cannot be inferred from a drill tip.</p>
@@ -628,12 +630,14 @@ class Window(QMainWindow):
             recesses,
             split_relief,
             tapered_thread,
+            tapped_hole,
         )
 
         choices = {
             "Journal": journal,
             "Stepped bushing": stepped,
             "Spot, drill and ream": center_work,
+            "Blind tapped hole": tapped_hole,
             "Face groove": face_groove,
             "OD profile groove": profile_groove,
             "ID profile groove": lambda: profile_groove("ID"),

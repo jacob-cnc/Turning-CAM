@@ -136,7 +136,7 @@ def fixture_rows(jobs):
             result = generate(replace(job, units=unit))
             listing = draft(result)
             lines = listing.text.splitlines()
-            assert lines[1] == "M2" and "(SYNC" not in listing.text
+            assert lines[1] == "M2" and "(SYNC" not in listing.text and "(TAP " not in listing.text
             body = []
             for i, line in enumerate(lines[2:], 3):
                 if line.startswith("(ASSUME "):
@@ -368,3 +368,75 @@ def test_native_comparators_reject_drift_and_missing_motion():
         compare_geometry(body, rows, "TRACE " + json.dumps(moves))
     with pytest.raises(ValueError):
         compare_geometry(body, rows, "TRACE " + json.dumps(moves[:1]))
+
+
+def tap_probes():
+    """Fixed interpreter-only experiments. Never accept project text or machine data."""
+    for unit, scale in (("G20", 25.4), ("G21", 1.0)):
+        for hand in ("M3", "M4"):
+            yield (
+                f"tap_{unit}_{hand}",
+                (
+                    f"N10 G18 G7 G90 G40 G80 G97 G95 {unit}\n"
+                    f"N20 G0 X0 Z{1.27 / scale:.12f}\nN30 S200 {hand}\n"
+                    f"N40 G33.1 Z{-16 / scale:.12f} K{1.5 / scale:.12f}\n"
+                    f"N50 G91 G0 Z{2.54 / scale:.12f}\nN60 M5\nN70 M2\n"
+                ),
+            )
+
+
+def compare_tap(name, body, trace, geometry):
+    scale = 25.4 if "G20" in name else 1.0
+    hand = "COUNTERCLOCKWISE" if name.endswith("M4") else "CLOCKWISE"
+    assert f"START_SPINDLE_{hand}(0)" in trace
+    operations = re.findall(r"N40\s+([^\n]+)", trace)
+    assert operations == [
+        f"START_SPEED_FEED_SYNC({1.5 / scale:.6f},0)",
+        f"RIGID_TAP(0.0000, 0.0000, {-16 / scale:.4f})",
+        "STOP_SPEED_FEED_SYNCH()",
+    ]
+    moves = json.loads(next(x[6:] for x in geometry.splitlines() if x.startswith("TRACE ")))
+    assert [m[0] for m in moves] == ["rapid", "tap", "rapid"]
+    assert [len(m) for m in moves] == [10, 4, 10]
+    for m in moves:
+        assert not any(m[1:3] + m[4:])
+    points = [m[3] * 25.4 for m in moves]
+    error = max(abs(z - expected) for z, expected in zip(points, (1.27, -16, 3.81), strict=True))
+    assert error < 1e-8
+    return {
+        "fixture_sha256": hashlib.sha256(body.encode()).hexdigest(),
+        "hand": hand,
+        "canonical": operations,
+        "callback_z_mm": points,
+        "max_endpoint_error_mm": error,
+    }
+
+
+@pytest.mark.skipif(
+    not shutil.which("rs274") or importlib.util.find_spec("gcode") is None,
+    reason="Requires standalone LinuxCNC and its Python binding",
+)
+def test_native_tap():
+    probe = Path(__file__).with_name("native_geometry.py").resolve()
+    for name, body in tap_probes():
+        traces = []
+        for argv in (
+            ["rs274", "-n", "2", "-g", "-t", "tool.tbl", "probe.ngc"],
+            [sys.executable, str(probe)],
+        ):
+            with tempfile.TemporaryDirectory() as root:
+                path = Path(root)
+                (path / "tool.tbl").write_text("".join(f"T{i} P{i} Z0 X0\n" for i in range(1, 11)))
+                (path / "probe.ngc").write_text(body)
+                traces.append(
+                    subprocess.run(
+                        argv,
+                        cwd=root,
+                        timeout=30,
+                        check=True,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                    ).stdout
+                )
+        compare_tap(name, body, *traces)

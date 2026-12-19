@@ -5,13 +5,16 @@ import re
 from dataclasses import replace
 from hashlib import sha256
 
-from .domain import Tool, Units
+from .domain import Kind, Tool, Units
 from .storage import _convert
 
 
 def signature(t: Tool):
     data = _convert(Tool, t, "tool", False)
     data.pop("name")
+    if t.kind != Kind.TAP:
+        for key in ("tap_pitch", "tap_pilot", "tap_lead", "tap_left"):
+            data.pop(key)
     return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:20]
 
 

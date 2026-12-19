@@ -52,6 +52,14 @@ def setup(r, evidence=None):
             rows.append(
                 f"{op.name}   {len(op.moves) - 1} fixed moves · verify coordinates after tool or profile edits"
             )
+        if op.family == Family.TAP:
+            from .geometry import resolve
+            from .tapping import description
+
+            tool = next(t for t in j.tools if t.number == op.finish.tool)
+            p = next(p for p in j.profiles if p.id == op.profile)
+            rows.append(f"{op.name} · T{tool.number} · nominal tapping only")
+            rows.extend(description(resolve(p).select(op.zones), tool, op.tap_reserve, u))
         if op.thread:
             t = op.thread
             from .threading import summary

@@ -39,6 +39,7 @@ class Sync:
     lead: float
     phase: float
     left: bool
+    tap_reserve: float = 0
 
     def distance(self, c):
         return self.lead * c.length / abs((c.b - c.a).real)
@@ -122,6 +123,11 @@ def _ordered(stock, cmd, depth=0):
 def _cut_segment(stock, cmd, depth):
     c = cmd.path
     m = cmd.tool
+    if cmd.sync and cmd.sync.tap_reserve:
+        from .tapping import check_leg
+
+        check_leg(stock, cmd)
+        return stock
     if not k.faces(stock):
         return stock
     if isinstance(m, CenterMount):

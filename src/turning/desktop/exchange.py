@@ -31,7 +31,7 @@ def field_value(tool, key, u, precision=7):
         return f"{value:.{precision}g}°"
     if key in {"kind", "q", "name"}:
         return str(value)
-    if key == "lateral":
+    if key in ("lateral", "tap_left"):
         return "Yes" if value else "No"
     return f"{u.display(value):.{precision}g} {u.value}"
 

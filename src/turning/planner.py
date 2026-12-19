@@ -490,7 +490,7 @@ def generate(job: Job, clearance: Clearance | None = None):
                 error.describe(stock=entry_stock)
             raise
         ranges.append((first, len(b.strokes)))
-        if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK):
+        if len(b.residuals) > count or op.family in (Family.THREAD, Family.QUICK, Family.TAP):
             ends.append((op.id, b.state.shape))
     return Result(
         job,
@@ -515,7 +515,11 @@ def _operation(b, op, profiles):
         manual.quick(b, op, profiles[op.profile])
         return
 
-    if op.family == Family.THREAD:
+    if op.family == Family.TAP:
+        from .tapping import plan
+
+        plan(b, op, profiles[op.profile])
+    elif op.family == Family.THREAD:
         from .threading import plan as thread_plan
 
         thread_plan(b, op, profiles[op.profile])

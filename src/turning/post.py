@@ -10,6 +10,13 @@ from .planner import Result
 
 
 @dataclass(frozen=True)
+class TapWords:
+    pitch: float
+    reserve: float
+    left: bool
+
+
+@dataclass(frozen=True)
 class Listing:
     text: str
     motion_lines: tuple[int, ...]
@@ -70,6 +77,14 @@ def draft(result: Result):
             # move from the previous pose or invent another tool change.
             c = result.stock.history[stroke.first].command
             lines.append(f"(ASSUME {coords(c.path.a + c.tool.control)})")
+        first = result.stock.history[stroke.first].command
+        if first.sync and first.sync.tap_reserve:
+            s = first.sync
+            lines.append(
+                f"(TAP Z{fmt(first.path.b.real)} K{fmt(s.lead)} R{fmt(s.tap_reserve)} H{int(s.left)} S{setting.rpm})"
+            )
+            mapping.extend((len(lines), len(lines)))
+            continue
         lines.append(f"S{setting.rpm} M3")
         if stroke.cycle:
             plane, bottom, step = stroke.cycle
@@ -163,6 +178,29 @@ def decode(text):
     scale = {"G20": 25.4, "G21": 1.0}[mode[-1]]
     p = tool = speed = None
     for n, line in enumerate(lines[3:-2], 4):
+        if line.startswith("(TAP "):
+            fields = line.removesuffix(")").split()[1:]
+            if (
+                not line.endswith(")")
+                or "".join(f[0] for f in fields) != "ZKRHS"
+                or p is None
+                or p.imag
+            ):
+                raise ValueError("Invalid axial tap annotation")
+            z, k, r = (float(f[1:]) * scale for f in fields[:3])
+            hand, rpm = (int(f[1:]) for f in fields[3:])
+            if (
+                not all(isfinite(x) for x in (z, k, r))
+                or z >= p.real
+                or min(k, r, rpm) <= 0
+                or hand not in (0, 1)
+            ):
+                raise ValueError("Invalid tapping parameters")
+            drive = Curve(p, complex(z))
+            words = TapWords(k, r, bool(hand))
+            yield n, tool, rpm, words, drive
+            yield n, tool, rpm, words, drive.reversed()
+            continue
         if line == "G17 G98":
             if n + 1 >= len(lines) or lines[n + 1] != "G80 G18":
                 raise ValueError("Missing G83 cancellation")
@@ -252,7 +290,18 @@ def verify(result, listing):
             cmd = result.stock.history[i].command
             target = cmd.path.translate(cmd.tool.control)
             feed = stroke.settings.feed if cmd.feed_motion else None
-            if cmd.sync:
+            if cmd.sync and cmd.sync.tap_reserve:
+                if (
+                    not isinstance(f, TapWords)
+                    or f.left != cmd.sync.left
+                    or abs(f.pitch - cmd.sync.lead) > 1e-9
+                    or abs(f.reserve - cmd.sync.tap_reserve) > 1e-9
+                ):
+                    raise ValueError(f"Tapping conditions changed at line {n}")
+                f = feed
+            elif isinstance(f, TapWords):
+                raise ValueError("Unexpected tap annotation")
+            elif cmd.sync:
                 if (
                     not isinstance(f, tuple)
                     or max(

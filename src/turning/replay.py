@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from math import remainder
 
 from . import kernel as k
+from .domain import Family
 from .geometry import stock_face
 from .post import decode, verify
 from .stock import StockState
@@ -19,6 +20,7 @@ class Evidence:
     limitation: str = ""
     sync_segments: int = 0
     max_registration_error_mm: float = 0.0
+    tap_cycles: int = 0
 
 
 def registration(thread, start_index, command, anchor, words):
@@ -70,6 +72,7 @@ def replay(result, listing):
     sync_count = 0
     registration_error = 0.0
     processed = 0
+    taps = set()
     for index, stroke in enumerate(result.strokes):
         for block, status in events[index]:
             if status == "operator event":
@@ -89,7 +92,17 @@ def replay(result, listing):
         records = original[stroke.first : stroke.stop]
         synchronized = any(rec.command.sync for rec in records)
         nominal = shape
-        if synchronized:
+        tap = operations.get(stroke.key)
+        if tap and tap.family == Family.TAP:
+            if (
+                tap.id in taps
+                or [r.command.label for r in records] != ["tap in", "tap return"]
+                or not all(r.command.sync and r.command.sync.tap_reserve for r in records)
+                or rows[stroke.first][0] != rows[stroke.first + 1][0]
+            ):
+                raise k.GeometryError("Invalid tapping stroke")
+            taps.add(tap.id)
+        elif synchronized:
             key, _, _ = stroke.key.rsplit("/", 2)
             op = operations[key]
             t = op.thread
@@ -108,7 +121,14 @@ def replay(result, listing):
             cmd = rec.command
             decoded = replace(cmd, path=path.translate(-cmd.tool.control))
             try:
-                if cmd.sync:
+                if cmd.sync and cmd.sync.tap_reserve:
+                    drift = path.length * abs(words.pitch - cmd.sync.lead) / words.pitch
+                    if drift > 0.0001:
+                        raise k.GeometryError("Tap lead drift exceeds budget")
+                    decoded = replace(
+                        decoded, sync=replace(cmd.sync, lead=words.pitch, tap_reserve=words.reserve)
+                    )
+                elif cmd.sync:
                     sync_count += 1
                     registration_error = max(
                         registration_error, registration(t, start, cmd, decoded.path, words)
@@ -129,6 +149,8 @@ def replay(result, listing):
     if processed != len(original):
         raise k.GeometryError("Unmapped motion in replay")
     for op in result.job.operations:
+        if op.family == Family.TAP and op.id not in taps:
+            raise k.GeometryError("Missing tapping cycle")
         if op.thread and counts[op.id] != op.thread.starts * (op.thread.passes + op.spring):
             raise k.GeometryError("Incomplete thread schedule")
     # A terminal restored or opaque block has no subsequent movement to check.
@@ -138,6 +160,10 @@ def replay(result, listing):
             if k.faces(k.subtract(a, b)):
                 raise k.GeometryError("Review path changed final stock")
     notes = []
+    if taps:
+        notes.append(
+            "Tap drives replayed on nominal stock. Spindle reversals, overtravel and tracking unqualified."
+        )
     if sync_count:
         notes.append(
             "Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified."
@@ -154,4 +180,5 @@ def replay(result, listing):
         " ".join(notes),
         sync_count,
         registration_error,
+        len(taps),
     )

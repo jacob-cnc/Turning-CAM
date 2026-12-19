@@ -557,3 +557,45 @@ def center_work():
         Operation("Ream", "Ream", None, Cutting(3, 0.1, 250), family=Family.REAM, id="ream3"),
     )
     return Job(Stock(24, -35, 0), tools, profiles, operations, name="Spot, drill and ream")
+
+
+def tapped_hole():
+    from .domain import Family
+
+    j = center_work()
+    tool = Tool(
+        4,
+        "Ø11 × 1.5 tap",
+        Kind.TAP,
+        0,
+        width=11,
+        length=24,
+        tap_pitch=1.5,
+        tap_pilot=9.5,
+        tap_lead=3,
+    )
+    profile = Profile(
+        "Tap window",
+        tuple(
+            Vertex(Point(z, r), Role.CONTOUR if i == 1 else Role.BOUNDARY, id=f"tap{i}")
+            for i, (z, r) in enumerate(((0, 5.5), (-18, 5.5), (-18, 4.75), (0, 4.75)))
+        ),
+        id="tap-zone",
+    )
+    op = Operation(
+        "Tap after pilot",
+        profile.id,
+        None,
+        Cutting(4, 1.5, 200),
+        family=Family.TAP,
+        internal=True,
+        tap_reserve=2,
+        id="tap",
+    )
+    return replace(
+        j,
+        tools=(*j.tools[:2], tool),
+        profiles=(*j.profiles[:2], profile),
+        operations=(*j.operations[:2], op),
+        name="Blind tapped hole",
+    )

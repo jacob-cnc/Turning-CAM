@@ -21,7 +21,7 @@ def validate(c):
         raise ValueError("Expected millimeter tool catalog v1")
     checked(Job(Stock(1, -1, 0), c.tools, (), ()))
     for t in c.tools:
-        if t.kind != Kind.DRILL:
+        if t.kind not in (Kind.DRILL, Kind.TAP):
             mount(t)
     return c
 
@@ -148,6 +148,8 @@ def write_snapshot(path, tools):
 def tool_fields(kind):
     """Applicable inputs shared by editing and comparison."""
     keys = {"name", "number", "kind", "q"}
+    if kind == Kind.TAP:
+        return keys | {"width", "length", "tap_pitch", "tap_pilot", "tap_lead", "tap_left"}
     if kind != Kind.DRILL:
         keys.add("nose")
     if kind in (Kind.TURN, Kind.BORE):

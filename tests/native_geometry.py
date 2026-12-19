@@ -34,6 +34,9 @@ class Trace:
     def straight_traverse(self, *args):
         self.moves.append(["rapid", *args])
 
+    def rigid_tap(self, *args):
+        self.moves.append(["tap", *args])
+
     def straight_feed(self, *args):
         self.moves.append(["line", *args])
 

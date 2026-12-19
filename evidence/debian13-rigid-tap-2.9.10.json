@@ -1,0 +1,62 @@
+{
+  "tap_G20_M3": {
+    "callback_z_mm": [
+      1.27,
+      -16.000000000012196,
+      3.8100000000000005
+    ],
+    "canonical": [
+      "START_SPEED_FEED_SYNC(0.059055,0)",
+      "RIGID_TAP(0.0000, 0.0000, -0.6299)",
+      "STOP_SPEED_FEED_SYNCH()"
+    ],
+    "fixture_sha256": "0b395fcd44b5a1c382de444e777bbbbbdfaba61280bc6ad8cd09461f9fc07b02",
+    "hand": "CLOCKWISE",
+    "max_endpoint_error_mm": 1.219646605932212e-11
+  },
+  "tap_G20_M4": {
+    "callback_z_mm": [
+      1.27,
+      -16.000000000012196,
+      3.8100000000000005
+    ],
+    "canonical": [
+      "START_SPEED_FEED_SYNC(0.059055,0)",
+      "RIGID_TAP(0.0000, 0.0000, -0.6299)",
+      "STOP_SPEED_FEED_SYNCH()"
+    ],
+    "fixture_sha256": "5d0d60cc60ce25d8a6603c335f8a555eaed5e48bed062dffdd1bac824c67bbe6",
+    "hand": "COUNTERCLOCKWISE",
+    "max_endpoint_error_mm": 1.219646605932212e-11
+  },
+  "tap_G21_M3": {
+    "callback_z_mm": [
+      1.27,
+      -15.999999999999998,
+      3.8100000000000005
+    ],
+    "canonical": [
+      "START_SPEED_FEED_SYNC(1.500000,0)",
+      "RIGID_TAP(0.0000, 0.0000, -16.0000)",
+      "STOP_SPEED_FEED_SYNCH()"
+    ],
+    "fixture_sha256": "ff398bffdf464842e19142a598f0d1fa7929dd83cbe863bd0102a3956f3420ab",
+    "hand": "CLOCKWISE",
+    "max_endpoint_error_mm": 1.7763568394002505e-15
+  },
+  "tap_G21_M4": {
+    "callback_z_mm": [
+      1.27,
+      -15.999999999999998,
+      3.8100000000000005
+    ],
+    "canonical": [
+      "START_SPEED_FEED_SYNC(1.500000,0)",
+      "RIGID_TAP(0.0000, 0.0000, -16.0000)",
+      "STOP_SPEED_FEED_SYNCH()"
+    ],
+    "fixture_sha256": "e19f664700d8361f1e4affaef676b8587e0676f1b87c8995273d9fa51e0982e9",
+    "hand": "COUNTERCLOCKWISE",
+    "max_endpoint_error_mm": 1.7763568394002505e-15
+  }
+}
