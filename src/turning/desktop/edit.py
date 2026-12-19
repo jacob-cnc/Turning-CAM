@@ -453,6 +453,24 @@ class Editor(QDialog):
             for i, key in enumerate(resolve(p).zones):
                 z.add(key, f"Zone {i + 1}", o.zones is None or key in o.zones)
             page("Zones", z)
+            extent = Form(u)
+            extent.add("all", "Follow entire selected region", o.finish_edges is None)
+            for i, v in enumerate(p.vertices):
+                if v.role == Role.CONTOUR:
+                    extent.add(
+                        "edge:" + v.id,
+                        f"{p.vertices[i - 1].id} → {v.id}",
+                        o.finish_edges is None or v.id in o.finish_edges,
+                    )
+
+            def set_extent():
+                for key, w in extent.controls.items():
+                    if key != "all":
+                        w.setEnabled(not extent.readers["all"]())
+
+            extent.controls["all"].toggled.connect(set_extent)
+            set_extent()
+            page("Finish extent", extent)
             spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
             th = Form(u)
             for field in fields(spec):
@@ -562,9 +580,11 @@ class Editor(QDialog):
                     h.setRowVisible(h.controls["feed"], not thread)
                 for i in (1, 2, 3):
                     tabs.setTabVisible(i, active != Family.BLOCK)
+                tabs.setTabVisible(4, surface and stages[1].readers["active"]())
                 for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
                     tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
+            stages[1].controls["active"].toggled.connect(toggle)
             f.controls["family"].currentIndexChanged.connect(toggle)
             f.controls["grooving"].currentIndexChanged.connect(toggle)
             f.controls["counted"].toggled.connect(toggle)
@@ -620,6 +640,12 @@ class Editor(QDialog):
                             )
                         )
                     d["moves"] = tuple(path)
+                use = extent.values()
+                d["finish_edges"] = (
+                    None
+                    if use.pop("all") or not d["finish"] or d["family"] != Family.PROFILE
+                    else tuple(k[5:] for k, v in use.items() if v)
+                )
                 sel = z.values()
                 d["zones"] = None if sel.pop("all") else tuple(k for k, v in sel.items() if v)
                 return replace(job, operations=splice(job.operations, index, replace(o, **d)))

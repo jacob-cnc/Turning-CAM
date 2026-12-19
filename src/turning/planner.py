@@ -199,8 +199,10 @@ class Builder:
         self.strokes.append(Stroke(key, settings, begin, len(candidate.history)))
 
     def outside(self, op: Operation, p):
-        if op.internal or op.finish_edges is not None:
-            raise Rejected("This face planner requires the entire external contour")
+        if op.internal:
+            raise Rejected("Internal face requires a bore approach")
+        if op.finish_edges and op.early_face:
+            raise Rejected("Use separate operations for early face finish and selected surfaces")
         region = resolve(p)
         zone = region.select(op.zones)
         kept = k.subtract(self.blank, zone)
@@ -286,6 +288,12 @@ class Builder:
                 )
 
             def trace(label, optional=False, skip_face=False):
+                if op.finish_edges and label.startswith("finish-"):
+                    from .finish import restricted
+
+                    return restricted(
+                        self, op, p, settings, m, path, mask, extra, home, rsafe, label
+                    )
                 steps = [
                     (complex(zsafe, 0), "position"),
                     (complex(zsafe - cl.axial + cl.approach, 0), "approach"),
@@ -391,6 +399,8 @@ class Builder:
             for i, d in enumerate(schedule(depth, op, self.tools[op.rough.tool])):
                 face(front - d + nose, f"face-rough-{i + 1}")
         if face_only:
+            if op.finish_edges:
+                raise Rejected("The face-only window already sets the finish span")
             if op.finish:
                 for i in range(op.finish_passes + op.spring):
                     left = max(0, op.finish_passes - 1 - i) * leave / op.finish_passes

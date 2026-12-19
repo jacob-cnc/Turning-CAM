@@ -428,7 +428,9 @@ def issues(job: Job) -> tuple[Finding, ...]:
                 )
         if o.finish_edges is not None:
             require(
-                set(o.finish_edges) <= profiles.get(o.profile, set()),
+                o.family == Family.PROFILE
+                and o.finish is not None
+                and set(o.finish_edges) <= profiles.get(o.profile, set()),
                 "FINISH",
                 o.id,
                 "Unresolved contour edge",

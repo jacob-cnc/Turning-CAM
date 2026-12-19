@@ -71,7 +71,7 @@ def wall_path(shape, zfront, zrear, side, limit):
 def plan(builder, op, p):
     from .planner import cleanup, crossings, schedule
 
-    if op.face or op.finish_edges is not None:
+    if op.face:
         raise Rejected("Select a longitudinal profile without a face or restricted finish")
     side = -1 if op.internal else 1
     zone = resolve(p).select(op.zones)
@@ -123,6 +123,26 @@ def plan(builder, op, p):
         walls = wall_path(centerline, front, rear + extra, side, limit + t.nose)
         target = side * walls[0].a.imag
 
+        def finish_path():
+            # A bore floor is an authored radial surface only when its
+            # contour edge was selected. Never extend into a closing return.
+            end = walls[-1].b
+            tail = side * end.imag
+            for i, v in enumerate(p.vertices):
+                if v.id not in op.finish_edges or v.center is not None:
+                    continue
+                a, b = p.vertices[i - 1].point.zx, v.point.zx
+                if abs(a.real - rear) > k.EPS or abs(b.real - rear) > k.EPS:
+                    continue
+                far = max(side * a.imag, side * b.imag)
+                if far > tail + k.EPS:
+                    tail = far
+            return (
+                walls
+                if abs(tail - side * end.imag) < k.EPS
+                else (*walls, k.Curve(end, complex(end.real, side * tail)))
+            )
+
         def pos(z, y):
             return complex(z, side * y)
 
@@ -143,6 +163,22 @@ def plan(builder, op, p):
             builder.commit(op.id + "/" + key, settings, cmds, optional)
 
         def trace(key, optional):
+            if op.finish_edges and key.startswith("finish-"):
+                from .finish import restricted
+
+                return restricted(
+                    builder,
+                    op,
+                    p,
+                    settings,
+                    m,
+                    finish_path(),
+                    allowed,
+                    extra,
+                    home,
+                    side * ysafe,
+                    key,
+                )
             y = target
             seq = [
                 (pos(zsafe, y), "position"),

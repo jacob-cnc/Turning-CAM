@@ -1,0 +1,143 @@
+"""Match selected authored surfaces to analytic compensated path intervals."""
+
+from cmath import phase
+from itertools import pairwise, product
+from math import pi
+
+from . import kernel as k
+from .engagement import sweep
+from .geometry import incoming
+from .stock import Command, Rejected
+
+
+def _fraction(c, p):
+    if abs(p - c.a) < k.EPS:
+        return 0.0
+    if abs(p - c.b) < k.EPS:
+        return 1.0
+    if c.center is None:
+        f = (p - c.a) / (c.b - c.a)
+        if abs(f.imag) * c.length > k.EPS:
+            return None
+        return f.real if 0 < f.real < 1 else None
+    if abs(abs(p - c.center) - abs(c.a - c.center)) > k.EPS:
+        return None
+    angle = (phase((p - c.center) / (c.a - c.center)) * (1 if c.sweep > 0 else -1)) % (2 * pi)
+    return angle / abs(c.sweep) if angle < abs(c.sweep) else None
+
+
+def selected_runs(profile, keys, path, side, offset):
+    """Split merged OCCT edges at projected authored vertices.
+
+    A convex connector belongs to a pair of adjacent selected surfaces.
+    Unselected construction returns never contribute to a finish stroke.
+    """
+    source = {v.id: incoming(profile, i) for i, v in enumerate(profile.vertices) if v.id in keys}
+    if set(source) != set(keys):
+        raise Rejected("Finish references have changed")
+    found = set()
+    runs = []
+    run = []
+    for c in path:
+        # Map anchor back onto the requested surface. At a convex vertex
+        # the contact point is constant along the entire connector.
+        def contact(t, c=c):
+            return c.point(t) + side * 1j * c.tangent(t) * offset
+
+        a, b = contact(0), contact(1)
+        if abs(a - b) < k.EPS:
+            owners = [key for key, e in source.items() if min(abs(e.a - a), abs(e.b - a)) < k.EPS]
+            if len(owners) == 2:
+                run.append(c)
+            elif run:
+                runs.append(tuple(run))
+                run = []
+            continue
+        footprint = k.Curve(a, b, c.center, c.sweep)
+        splits = {0.0, 1.0}
+        for e in source.values():
+            for p in (e.a, e.b):
+                t = _fraction(footprint, p)
+                if t is not None:
+                    splits.add(t)
+        for lo, hi in pairwise(sorted(splits)):
+            if (hi - lo) * c.length <= k.EPS:
+                continue
+            mid = footprint.point((lo + hi) / 2)
+            owners = [
+                key
+                for key, e in source.items()
+                if (e.center is None) == (footprint.center is None)
+                and (e.center is None or abs(e.center - footprint.center) < k.EPS)
+                and _fraction(e, mid) is not None
+                and _fraction(e, footprint.point(lo)) is not None
+                and _fraction(e, footprint.point(hi)) is not None
+            ]
+            if len(owners) > 1:
+                raise Rejected("Ambiguous finish ownership")
+            if owners:
+                found.update(owners)
+                run.append(c.portion(lo, hi))
+            elif run:
+                runs.append(tuple(run))
+                run = []
+    if run:
+        runs.append(tuple(run))
+    missing = set(keys) - found
+    if missing:
+        raise Rejected("No reachable finish span for " + ", ".join(sorted(missing)))
+    return tuple(runs)
+
+
+def restricted(builder, op, profile, settings, m, path, mask, extra, home, clear_r, key):
+    side = -1 if op.internal else 1
+    runs = selected_runs(profile, op.finish_edges, path, side, extra)
+    for index, run in enumerate(runs, 1):
+        # Entry can remove the terminal footprint, but it cannot silently
+        # traverse an unrelated land to approach a selected edge.
+        envelope = k.union(sweep(m.insert, c) for c in run)
+        approach = k.common(mask, envelope)
+
+        def routes(point):
+            z = complex(home.real, point.imag)
+            radial = complex(point.real, clear_r)
+            base = complex(home.real, clear_r)
+            shift = builder.clearance.approach
+            escape = point + complex(shift, side * shift)
+            return [(base, radial), (z,), (base, complex(escape.real, clear_r), escape)]
+
+        failures = []
+        tail = run[-1]
+        retreat = tail.point(max(0, 1 - builder.clearance.approach / tail.length))
+        exits = routes(tail.b)
+        if tail.center is None:
+            exits.extend((*route, retreat) for route in routes(retreat)[:2])
+        for entry, exit_points in product(routes(run[0].a), exits):
+            cmds = []
+            prev = home
+
+            def move(target, label, grant=None, cmds=cmds):
+                nonlocal prev
+                if abs(target - prev) > k.EPS:
+                    cmds.append(Command(k.Curve(prev, target), m, grant, label))
+                prev = target
+
+            for point in entry:
+                move(point, "position")
+            move(run[0].a, "finish entry", approach)
+            cmds.extend(Command(c, m, mask, "finish surface") for c in run)
+            prev = run[-1].b
+            for point in reversed(exit_points):
+                move(point, "feed return")
+            move(home, "return")
+            try:
+                builder.commit(f"{op.id}/{key}/span-{index}", settings, cmds)
+                break
+            except Rejected as exc:
+                failures.append(exc)
+        else:
+            raise Rejected(
+                "No verified entry and exit for selected finish. " + str(failures[0]),
+                failures[0].witness,
+                failures[0].curve,
+            )
