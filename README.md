@@ -12,6 +12,8 @@ The operator defines the blank, closed machining profiles, divisions and toolpat
 
 Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and generated listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
+For 12 additional editable projects and a 22-entry tool geometry snapshot, see the [offline bench pack](examples/bench/README.md).
+
 Select a tool, profile or toolpath in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current toolpath and then the draft stroke being checked.
 
 In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. The tool list identifies the modeled section for each tool. Check the complete holder, jaws and other fixtures separately, even when an axial chuck distance is shown. Verify drawing dimensions, setup and machine behavior separately.
