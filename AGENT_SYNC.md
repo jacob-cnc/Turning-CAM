@@ -23,7 +23,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Comparison commit `cf99336`. [Native measurements](QUALIFICATION.md#native-edit-and-regeneration-measurements) include 176 planning checks, 40 identical edit pairs, resident memory, event latency and eight saved project comparisons. The bushing series showed continued memory growth. Repeat with longer observation.
 - Regeneration commit `86aea9d`. [Playback measurements](QUALIFICATION.md#native-playback-at-two-loads) record both loads. Normal priority stayed below 24 ms on all 1,440 updates. Loaded, low-priority playback missed that interval 1,005 times. Both had identical display comparisons. No rendering change.
 - Playback commit `c945aa8`. [Directory and file checks](QUALIFICATION.md#directory-aliases-and-special-files) cover two reproduced Linux overwrite paths. Installed wheel `db9c4ed8` passed 71 checks and all 40 selected desktop cases on repeat. Directory aliases now preserve the project digest check. FIFOs are refused.
-- In progress: archived stock batches, independent bushing sections and longer memory observation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- File protection commit `bffd455`. [Bushing and corner controls](QUALIFICATION.md#bushing-and-corner-controls) record 50 matched edit pairs, 72 reviewed roughing outcomes, 21 bushing cases with 12 drawing stations and two independent fixed-depth corner bounds. Memory growth slowed to 32 KiB in the last ten pairs.
+- Owner narrowed the active goal to a separate Debian bench build within two hours. Linux agent owns packaging, focused portability checks, sample projects and tool catalog on this branch. Defer further archive runs and full qualification. Preserve preview and rollback.
 
 ## Completed work
 

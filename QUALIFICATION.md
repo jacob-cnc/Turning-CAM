@@ -118,6 +118,16 @@ The installed wheel `db9c4ed803e7b09ff06c9594d27a818358ffa4dcc231fe6fce53b2d2fed
 python -I -m pytest -q tests/test_desktop.py -k 'save or export or compare or editor or project or stale or companion or fifo or unposted or history or paired or replacement'
 ```
 
+### Bushing and corner controls
+
+[Long bushing run](evidence/debian13-bushing-68a39103.json) on the `68a39103` wheel used `python -I research/regeneration.py --case bushing --samples 50 --memory` in one process. All 50 fresh versus resumed pairs matched. The largest compared boundary separation was below 2.14e-14 mm. Median generation times were 6.11 s fresh and 3.08 s resumed under varying shared load. The longest observed UI timer gap was 195 ms. Resident memory grew from 347,028 KiB after pair 1 to 354,076 after pair 40 and 354,108 after pair 50. Only 32 KiB of growth occurred in the last ten pairs. This is a finite workload with undo history retained.
+
+On the same installed application `python -I -m pytest -q -s research/compare_pilot.py` matched all 72 reference outcomes. All 57 completed routes retained the reference metrics within the supplied bounds, zero excess and missing overlap metrics as asserted by the harness, and matching planned and posted arc counts. Three floor variants encountered bar interference. Nine undercut attempts hit nonproductive edges and three lacked a verified entry and exit. These 15 expected rejections are specific to those strategies and assumptions. No automatic short exit or real timing decision follows.
+
+On the `036911a9` build all 21 bushing checks passed, including 12 independent drawing sections between Z −0.5 and −43 mm. The checks distinguish the R1 lips, counterbore, ID and OD grooves, relief, kerf, blind drilling and the discarded tail. Five additional section checks cover the changes at Z −8 mm through Outside, Pilot, Through and Counterbore and the intact stock across the future kerf. The existing alternate order and supplied-motion checks still pass.
+
+Two journal tests in `tests/test_roughing.py` bound fixed-depth contour removal independently of the kernel offset operation. The ideal section is a union of cylinders. Distance to it increases monotonically with Z and radius within the blank, so a maximum over a removed face occurs on its boundary. A midpoint distance plus half the traveled edge length bounds every point on each interval. Subdivision until the entire boundary passes checks the actual removals at 0.5 and 0.75 mm depth, including the corrective layers. Both runs reject an uncorrected first pass and expose points beyond the band. This reasoning is specific to that section. Counted levels retain their advisory behavior.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.
