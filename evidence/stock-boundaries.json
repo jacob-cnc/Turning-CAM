@@ -123,20 +123,20 @@
     "boundary_bound_mm": 4.7460358655701396e-11,
     "checkpoints": 41,
     "diameter_bound_mm": 9.492071731140279e-11,
-    "draft_sha256": "1be59304701074d5c6e05a1b563ebdd1460eff0fd0302c5acbea4aa0bef28dce",
+    "draft_sha256": "a5def4f32c7154586ac0d666bbc7532c172910165072e7d51b711227899ee76c",
     "input_sha256": "b31a9799168be35537f5bff200d1767f9d4ac4ea6e89838a4f38ad4c936fe037",
     "limitation": "",
-    "moves": 93,
+    "moves": 69,
     "path_bound_mm": 1.3282556494437575e-11
   },
   "id_recess_MM": {
     "boundary_bound_mm": 7.410129126858248e-13,
     "checkpoints": 41,
     "diameter_bound_mm": 1.4820258253716496e-12,
-    "draft_sha256": "d38a3900bda84aefa9275413c416a2fb2076d653ac2267a70f17128ca6f1e8a6",
+    "draft_sha256": "4ad0c69e2828d8a24ade9572bbac2b12acd9deb32af23af919011586a2e3ca17",
     "input_sha256": "b31a9799168be35537f5bff200d1767f9d4ac4ea6e89838a4f38ad4c936fe037",
     "limitation": "",
-    "moves": 93,
+    "moves": 69,
     "path_bound_mm": 2.788880237858393e-13
   },
   "id_split_relief_IN": {
@@ -203,20 +203,20 @@
     "boundary_bound_mm": 4.8930862986421875e-11,
     "checkpoints": 41,
     "diameter_bound_mm": 9.786172597284375e-11,
-    "draft_sha256": "59d1f1843a13f82b780b3bdd3ef5851c5e46d9e2abc27f21bc3deecb5964a2ba",
+    "draft_sha256": "47b61c53c3440de70a6424cdca1db2f79c4662eaad8e601dc737757f9a84328d",
     "input_sha256": "00b0c06ba046a98e2825c43e68e3f7afc2c41e6111c22028a9f5c530cc8f87a9",
     "limitation": "",
-    "moves": 71,
+    "moves": 63,
     "path_bound_mm": 1.2935051487846465e-11
   },
   "od_recess_MM": {
     "boundary_bound_mm": 7.118600462851878e-13,
     "checkpoints": 41,
     "diameter_bound_mm": 1.4237200925703756e-12,
-    "draft_sha256": "0dbe6c03e6e38819bd6b0cb7b14b3fcd3e2856c5b17ccf5fc9b4b8f72f715acd",
+    "draft_sha256": "c67e8c025f2885506429292c6068e377d7acd4c304b1aec3024140a7551ddab6",
     "input_sha256": "00b0c06ba046a98e2825c43e68e3f7afc2c41e6111c22028a9f5c530cc8f87a9",
     "limitation": "",
-    "moves": 71,
+    "moves": 63,
     "path_bound_mm": 2.788880237858393e-13
   },
   "od_split_relief_IN": {

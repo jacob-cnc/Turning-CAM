@@ -422,3 +422,63 @@ def test_counted_z_recess_cleanup_replaces_final_level_across_pockets(internal):
     listing = draft(result)
     assert "Rough pass 5 - Rough cleanup" in listing.text
     assert replay(result, listing).max_boundary_bound_mm < 0.0005
+
+
+@pytest.mark.parametrize("internal", [False, True])
+@pytest.mark.parametrize("radial", [False, True])
+def test_clearance_links_keep_recess_cuts_and_fallback(internal, radial, monkeypatch):
+    from turning import profile_links
+    from turning.accuracy import boundary_bound
+    from turning.domain import Strategy
+    from turning.playback import Timeline
+    from turning.stock import StockState
+
+    job = recesses(internal)
+    op = replace(
+        job.operations[0],
+        strategy=Strategy.X if radial else Strategy.Z,
+        doc=None,
+        count=25 if radial else 5,
+        rough_peck=3.0,
+    )
+    job = replace(job, operations=(op,))
+    linked = generate(job)
+    history = linked.stock.history
+    stages = [s for s in linked.strokes if "/x-" in s.key or "/level-" in s.key]
+    assert len(stages) == (25 if radial else 7)
+    for left, right in itertools.pairwise(stages):
+        rec = history[right.first]
+        c = rec.command
+        assert c.label == "link" and c.allowed is None and not c.feed_motion
+        assert c.path.a == history[left.stop - 1].command.path.b
+        assert c.path.b == history[right.first + 1].command.path.a
+        assert c.path.a.imag == c.path.b.imag > 0
+        assert max(c.path.a.real, c.path.b.real) < job.stock.front
+        assert rec.before is rec.after
+    assert history[stages[-1].stop - 1].command.label == "return"
+    assert replay(linked, draft(linked)).max_boundary_bound_mm <= 0.0005
+
+    original = StockState.apply
+    attempts = []
+
+    def deny_link(self, cmds):
+        if cmds[0].label == "link":
+            attempts.append(cmds[0])
+            raise Rejected("Synthetic obstruction")
+        return original(self, cmds)
+
+    monkeypatch.setattr(StockState, "apply", deny_link)
+    fallback = generate(job)
+    assert len(attempts) == len(stages) - 1
+    assert not any(h.command.label == "link" for h in fallback.stock.history)
+
+    def feeds(plan):
+        return [
+            (c.path, c.label, c.dwell) for h in plan.stock.history if (c := h.command).feed_motion
+        ]
+
+    assert feeds(linked) == feeds(fallback)
+    assert boundary_bound(linked.stock.shape, fallback.stock.shape) < 1e-7
+    assert Timeline.build(linked).ends[-1] < Timeline.build(fallback).ends[-1]
+    monkeypatch.setattr(profile_links, "_link", lambda *_: None)
+    assert draft(fallback) == draft(generate(job))

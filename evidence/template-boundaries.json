@@ -63,40 +63,40 @@
     "boundary_bound_mm": 3.9080122603900475e-11,
     "checkpoints": 39,
     "diameter_bound_mm": 7.816024520780095e-11,
-    "draft_sha256": "6e996c888325cad23eeda40d11fd74b11c7d7cde652cbe62da7c08308f5bf7bd",
+    "draft_sha256": "4a6734f5c0bcb3889cdb55d953c5b83d2871a5ca625d4eefe6ebf95c054b407c",
     "input_sha256": "dff14540c69ea2c4899112933b484a52e1633b64ac0aa6902771358dba58a135",
     "limitation": "",
-    "moves": 90,
+    "moves": 63,
     "path_bound_mm": 1.3282543198328227e-11
   },
   "Divided ID recesses_MM": {
     "boundary_bound_mm": 5.964983601808338e-14,
     "checkpoints": 39,
     "diameter_bound_mm": 1.1929967203616675e-13,
-    "draft_sha256": "f191a64779329a868ab73cc8d8bc820f70ce9fa2685524c27bae3f5bc1ec7d30",
+    "draft_sha256": "ab0d768b9af963c48241df5c607b7a9cb7a8c9cb2b0bd0b5e1f62b39bf1cb17c",
     "input_sha256": "dff14540c69ea2c4899112933b484a52e1633b64ac0aa6902771358dba58a135",
     "limitation": "",
-    "moves": 90,
+    "moves": 63,
     "path_bound_mm": 3.66205343881779e-15
   },
   "Divided OD recesses_IN": {
     "boundary_bound_mm": 3.6576325030847416e-11,
     "checkpoints": 39,
     "diameter_bound_mm": 7.315265006169483e-11,
-    "draft_sha256": "a68c71effb732e9cb126313d4e4b33aac297b3055e767b4859ae1e1c0f0ddb1c",
+    "draft_sha256": "411e3c2cec1063d1505e388da473c9ccac08a0385275e4c75b0d1af0998f24fe",
     "input_sha256": "2cd52b005a8203c354bfe8eccc1a09d730023986e2900799c256be45475b7aee",
     "limitation": "",
-    "moves": 66,
+    "moves": 57,
     "path_bound_mm": 1.2935051487846465e-11
   },
   "Divided OD recesses_MM": {
     "boundary_bound_mm": 4.284181258998224e-14,
     "checkpoints": 39,
     "diameter_bound_mm": 8.568362517996448e-14,
-    "draft_sha256": "5fd6e136cd9136fcd7cb38e9f376b89bad342d6c71222b5c5fc1aac022a11461",
+    "draft_sha256": "24882b6d888bc9c49e8c07f63c224a8347b8fd357b006a9855b49f69793ee607",
     "input_sha256": "2cd52b005a8203c354bfe8eccc1a09d730023986e2900799c256be45475b7aee",
     "limitation": "",
-    "moves": 66,
+    "moves": 57,
     "path_bound_mm": 3.972054645195637e-15
   },
   "Face and bore_IN": {
@@ -283,20 +283,20 @@
     "boundary_bound_mm": 4.7460358655701396e-11,
     "checkpoints": 41,
     "diameter_bound_mm": 9.492071731140279e-11,
-    "draft_sha256": "1be59304701074d5c6e05a1b563ebdd1460eff0fd0302c5acbea4aa0bef28dce",
+    "draft_sha256": "a5def4f32c7154586ac0d666bbc7532c172910165072e7d51b711227899ee76c",
     "input_sha256": "dbfa8e44a7ba3f8606ea120a8baf4ae5c0e561add2fab6e7d01b4776c25c6342",
     "limitation": "",
-    "moves": 93,
+    "moves": 69,
     "path_bound_mm": 1.3282556494437575e-11
   },
   "ID recesses_MM": {
     "boundary_bound_mm": 7.410129126858248e-13,
     "checkpoints": 41,
     "diameter_bound_mm": 1.4820258253716496e-12,
-    "draft_sha256": "d38a3900bda84aefa9275413c416a2fb2076d653ac2267a70f17128ca6f1e8a6",
+    "draft_sha256": "4ad0c69e2828d8a24ade9572bbac2b12acd9deb32af23af919011586a2e3ca17",
     "input_sha256": "dbfa8e44a7ba3f8606ea120a8baf4ae5c0e561add2fab6e7d01b4776c25c6342",
     "limitation": "",
-    "moves": 93,
+    "moves": 69,
     "path_bound_mm": 2.788880237858393e-13
   },
   "ID split relief_IN": {
@@ -443,20 +443,20 @@
     "boundary_bound_mm": 4.8930862986421875e-11,
     "checkpoints": 41,
     "diameter_bound_mm": 9.786172597284375e-11,
-    "draft_sha256": "59d1f1843a13f82b780b3bdd3ef5851c5e46d9e2abc27f21bc3deecb5964a2ba",
+    "draft_sha256": "47b61c53c3440de70a6424cdca1db2f79c4662eaad8e601dc737757f9a84328d",
     "input_sha256": "147018ad5dbc08afba96bf112fc18d5f3b37d7dba621dd02181a025c3c7449d5",
     "limitation": "",
-    "moves": 71,
+    "moves": 63,
     "path_bound_mm": 1.2935051487846465e-11
   },
   "OD recesses_MM": {
     "boundary_bound_mm": 7.118600462851878e-13,
     "checkpoints": 41,
     "diameter_bound_mm": 1.4237200925703756e-12,
-    "draft_sha256": "0dbe6c03e6e38819bd6b0cb7b14b3fcd3e2856c5b17ccf5fc9b4b8f72f715acd",
+    "draft_sha256": "c67e8c025f2885506429292c6068e377d7acd4c304b1aec3024140a7551ddab6",
     "input_sha256": "147018ad5dbc08afba96bf112fc18d5f3b37d7dba621dd02181a025c3c7449d5",
     "limitation": "",
-    "moves": 71,
+    "moves": 63,
     "path_bound_mm": 2.788880237858393e-13
   },
   "OD split relief_IN": {

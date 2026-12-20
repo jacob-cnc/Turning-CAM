@@ -349,7 +349,8 @@ does not add a finish edge.</p>
 
 <p><b>Shoulder retracts.</b> A clear radial return can start with a short 45° feed away
 from the shoulder. X shows twice the radial distance. Adjacent X roughing passes can link
-along Z at the same clearance diameter without returning to the front. These alternatives
+along Z at the same clearance diameter without returning to the front. In recesses this also applies
+between Z cuts after the tool has withdrawn clear of the wall. These alternatives
 must clear the remaining stock, insert and modeled bar. A radial shoulder cut that still removes
 material stays at feed. Review the final return before cleanup or a tool change.</p>
 

@@ -2,6 +2,14 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Direct travel between recess cuts
+
+Windows preview `76595344` on CPython 3.13.18 used wheel SHA256 `07179302bef9353a6a789fa546727cadc3f02e69e51146a77b8b269a04540fc0`. Four installed comparisons covered internal and external recesses, each with five Z levels or 25 X stations, cleanup and 3 mm peck spacing. Each selected direct axial rapid left stock unchanged. Forced rejection of every link restored the unshortened listing, including identical feeds and chip pauses. In a separate timing comparison with pecking off, the 25-station ID example went from 246.57 to 212.46 estimated seconds and the OD example from 264.29 to 237.80. These estimates use the nominal rapid rate. The hidden desktop check verified each of six link highlights on an ID Z example and matched the saved NGC with the displayed draft.
+
+All 60 template cases retained the same input hashes and 1,552 stock checkpoints. Eight listings lost 136 movements in aggregate. Maximum template diameter bound was below 1.4e-7 mm. Four of the 32 file-based cases changed, removing 64 movements. Of 192 fixed interpreter inputs, 166 retained matching hashes and move counts and 26 changed. Both isolated LinuxCNC 2.9.10 comparisons passed on those 26. The maximum path bound across the record remained below 7.1e-11 mm.
+
+The preceding [import advisory build](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50564862311) passed all three hosted offline jobs. Physical machine and operator review remain open.
+
 ## Import advisories and editable pause retention
 
 Windows preview `d7d5a510` on CPython 3.13.18 was built as wheel SHA256 `e9ca8dc527ee50813ec1f543cc8d9b2ef7ccb18dc00d9a4ac70cecbd21c298c9`. The installed import, catalog, manual, prefix and focused desktop selection passed 67 tests. A separate desktop test edited a detached peck in both unit modes. After saving and reopening, removing one pause changed the clock by exactly the corresponding programmed dwell within the test tolerance. The guarded journal save matched the listing. The desktop scan flagged conflicting units, an edited T call and a changed snapshot together while preserving the generated draft and loaded snapshot.

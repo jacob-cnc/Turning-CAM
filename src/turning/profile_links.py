@@ -72,27 +72,48 @@ def _relieve(part, side, clearance):
     return part
 
 
-def _link(previous, incoming):
-    """Two adjacent axial rapids may share a clearance radius inside the pilot."""
-    a, b = previous.command, incoming.command
+def _link(records, previous, part):
+    """Shorten an axial clearance return, optionally straddling a centerline reset."""
+    if previous.stop - previous.first < 2 or len(part) < 2:
+        return None
+    count = 1
+    tail = records[-1].command.path
+    if tail.a.real == tail.b.real:
+        # ID recesses reset radially at the front before positioning for the
+        # next pocket. Require the two radial rapids to be exact reversals.
+        if tail.b.imag != 0 or tail.reversed() != part[0].command.path:
+            return None
+        count = 2
+    if previous.stop - previous.first <= count or len(part) <= count:
+        return None
+    outbound, inbound = records[-count:], part[:count]
+    a, b = outbound[0].command, inbound[-1].command
+    stock = outbound[0].before
+    for leg, labels in ((outbound, ("return",)), (inbound, ("approach", "position"))):
+        for rec in leg:
+            cmd = rec.command
+            if (
+                not _air(rec)
+                or rec.before is not stock
+                or cmd.feed_motion
+                or cmd.label not in labels
+                or cmd.tool != a.tool
+            ):
+                return None
     if not (
-        _air(previous)
-        and _air(incoming)
-        and not a.feed_motion
-        and not b.feed_motion
-        and a.label == "return"
-        and b.label in ("approach", "position")
-        and a.tool == b.tool
-        and previous.after is incoming.before
-        and a.path.b == b.path.a
+        a.path.b == b.path.a
         and a.path.a.imag == a.path.b.imag == b.path.b.imag
         and a.path.a.real < a.path.b.real
-        and b.path.b.real < a.path.a.real - k.EPS
+        and b.path.b.real < b.path.a.real
     ):
+        return None
+    if a.path.a == b.path.b:
+        return count, ()
+    if abs(a.path.a - b.path.b) <= k.EPS:
         return None
     try:
         link = replace(b, path=k.Curve(a.path.a, b.path.b), label="link")
-        return StockState(previous.before).apply((link,)).history[0]
+        return count, StockState(stock).apply((link,)).history
     except (k.GeometryError, RuntimeError):
         return None
 
@@ -109,18 +130,19 @@ def refine(builder, op, first):
         key = s.key.removeprefix(op.id + "/")
         if not key.startswith("face-") and "/span-" not in key:
             part = _relieve(part, -1 if op.internal else 1, builder.clearance.cushion)
+        family = key.partition("-")[0]
         if (
             changed
-            and key.startswith("x-")
-            and changed[-1].key.startswith(op.id + "/x-")
-            and changed[-1].stop - changed[-1].first > 1
-            and len(part) > 1
+            and family in ("x", "level")
+            and changed[-1].key.startswith(f"{op.id}/{family}-")
+            and changed[-1].settings == s.settings
         ):
-            link = _link(records[-1], part[0])
-            if link is not None:
-                records.pop()
+            candidate = _link(records, changed[-1], part)
+            if candidate is not None:
+                count, link = candidate
+                del records[-count:]
                 changed[-1] = replace(changed[-1], stop=len(records))
-                part = (link, *part[1:])
+                part = link + part[count:]
         changed.append(replace(s, first=len(records), stop=len(records) + len(part)))
         records.extend(part)
     builder.state = replace(builder.state, history=tuple(records))

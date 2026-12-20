@@ -398,6 +398,12 @@ Use the incoming stock and the current allowance mask after facing to set the lo
 
 For a circular button, a center that touches remaining stock must lie within one nose radius of it. If all such centers lie in the protected region expanded by allowance plus nose radius, there is no positive-area cut at that stage. Skip profile roughing, record the reason in Setup, preserve the residual in Inspect and run requested finish passes. A failed geometric proof falls back to ordinary stroke validation. Other insert forms never use this disk-only shortcut. The check cannot certify that a candidate is safe to reach. Each actual stroke still requires complete insert and modeled holder checks.
 
+## Local travel between recess cuts
+
+For successive X stations or successive straight Z strokes within one toolpath, retain both the completed withdrawal from the first cut and the entry into the next one. A level can contain several strokes. The planner considers only the intervening axial return and positioning rapids at a common clearance diameter. For ID cuts it can also remove a front reset to centerline and its exact reversal. It checks the tool, stage settings, unchanged stock and motion types. It tests the direct axial rapid on the stock after the preceding cut with no material removal permitted. Matching endpoints require no movement. A rejected candidate leaves the original route intact.
+
+Compare OD and ID recess templates with five counted Z levels or 25 X stations and cleanup. Watch the link highlight under Section. The cut along a shoulder, a feed return through a tight opening, chip pauses and the final return are retained. A protected land still separates the two cutting strokes even when the tool can pass over the land at clearance.
+
 ## Recess exits at an overhanging rear wall
 
 In either recess template change V7 from Z−22 to Z−19 while keeping the floor endpoint at Z−22. In Z roughing the original straight withdrawal can intersect the protected slope. If withdrawal or the final return is rejected, the planner projects the reflected tool obstacles across the full radial withdrawal strip and searches along the cut from its end back toward its entry. Each candidate uses the clearance cushion from the obstruction. Openings narrower than twice that cushion are passed over in favor of another route. The last option retraces both the axial cut and the original entry at feed.
