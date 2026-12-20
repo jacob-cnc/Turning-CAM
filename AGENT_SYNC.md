@@ -2,6 +2,15 @@
 
 Follow the [sync protocol](AGENTS.md). Keep one section per active branch.
 
+## linux/offline-rc-audit
+
+Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb669d`.
+
+- Owns offline release candidate work in Turning-CAM. First milestone covers P0–P12 acceptance, E1–E10, the saved template reference and the controller interface contract. Expected changes include TRACKER.csv, QUESTIONS.csv, QUALIFICATION.md, evidence, focused tests and documentation.
+- Windows reviewers can compare this branch to the base. Coordinate overlapping CAM edits through the branch PR. The independent controller session owns its code. Keep communication at the file and process boundary.
+- Preserve the installed preview and rollback. No live machine tests. Keep existing post behavior while reviewing M6 and controller-owned pre-change acknowledgement. No automatic M0 decision has been implemented.
+- Initial state verified a clean base, no open PRs and passing PR #1 CI. Next step is to map the original gates to evidence and reproduce outstanding failures offline.
+
 ## Completed work
 
 ### 2026-12-20 · Save protection
