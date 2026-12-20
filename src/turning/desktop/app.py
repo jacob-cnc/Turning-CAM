@@ -43,7 +43,7 @@ from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import insert_vertex, resolve
 from ..planner import generate_cached
-from ..playback import TIME_BASIS, Timeline, clock_text
+from ..playback import Timeline, clock_text, time_basis
 from ..post import draft
 from ..replay import ReplayDivergence
 from ..report import Review, corrective_strokes, unfinished_grooves, with_catalog
@@ -351,7 +351,6 @@ class Window(QMainWindow):
         for rate in (0.25, 0.5, 1, 2, 5, 10):
             self.speed.addItem(f"{rate}×", rate)
         self.speed.setCurrentIndex(2)
-        self.speed.setToolTip(TIME_BASIS)
         row.addWidget(self.speed)
         grid = QPushButton("Grid")
         grid.setCheckable(True)
@@ -374,7 +373,6 @@ class Window(QMainWindow):
         status.addWidget(self.readout, 1)
         self.clock = QLabel()
         self.clock.setStyleSheet("color:#82e9d5;font:10pt Consolas;")
-        self.clock.setToolTip("Elapsed / total estimated motion time. " + self.speed.toolTip())
         status.addWidget(self.clock)
         self.tabs.addTab(page, "Section")
         self.inspection = Inspection()
@@ -465,6 +463,9 @@ class Window(QMainWindow):
         self.stop_clock()
         self.step_end = None
         self.clock.clear()
+        basis = time_basis(self.job.limits)
+        self.speed.setToolTip(basis)
+        self.clock.setToolTip("Elapsed / total estimated motion time. " + basis)
         self.next_line.setEnabled(False)
         self.prev_line.setEnabled(False)
         self.play.setEnabled(False)

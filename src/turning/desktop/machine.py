@@ -108,7 +108,7 @@ def attach_ini(w):
         buttons = QMessageBox.StandardButton
         msg = (
             describe(proposed)
-            + "\n\nUse these limits for offline comparison? Work positions stay unchanged. "
+            + "\n\nUse these limits for offline comparison and rapid time estimates? Work positions stay unchanged. "
             "No offsets, controller commands or machine qualification are included."
         )
         if (

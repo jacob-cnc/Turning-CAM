@@ -16,7 +16,7 @@ In **Setup**, compare the formatting bound with the stock boundary checks. The f
 
 Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
 
-**Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to hide or restore it manually, including during playback. Drag the column down to a 12-pixel strip. The buttons return when there is room. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead, assuming 1500 mm/min rapids. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate. **Setup** shows the same motion total and lists travel to and from tool stations and park separately from the toolpath times.
+**Paths** starts on. During playback the project column hides until pause or completion. Use **F11** to hide or restore it manually, including during playback. Drag the column down to a 12-pixel strip. The buttons return when there is room. Toggle **G-code** to follow the active line. **Prev line** and **Next line** step between the ends of generated motion blocks. Several pecks can share one G83 block. **Est.** shows elapsed / total motion time based on the programmed feed and spindle speed or synchronized lead. Rapids use imported machine limits when available. It excludes acceleration, waiting and manual changes. Playback speed does not change the estimate. **Setup** shows the same motion total and lists travel to and from tool stations and park separately from the toolpath times.
 
 The first comment names the program units, **INCH** or **METRIC**. The draft labels toolpaths, passes and individual moves, including **Retract**. Feed per revolution carries through positioning moves. Read the most recent F in that sequence. A tool change, custom event or synchronized stroke requires a fresh feed on the next ordinary cut. A new speed alone does not change feed per revolution.
 
@@ -66,7 +66,7 @@ On **Rough**, check **Peck length** for an in-place chip break. The default inte
 
 ### Inspect motion
 
-After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time, with rapids assumed at 1500 mm/min. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
+After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time. The clock tooltip shows which rapid rates apply. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
 ![Independent G-code editor with a draft copy and the find and replace bar](examples/editor.png)
 
@@ -155,7 +155,7 @@ Templates offer the loaded defaults. Opening a saved project keeps its own posit
 
 Open [Twin start](examples/twin_start.json). Right-click **Stock → Read velocity limits from LinuxCNC INI** and select the [synthetic example](examples/rate-review.ini). Give it a machine name and review the proposed rates. **F5 → Setup** shows the requested speeds. At S200, Z needs 10.58 mm/s. The pullout at move 23 needs 7.23 mm/s on X and 12.82 mm/s along the path. Both exceed this example’s limits. The report recommends reviewing spindle speed. No speed or move changes automatically.
 
-Use a self-contained copy of your INI for a real comparison. Importing rates this way keeps the current work positions. The project stores the rates and source digest, so reload if the machine changes. **Remove configured velocity limits** keeps the machine name. A missing limit remains unknown. The file’s native linear units are independent of G20/G21.
+Use a self-contained copy of your INI for a real comparison. Importing rates this way keeps the current work positions. The project stores the rates and source digest, so reload if the machine changes. **Remove configured velocity limits** keeps the machine name. A missing limit remains unknown for rate checks. For rapid timing, playback and Setup use `[TRAJ] MAX_LINEAR_VELOCITY` or a fallback of 1500 mm/min. Any supplied X and Z axis limits also apply. Each straight rapid takes the longest of the coordinated path time, physical radial X time and Z time. Display jog settings are ignored. These estimates do not change the posted moves. The file’s native linear units are independent of G20/G21.
 
 To carry the snapshot to a disconnected PC, save machine defaults in the desktop or run the following with your own paths and observed controller version.
 

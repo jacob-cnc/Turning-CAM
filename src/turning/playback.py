@@ -3,12 +3,27 @@
 from bisect import bisect_right
 from dataclasses import dataclass
 from itertools import accumulate
+from math import isfinite
 
 RAPID_MM_MIN = 1500.0
-TIME_BASIS = (
-    f"Programmed feed, RPM and synchronized lead. Rapids assume {RAPID_MM_MIN:g} mm/min. "
-    "Includes rough peck pauses. Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks."
-)
+
+
+def time_basis(limits=None):
+    rapid = f"Rapids assume {RAPID_MM_MIN:g} mm/min"
+    if limits is not None:
+        if limits.path_mm_s is not None:
+            rapid = f"Rapids use the INI path limit of {limits.path_mm_s:g} mm/s"
+        axes = []
+        if limits.x_mm_s is not None:
+            axes.append(f"radial X {limits.x_mm_s:g}")
+        if limits.z_mm_s is not None:
+            axes.append(f"Z {limits.z_mm_s:g}")
+        if axes:
+            rapid += " with INI axis limits in mm/s (" + ", ".join(axes) + ")"
+    return (
+        f"Programmed feed, RPM and synchronized lead. {rapid}. "
+        "Includes rough peck pauses. Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks."
+    )
 
 
 def clock_text(seconds):
@@ -17,12 +32,21 @@ def clock_text(seconds):
     return f"{hours:02d}:{m:02d}:{s:02d}"
 
 
-def seconds(command, settings):
+def seconds(command, settings, limits=None):
     path = command.path
     if command.sync:
         rate = command.sync.distance(path) * settings.rpm
     elif command.feed_motion:
         rate = settings.feed * settings.rpm
+    elif limits is not None:
+        # A coordinated rapid is a straight line. The path and both axes
+        # travel simultaneously. Internal X is physical radius, even in G7.
+        delta = path.b - path.a
+        return max(
+            path.length / (limits.path_mm_s or RAPID_MM_MIN / 60),
+            abs(delta.imag) / limits.x_mm_s if limits.x_mm_s else 0,
+            abs(delta.real) / limits.z_mm_s if limits.z_mm_s else 0,
+        )
     else:
         rate = RAPID_MM_MIN
     return 60 * path.length / rate
@@ -43,12 +67,17 @@ class Timeline:
                 raise ValueError("Discontinuous playback history")
             for i in range(stroke.first, stroke.stop):
                 command = history[i].command
-                durations.append(seconds(command, stroke.settings) + command.dwell)
+                durations.append(
+                    seconds(command, stroke.settings, result.job.limits) + command.dwell
+                )
                 pauses.append(command.dwell)
                 tools.append(stroke.settings.tool)
         if len(history) != len(tools):
             raise ValueError("Unmapped playback movement")
-        return cls(tuple(accumulate(durations)), tuple(tools), tuple(pauses) if any(pauses) else ())
+        ends = tuple(accumulate(durations))
+        if ends and not isfinite(ends[-1]):
+            raise ValueError("Motion time out of range. Check feed, RPM and INI velocity limits.")
+        return cls(ends, tuple(tools), tuple(pauses) if any(pauses) else ())
 
     def duration(self, stroke):
         """Seconds of modeled motion in this half-open movement range."""

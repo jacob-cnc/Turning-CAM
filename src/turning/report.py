@@ -8,7 +8,7 @@ from .build_info import source_id
 from .center import axial_depths
 from .domain import Family, GrooveFinish, Kind, Strategy
 from .planner import Result
-from .playback import TIME_BASIS, Timeline, clock_text
+from .playback import Timeline, clock_text, time_basis
 from .post import Listing
 from .remaining import extent_text, sections
 from .replay import Evidence
@@ -130,7 +130,7 @@ def sequence_rows(r):
         travel = sum(timeline.duration(s) for s in r.strokes if s.transfer)
         if travel:
             yield f"    Includes {travel:.2f} s of tool station and park travel"
-        yield "    " + TIME_BASIS
+        yield "    " + time_basis(j.limits)
         yield ""
     yield "Toolpath order · excludes manual-change travel and park"
     faces = {s.operation: s for s in r.face_schedules}

@@ -251,7 +251,8 @@ motion time. Est. shows elapsed and total motion time in hours, minutes and seco
 Playback speed changes viewing speed only. Paths starts on. Play hides the project column
 until pause or completion. F11 controls focus manually. Turn on G-code beside Play to follow
 the highlighted line. Prev line and Next line pause at motion endpoints, skipping setup
-and comment lines. Several movements can share a G83 block and step together. Rapids assume 1500 mm/min (about 59 in/min).
+and comment lines. Several movements can share a G83 block and step together. Rapids use the imported INI path speed or 1500 mm/min (about 59 in/min) if missing.
+Configured axis speeds also limit the estimate. Hover over the clock to check the rates.
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier
 or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
 dimensions, tools in first-use order, toolpaths and remaining material, including any

@@ -2,7 +2,17 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Rapid timing from machine limits
+
+Windows Python 3.13.18 installed source `44c65261` passed 171 tests covering rates, playback, rough pecks, desktop, review, prefix reuse and environment identity. On the installed desktop a hidden window opened a five-level pecked ID recess with `examples/rate-review.ini`. Setup and playback agreed on the rates. Six links mapped to the correct source lines and paired JSON and review NGC saving preserved the displayed listing.
+
+For each entry in `template_choices()` and both unit masks, set the target to Demo and import the synthetic rate-review INI. Generate and compare the draft digest with `evidence/template-boundaries.json`. All 60 matched across 4,638 movements. For each of 2,496 rapids, subtract the previous movement end time from arrival before any pause. The difference agreed within 1e-9 seconds with the longest of straight distance / 12.7, absolute radial travel / 6.35 and absolute axial travel / 25.4 in mm and seconds. Total time matched across units for every pair.
+
+A separate inch fixture with coordinated, X and Z speeds of 0.5, 1.8 and 0.75 in/s changed the journal estimate from 77.0302 to 80.5057 seconds. No machine was contacted. The clock excludes acceleration, overrides and operator delays. Timing does not verify rapid tracking or modify feed, speed or the path.
+
 ## Direct travel between recess cuts
+
+[Hosted offline checks for eacf04b](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50567905664) passed headless and on Debian 12 and 13, including the installed Debian 13 template comparison.
 
 Windows preview `76595344` on CPython 3.13.18 used wheel SHA256 `07179302bef9353a6a789fa546727cadc3f02e69e51146a77b8b269a04540fc0`. Four installed comparisons covered internal and external recesses, each with five Z levels or 25 X stations, cleanup and 3 mm peck spacing. Each selected direct axial rapid left stock unchanged. Forced rejection of every link restored the unshortened listing, including identical feeds and chip pauses. In a separate timing comparison with pecking off, the 25-station ID example went from 246.57 to 212.46 estimated seconds and the OD example from 264.29 to 237.80. These estimates use the nominal rapid rate. The hidden desktop check verified each of six link highlights on an ID Z example and matched the saved NGC with the displayed draft.
 

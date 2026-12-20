@@ -1626,7 +1626,7 @@ def test_thread_size_calculator(desktop, monkeypatch):
 def test_machine_ini_review_is_explicit_and_reversible(desktop, tmp_path, monkeypatch):
     from turning.desktop import machine
 
-    app, _ = desktop
+    app, instance = desktop
     j = app.journal()
     w = app.Window(j)
     path = tmp_path / "shop.ini"
@@ -1640,12 +1640,20 @@ def test_machine_ini_review_is_explicit_and_reversible(desktop, tmp_path, monkey
     monkeypatch.setattr(app.QMessageBox, "question", lambda *a: buttons.Yes)
     machine.attach_ini(w)
     assert w.job.limits.x_mm_s == 2.5
+    assert "radial X 2.5" in w.clock.toolTip()
+    assert "1500 mm/min" in w.speed.toolTip()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.speed.toolTip() in w.sheet.toPlainText()
     assert w.job.target == "Lathe" and replace(w.job, target="offline", limits=None) == j
     menu = app.QMenu(w)
     machine.menu(w, menu)
     next(a for a in menu.actions() if "Remove configured" in a.text()).trigger()
     assert w.job.limits is None and w.job.target == "Lathe"
+    assert "radial X" not in w.clock.toolTip()
     w.undo()
+    assert "radial X 2.5" in w.clock.toolTip()
     assert w.job.limits.x_mm_s == 2.5
     w.undo()
     assert w.job == j
