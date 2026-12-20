@@ -18,7 +18,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Keep development at 0.1.0a1. Recommend 0.1.0rc1 for the private candidate once offline gates pass. No public release or preview replacement.
 - Contact commit `1852950` matched all 60 installed templates. [Installer recovery](QUALIFICATION.md#failed-preparation-cleanup) records cleanup after a failed venv and a corrupt wheel. [PR CI](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50605236813) passed on the earlier post revision.
 - Installer commit `715cd5b`. [Kit inventory](QUALIFICATION.md#debian-dependency-inventory) records per-wheel hashes and declarations. Three bundle tests passed. No distribution approval. Repeat on the final artifact.
-- In progress: archived stock batches and a related empty difference at the stage boundary (0.0000002 mm). Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Inventory commit `b05f2b8`. [Stage limits](QUALIFICATION.md#stage-limits-and-drawing-checks) covers three additional empty differences. Wheel `deba6651` passed 18 contact and drawing checks, 16 scaled desktop checks and all 60 reference cases.
+- In progress: archived stock batches, larger planning suite, sustained regeneration, playback and clearer simulation-only comparisons. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 

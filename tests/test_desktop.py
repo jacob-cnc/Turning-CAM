@@ -2119,7 +2119,7 @@ def test_inspect_drill_point_and_flat_depth(desktop):
     panel.close()
 
 
-@pytest.mark.parametrize("action", ["cancel", "undo", "close", "keep"])
+@pytest.mark.parametrize("action", ["cancel", "undo", "close", "keep", "division"])
 def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
     import threading
 
@@ -2163,6 +2163,13 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
             w.revise(replace(w.job, name="Edited"))
             w.undo()
             assert w.job == worker.job
+        elif action == "division":
+            from turning.desktop.edit import change_profile
+
+            profile = w.job.profiles[0]
+            merged = replace(profile, divisions=profile.divisions[:1])
+            w.revise(change_profile(w, w.job, profile, merged))
+            assert w.job.profiles[0] == merged
         else:
             w.close()
     finally:
@@ -2177,11 +2184,16 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
     if action == "keep":
         assert w.job != w.saved and not w.closing_after_cancel
         w.undo()
-    if action == "cancel":
+    if action in ("cancel", "division"):
         w.plan()
         assert w.worker.wait(30000)
         instance.processEvents()
         assert w.result and w.export_action.isEnabled()
+        if action == "division":
+            assert w.result.job == w.job != worker.job
+            w.undo()
+            assert w.job == worker.job and not w.review
+            assert not w.ngc_action.isEnabled() and not w.export_action.isEnabled()
     w.close()
 
 

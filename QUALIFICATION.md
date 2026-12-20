@@ -66,6 +66,14 @@ The installer previously left a partial release on a failed virtual environment 
 
 Three bundle tests passed, including an extensionless ELF helper, an embedded notice path, a changed payload and an extra unlisted wheel. Follow [the build procedure](BUILD.md#debian-13-offline-kit) to regenerate the inventory from the final candidate. Record any distribution decision separately in the [reuse ledger](REUSE.csv).
 
+### Stage limits and drawing checks
+
+Debian 13 application wheel `deba6651f0ca8979183e7d0786f55e72eef9ff59c5b93721c3943670ee94670d` with source `379ebd1afe3617029bd55c3032ea3a7f2fe068f044d969efdd489884fcdd158a`. All 60 installed cases matched, including exact draft hashes, 4,638 moves and 1,552 stock checkpoints. The largest internal path and diameter bounds stayed below 7.05e-11 and 1.39e-7 mm respectively.
+
+The previous wheel accepted 0.0000002 mm cuts past a flat limit during drilling and turning, and into a protected round island away from the endpoints and midpoint. Each difference was empty. The revised coverage check looks for a removed boundary point outside permission or a permission boundary strictly inside removal. It uses the same near-contact band and kernel distance check. All three regressions reject penetration and retain exact tangency. The 18 installed checks include the twelve travel cases and three independent Q2 drawing cases in `test_accuracy.py`. These read posted X, Z, F, I and K without the application decoder and measure the final section as two rectangles plus a square less a quarter circle. The 0.375 inch blank, 0.25 inch journal and 0.5 inch length were exercised in both units with 0.4, 0.8 and 1.2 mm noses, including zero leave, save/load and deterministic listing equality. This covers that drawing and mounting only.
+
+Sixteen installed offscreen cases passed at QT_SCALE_FACTOR=1.5. A division merge during a blocked geometry operation discarded the worker, kept exports disabled until regeneration and cleared the review again on undo. Other cases covered compact toolbar visibility, keyboard use, blank-to-journal entry, stale files, manual scope confirmation and playback focus. These timings and assertions cannot establish physical monitor readability.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

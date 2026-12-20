@@ -300,12 +300,23 @@ def _possible_walls(bounds, points, body):
 def _contact(stock, envelope, path):
     hit = k.common(stock, envelope)
     if not k.faces(hit):
-        point = k.penetration_witness(envelope, stock)
+        point = k.conflict_point(envelope, stock)
         if point is not None:
             error = Rejected("Unresolved stock penetration near tangency", curve=path)
             error.describe(contact_point=point)
             raise error
     return hit
+
+
+def _require_coverage(hit, allowed, path, reason):
+    outside = k.subtract(hit, allowed)
+    if k.faces(outside):
+        raise Rejected(reason, outside, path)
+    point = k.conflict_point(hit, allowed, difference=True)
+    if point is not None:
+        error = Rejected(reason, curve=path)
+        error.describe(contact_point=point)
+        raise error
 
 
 def _cut_segment(stock, cmd, depth):
@@ -347,9 +358,7 @@ def _cut_segment(stock, cmd, depth):
             raise Rejected("Axial transfer meets material", hit, c)
         if k.faces(_contact(stock, m.insert.at(c.a), c)):
             raise Rejected("Drill starts embedded", hit, c)
-        leak = k.subtract(hit, cmd.allowed)
-        if k.faces(leak):
-            raise Rejected("Drill exceeds selected section", leak, c)
+        _require_coverage(hit, cmd.allowed, c, "Drill exceeds selected section")
         return k.subtract(stock, sw)
     bounds = k.outer_bounds(stock)
     points = tuple(k.curve_extrema(c))
@@ -362,9 +371,7 @@ def _cut_segment(stock, cmd, depth):
     if cut:
         if cmd.allowed is None:
             raise Rejected("Travel intersects material", hit, c)
-        outside = k.subtract(hit, cmd.allowed)
-        if k.faces(outside):
-            raise Rejected("Outside stage permission", outside, c)
+        _require_coverage(hit, cmd.allowed, c, "Outside stage permission")
         initial = _contact(stock, m.insert.at(c.a), c)
         if k.faces(initial):
             raise Rejected("Starts embedded in material", initial, c)

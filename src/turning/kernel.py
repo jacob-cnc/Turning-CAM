@@ -505,8 +505,8 @@ def _contact_points(edge, others):
                 yield point
 
 
-def penetration_witness(a, b):
-    """Find evidence contradicting an empty intersection. Absence proves nothing.
+def conflict_point(a, b, *, difference=False):
+    """Find evidence contradicting an empty common or cut. Absence proves nothing.
 
     OCCT may merge nearly coincident edges in a Boolean even when the face
     classifier resolves a boundary point strictly inside the other section.
@@ -517,15 +517,19 @@ def penetration_witness(a, b):
         if first[i + 1] < second[i] or second[i + 1] < first[i]:
             return None
     left, right = boundary(a), boundary(b)
-    for edges, opposite, other, bounds in ((left, right, b, second), (right, left, a, first)):
+    # A minus B can only be empty if A's boundary never leaves B.
+    # In both operations a boundary of B strictly inside A is suspect.
+    for edges, opposite, other, bounds, conflict in (
+        (left, right, b, second, "free" if difference else "inside"),
+        (right, left, a, first, "inside"),
+    ):
         z0, z1, r0, r1 = bounds
         for edge in edges:
             for p in dict.fromkeys(_contact_points(edge, opposite)):
                 if (
-                    z0 <= p.real <= z1
-                    and r0 <= p.imag <= r1
+                    (conflict == "free" or (z0 <= p.real <= z1 and r0 <= p.imag <= r1))
                     and _near_support(p, opposite)
-                    and location(other, p) == "inside"
+                    and location(other, p) == conflict
                     and edge_distance(other, p) > EPS
                 ):
                     return p

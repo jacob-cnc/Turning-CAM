@@ -317,3 +317,44 @@ def test_near_tangent_travel_against_opposite_bore_wall(axial):
         point = error.diagnostic.contact_point
         assert point is not None
         assert point.imag == pytest.approx(-5, abs=3 * k.EPS)
+
+
+@pytest.mark.parametrize("axial", [False, True])
+def test_empty_permission_difference_cannot_hide_overcut(axial):
+    from turning.center import CenterMount, Drill
+
+    state = StockState(block)
+    if axial:
+        tool = CenterMount(Drill(1, 180, 20))
+        path = k.Curve(2, -8)
+    else:
+        tool = disk
+        path = k.Curve(2 + 9.4j, -12 + 9.4j)
+
+    def cut(depth):
+        low, high = (0, 1 - depth) if axial else (9 + depth, 10)
+        zone = k.box(-10, low, 0, high)
+        return state.apply([Command(path, tool, zone)])
+
+    assert k.area(cut(0).shape) == pytest.approx(92)
+    for depth in (2 * k.EPS, 0.0001):
+        with pytest.raises(Rejected, match="selected section|stage permission"):
+            cut(depth)
+    assert state.shape is block and not state.history
+
+
+def test_permission_hole_at_mid_pass_survives_empty_difference():
+    # The top of the protected island reaches into the middle of the cut.
+    # Neither end of the pass nor the midpoint lies over the island.
+    path = k.Curve(2 + 9.4j, -12 + 9.4j)
+    state = StockState(block)
+
+    def cut(depth):
+        island = k.disk(-3 + 8j, 1 + depth)
+        permitted = k.subtract(block, island)
+        return state.apply([Command(path, disk, permitted)])
+
+    assert k.area(cut(0).shape) == pytest.approx(92)
+    with pytest.raises(Rejected, match="Outside stage permission"):
+        cut(2 * k.EPS)
+    assert not state.history and k.area(state.shape) == pytest.approx(100)

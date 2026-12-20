@@ -100,3 +100,45 @@ def test_interval_bound_covers_independent_rotation_samples(sweep):
             (1 + 4j + rect(10, t * sweep)) - (1 + 4.0001j + rect(10.0001, t * (sweep + 0.00002)))
         )
         assert actual <= bound + 1e-13
+
+
+@pytest.mark.parametrize("radius,leave", [(0.4, 0), (0.8, 0.254), (1.2, 0.254)])
+def test_q2_journal_from_drawing_through_saved_project_and_post(radius, leave):
+    from turning.domain import Units
+    from turning.storage import dumps, loads
+
+    base = journal()
+    for units, scale in ((Units.IN, 25.4), (Units.MM, 1)):
+        job = replace(
+            base,
+            units=units,
+            tools=(replace(base.tools[0], nose=radius),),
+            operations=(replace(base.operations[0], leave_dia=leave),),
+        )
+        saved = dumps(job)
+        plan = generate(loads(saved))
+        listing = draft(plan)
+        assert draft(generate(job)) == listing
+        assert dumps(plan.job) == saved
+        # The drawing has a 0.25 inch journal, 0.5 inch long, cut from
+        # 0.375 inch stock. At the shoulder a square minus a quadrant remains.
+        section = 7.3 * 4.7625 + 12.7 * 3.175 + radius**2 * (1 - pi / 4)
+        assert k.area(plan.stock.shape) == pytest.approx(section, abs=1e-8, rel=0)
+        # Read actual finish words independently of the post decoder, the
+        # planner's tool shift and the application's unit conversion routines.
+        rows = listing.text.splitlines()
+        assert rows[2].endswith("G20" if scale == 25.4 else "G21")
+        start = rows.index("S800 M3")
+        cuts = [
+            row.partition(" (")[0].split() for row in rows[start:] if row.startswith(("G1 ", "G3 "))
+        ]
+        assert [row[0] for row in cuts[:4]] == ["G1", "G1", "G3", "G1"]
+        words = [{word[0]: float(word[1:]) * scale for word in row[1:]} for row in cuts[:4]]
+        expected = [
+            {"X": -2 * radius, "Z": 0, "F": 0.06},
+            {"X": 6.35 - 2 * radius, "Z": 0},
+            {"X": 6.35, "Z": -radius, "I": 0, "K": -radius},
+            {"X": 6.35, "Z": -12.7},
+        ]
+        for observed, target in zip(words, expected, strict=True):
+            assert observed == pytest.approx(target, abs=1e-9, rel=0)
