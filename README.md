@@ -88,7 +88,7 @@ Split a selected finish line or arc using **Split edge or break corner**. Both p
 
 ![Reviewing a journal after merging two zones](examples/reselect.png)
 
-Select permitted material in **Zones** and requested surfaces in **Finish extent**. Here the toolpath can use the entire teal zone and finishes only the gold edge. Red edges need a different selection. Cancel at any step to keep the original profile and all its assignments. Undo restores the entire accepted edit in one step.
+Compare the original toolpath on the left with the edited profile on the right. Select permitted material in **Zones** and requested surfaces in **Finish extent** on the right. Here the teal area doubles after a divider is removed. The gold finish edge stays the same. Red edges need a different selection. Pan or zoom either view independently and use **Fit both** to restore a common scale. If only a finish edge needs review, the verified zones stay selected and **Finish extent** opens directly. Cancel at any step to keep the original profile and all its assignments. Undo restores the entire accepted edit in one step.
 
 ### Plan manual changes and parking
 

@@ -278,26 +278,26 @@ def scope_forms(region, u, o):
 class Reselect(QDialog):
     """Only the proposed region is selectable. Cancel abandons the entire edit."""
 
-    def __init__(self, parent, region, units, op, reason):
+    def __init__(self, parent, old, region, units, op, reason, ordinal, matched=()):
         super().__init__(parent)
         self.setWindowTitle("Review machining scope")
-        self.resize(660, 570)
+        self.resize(900, 620)
         layout = QVBoxLayout(self)
         note = QLabel(
-            f"{op.name}   /   {region.profile.name}\n{reason}\nSelect the intended area on the edited profile. Cancel keeps the original project."
+            f"Toolpath {ordinal} · {op.name}   /   {region.profile.name}\n{reason}\nCompare the original on the left. Select on the right. Cancel keeps the original project."
         )
         note.setTextFormat(Qt.TextFormat.PlainText)
         note.setWordWrap(True)
         layout.addWidget(note)
         tabs = QTabWidget()
         layout.addWidget(tabs)
-        empty = replace(
+        proposed = replace(
             op,
-            zones=() if op.zones is not None else None,
+            zones=matched,
             finish_edges=() if op.finish_edges is not None else None,
         )
-        zones, edges = scope_forms(region, units, empty)
-        self.coverage = Coverage(region, zones, edges)
+        zones, edges = scope_forms(region, units, proposed)
+        self.coverage = Coverage(region, zones, edges, previous=(old, op))
         self.coverage.finish = op.family == Family.PROFILE and op.finish is not None
         self.coverage.update()
         for title, form in [("Zones", zones), ("Finish extent", edges)]:
@@ -308,6 +308,8 @@ class Reselect(QDialog):
             scroll.setWidget(content)
             tabs.addTab(scroll, title)
         tabs.setTabVisible(1, self.coverage.finish)
+        if matched != () and self.coverage.finish:
+            tabs.setCurrentIndex(1)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -342,14 +344,21 @@ class CancelledEdit(ValueError):
 
 def change_profile(parent, job, p, q):
     old, new = resolve(p), resolve(q)
+    _, captions = edge_captions(p, job.units)
+
+    def edge_name(key):
+        return captions[key][0] if key in captions else key
+
     updated = []
-    for op in job.operations:
+    for ordinal, op in enumerate(job.operations, 1):
         if op.profile == p.id:
+            # Empty requires explicit reselection. None means the whole profile.
+            zones = ()
             try:
                 zones = rebind(old, new, op.zones)
-                edges = rebind_edges(old, new, op.finish_edges, zones)
+                edges = rebind_edges(old, new, op.finish_edges, zones, edge_name=edge_name)
             except GeometryError as exc:
-                dialog = Reselect(parent, new, job.units, op, str(exc))
+                dialog = Reselect(parent, old, new, job.units, op, str(exc), ordinal, zones)
                 if not dialog.exec():
                     raise CancelledEdit("Profile change cancelled")
                 zones, edges = dialog.selection()

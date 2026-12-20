@@ -2,20 +2,21 @@
 
 from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtGui import QBrush, QColor, QPainterPathStroker
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
-from ..domain import Role
+from ..domain import Family, Role
 from ..geometry import incoming
 from .scene import ACTIVE, CONTOUR, FINISH, INACTIVE, Preview, edge_captions, path
 
 
 class ScopeMap(Preview):
-    def __init__(self, region, edge_mode, captions):
+    def __init__(self, region, edge_mode, captions, *, read_only=False):
         super().__init__()
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setMinimumHeight(200)
         self.setMaximumHeight(270)
+        self.read_only = read_only
         self.edge_mode = edge_mode
         self.zones = {}
         self.edges = {}
@@ -67,13 +68,46 @@ class ScopeMap(Preview):
         return hits[0] if len(hits) == 1 else None
 
     def click_at(self, at):
+        if self.read_only:
+            return
         key = self.hit(at)
         if key:
             self.picked.emit(key)
 
 
+def comparison(old, op, units, view, fit):
+    """Show the original toolpath request without transferring any selection."""
+    _, captions = edge_captions(old.profile, units)
+    before = ScopeMap(old, view.edge_mode, captions, read_only=True)
+    before.units = units
+    zones = set(old.zones if op.zones is None else op.zones)
+    edges = set()
+    if op.family == Family.PROFILE and op.finish is not None:
+        owners = old.contour_owners()
+        edges = (
+            {key for key, zone in owners.items() if zone in zones}
+            if op.finish_edges is None
+            else set(op.finish_edges)
+        )
+    before.mark(zones, edges, set())
+    pair = QHBoxLayout()
+    common = view.bounds.united(before.bounds)
+    margin = max(common.width(), common.height())
+    for panel, title in ((before, "Original · read only"), (view, "Edited · select here")):
+        panel.bounds = common
+        panel.scene().setSceneRect(common.adjusted(-margin, -margin, margin, margin))
+        column = QVBoxLayout()
+        column.addWidget(QLabel(title))
+        column.addWidget(panel)
+        pair.addLayout(column, 1)
+    fit.setText("Fit both")
+    fit.clicked.connect(before.fit)
+    return pair, before
+
+
 class Coverage:
-    def __init__(self, region, zones, edges):
+    def __init__(self, region, zones, edges, *, previous=None):
+        self.originals = []
         self.owners = region.contour_owners()
         self.forms = (zones, edges)
         self.maps = []
@@ -93,7 +127,12 @@ class Coverage:
             fit.clicked.connect(view.fit)
             row.addWidget(fit)
             form.insertRow(0, row)
-            form.insertRow(1, view)
+            if previous is None:
+                form.insertRow(1, view)
+            else:
+                pair, before = comparison(*previous, edges.u, view, fit)
+                self.originals.append(before)
+                form.insertRow(1, pair)
             view.picked.connect(lambda key, i=i: self.pick(i, key))
             for control in form.controls.values():
                 control.toggled.connect(self.update)

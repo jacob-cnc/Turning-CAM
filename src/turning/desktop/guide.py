@@ -210,6 +210,13 @@ click replaces All. Click again to toggle or use the checkboxes. At a shared cor
 pick the middle of an edge. Red marks an explicit request outside permission. These maps show
 intent. Check generated moves and remaining material separately.</p>
 
+<p><b>After a shared profile edit.</b> If a divider moves or two zones merge, compare the
+original toolpath on the left with the edited profile on the right. Teal shows the selected
+area and gold shows finish edges. Only the right view accepts picks. Zoom or pan either view
+and use Fit both to compare at the same scale again. If only finish edges need review,
+the verified zones stay selected and Finish extent opens first. Cancel at any toolpath
+to keep the entire project as it was before the profile edit.</p>
+
 <p><b>Split journal example.</b> Duplicate the toolpath. First select just the front cap on
 Zones and keep Include face and Follow entire selected region enabled. This faces the full
 blank. Explicitly selecting B → C finishes only from center to Ø.250 and can leave stock

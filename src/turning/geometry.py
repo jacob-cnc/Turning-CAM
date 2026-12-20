@@ -122,7 +122,9 @@ def rebind(old: Region, new: Region, keys: tuple[str, ...] | None):
         or not av.keys() <= bv.keys()
         or any(av[i] != bv[i] for i in av)
     ):
-        raise k.GeometryError("Authored references changed. Reselect.")
+        raise k.GeometryError(
+            "A divider endpoint, vertex or edge role changed. Reselect the machining area."
+        )
     # A rotated start row is harmless. Reordering old vertices or assigning
     # a new surface role to part of a split edge requires fresh consent.
     order = [v.id for v in new.profile.vertices if v.id in av]
@@ -137,14 +139,16 @@ def rebind(old: Region, new: Region, keys: tuple[str, ...] | None):
             raise k.GeometryError("Split surface role changed. Reselect.")
     chosen = tuple(name for name, s in new.zones.items() if k.faces(k.common(s, original)))
     if not chosen:
-        raise k.GeometryError("No corresponding material")
+        raise k.GeometryError("No edited zone overlaps the original selection.")
     proposed = new.select(chosen)
-    if k.faces(k.subtract(proposed, original)) or k.faces(k.subtract(original, proposed)):
-        raise k.GeometryError("Authority changed. Review selection.")
+    if k.faces(k.subtract(proposed, original)):
+        raise k.GeometryError("An edited zone extends outside the original selection.")
+    if k.faces(k.subtract(original, proposed)):
+        raise k.GeometryError("The edited zones no longer cover the full original selection.")
     return chosen
 
 
-def rebind_edges(old: Region, new: Region, edges, zones):
+def rebind_edges(old: Region, new: Region, edges, zones, *, edge_name=str):
     """Follow the same directed curve through a chain of added vertices."""
     if edges is None:
         return None
@@ -156,8 +160,9 @@ def rebind_edges(old: Region, new: Region, edges, zones):
     owners = new.contour_owners()
     result = []
     for key in edges:
+        label = edge_name(key)
         if key not in old_indices or key not in indices:
-            raise k.GeometryError("Selected finish edge removed. Reselect.")
+            raise k.GeometryError(f"Finish edge {label} was removed. Reselect.")
         i = old_indices[key]
         original = incoming(old.profile, i)
         start = old.profile.vertices[i - 1]
@@ -171,16 +176,16 @@ def rebind_edges(old: Region, new: Region, edges, zones):
             or vertices[j - 1].point != start.point
             or vertices[indices[key]].point != old.profile.vertices[i].point
         ):
-            raise k.GeometryError(f"Endpoints of finish edge {key} changed. Reselect.")
+            raise k.GeometryError(f"Endpoints of finish edge {label} changed. Reselect.")
         sweep = 0.0
         for index in reversed(pieces):
             child = vertices[index]
             owner = owners.get(child.id)
             if owner is None or (zones is not None and owner not in zones):
-                raise k.GeometryError(f"Finish edge {key} lost zone permission. Reselect.")
+                raise k.GeometryError(f"Finish edge {label} lost zone permission. Reselect.")
             piece = incoming(new.profile, index)
             if piece.center != original.center:
-                raise k.GeometryError(f"Finish curve {key} changed. Reselect.")
+                raise k.GeometryError(f"Finish curve {label} changed. Reselect.")
             if piece.center is None:
                 direction = (original.b - original.a) / original.length
                 extent = (piece.b - original.a) * direction.conjugate()
@@ -188,18 +193,18 @@ def rebind_edges(old: Region, new: Region, edges, zones):
                     abs(extent.imag) > k.EPS
                     or ((piece.b - piece.a) * direction.conjugate()).real <= 0
                 ):
-                    raise k.GeometryError(f"Finish line {key} changed. Reselect.")
+                    raise k.GeometryError(f"Finish line {label} changed. Reselect.")
             else:
                 radius = abs(original.a - original.center)
                 if (
                     piece.sweep * original.sweep <= 0
                     or abs(abs(piece.b - piece.center) - radius) > k.EPS
                 ):
-                    raise k.GeometryError(f"Finish arc {key} changed. Reselect.")
+                    raise k.GeometryError(f"Finish arc {label} changed. Reselect.")
                 sweep += piece.sweep
             result.append(child.id)
         if abs(sweep - original.sweep) > 1e-9:
-            raise k.GeometryError(f"Finish arc span {key} changed. Reselect.")
+            raise k.GeometryError(f"Finish arc span {label} changed. Reselect.")
     return tuple(result)
 
 

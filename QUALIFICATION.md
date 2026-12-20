@@ -2,7 +2,15 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Review scope after a profile edit
+
+Windows Python 3.13.18 installed source `8826bf8e` passed 152 desktop, geometry, prefix and remaining-stock tests. At 900 × 620 and 720 × 520 the journal comparison showed the original selection beside the edited one. The test clicks the maps, checks Fit both and verifies that the original remains unchanged. A changed edge on a verified region opens Finish extent directly for whole and explicitly selected zones. The dialog names the affected toolpath and uses the original edge caption.
+
+For each of OD, ID and face paired grooves and divided OD and ID recesses, remove each divider separately in both unit masks. All 20 edits opened review with the two original zones marked and no edited zone selected. Selecting only the unchanged pocket generated and replayed in all 20 cases. No selection was inferred across the merged land. A separate two-toolpath test covers canceling the second decision and undoing the complete accepted edit.
+
 ## Regeneration after a last toolpath edit
+
+[Hosted checks for 24111db](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50576814339) passed on Debian 12, Debian 13 and the headless job, including the extended template comparison.
 
 Two installed wheels on Windows 11, Python 3.13.18, Qt 6.12.1. [Baseline 2cfa46bf](evidence/regeneration-313.json) and [revised 3bbbda41](evidence/regeneration-air-313.json) each used 20 finish rpm edits per job. [Run the comparison](BUILD.md#edit-and-generate-timing) on the target PC before making conclusions about its performance. The baseline overlapped some other local checks. Timing comparisons are observations under ordinary desktop load.
 

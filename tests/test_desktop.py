@@ -3625,3 +3625,70 @@ def test_edit_program_destination_and_concurrent_change(desktop, tmp_path, monke
         assert not editor.write(destination) and "link" in warnings[-1]
     assert destination.read_bytes() == b"external"
     w.close()
+
+
+@pytest.mark.parametrize("whole", [True, False])
+def test_compare_scopes_preserves_verified_zone(desktop, monkeypatch, whole):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QPushButton, QTabWidget
+
+    from turning.desktop.edit import Reselect, change_profile
+    from turning.desktop.scene import ACTIVE, FINISH
+    from turning.geometry import resolve
+
+    app, instance = desktop
+    j = app.journal()
+    p = replace(j.profiles[0], divisions=j.profiles[0].divisions[:1])
+    key = resolve(p).contour_owners()["J"]
+    op = replace(j.operations[0], zones=None if whole else (key,), finish_edges=("J",))
+    job = replace(j, operations=(op,), profiles=(p,))
+    edited = replace(
+        p,
+        vertices=tuple(
+            replace(v, point=replace(v.point, z=-4)) if v.id == "J" else v for v in p.vertices
+        ),
+    )
+    w = app.Window(job)
+
+    def choose(d):
+        d.resize(720, 520)
+        d.show()
+        instance.processEvents()
+        assert d.findChild(QTabWidget).currentIndex() == 1
+        assert any("C → J changed" in note.text() for note in d.findChildren(app.QLabel))
+        old, new = d.coverage.originals[1], d.coverage.maps[1]
+        assert old.edges["J"].pen().color().name() == FINISH.lower()
+        for panel in (old, new):
+            assert panel.zones[key].brush().color().name() == ACTIVE.lower()
+        with pytest.raises(ValueError):
+            d.selection()
+        picks = []
+        old.picked.connect(picks.append)
+
+        def pick(view, edge):
+            point = view.mapFromScene(view.edges[edge].path().pointAtPercent(0.5))
+            assert view.hit(point) == edge
+            QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=point)
+
+        pick(old, "J")
+        assert not picks
+        with pytest.raises(ValueError):
+            d.selection()
+        old.scale(2, 2)
+        next(
+            b for b in d.findChildren(QPushButton) if b.text() == "Fit both" and b.isVisible()
+        ).click()
+        assert old.bounds == new.bounds
+        assert abs(old.transform().m11() - new.transform().m11()) < 0.1
+        pick(new, "D")
+        assert d.selection() == (op.zones, ("D",))
+        assert old.edges["J"].pen().color().name() == FINISH.lower()
+        d.accept()
+        return 1
+
+    monkeypatch.setattr(Reselect, "exec", choose)
+    result = change_profile(w, job, p, edited)
+    assert result.operations == (replace(op, finish_edges=("D",)),)
+    assert w.job == job
+    w.close()
