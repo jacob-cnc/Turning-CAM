@@ -1,6 +1,7 @@
 """Static review of known stock snapshots, independent of playback and machine state."""
 
 from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import kernel as k
@@ -81,7 +82,6 @@ class Inspection(QWidget):
         u = self.units
         piece = self.parts[index - 1]
         self.view.solid(residual, "#947544", "#795837", 4)
-        self.overlay(piece.shape, "#ffd36b", "#e89a36")
         self.info.setText(
             "\n".join(
                 filter(
@@ -94,6 +94,7 @@ class Inspection(QWidget):
                 )
             )
         )
+        self.overlay(piece.shape, "#ffd36b", "#e89a36")
         self.focus_area()
 
     def focus_area(self):
@@ -199,6 +200,11 @@ class Inspection(QWidget):
         with QSignalBlocker(self.choice):
             if selected and selected.id in self.records:
                 self.choice.setCurrentIndex(self.choice.findData(selected.id))
+            else:
+                for key, view in self.changes.items():
+                    if view.counts and key in self.records:
+                        self.choice.setCurrentIndex(self.choice.findData(key))
+                        break
         if self.records:
             self.show_snapshot(self.choice.currentIndex())
         else:
@@ -214,6 +220,7 @@ class Inspection(QWidget):
         for depth in self.axial.get(self.choice.currentData(), ()):
             self.info.setText(self.info.text() + "\nGold · " + depth.description(self.job))
             self.view.draw(path([depth.point_edge()]), "#ffd37a", 2, z=7)
+        lost = QPainterPath()
         change = self.changes.get(self.choice.currentData())
         if change:
             message = change.message(self.units)
@@ -228,11 +235,17 @@ class Inspection(QWidget):
             self.info.setText(self.info.text() + "\n" + message)
             for _, spans in change.spans:
                 for span in spans:
-                    self.view.draw(path([span]), "#ff79bd", 2, z=8)
+                    lost.addPath(path([span]))
+            if not lost.isEmpty():
+                self.view.draw(lost, "#ff79bd", 2, z=8)
+        rect = None
         if shape is not None and k.faces(shape):
             item = self.view.solid(shape, color, fill, 6)
             # Pen bounds in model units would swamp a narrow witness.
             rect = item.path().boundingRect()
+        elif not lost.isEmpty():
+            rect = lost.boundingRect()
+        if rect is not None:
             pad = max(rect.width(), rect.height(), 0.01) * 0.25
             self.detail = rect.adjusted(-pad, -pad, pad, pad)
         self.zoom.setEnabled(self.detail is not None)

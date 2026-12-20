@@ -101,7 +101,6 @@ class Worker(QThread):
 
     def run(self):
         try:
-            from ..remaining import changes
             from ..replay import replay
 
             with cancellable(lambda: self.discard or self.isInterruptionRequested()):
@@ -116,10 +115,8 @@ class Worker(QThread):
                 checkpoint()
                 self.progress.emit("Preparing setup and stock review…")
                 review = Review(result, code, evidence)
-                changes_by_op = changes(result)
             self.prefix, self.reused = prefix, reused
             self.result, self.review = result, review
-            self.stock_changes = changes_by_op
         except CancelledError:
             self.discard = True
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
@@ -476,6 +473,7 @@ class Window(QMainWindow):
         self.code.clear()
         self.editor.update_draft("")
         self.sheet.clear()
+        self.tabs.setTabText(self.tabs.indexOf(self.inspection), "Inspect")
         self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
         self.tabs.setTabToolTip(self.tabs.indexOf(self.sheet), "")
         self.readout.setText("Z →    X Ø ↓")
@@ -1165,7 +1163,7 @@ class Window(QMainWindow):
             return
         self.prefix = w.prefix
         self.result = w.result
-        self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
+        self.inspection.snapshots(w.result, self.active_operation, dict(w.review.stock_changes))
         self.ngc_action.setEnabled(True)
         self.export_action.setEnabled(True)
         self.review = w.review
@@ -1182,8 +1180,10 @@ class Window(QMainWindow):
         self.redraw()
         self.tabs.setCurrentIndex(0)
         review = "Review remaining stock under Inspect"
-        if unfinished_grooves(w.result):
-            review = "Stock remains after groove finish · Check corners and access under Inspect"
+        if grooves := unfinished_grooves(w.result):
+            first = self.job.operations.index(grooves[0]) + 1
+            more = f" and {len(grooves) - 1} more" if len(grooves) > 1 else ""
+            review = f"Toolpath {first}{more} · Stock remains after groove finish · Check corners and access under Inspect"
         approaches = chuck_approaches(w.result)
         if approaches and approaches[0].near:
             self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup · Check chuck")
@@ -1199,6 +1199,9 @@ class Window(QMainWindow):
             if count
             else ""
         )
+        if any(view.counts for _, view in self.review.stock_changes):
+            self.tabs.setTabText(self.tabs.indexOf(self.inspection), "Inspect · Wall check")
+            review = "Stock section count changed · Check the remaining wall in Inspect · " + review
         if warnings := self.review.rate_warnings:
             tab = self.tabs.indexOf(self.sheet)
             sync = max(

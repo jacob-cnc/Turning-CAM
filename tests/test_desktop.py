@@ -1753,13 +1753,18 @@ def test_inspect_individual_sections(desktop):
     from turning.desktop.inspection import Inspection
     from turning.domain import GrooveFinish
     from turning.examples import undercut_groove
+    from turning.remaining import ChangeView
 
     _app, instance = desktop
     j = undercut_groove()
 
     rough = replace(j.operations[0], id="first", finish=None, groove_finish=GrooveFinish.PATTERN)
     panel = Inspection()
-    panel.snapshots(generate(replace(j, operations=(rough, j.operations[0]))), j.operations[0])
+    panel.snapshots(
+        generate(replace(j, operations=(rough, j.operations[0]))),
+        j.operations[0],
+        {j.operations[0].id: ChangeView(counts=(1, 2))},
+    )
     panel.show()
     instance.processEvents()
     assert panel.section.count() == 3 and panel.section.isVisible()
@@ -1770,6 +1775,7 @@ def test_inspect_individual_sections(desktop):
     assert not panel.view.auto and panel.detail.width() < all_width
     panel.section.setCurrentIndex(2)
     assert "toward −Z" in panel.info.text()
+    assert panel.info.text().count("remaining wall") == 1
     panel.section.setCurrentIndex(0)
     assert panel.detail.width() == pytest.approx(all_width)
     panel.section.setCurrentIndex(1)
@@ -2004,6 +2010,35 @@ def test_face_blade_diameter_limits_are_optional_and_in_job_units(desktop):
     controls["kind"].setCurrentText("blade")
     assert controls["first_cut_min"].isHidden()
     dlg.reject()
+    w.close()
+
+
+def test_wall_check_shared_by_review_inspection_and_setup(desktop):
+    from test_overlap_views import opposing
+
+    app, instance = desktop
+    w = app.Window(opposing(False))
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.ngc_action.isEnabled()
+    tab = w.tabs.indexOf(w.inspection)
+    assert w.tabs.tabText(tab) == "Inspect · Wall check"
+    assert "remaining wall" in w.statusBar().currentMessage()
+    assert w.inspection.changes == dict(w.review.stock_changes)
+    assert "Toolpath 1" in w.statusBar().currentMessage()
+    assert w.inspection.choice.currentData() == "inner-op"
+    assert w.inspection.zoom.isEnabled()
+    assert w.inspection.detail.center().x() == pytest.approx(-7.5)
+    assert w.inspection.detail.center().y() == pytest.approx(7)
+    assert w.inspection.detail.height() > 0
+    assert "remaining wall" in w.inspection.info.text()
+    w.inspection.snapshots(w.result, w.job.operations[0], dict(w.review.stock_changes))
+    assert w.inspection.choice.currentData() == w.job.operations[0].id
+    assert "XØ 14   Z -9 to -6 mm" in w.sheet.toPlainText()
+    assert "Stock sections changed from 1 to 2" in w.review.text(w.job, setup_only=True)
+    w.clear_review()
+    assert w.tabs.tabText(tab) == "Inspect"
     w.close()
 
 

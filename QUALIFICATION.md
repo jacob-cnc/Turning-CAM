@@ -2,7 +2,19 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Wall checks in Inspect and Setup
+
+Windows Python 3.13.18 installed source `a6cff00e` passed 184 tests. A hidden native window verified setup exports in both cut orders at 1150 × 700 and focused on the 3 mm contour with an empty target residual.
+
+Both views now consume the same comparison of consecutive modeled stock states. The setup sheet lists earlier contour lengths and combined X diameter and Z bounds at the toolpath that removed them. Bounds include intermediate arc extrema. Separate spans can have gaps. Only a change in the number of connected sections adds the wall flag. This is an advisory, with no inference about part separation, minimum wall thickness or workholding.
+
+The opposing relief fixture changed one section into two in both orders. With OD first, the following cut removed 3 mm along XØ14 from Z−9 to −6. With ID first it removed 2.6 mm along XØ17 from Z−8.8 to −6.2. The setup-only exports retained those measurements. The test also covers an arc whose maximum diameter is between the two endpoints, explicit selection, focus when only a pink span remains, retained notices when inspecting one residual and reset after invalidation.
+
+A traversal of 60 template and unit combinations on the reporting build checked 114 toolpaths. Of those, 38 affected earlier contours and none changed the number of connected sections. All draft hashes matched the recorded template outputs and all setup sheets matched regeneration. The subsequent desktop changes affect focus and status text only.
+
 ## Stock replay from LinuxCNC motion callbacks
+
+[Hosted checks for ab68e22](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50572427588) passed headless and on Debian 12 and 13, including the short archive comparisons.
 
 [Hosted offline checks for 51f2dd7](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50570824824) passed headless and on Debian 12 and 13. The following check adds a separate native geometry input to the stock comparison.
 

@@ -8,7 +8,8 @@ from turning import kernel as k
 from turning.domain import Point, Role
 from turning.examples import split_relief, stepped
 from turning.planner import generate
-from turning.remaining import changes
+from turning.remaining import ChangeView, changes
+from turning.report import setup
 
 
 def opposing(reverse):
@@ -66,6 +67,13 @@ def test_opposing_reliefs_in_either_order(reverse):
     # Only the ID floor between the two R0.2 corners was ever present.
     assert lost.length == pytest.approx(2.6 if reverse else 3.0)
     assert lost.a.imag == pytest.approx(8.5 if reverse else 7)
+    sheet = setup(result)
+    assert sheet.count("Stock sections changed from 1 to 2") == 1
+    assert sheet.index("2. Split relief") < sheet.index("Stock sections changed")
+    assert "Pink" not in sheet
+    bounds = "XØ 17   Z -8.8 to -6.2 mm" if reverse else "XØ 14   Z -9 to -6 mm"
+    assert bounds in sheet
+    assert view.message(j.units, setup=True).splitlines()[-1] in sheet
 
 
 def test_face_loss_only_once_and_no_kerf_notice():
@@ -76,6 +84,19 @@ def test_face_loss_only_once_and_no_kerf_notice():
     face = [c for v in views.values() for name, spans in v.spans if name == "1 Face" for c in spans]
     assert sum(c.length for c in face) == pytest.approx(15)
     assert "3 mm" in views["op.ID groove"].message(r.job.units)
+    assert "Stock sections changed" not in setup(r)
+
+
+def test_reporting_includes_arc_extremum_and_converts_diameter_and_length():
+    from math import pi
+
+    from turning.domain import Units
+
+    arc = k.Curve.rotate(25.4 + 25.4j, 25.4j, pi)
+    view = ChangeView((("1 Round", (arc,)),))
+    assert "XØ 2 to 4   Z -1 to 1 in" in view.message(Units.IN, setup=True)
+    assert "3.141593 in of earlier contour removed" in view.message(Units.IN, setup=True)
+    assert "Bounds" not in view.message(Units.IN)
 
 
 def test_analytic_arc_support_includes_holes_and_excludes_tangency():

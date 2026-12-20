@@ -263,6 +263,15 @@ unreachable sharp corners. In Save setup, select Setup sheet only as the file ty
 listing. Review any handwritten tool calls separately. The listing stops before any motion. No
 controller connection.</p>
 
+<p><b>Inspect · Wall check.</b> A toolpath changed the number of connected stock sections.
+Inspect opens the first such toolpath unless you selected a different one. Pink marks a
+portion of an earlier contour removed by this cut. Focus area zooms to remaining stock or,
+when none remains in the target, to the pink spans. Setup reports their length and combined
+X diameter and Z bounds. Disconnected spans can have gaps within those bounds.
+In the Stepped bushing, inspect the ID groove to see where it cuts into the counterbore.
+Planned overlaps are common. Check the drawing and cutting order. This comparison
+does not measure minimum wall thickness or predict separation at parting.</p>
+
 <p>Generate, then choose Save NGC to save the project JSON and same-name .ngc in one folder.
 Project Save and Save as also include the current generated draft. With no current generation,
 only JSON is saved and any existing NGC may be out of date. The NGC is for review with M2 before motion.

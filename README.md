@@ -66,6 +66,8 @@ On **Rough**, check **Peck length** for an in-place chip break. The default inte
 
 ### Inspect motion
 
+**Inspect · Wall check** flags a change in the number of connected stock sections outside terminal parting. With no toolpath selected, Inspect opens the first affected one. Pink spans mark portions removed from earlier contours. The setup sheet gives the removed length and combined X diameter and Z bounds under the toolpath that removed them. These bounds can include gaps. Intentional intersections are common. This advisory does not infer a minimum wall thickness or stop generation.
+
 After generation, press **Play**. Pick 0.25× for a close look or up to 10× to advance quickly. The gold insert follows each line and arc. The slider follows nominal motion time. The clock tooltip shows which rapid rates apply. Hover over it for seconds. This excludes stops, tool changes and machine dynamics. The moving view clips a temporary display mask. Pause or drag the slider to inspect the Open CASCADE section at that position.
 
 ![Independent G-code editor with a draft copy and the find and replace bar](examples/editor.png)

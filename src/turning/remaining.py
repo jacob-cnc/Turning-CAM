@@ -150,14 +150,26 @@ class ChangeView:
     counts: tuple[int, int] | tuple[()] = ()
     unavailable: bool = False
 
-    def message(self, u):
+    def message(self, u, *, setup=False):
         notes = []
         if self.counts:
             a, b = self.counts
             notes.append(f"Stock sections changed from {a} to {b}. Check the remaining wall.")
         for name, edges in self.spans:
             length = u.display(sum(c.length for c in edges))
-            notes.append(f"Pink · {length:.7g} {u.value} of earlier contour removed from {name}.")
+            detail = f"{length:.7g} {u.value} of earlier contour removed from {name}."
+            if setup:
+                points = [p for edge in edges for p in k.curve_extrema(edge)]
+                x = [u.display(2 * p.imag) for p in points]
+                z = [u.display(p.real) for p in points]
+
+                def span(values):
+                    lo, hi = (f"{v:.8g}" for v in (min(values), max(values)))
+                    return lo if lo == hi else f"{lo} to {hi}"
+
+                notes.append(f"{detail} Bounds · XØ {span(x)}   Z {span(z)} {u.value}")
+            else:
+                notes.append("Pink · " + detail)
         if self.unavailable:
             notes.append("Contour comparison unavailable for this toolpath.")
         return "\n".join(notes)

@@ -11,7 +11,7 @@ from .planner import Result
 from .playback import Timeline, clock_text, time_basis
 from .post import Listing
 from .rates import Demand, describe_peaks, peaks
-from .remaining import extent_text, sections
+from .remaining import ChangeView, changes, extent_text, sections
 from .replay import Evidence
 from .storage import dumps
 from .tooling import arc_names
@@ -110,7 +110,7 @@ def corrective_strokes(r):
                 yield i
 
 
-def sequence_rows(r):
+def sequence_rows(r, stock_changes=None):
     """Summarize realized strokes, including repeated tools and empty operations."""
     from itertools import groupby
 
@@ -134,6 +134,8 @@ def sequence_rows(r):
         yield "    " + time_basis(j.limits)
         yield ""
     yield "Toolpath order · excludes manual-change travel and park"
+    if stock_changes is None:
+        stock_changes = changes(r)
     faces = {s.operation: s for s in r.face_schedules}
     skips = dict(r.rough_skips)
     axial = axial_depths(r)
@@ -152,6 +154,9 @@ def sequence_rows(r):
             yield f"{prefix}   ·   {run}   ·   {len(cuts)} stroke{'s' if len(cuts) != 1 else ''}"
             elapsed = sum(timeline.duration(s) for s in cuts)
             yield f"    Toolpath motion   {elapsed:.2f} s"
+        if view := stock_changes.get(op.id):
+            for line in view.message(j.units, setup=True).splitlines():
+                yield f"    {line}"
         if op.family == Family.PROFILE and op.rough:
             if op.rough_peck:
                 pauses = [
@@ -188,10 +193,10 @@ def sequence_rows(r):
 
 
 def setup(r, evidence=None):
-    return _setup(r, evidence, peaks(r))
+    return _setup(r, evidence, peaks(r), changes(r))
 
 
-def _setup(r, evidence, demands):
+def _setup(r, evidence, demands, stock_changes):
     j = r.job
     u = j.units
     s = j.stock
@@ -217,7 +222,7 @@ def _setup(r, evidence, demands):
     rows.extend(transfer_summary(r))
     if evidence:
         rows.extend(replay_notes(evidence, len(r.events)))
-    rows.extend(sequence_rows(r))
+    rows.extend(sequence_rows(r, stock_changes))
     for op in j.operations:
         if op.family in (Family.GROOVE, Family.RELIEF) and op.finish:
             rows.append(
@@ -410,13 +415,16 @@ class Review:
     evidence: Evidence
     sheet: str = field(init=False)
     rate_warnings: tuple[Demand, ...] = field(init=False)
+    stock_changes: tuple[tuple[str, ChangeView], ...] = field(init=False)
 
     def __post_init__(self, result):
         if sha256(self.listing.text.encode()).hexdigest() != self.evidence.draft_sha256:
             raise ValueError("Listing changed after replay. Regenerate the review.")
         demands = peaks(result)
         object.__setattr__(self, "rate_warnings", tuple(d for d in demands if d.exceeds))
-        object.__setattr__(self, "sheet", _setup(result, self.evidence, demands))
+        views = changes(result)
+        object.__setattr__(self, "stock_changes", tuple(views.items()))
+        object.__setattr__(self, "sheet", _setup(result, self.evidence, demands, views))
 
     def text(self, job, snapshot=None, *, setup_only=False):
         if sha256(dumps(job).encode()).hexdigest() != self.evidence.project_sha256:
