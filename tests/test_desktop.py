@@ -3161,6 +3161,20 @@ def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
     w.check_review()
     assert "Full review matches" in messages[-1] and "test.json on disk" in messages[-1]
     assert "snapshot matches" in messages[-1]
+    assert "test.ngc matches" in messages[-1]
+    companion = project.with_suffix(".ngc")
+    altered = w.review.listing.text.replace("G18 G7", "G17 G7")
+    companion.write_bytes(altered.encode())
+    w.check_review()
+    assert "Full review matches" in messages[-1] and "NGC differs" in messages[-1]
+    assert "G-code line 3" in messages[-1] and companion.read_bytes() == altered.encode()
+    w.check_file(altered)
+    assert "G-code line 3" in messages[-1]
+    w.check_file(w.review.listing.text)
+    assert "Text matches" in messages[-1]
+    companion.unlink()
+    w.check_review()
+    assert "No companion test.ngc" in messages[-1]
     project.write_bytes(b"external")
     snapshot.write_bytes(b"external")
     w.check_review()

@@ -1,0 +1,416 @@
+[
+  {
+    "base": {
+      "advisories": 2,
+      "count": 2,
+      "replay_mm": 1.7265125792649912e-11,
+      "strokes": 4,
+      "unmeasured": 0
+    },
+    "boundary_mm": 3.553212416786101e-16,
+    "case": "journal",
+    "double": {
+      "advisories": 4,
+      "count": 4,
+      "replay_mm": 2.443947569614999e-11,
+      "strokes": 8,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 2,
+      "replay_mm": 1.302280128665027e-11,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 3.553212416786101e-16,
+    "case": "journal",
+    "double": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 1.2746148637873326e-11,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 2,
+      "replay_mm": 1.3020570507680372e-11,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 3.553212416786101e-16,
+    "case": "journal",
+    "double": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 1.2747996002905845e-11,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 3,
+      "count": 4,
+      "replay_mm": 1.7443342958605382e-11,
+      "strokes": 4,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "ramp",
+    "double": {
+      "advisories": 7,
+      "count": 8,
+      "replay_mm": 1.7425993601546775e-11,
+      "strokes": 8,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 4.239612674799238e-12,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "ramp",
+    "double": {
+      "advisories": 0,
+      "count": 8,
+      "replay_mm": 4.239612674799238e-12,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 1.3032128494418453e-11,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "ramp",
+    "double": {
+      "advisories": 0,
+      "count": 8,
+      "replay_mm": 9.174171976094408e-12,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 3,
+      "count": 4,
+      "replay_mm": 2.9416250144674646e-11,
+      "strokes": 4,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "interrupted",
+    "double": {
+      "advisories": 7,
+      "count": 8,
+      "replay_mm": 3.4606498375876265e-11,
+      "strokes": 8,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 2.2332139069146447e-11,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "interrupted",
+    "double": {
+      "advisories": 0,
+      "count": 8,
+      "replay_mm": 2.2284799159376428e-11,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 4,
+      "replay_mm": 2.2284799159376428e-11,
+      "strokes": 5,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "interrupted",
+    "double": {
+      "advisories": 0,
+      "count": 8,
+      "replay_mm": 2.2284799159376428e-11,
+      "strokes": 9,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 16,
+      "count": 5,
+      "replay_mm": 3.315514965222486e-12,
+      "strokes": 8,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "windows-od",
+    "double": {
+      "advisories": 35,
+      "count": 10,
+      "replay_mm": 3.951688171051439e-12,
+      "strokes": 16,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 5,
+      "replay_mm": 6.366994750712216e-13,
+      "strokes": 10,
+      "unmeasured": 0
+    },
+    "boundary_mm": 7.105427357601002e-15,
+    "case": "windows-od",
+    "double": {
+      "advisories": 0,
+      "count": 10,
+      "replay_mm": 1.457058333204366e-12,
+      "strokes": 18,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "count": 5,
+      "rejected": "Button spacing leaves uncut strips. Increase X pass count to at least 24 including the opening plunge."
+    },
+    "case": "windows-od",
+    "double": {
+      "count": 10,
+      "rejected": "Button spacing leaves uncut strips. Increase X pass count to at least 24 including the opening plunge."
+    },
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 16,
+      "count": 5,
+      "replay_mm": 4.237752527055068e-12,
+      "strokes": 8,
+      "unmeasured": 0
+    },
+    "boundary_mm": 2.6645352591003757e-15,
+    "case": "windows-id",
+    "double": {
+      "advisories": 35,
+      "count": 10,
+      "replay_mm": 3.756316274749344e-12,
+      "strokes": 16,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 5,
+      "replay_mm": 6.948219777314079e-13,
+      "strokes": 10,
+      "unmeasured": 0
+    },
+    "boundary_mm": 8.662441287367873e-14,
+    "case": "windows-id",
+    "double": {
+      "advisories": 0,
+      "count": 10,
+      "replay_mm": 9.704948426868168e-13,
+      "strokes": 18,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "count": 5,
+      "rejected": "Button spacing leaves uncut strips. Increase X pass count to at least 24 including the opening plunge."
+    },
+    "case": "windows-id",
+    "double": {
+      "count": 10,
+      "rejected": "Button spacing leaves uncut strips. Increase X pass count to at least 24 including the opening plunge."
+    },
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 6,
+      "count": 6,
+      "replay_mm": 9.285072957645785e-13,
+      "strokes": 12,
+      "unmeasured": 0
+    },
+    "boundary_mm": 1.582067810090848e-15,
+    "case": "slim-bore",
+    "double": {
+      "advisories": 12,
+      "count": 12,
+      "replay_mm": 9.398926562446925e-13,
+      "strokes": 24,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "contour"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 6,
+      "replay_mm": 3.482769628249116e-13,
+      "strokes": 13,
+      "unmeasured": 0
+    },
+    "boundary_mm": 1.582067810090848e-15,
+    "case": "slim-bore",
+    "double": {
+      "advisories": 0,
+      "count": 12,
+      "replay_mm": 3.445605909559355e-13,
+      "strokes": 25,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "Z"
+  },
+  {
+    "base": {
+      "count": 6,
+      "rejected": "Button spacing leaves uncut strips. Please increase count to at least 16."
+    },
+    "case": "slim-bore",
+    "double": {
+      "count": 12,
+      "rejected": "Button spacing leaves uncut strips. Please increase count to at least 16."
+    },
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 24,
+      "replay_mm": 5.715944356107936e-12,
+      "strokes": 25,
+      "unmeasured": 0
+    },
+    "boundary_mm": 0.0,
+    "case": "windows-od",
+    "double": {
+      "advisories": 0,
+      "count": 48,
+      "replay_mm": 1.5970108319513122e-12,
+      "strokes": 49,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 24,
+      "replay_mm": 5.361365317911958e-12,
+      "strokes": 25,
+      "unmeasured": 0
+    },
+    "boundary_mm": 1.3322676295501878e-15,
+    "case": "windows-id",
+    "double": {
+      "advisories": 0,
+      "count": 48,
+      "replay_mm": 1.7762565378849532e-12,
+      "strokes": 49,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  },
+  {
+    "base": {
+      "advisories": 0,
+      "count": 16,
+      "replay_mm": 5.573749390688715e-14,
+      "strokes": 33,
+      "unmeasured": 0
+    },
+    "boundary_mm": 1.582067810090848e-15,
+    "case": "slim-bore",
+    "double": {
+      "advisories": 0,
+      "count": 32,
+      "replay_mm": 5.978169420162106e-14,
+      "strokes": 65,
+      "unmeasured": 0
+    },
+    "more_at_base_mm2": 0.0,
+    "more_at_double_mm2": 0.0,
+    "strategy": "X"
+  }
+]

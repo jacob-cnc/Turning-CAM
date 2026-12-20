@@ -48,3 +48,13 @@ A small replay bound measures the discrepancy between planned material and mater
 ### Regeneration after an edit
 
 Run `python -I research/resume.py` against the installed wheel. It first plans the Manual changes bushing. It raises the final parting RPM by 10, compares fresh generation with reuse and checks every planned motion and nonempty old, new and removed section. The review comparison includes the decoded stock replay, the listing and the setup sheet. Timings cover planning and review separately and exclude the extra comparisons and UI. Use multiple runs on an idle machine for performance conclusions. See [one Windows result](../evidence/resume-313.json).
+
+### Counted roughing study
+
+Run `python -m research.counts` from the checkout with the desktop wheel installed. The command prints one JSON object per pair in the order of [the saved array](../evidence/counts.json). Use `python -I -m pytest research` for the small live controls.
+
+Each pair varies only the final profile count, N and 2N. That toolpath has finishing disabled and cleanup enabled. The slim bore is a synthetic faced bore with 4 mm projection and a 3 mm bar. The interrupted taper includes earlier groove work. A facing stage has its own levels. Split pockets can need several strokes at a level. X and Z cleanup can also add a trace. Therefore stroke counts need not equal N. No counted roughing may insert a corrective level. Advisory counts measure connected excess sections, not cutting load.
+
+All six jobs completed in contour, X and Z with equal final rough sections at both tested feasible counts. Both directed stock differences measured zero area in each pair. The largest paired boundary bound was below 9e-14 mm. The largest posted replay bound was below 3.5e-11 mm. These are comparisons inside the same geometry model. They do not establish drawing accuracy, cutting forces or machine behavior.
+
+Three additional X pairs deliberately violate button coverage. At 5 and 10 stations the inner and outer windows reject strips between cuts. Both pass at 24 and 48. The slim bore rejects counts 6 and 12 and passes at 16 and 32. The higher counts are independent inputs to the study. The planner never silently substitutes them.

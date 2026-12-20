@@ -894,6 +894,18 @@ class Window(QMainWindow):
             return status + " Tool snapshot matches the loaded copy."
         return status
 
+    def companion_status(self):
+        if not self.document.path:
+            return "No saved project to locate a companion NGC."
+        path = self.document.path.with_suffix(".ngc")
+        try:
+            self.review.check_ngc(path.read_bytes())
+        except FileNotFoundError:
+            return f"No companion {path.name} was found."
+        except (OSError, ValueError) as exc:
+            return f"{path.name} · {exc}"
+        return f"{path.name} matches the generated draft byte for byte."
+
     def check_review(self):
         if self.review is None:
             return
@@ -912,7 +924,8 @@ class Window(QMainWindow):
             self,
             "Check saved review",
             f"{kind} matches the current generated review.\n{self.review_status()}\n"
-            "Offline comparison only. Edited G-code and physical setup are outside this check.",
+            f"{self.companion_status()}\n"
+            "Offline comparison only. Unsaved editor changes and physical setup are outside this check.",
         )
 
     def export(self):
@@ -987,6 +1000,13 @@ class Window(QMainWindow):
                 content = Path(name).read_text(encoding="utf-8-sig")
             report = inspect_import(content, self.job.units, tools)
             details = report.summary()
+            if self.review:
+                line = self.review.changed_line(content)
+                if line is None:
+                    comparison = "Text matches the current generated draft."
+                else:
+                    comparison = f"Different from the generated draft at G-code line {line}. Manual edits are allowed."
+                details += "\n\n" + comparison
             QMessageBox.information(
                 self,
                 "Advisory scan",

@@ -406,6 +406,26 @@ class Review:
             return text + "\n"
         return text + "\n\nDraft listing\n\n" + self.listing.text
 
+    def changed_line(self, actual):
+        if self.listing.text != actual:
+            return _first_difference(self.listing.text, actual)
+        return None
+
+    def check_ngc(self, raw: bytes):
+        """Compare the saved companion to replay, including the guard and exact formatting."""
+        if sha256(raw).hexdigest() == self.evidence.draft_sha256:
+            return
+        try:
+            actual = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        except UnicodeDecodeError as exc:
+            raise ValueError("NGC is not UTF-8. Cannot compare to the generated draft.") from exc
+        line = self.changed_line(actual)
+        if line is None:
+            raise ValueError(
+                "NGC text matches, but encoding or line endings changed the file digest."
+            )
+        raise ValueError(f"NGC differs from the generated draft at G-code line {line}.")
+
     def compare(self, actual, job, snapshot=None):
         """Recognize either exact export. Never execute text or trust its headers."""
         expected = self.text(job, snapshot, setup_only=True)
@@ -433,13 +453,17 @@ def _first_difference(expected, actual):
     return min(actual.count("\n"), expected.count("\n")) + 1
 
 
-def review_text(r, snapshot=None, *, setup_only=False):
+def _review(r):
     from .post import draft
     from .replay import replay
 
     listing = draft(r)
     evidence = replay(r, listing)
-    return Review(r, listing, evidence).text(r.job, snapshot, setup_only=setup_only)
+    return Review(r, listing, evidence)
+
+
+def review_text(r, snapshot=None, *, setup_only=False):
+    return _review(r).text(r.job, snapshot, setup_only=setup_only)
 
 
 def main(argv=None):
@@ -465,7 +489,14 @@ def main(argv=None):
     parser.add_argument(
         "--catalog", type=Path, help="Include this advisory snapshot as in the desktop report"
     )
+    parser.add_argument(
+        "--check-ngc",
+        action="store_true",
+        help="With --check, also verify the same-name .ngc beside the JSON against replay.",
+    )
     args = parser.parse_args(argv)
+    if args.check_ngc and not args.check:
+        parser.error("--check-ngc requires --check")
     if args.output.suffix.lower() != ".txt":
         parser.error("Choose a .txt review destination")
     try:
@@ -475,11 +506,9 @@ def main(argv=None):
 
             raw = args.catalog.read_bytes()
             snapshot = args.catalog, decode(raw.decode("utf-8-sig")), sha256(raw).hexdigest()[:16]
-        text = review_text(
-            generate(loads(args.project.read_text(encoding="utf-8-sig"))),
-            snapshot,
-            setup_only=args.setup_only,
-        )
+        result = generate(loads(args.project.read_text(encoding="utf-8-sig")))
+        review = _review(result)
+        text = review.text(result.job, snapshot, setup_only=args.setup_only)
         if args.check:
             actual = args.output.read_text(encoding="utf-8")
             if actual != text:
@@ -487,6 +516,9 @@ def main(argv=None):
                     "Review differs from regeneration. Check project, build, catalog and listing."
                 )
             item = "Setup sheet" if args.setup_only else "Review"
+            if args.check_ngc:
+                review.check_ngc(args.project.with_suffix(".ngc").read_bytes())
+                print("Companion NGC matches replay byte for byte.")
             print(f"{item} matches regeneration. Machine qualification outstanding.")
             return
         with args.output.open("x", encoding="utf-8", newline="\n") as f:

@@ -102,12 +102,13 @@ Choose **Save setup** and select **Setup sheet only** as the file type to save t
 
 ### Compare a saved report with its project
 
-Open the matching project and tool snapshot if used. Press **F5**, then open the arrow beside **Save setup** and choose **Check saved setup or full review**. Select a saved `.txt` file. The desktop compares both the sheet and any included draft with the current generation. It identifies the first differing setup or G-code line. It also reports whether the open project and loaded tool snapshot still match their files on disk when the text matches. Unsaved changes and external file changes do not update the project or the report automatically. The comparison excludes the separate Edit buffer.
+Open the matching project and tool snapshot if used. Press **F5**, then open the arrow beside **Save setup** and choose **Check saved setup or full review**. Select a saved `.txt` file. The desktop compares both the sheet and any included draft with the current generation. It identifies the first differing setup or G-code line. It also reports whether the open project and loaded tool snapshot still match their files on disk when the text matches. Unsaved changes and external file changes do not update the project or the report automatically. When the review matches, the desktop also checks the same-name `.ngc` beside the JSON against the exact replayed draft. A matching setup can coexist with a changed or missing program. **Check NGC** in Edit compares the separate editor text with the current generation when available. It keeps manual changes and the advisory tool and unit checks.
 
-Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Run the appropriate check below.
+Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Add `--check-ngc` to require a matching companion program as well as a matching report. The NGC check includes the early M2, comments, encoding and line endings. Run the appropriate check below.
 
 ```text
 turning-review part.json review.txt --check
+turning-review part.json review.txt --check --check-ngc
 turning-review part.json review.txt --check --catalog tools.json
 turning-review part.json setup.txt --check --setup-only
 ```

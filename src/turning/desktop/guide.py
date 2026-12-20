@@ -265,8 +265,10 @@ only JSON is saved and any existing NGC may be out of date. The NGC is for revie
 Use Save as in Edit for your own changes.</p>
 <p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
 Select the exported .txt file. The check compares the current generated text, including any loaded
-tool snapshot. It reports outside changes to the project and snapshot separately. The Edit tab
-has its own copy of the G-code and is excluded from this comparison.</p>
+tool snapshot. When the review matches, it checks the same-name .ngc beside the JSON against
+the replayed draft, including exact line endings. It reports outside project and snapshot changes
+separately. Use Check NGC in Edit to compare the text in the editor with the generated draft.
+Manual changes are allowed. Neither comparison runs or changes the program.</p>
 
 <h2>Spot, drill and ream · millimeters</h2>
 

@@ -617,3 +617,9 @@ Windows Python 3.13 wheel 80407cc1255b1f4006cc0b2805df6e7180053892d0ba7c27365f8e
 ### Saved review comparison
 
 Windows Python 3.13 wheel 2b954290f5cdcaa751799616fbaeb29e46e44c3bc85d58c8fa5c42dc67261b99 passed 152 focused tests. A hidden installed window exported a full review from a generated journal using the main Save setup button. The adjacent menu checked it against the open generation and saved project, then identified a changed plane on draft line 3. Automated cases include setup-only CRLF text, external changes to project and snapshot, incomplete content, binding to the replayed revision and preserving the prior file after a failed commit. The check compares generated text. It does not evaluate Edit buffers or authorize machine output.
+
+### Counted roughing and paired draft checks
+
+Windows Python 3.13.18, source `c5ab687111305fb9ec92269f5c7d084e850280fc68e8f8cb3930041bfcb21fb4`, wheel `e0870524054ac03cdfdf8e0fda759e0b0ec56640967a2f8551fada90478f79d7`. The installed wheel passed 166 tests across test_review, test_desktop, test_manual and test_import_check, plus eight research tests. See [paired rough stock](research/README.md#counted-roughing-study) for 36 generated plans and six rejected spacing controls.
+
+A separate clean desktop environment saved JSON, a same-name review NGC and full report under a temporary directory. The desktop report check and fresh CLI regeneration with `--check --check-ngc` agreed. Replacing the leading M2 with M0 in the temporary companion identified G-code line 2 in both checks, leaving the edited bytes untouched. The report itself still matched. Changing the report listing from G18 to G17 then identified line 3. All checks used inert files. There was no controller or machine connection.

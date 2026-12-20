@@ -216,3 +216,36 @@ def test_review_binds_setup_and_compares_both_formats():
     ):
         with pytest.raises(ValueError):
             review.compare(altered, job)
+
+
+def test_verify_companion_against_replayed_listing(tmp_path, capsys):
+    job = journal()
+    project = tmp_path / "part.1.json"
+    save(project, job)
+    companion = project.with_suffix(".ngc")
+    sheet = tmp_path / "elsewhere.txt"
+    args = [str(project), str(sheet), "--setup-only"]
+    with pytest.raises(SystemExit):
+        main([*args, "--check-ngc"])
+    assert not sheet.exists()
+    main(args)
+    check = [*args, "--check", "--check-ngc"]
+    with pytest.raises(SystemExit):
+        main(check)
+    assert not companion.exists()
+    original = draft(generate(job)).text.encode()
+    companion.write_bytes(original)
+    main(check)
+    assert "byte for byte" in capsys.readouterr().out
+    for raw, message in [
+        (original.replace(b"M2\n", b"M0\n", 1), "G-code line 2"),
+        (original.replace(b"\n", b"\r\n"), "line endings"),
+        (b"\xef\xbb\xbf" + original, "encoding"),
+        (b"\xff", "UTF-8"),
+        (original + b"M3\n", "G-code line"),
+    ]:
+        companion.write_bytes(raw)
+        with pytest.raises(SystemExit):
+            main(check)
+        assert message in capsys.readouterr().err
+        assert companion.read_bytes() == raw
