@@ -3529,7 +3529,11 @@ def test_configured_velocity_flags_use_the_review_without_blocking_generation(
     assert w.worker.wait(30000)
     instance.processEvents()
     tab = w.tabs.indexOf(w.sheet)
-    assert w.result and w.export_action.isEnabled() and w.ngc_action.isEnabled()
+    assert w.result and w.export_action.isEnabled()
+    # Velocity advisories never change export eligibility. Synchronized
+    # motions still have no machine post, even with no configured limits.
+    assert w.review.listing.review_only is synchronized
+    assert w.ngc_action.isEnabled() is (not synchronized)
     warnings = tuple(d for d in peaks(w.result) if d.exceeds)
     assert warnings and w.review.rate_warnings == warnings
     for d in warnings:
