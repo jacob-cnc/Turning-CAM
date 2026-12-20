@@ -144,6 +144,18 @@ class Code(QPlainTextEdit):
         self.margins()
 
 
+def save_program(path, raw, expected):
+    """Stage first, then compare with the bytes the operator agreed to replace."""
+    out = QSaveFile(str(path))
+    if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
+        raise OSError(out.errorString())
+    if path.is_symlink() or (path.read_bytes() if path.exists() else None) != expected:
+        out.cancelWriting()
+        raise ValueError("G-code changed during save. Check the file and try again.")
+    if not out.commit():
+        raise OSError(out.errorString())
+
+
 class EditTab(QWidget):
     def __init__(self, parent):
         super().__init__()
@@ -307,10 +319,20 @@ class EditTab(QWidget):
             QMessageBox.warning(self, "Open G-code", str(exc))
 
     def save_as(self):
-        name, _ = QFileDialog.getSaveFileName(
-            self, "Save G-code as", str(self.file or ""), "G-code (*.ngc *.nc *.tap);;Text (*.txt)"
+        name, selected = QFileDialog.getSaveFileName(
+            self,
+            "Save G-code as",
+            str(self.file or ""),
+            "G-code (*.ngc *.nc *.tap);;Text (*.txt)",
+            "",
+            QFileDialog.Option.DontConfirmOverwrite,
         )
-        return bool(name) and self.write(Path(name))
+        if not name:
+            return False
+        path = Path(name)
+        if not path.suffix:
+            path = path.with_suffix(".txt" if selected.startswith("Text") else ".ngc")
+        return self.write(path)
 
     def save(self):
         return self.write(self.file) if self.file else self.save_as()
@@ -319,23 +341,30 @@ class EditTab(QWidget):
         try:
             if path.suffix.lower() not in (".ngc", ".nc", ".tap", ".txt"):
                 raise ValueError("Use .ngc, .nc, .tap or .txt for G-code.")
-            if (
-                self.file is not None
-                and path.resolve() == self.file.resolve()
-                and (not path.is_file() or sha256(path.read_bytes()).hexdigest() != self.digest)
-            ):
-                raise ValueError("File changed on disk. Reload or save under a new name.")
+            if path.is_symlink():
+                raise ValueError("This G-code path is a link. Save under a new name.")
+            current = path.read_bytes() if path.exists() else None
+            if self.file is not None and path.resolve() == self.file.resolve():
+                if current is None or sha256(current).hexdigest() != self.digest:
+                    raise ValueError("File changed on disk. Reload or save under a new name.")
+            elif current is not None:
+                buttons = QMessageBox.StandardButton
+                if (
+                    QMessageBox.question(
+                        self,
+                        "Save G-code",
+                        f"Replace existing file {path}?",
+                        buttons.Yes | buttons.No,
+                        buttons.No,
+                    )
+                    != buttons.Yes
+                ):
+                    return False
             content = self.text.toPlainText()
             raw = (content.replace("\n", "\r\n") if self.crlf else content).encode(
                 "utf-8-sig" if self.bom else "utf8"
             )
-            output = QSaveFile(str(path))
-            if (
-                not output.open(QIODevice.OpenModeFlag.WriteOnly)
-                or output.write(raw) != len(raw)
-                or not output.commit()
-            ):
-                raise OSError(output.errorString())
+            save_program(path, raw, current)
             self.file = path
             self.digest = sha256(raw).hexdigest()
             self.generated = False

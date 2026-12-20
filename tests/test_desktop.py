@@ -3577,3 +3577,51 @@ def test_recover_stale_change_after_reopen(desktop, monkeypatch, tmp_path):
     editor = app.Editor(w, w.job, "stock", 0)
     assert not editor.positions.stale and editor.build() == job
     w.close()
+
+
+def test_edit_program_destination_and_concurrent_change(desktop, tmp_path, monkeypatch):
+    from turning.desktop import code_edit
+
+    app, _ = desktop
+    w = app.Window()
+    editor = w.editor
+    editor.update_draft("M2")
+    editor.text.insertPlainText("(edit)")
+    destination = tmp_path / "rough.ngc"
+    destination.write_bytes(b"original")
+    choice = [str(tmp_path / "rough"), "G-code (*.ngc *.nc *.tap)"]
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: choice)
+    answers = iter([app.QMessageBox.StandardButton.No, app.QMessageBox.StandardButton.Yes])
+
+    def confirm(*args):
+        assert destination.name in args[2]
+        return next(answers)
+
+    monkeypatch.setattr(app.QMessageBox, "question", confirm)
+    warnings = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda *args: warnings.append(args[-1]))
+    assert not editor.save_as()
+    assert editor.file is None and destination.read_bytes() == b"original"
+    assert editor.save_as() and editor.file == destination
+    assert destination.read_bytes() == b"(edit)M2"
+    editor.text.insertPlainText("(more)")
+
+    class ConcurrentChange(code_edit.QSaveFile):
+        def write(self, data):
+            result = super().write(data)
+            destination.write_bytes(b"external")
+            return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(code_edit, "QSaveFile", ConcurrentChange)
+        assert not editor.save()
+    assert destination.read_bytes() == b"external" and "during save" in warnings[-1]
+    assert editor.text.document().isModified()
+    choice[:] = [str(tmp_path / "notes"), "Text (*.txt)"]
+    assert editor.save_as() and editor.file == tmp_path / "notes.txt"
+    assert editor.file.read_bytes() == b"(edit)(more)M2"
+    with monkeypatch.context() as patch:
+        patch.setattr(type(destination), "is_symlink", lambda path: path == destination)
+        assert not editor.write(destination) and "link" in warnings[-1]
+    assert destination.read_bytes() == b"external"
+    w.close()

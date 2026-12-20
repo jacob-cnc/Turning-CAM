@@ -51,7 +51,7 @@ from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import create, templates
 from . import machine as defaults
-from .code_edit import Code, EditTab
+from .code_edit import Code, EditTab, save_program
 from .edit import Editor, change_profile
 from .guide import Guide
 from .inspection import Inspection
@@ -1110,14 +1110,7 @@ class Window(QMainWindow):
                             f"Saved {project.name} only · Kept existing {path.name}", 10000
                         )
                         return
-                out = QSaveFile(str(path))
-                if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
-                    raise OSError(out.errorString())
-                if path.is_symlink() or (path.read_bytes() if path.exists() else None) != current:
-                    out.cancelWriting()
-                    raise ValueError("NGC changed during save. Check the file and try again.")
-                if not out.commit():
-                    raise OSError(out.errorString())
+                save_program(path, raw, current)
             self.document.ngc_digest = self.review.evidence.draft_sha256
             self.statusBar().showMessage(
                 f"Saved {project.name} + {path.name} · Review only · M2 precedes motion", 10000
