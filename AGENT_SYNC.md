@@ -13,7 +13,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Audit commit `d42fab0`. [Reference reconciliation](QUALIFICATION.md#reference-reconciliation) recovered every previous digest in memory for 60 templates and 32 saved cases. Ten saved projects had CRLF-based historical input records. Eight audit tests passed. No post, project or tolerance changes.
 - [PR #2](https://github.com/jacob-cnc/Turning-CAM/pull/2) covers this branch. Reference update `669816a` retains the existing numeric gates. Three editor byte changes reproduced and resolved in `desktop/code_edit.py`. The isolated editor wheel passed 14 [focused tests](QUALIFICATION.md#editor-file-identity-on-debian).
 - Editor commit `c9983c0`. The second 60-case comparison passed. [Debian rehearsal](QUALIFICATION.md#debian-rehearsal) records the fixed ZIP metadata, identical builds, corruption rejection and four X11 checks. The installed preview and previous release were untouched.
-- In progress: callback stock replay, posted word validation and small stock contact investigation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Packaging commit `3e2b6e9`. [Fixed-point listing verification](QUALIFICATION.md#fixed-point-listing-verification) covers two reproduced decoder failures and 120 passing tests. Output is unchanged.
+- In progress: callback stock replay and small stock contact investigation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 

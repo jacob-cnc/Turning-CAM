@@ -40,6 +40,12 @@ Two clean exports of `c9983c0` on Debian 13 produced identical wheels but differ
 
 [Kit rehearsal](BUILD.md#debian-13-offline-kit) passed four xcb checks with foreign overrides in a temporary home containing spaces. The initial release survived a deliberate wheel hash failure. A second installation selected a distinct release and switching back restored the original. All four checks required private plugins, matching source and zero replay area difference. Both releases used the same alpha payload. Cross-version migration, final candidate identity and distribution approval remain open.
 
+### Fixed-point listing verification
+
+The original decoder accepted edited coordinates containing underscores and G83 feeds containing exponent notation. Both negative checks failed before the fix. Replay now requires ASCII fixed-point numeric text in the closed dialect and carries inherited peck feed numerically. This changes verification only. Generated programs and the controller-owned pause remain unchanged.
+
+On Debian 13 the source checkout passed all 120 tests in `test_cycles`, `test_replay`, `test_review`, `test_tapping`, `test_threads` and `test_transfers`. The regressions include an edited journal, a full-width digit, an invalid peck increment and a small valid inherited feed. No interpreter was invoked.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

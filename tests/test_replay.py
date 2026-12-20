@@ -8,7 +8,7 @@ from turning import kernel as k
 from turning.domain import Units
 from turning.examples import journal, stepped, twin_start
 from turning.planner import generate
-from turning.post import decimal_word, deviation, draft, verify
+from turning.post import decimal_word, deviation, draft, expand83, verify
 from turning.replay import replay
 
 
@@ -80,3 +80,23 @@ def test_replay_measures_each_distinct_planned_shape(monkeypatch):
     monkeypatch.setattr(k, "tolerance", observe)
     assert replay(result, listing) == baseline
     assert [id(x) for x in seen] == [id(x) for x in expected]
+
+
+def test_verify_rejects_non_post_numeric_spellings():
+    result = generate(journal())
+    listing = draft(result)
+    match = re.search(r"^G[01] X-?([0-9.]+) ", listing.text, re.MULTILINE)
+    assert match
+    number = match[1]
+    for replacement in ("0_" + number, number + "e0", "０" + number):
+        text = listing.text[: match.start(1)] + replacement + listing.text[match.end(1) :]
+        with pytest.raises(ValueError, match="numeric word"):
+            verify(result, replace(listing, text=text))
+
+
+def test_cycle_requires_fixed_point_but_accepts_small_modal_feed():
+    cycle = "G83 Z-1 R0 Q1"
+    for word in (cycle + " F1e-5", cycle.replace("Q1", "Q0_1") + " F1"):
+        with pytest.raises(ValueError, match="numeric word"):
+            list(expand83(word, 0j, 1))
+    assert list(expand83(cycle, 0j, 1, 1e-5)) == list(expand83(cycle + " F0.00001", 0j, 1))

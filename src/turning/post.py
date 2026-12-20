@@ -202,14 +202,32 @@ def draft(result: Result):
     return output
 
 
+def _decimal(text):
+    """Accept only the ASCII fixed-point syntax emitted by decimal_word."""
+    if not re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", text):
+        raise ValueError("Invalid numeric word")
+    return float(text)
+
+
+def _integer(text):
+    if not re.fullmatch(r"[0-9]+", text):
+        raise ValueError("Invalid integer numeric word")
+    return int(text)
+
+
 def expand83(word, initial, scale, previous_feed=None):
     """Expand a single G17 G98 Z peck in the formatted controller units."""
     cycle, *words = word.split()
-    if "".join(w[0] for w in words) == "ZRQ" and previous_feed is not None:
-        words.append(f"F{previous_feed / scale}")
-    if cycle != "G83" or "".join(w[0] for w in words) != "ZRQF":
+    keys = "".join(w[0] for w in words)
+    if cycle != "G83" or keys not in ("ZRQ", "ZRQF"):
         raise ValueError("Unsupported cycle")
-    bottom, plane, step, rate = (float(w[1:]) for w in words)
+    bottom, plane, step = (_decimal(w[1:]) for w in words[:3])
+    if keys == "ZRQF":
+        rate = _decimal(words[3][1:])
+    elif previous_feed is not None:
+        rate = previous_feed / scale
+    else:
+        raise ValueError("Missing cycle feed")
     if not all(isfinite(x) for x in (bottom, plane, step, rate)) or not (
         step > 0 and rate > 0 and bottom < plane
     ):
@@ -273,8 +291,8 @@ def decode(text):
                 or p.imag
             ):
                 raise ValueError("Invalid axial tap annotation")
-            z, k, r = (float(f[1:]) * scale for f in fields[:3])
-            hand, rpm = (int(f[1:]) for f in fields[3:])
+            z, k, r = (_decimal(f[1:]) * scale for f in fields[:3])
+            hand, rpm = (_integer(f[1:]) for f in fields[3:])
             if (
                 not all(isfinite(x) for x in (z, k, r))
                 or z >= p.real
@@ -313,11 +331,11 @@ def decode(text):
                 speed = active_feed = None
             continue
         if line.startswith("T") and line.endswith(" M6"):
-            tool = int(line[1:-3])
+            tool = _integer(line[1:-3])
             p = active_feed = None
             continue
         if line.startswith("S") and line.endswith((" M3", " M4")):
-            speed = int(line[1:-3])
+            speed = _integer(line[1:-3])
             continue
         initial = line.startswith("(ASSUME ") and line.endswith(")")
         annotation = line.startswith(("(ASSUME ", "(SYNC "))
@@ -344,7 +362,7 @@ def decode(text):
             keys = keys[:-1]
         if "".join(w[0] for w in words) != keys:
             raise ValueError("Unexpected motion words")
-        v = {w[0]: float(w[1:]) * scale for w in words}
+        v = {w[0]: _decimal(w[1:]) * scale for w in words}
         if not all(isfinite(val) for val in v.values()):
             raise ValueError("Nonfinite motion word")
         q = complex(v["Z"], v["X"] / 2)
