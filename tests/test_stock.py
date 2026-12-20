@@ -11,6 +11,37 @@ disk = mount(bushing().tools[0])
 block = k.box(-10, 0, 0, 10)
 
 
+def test_axial_bar_clearance_matches_subdivision(monkeypatch):
+    from turning import stock
+    from turning.accuracy import boundary_bound
+
+    tool = replace(disk, holder=Body((0.2 + 0j,), 0.2))
+    cmd = Command(k.Curve(2 + 6j, -12 + 6j), tool, block)
+    state = StockState(block)
+    depths = []
+    segment = stock._cut_segment
+
+    def track(shape, command, depth):
+        depths.append(depth)
+        return segment(shape, command, depth)
+
+    monkeypatch.setattr(stock, "_cut_segment", track)
+    direct = state.apply([cmd])
+    assert depths == [0]
+    monkeypatch.setattr(stock, "_cleared_before_bar", lambda *_: False)
+    reference = state.apply([cmd])
+    assert max(depths) > 0
+    assert boundary_bound(direct.shape, reference.shape) <= 0.001
+    assert k.area(direct.shape) == pytest.approx(92)
+
+
+@pytest.mark.parametrize("bar", [Body((0.5 + 0j,), 0.5), Body((-1 + 0j,), 0.2)])
+def test_axial_bar_too_wide_or_ahead(bar):
+    cmd = Command(k.Curve(2 + 6j, -12 + 6j), replace(disk, holder=bar), block)
+    with pytest.raises(Rejected, match="Bar"):
+        StockState(block).apply([cmd])
+
+
 def test_trailing_holder():
     tool = replace(disk, holder=Body((1 + 0j,), 0.2))
     s = StockState(block)

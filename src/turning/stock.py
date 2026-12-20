@@ -245,6 +245,32 @@ def _ordered(stock, cmd, depth=0):
         raise
 
 
+def _cleared_before_bar(m, c, witness):
+    """Prove a chord of the insert swept the entire overlap before the bar."""
+    if c.center is not None or c.a.imag != c.b.imag or c.b.real >= c.a.real:
+        return False
+    # Inward margin in mm. Never shrink the stock or the actual bar.
+    guard = 0.001
+    plane = -m.holder.support(-1) - 2 * guard
+    try:
+        points = [p for e in k.boundary(witness) for p in k.curve_extrema(e)]
+        if not points or not all(
+            c.b.real + plane + guard <= p.real <= c.a.real + plane - guard for p in points
+        ):
+            return False
+        radii = [p.imag - c.a.imag for p in points]
+        insert = m.insert.at(0j)
+        # Convexity puts the full rectangle inside the insert. Each stock
+        # point crosses its middle plane strictly ahead of the holder.
+        return all(
+            k.location(insert, complex(z, r)) == "inside"
+            for z in (plane - guard, plane + guard)
+            for r in (min(radii) - guard, max(radii) + guard)
+        )
+    except (k.GeometryError, RuntimeError):
+        return False
+
+
 def _cut_segment(stock, cmd, depth):
     c = cmd.path
     m = cmd.tool
@@ -307,6 +333,8 @@ def _cut_segment(stock, cmd, depth):
         for obstacle in (stock, k.mirrored(stock)):
             witness = k.common(obstacle, bar)
             if k.faces(witness):
+                if cut and obstacle is stock and _cleared_before_bar(m, c, witness):
+                    continue
                 issue = Rejected("Bar reaches material", witness, c)
                 break
     # Every generator disk whose center stays above the axis covers its

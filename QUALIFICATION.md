@@ -2,6 +2,12 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Axial boring bar clearance
+
+Windows Python 3.13.18 installed source `9567d0c4` generated and replayed a straight bore with entrance blends and a shoulder in 1.91 s versus 14.77 s with subdivision forced on the same installation. This is a single local comparison, not a performance threshold. Posted text matched exactly. All 26 move boundaries matched within 0.001 mm with equal section areas.
+
+For negative Z feeds at constant radius, a chord strictly inside the convex insert must sweep the entire stock overlap ahead of the bar. The 0.001 mm proof margin makes acceptance harder. No stock is discarded for clearance. Unproven cases retain subdivision, and opposite-wall and productive edge checks remain active. Run `tests/test_stock.py` to compare a synthetic cut to subdivision and check a wider bar and a leading bar.
+
 ## Quick Move removal in Inspect and Setup
 
 Windows Python 3.13.18 installed source `d8307eb0` used the per-move stock records for the fixed group. Green shows removal, and a dashed boundary shows cutting permission when a cutting feed exists. A pure rapid or required air feed has no cutting permission. No completion target is inferred. Row 1 is Start and each group restarts its numbering. Setup includes all cutting rows even when Inspect shortens a long list.
