@@ -3234,3 +3234,46 @@ def test_save_paired_review_ngc(desktop, tmp_path, monkeypatch):
     assert copy.with_suffix(".ngc").read_bytes() == draft.encode()
     assert "NGC unchanged" in w.statusBar().currentMessage()
     w.close()
+
+
+@pytest.mark.parametrize("sample", ["twin_start", "bore_thread", "tapered_thread"])
+def test_mounted_thread_overlay(desktop, sample):
+    from PySide6.QtCore import QPointF
+
+    from turning import examples
+    from turning.desktop.thread_size import ThreadSize
+
+    app, instance = desktop
+    w = app.Window()
+    j = getattr(examples, sample)()
+    op, tool = j.operations[-1], j.tools[-1]
+    d = ThreadSize(w, op.thread, op.internal, j.units, tool)
+    d.show()
+    instance.processEvents()
+    t, view = d.candidate, d.view
+    assert d.overlay.isChecked() and d.overlay.isEnabled()
+    assert "narrower than target" in d.section_note.text()
+    # Probe the display path on either side of both kernel-measured pitch
+    # crossings. X diameter is displayed downward in radius coordinates.
+    outline = view.insert_path(100, 0, 0)
+    pitch_y = 50 * (t.pitch_diameter - t.diameter)
+    lo, hi = view.section.limits
+    for x, inside in [
+        (lo - 0.001, False),
+        (lo + 0.001, True),
+        (hi - 0.001, True),
+        (hi + 0.001, False),
+    ]:
+        assert outline.contains(QPointF(x * 100, pitch_y)) == inside
+    shown = view.grab().toImage()
+    d.overlay.click()
+    assert not view.show_insert and view.grab().toImage() != shown and t == d.candidate
+    d.entries["bottom"].clear()
+    assert view.section is None and not d.overlay.isEnabled()
+    d.fill_basic()
+    assert view.section and not view.show_insert
+    d.close()
+    other = ThreadSize(w, op.thread, op.internal, j.units, replace(tool, included=55))
+    assert other.view.section is None and not other.overlay.isEnabled()
+    assert other.apply.isEnabled() and "unavailable" in other.section_note.text()
+    w.close()

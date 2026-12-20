@@ -6,7 +6,7 @@ from math import hypot, isclose, isfinite, radians, tan
 from . import kernel as k
 from .domain import FormType, Kind
 from .stock import Rejected
-from .tooling import mount
+from .tooling import Body, mount
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,30 @@ def label(t, internal):
     return "Operator dimensions"
 
 
-def pitch_section(t, internal, tool):
+@dataclass(frozen=True)
+class InsertSection:
+    insert: Body
+    anchor: float
+    slope: float
+    limits: tuple[float, float]
+
+    def note(self, t, tool, units):
+        lo, hi = self.limits
+        difference = hi - lo - t.pitch / 2
+        if abs(difference) <= k.EPS:
+            description = "Same width at pitch Ø"
+        elif difference < 0:
+            description = "Insert narrower than target"
+        else:
+            description = "Insert wider than target"
+        d = units.display
+        return (
+            f"T{tool.number} axial width at pitch Ø {d(hi - lo):.7g} · Target {d(t.pitch / 2):.7g} · "
+            f"Difference {d(difference):+.6g} {units.value}\n{description} at final depth · Planar only"
+        )
+
+
+def insert_section(t, internal, tool):
     """Intersect the mounted insert at final depth with the pitch line in local Z,R."""
     if tool.kind != (Kind.BORE if internal else Kind.TURN) or not isclose(tool.included, t.angle):
         raise Rejected("Choose a thread tool with matching side and angle")
@@ -105,16 +128,20 @@ def pitch_section(t, internal, tool):
     hits = k.clip_line(insert.at(0j), probe)
     if len(hits) != 1:
         raise Rejected("No single insert section at pitch diameter")
-    return hits[0].a.real, hits[0].b.real
+    return InsertSection(insert, anchor, slope, (hits[0].a.real, hits[0].b.real))
+
+
+def pitch_section(t, internal, tool):
+    return insert_section(t, internal, tool).limits
+
+
+def section_review(t, internal, tool, units):
+    try:
+        section = insert_section(t, internal, tool)
+    except (ValueError, RuntimeError, ArithmeticError) as exc:
+        return None, f"T{tool.number} section unavailable. {exc}"
+    return section, section.note(t, tool, units)
 
 
 def section_note(t, internal, tool, units):
-    try:
-        lo, hi = pitch_section(t, internal, tool)
-    except (ValueError, RuntimeError, ArithmeticError) as exc:
-        return f"T{tool.number} section unavailable. {exc}"
-    d = units.display
-    return (
-        f"T{tool.number} axial width at pitch Ø {d(hi - lo):.7g} · Target {d(t.pitch / 2):.7g} · "
-        f"Difference {d(hi - lo - t.pitch / 2):+.6g} {units.value} · Planar only"
-    )
+    return section_review(t, internal, tool, units)[1]

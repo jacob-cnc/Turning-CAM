@@ -299,6 +299,8 @@ For tapered threads, enter a physical pitch diameter at a known Z. Check the sig
 
 ![Tapered example with the insert width comparison at pitch diameter](examples/thread-size.png)
 
+The gold profile is the requested form. Toggle **Show T… at final depth** to compare the blue mounted insert. The blue dots are its intersections with the pitch line. Both shapes have the taper removed for comparison. The original metric ID example shows T7 spanning about 0.635 mm against a 0.750 mm target. A missing or incompatible tool leaves the ideal profile available.
+
 The tool line compares the axial span of the mounted insert at final depth with half the pitch. A negative difference means the insert section is narrower than the ideal opening. Check your insert, setup, pitch diameter and radial depth. Editing pitch diameter alone changes the ideal section and the comparison. It leaves the cutting depth unchanged. This planar comparison excludes helix effects and fit tolerances.
 
 ### Review thread geometry

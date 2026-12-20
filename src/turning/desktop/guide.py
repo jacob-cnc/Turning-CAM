@@ -513,6 +513,13 @@ and pitch Ø21.025721. Use dimensions copies the crest, pitch diameter and radia
 draft. All remain editable. Cancel the editor to keep the original example. Changing the crest
 also requires matching preparation and zone geometry.</p>
 
+<p>Use Show tool at final depth to compare the mounted insert in blue with the requested form
+in gold. The blue dots show where the insert crosses the pitch diameter. The target space
+width here is half the pitch. In the original Metric ID example, T7 spans about 0.635 mm
+against a 0.750 mm target. Check the tip radius, mount and thread specification. Changing
+pitch diameter alone does not move the insert. The view removes the taper from both shapes.
+It does not account for helix angle or certify the thread fit.</p>
+
 <p>For NPT enter a physical pitch diameter and its reference Z. The signed diameter taper toward
 −Z transfers it to the usable start. Check the sign for your setup. For custom threads enter
 both axial flat widths. The dashed line shows pitch diameter. A calculator result is ideal

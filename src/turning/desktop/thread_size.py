@@ -3,8 +3,8 @@
 from dataclasses import replace
 from itertools import pairwise
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen, QTransform
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -18,8 +18,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..domain import FormType
-from ..thread_form import Flats, basic_flats, from_flats, label, section_note, widths
+from ..thread_form import Flats, basic_flats, from_flats, label, section_review, widths
 from ..threading import check, diameter_rows
+from .check import Check
+from .scene import path
 
 
 class Section(QWidget):
@@ -27,8 +29,21 @@ class Section(QWidget):
         super().__init__()
         self.internal = internal
         self.spec = None
-        self.setMinimumHeight(134)
+        self.section = None
+        self.show_insert = True
+        self.setMinimumHeight(145)
         self.setAccessibleName("One pitch at the usable start, with taper removed")
+
+    def toggle_insert(self, enabled):
+        self.show_insert = enabled
+        self.update()
+
+    def insert_path(self, scale, x, top):
+        # Removing taper is a shear of the whole mounted outline. Keep the
+        # actual axial offset of the nose relative to the nominal root.
+        s = self.section
+        y = top + scale * (s.anchor - self.spec.diameter / 2)
+        return QTransform(scale, s.slope * scale, 0, scale, x, y).map(path(s.insert.outline()))
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -57,11 +72,27 @@ class Section(QWidget):
                 (a, top),
             ]
         ]
+        overlay = self.section if self.show_insert else None
+        if overlay:
+            p.save()
+            p.setClipRect(QRectF(x - a, 0, 2 * a, self.height()))
+            p.setPen(QPen(QColor("#85baff"), 1.8))
+            p.setBrush(QColor(87, 157, 253, 58))
+            p.drawPath(self.insert_path(scale, x, top))
+            p.restore()
         p.setPen(QPen(QColor("#76d9d2"), 1.3, Qt.PenStyle.DashLine))
         p.drawLine(QPointF(10, pitch), QPointF(self.width() - 10, pitch))
         p.setPen(QPen(QColor("#f7c96c"), 2.5))
         for left, right in pairwise(points):
             p.drawLine(left, right)
+        if overlay:
+            p.save()
+            p.setClipRect(QRectF(x - a, 0, 2 * a, self.height()))
+            p.setPen(QPen(QColor("#121e27"), 1))
+            p.setBrush(QColor("#85baff"))
+            for z in overlay.limits:
+                p.drawEllipse(QPointF(x + z * scale, pitch), 3.5, 3.5)
+            p.restore()
         p.drawText(QPointF(x - a - 48, top + 4), "Crest")
         p.drawText(QPointF(x - 16, bottom + (17 if d > 0 else -7)), "Root")
         p.setPen(QColor("#76d9d2"))
@@ -73,13 +104,14 @@ class ThreadSize(QDialog):
     def __init__(self, parent, t, internal, u, tool=None):
         super().__init__(parent)
         self.setWindowTitle("Calculate thread dimensions")
-        self.setMinimumWidth(465)
+        self.setMinimumWidth(555)
         self.spec = t
         self.tool = tool
         self.internal = internal
         self.units = u
         self.candidate = None
         layout = QVBoxLayout(self)
+        layout.setSpacing(5)
         side = "ID" if internal else "OD"
         layout.addWidget(
             QLabel(
@@ -88,7 +120,18 @@ class ThreadSize(QDialog):
         )
         self.view = Section(internal)
         layout.addWidget(self.view)
+        self.overlay = Check(
+            f"Show T{tool.number} at final depth · Blue dots at pitch Ø" if tool else ""
+        )
+        self.overlay.setToolTip(
+            "Gold shows the requested thread. Blue shows the mounted insert with taper removed. Root depth drives motion."
+        )
+        self.overlay.setChecked(True)
+        self.overlay.toggled.connect(self.view.toggle_insert)
+        self.overlay.setVisible(tool is not None)
+        layout.addWidget(self.overlay)
         fields = QFormLayout()
+        fields.setVerticalSpacing(4)
         layout.addLayout(fields)
         self.fields = fields
         self.mode = QComboBox()
@@ -129,7 +172,7 @@ class ThreadSize(QDialog):
         self.section_note.setVisible(tool is not None)
         layout.addWidget(self.section_note)
         note = QLabel(
-            "Ideal axial section with taper removed. Verify fit, tolerances, tool profile and gauge data independently."
+            "Gold shows the ideal form with taper removed. Root depth drives motion. Verify fit, tool profile and gauge data independently."
             + (
                 " Use a physical diameter, never nominal pipe size."
                 if t.form == FormType.NPT
@@ -148,6 +191,7 @@ class ThreadSize(QDialog):
         layout.addWidget(box)
         self.mode.currentIndexChanged.connect(self.refresh)
         self.refresh()
+        self.resize(self.minimumWidth(), self.minimumSizeHint().height())
 
     def set_dimension(self, key, value):
         text = "" if value is None else f"{self.units.display(value):.10g}"
@@ -205,10 +249,12 @@ class ThreadSize(QDialog):
         except (ValueError, ArithmeticError) as e:
             self.result_text.setText(str(e))
         self.apply.setEnabled(self.candidate is not None)
-        self.section_note.setText(
-            section_note(self.candidate, self.internal, self.tool, u)
+        self.view.section, note = (
+            section_review(self.candidate, self.internal, self.tool, u)
             if self.candidate and self.tool
-            else ""
+            else (None, "")
         )
+        self.overlay.setEnabled(self.view.section is not None)
+        self.section_note.setText(note)
         self.view.spec = self.candidate
         self.view.update()
