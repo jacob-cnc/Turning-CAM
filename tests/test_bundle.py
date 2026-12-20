@@ -79,3 +79,39 @@ def test_failed_release_is_removed_but_existing_files_survive(tmp_path):
     assert current.resolve() == old and (current / "keep").read_bytes() == b"prior release"
     assert not menu.exists()
     assert set(base.iterdir()) == {current, old}
+
+
+def test_offline_inventory_reads_metadata_and_detects_changed_payload(tmp_path):
+    from io import BytesIO
+
+    root = Path(__file__).resolve().parents[1]
+    inventory = run_path(str(root / "research/kit_inventory.py"))["inventory"]
+    wheel = BytesIO()
+    with ZipFile(wheel, "w") as w:
+        w.writestr("cam-1.dist-info/METADATA", "Name: cam\nVersion: 1\nLicense: Example\n")
+        w.writestr("cam-1.dist-info/licenses/NOTICE", "example")
+        w.writestr("cam/helper", b"\x7fELFtest")
+        w.writestr("cam/__init__.py", "raise AssertionError")
+    payload = wheel.getvalue()
+    name = "cam-1-py3-none-any.whl"
+    prefix = "Turning-CAM-Debian13/"
+    row = f"./{name} --hash=sha256:{sha256(payload).hexdigest()}\n"
+
+    def package(data, extra=False):
+        archive = tmp_path / "kit.zip"
+        with ZipFile(archive, "w") as kit:
+            kit.writestr(prefix + name, data)
+            kit.writestr(prefix + "wheels.txt", row)
+            if extra:
+                kit.writestr(prefix + "extra.whl", data)
+        archive.with_suffix(".zip.sha256").write_text(sha256(archive.read_bytes()).hexdigest())
+        return archive
+
+    entry = inventory(package(payload))["wheels"][name]
+    assert entry["elf"] == ["cam/helper"]
+    assert entry["license_field"] == "Example"
+    assert entry["license_paths"] == ["cam-1.dist-info/licenses/NOTICE"]
+    with pytest.raises(ValueError, match="hash mismatch"):
+        inventory(package(payload + b"changed"))
+    with pytest.raises(ValueError, match="wheel sets differ"):
+        inventory(package(payload, extra=True))

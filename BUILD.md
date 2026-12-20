@@ -525,6 +525,8 @@ From an X11 session run `python3 -I research/rehearse_kit.py dist/Turning-CAM-De
 
 The packager checks the four dependency wheel hashes and includes the unchanged wheels, installer, instructions and hash manifest. Review the hashes when updating dependencies. Distribute the archive checksum separately. On the target, follow [the kit instructions](deploy/debian13/README.md). The install step uses no package index and does not install apt dependencies.
 
+Run `python3 -I research/kit_inventory.py dist/Turning-CAM-Debian13.zip` to record a trusted kit for rights and dependency review. Save the JSON with the build evidence. The script compares the supplied ZIP digest, manifest, wheel hashes and wheel set. It reads package metadata and scans each wheel member for ELF magic without importing it. Allow temporary disk space for the largest wheel. Check the four upstream hashes independently against `deploy/bundle.py`. Review the actual terms, bundled native dependencies, source lineage, notices and system prerequisites separately before distribution.
+
 For compatibility checks, launch from an ordinary desktop terminal with foreign overrides. This must select the kit's own Qt plugins and print a successful journal review with xcb. Check the recorded Qt version, plugin path, Python prefix and source ID. See [Qt plugin deployment](https://doc.qt.io/qt-6/deployment-plugins.html) and [Python virtual environments](https://docs.python.org/3.13/library/venv.html).
 
 ```sh

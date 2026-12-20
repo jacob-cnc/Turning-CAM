@@ -60,6 +60,12 @@ The stock-contact wheel above matched all 60 installed cases against the reconci
 
 The installer previously left a partial release on a failed virtual environment creation. The new test reproduced the orphan and checks that the previous symlink and content survive. Both `tests/test_bundle.py` checks passed. The disposable kit rehearsal verified the directory inventory across a real pip hash rejection and passed the four xcb checks including rollback. This covers handled preparation failures. Interruption or power loss may still require inspection of an incomplete staging directory.
 
+### Debian dependency inventory
+
+[Kit c20273c0](evidence/debian13-kit-c20273c0.json) records all five wheels and 363 ELF files, including helpers without library extensions. The wheel metadata declares Apache-2.0 for cadquery-ocp-novtk and its proxy. PySide6 Essentials and Shiboken declare LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only. The CAM wheel has no license field. The filename scan found no separate matching license or notice paths. The 77 OCP, 284 Qt and 2 Shiboken ELF files include bundled libraries whose terms need separate review. The count excludes Debian system libraries. This inventory cannot establish redistribution rights or completeness of attribution.
+
+Three bundle tests passed, including an extensionless ELF helper, an embedded notice path, a changed payload and an extra unlisted wheel. Follow [the build procedure](BUILD.md#debian-13-offline-kit) to regenerate the inventory from the final candidate. Record any distribution decision separately in the [reuse ledger](REUSE.csv).
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.
