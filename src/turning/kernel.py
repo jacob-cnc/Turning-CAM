@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from math import isfinite, pi
 
+from OCP.Bnd import Bnd_Box
 from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepAlgoAPI import (
@@ -15,6 +16,7 @@ from OCP.BRepAlgoAPI import (
     BRepAlgoAPI_Fuse,
     BRepAlgoAPI_Splitter,
 )
+from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepBuilderAPI import (
     BRepBuilderAPI_MakeEdge,
     BRepBuilderAPI_MakeFace,
@@ -440,6 +442,14 @@ def _boolean(cls, s, others):
         raise GeometryError("Boolean failed")
     alg.SimplifyResult(True, True)
     return valid(alg.Shape())
+
+
+def outer_bounds(section):
+    """Conservative OCCT bounds, including entity tolerances, without display meshes."""
+    box = Bnd_Box()
+    BRepBndLib.Add_s(section, box, False)
+    low, high = box.CornerMin(), box.CornerMax()
+    return low.X(), high.X(), low.Y(), high.Y()
 
 
 def common(a, b):

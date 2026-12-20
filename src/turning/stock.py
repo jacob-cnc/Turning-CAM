@@ -247,28 +247,53 @@ def _ordered(stock, cmd, depth=0):
 
 def _cleared_before_bar(m, c, witness):
     """Prove a chord of the insert swept the entire overlap before the bar."""
-    if c.center is not None or c.a.imag != c.b.imag or c.b.real >= c.a.real:
-        return False
+    # Project onto the dominant axis so all extrema remain cardinal.
+    delta = c.b - c.a
+    if abs(delta.real) >= abs(delta.imag):
+        forward = 1 if delta.real > 0 else -1
+    else:
+        forward = 1j if delta.imag > 0 else -1j
+    across = 1j * forward
     # Inward margin in mm. Never shrink the stock or the actual bar.
     guard = 0.001
-    plane = -m.holder.support(-1) - 2 * guard
+    plane = m.holder.support(forward) + 2 * guard
     try:
-        points = [p for e in k.boundary(witness) for p in k.curve_extrema(e)]
+        points = [p - c.a for e in k.boundary(witness) for p in k.curve_extrema(e)]
         if not points or not all(
-            c.b.real + plane + guard <= p.real <= c.a.real + plane - guard for p in points
+            plane + guard <= dot(p, forward) <= dot(delta, forward) + plane - guard for p in points
         ):
             return False
-        radii = [p.imag - c.a.imag for p in points]
+        stations = [dot(p, across) for p in points]
+        # For any continuous translation the leading plane must cross a
+        # witness point before the holder can reach it. Include the entire
+        # transverse excursion, even when an arc reverses direction.
+        drift = [dot(p - c.a, across) for p in k.curve_extrema(c)]
+        if c.center is not None:
+            drift.append(dot(c.point(1) - c.a, across))
         insert = m.insert.at(0j)
         # Convexity puts the full rectangle inside the insert. Each stock
         # point crosses its middle plane strictly ahead of the holder.
         return all(
-            k.location(insert, complex(z, r)) == "inside"
-            for z in (plane - guard, plane + guard)
-            for r in (min(radii) - guard, max(radii) + guard)
+            k.location(insert, along * forward + offset * across) == "inside"
+            for along in (plane - guard, plane + guard)
+            for offset in (min(stations) - max(drift) - guard, max(stations) - min(drift) + guard)
         )
     except (k.GeometryError, RuntimeError):
         return False
+
+
+def _possible_walls(bounds, points, body):
+    """Broad phase only. A near touch always gets the full sweep and Boolean."""
+    z0, z1, r0, r1 = bounds
+    margin = 0.001
+    if (
+        min(p.real for p in points) - body.support(-1) > z1 + margin
+        or max(p.real for p in points) + body.support(1) < z0 - margin
+    ):
+        return False, False
+    low = min(p.imag for p in points) - body.support(-1j) - margin
+    high = max(p.imag for p in points) + body.support(1j) + margin
+    return low <= r1 and high >= r0, low <= -r0 and high >= -r1
 
 
 def _cut_segment(stock, cmd, depth):
@@ -314,9 +339,14 @@ def _cut_segment(stock, cmd, depth):
         if k.faces(leak):
             raise Rejected("Drill exceeds selected section", leak, c)
         return k.subtract(stock, sw)
-    sw = sweep(m.insert, c)
-    hit = k.common(stock, sw)
-    cut = bool(k.faces(hit))
+    bounds = k.outer_bounds(stock)
+    points = tuple(k.curve_extrema(c))
+    if c.center is not None:
+        points += (c.point(1),)
+    near, far = _possible_walls(bounds, points, m.insert)
+    sw = sweep(m.insert, c) if near or far else None
+    hit = k.common(stock, sw) if near else None
+    cut = near and bool(k.faces(hit))
     if cut:
         if cmd.allowed is None:
             raise Rejected("Travel intersects material", hit, c)
@@ -329,11 +359,14 @@ def _cut_segment(stock, cmd, depth):
 
     issue = None
     if m.holder:
-        bar = sweep(m.holder, c)
-        for obstacle in (stock, k.mirrored(stock)):
-            witness = k.common(obstacle, bar)
+        walls = _possible_walls(bounds, points, m.holder)
+        bar = sweep(m.holder, c) if any(walls) else None
+        for opposite_wall, possible in enumerate(walls):
+            if not possible:
+                continue
+            witness = k.common(k.mirrored(stock) if opposite_wall else stock, bar)
             if k.faces(witness):
-                if cut and obstacle is stock and _cleared_before_bar(m, c, witness):
+                if cut and not opposite_wall and _cleared_before_bar(m, c, witness):
                     continue
                 issue = Rejected("Bar reaches material", witness, c)
                 break
@@ -341,10 +374,8 @@ def _cut_segment(stock, cmd, depth):
     # opposite-wall projection on the positive side at that same instant.
     # Only the traveled interval matters. Using the whole parent circle
     # makes two equivalent near-axis passes disagree about reflected contact.
-    low = min(p.imag for p in k.curve_extrema(c))
-    if c.center is not None:
-        low = min(low, c.point(1).imag)
-    if low + min(v.imag for v in m.insert.core) < -k.EPS:
+    low = min(p.imag for p in points)
+    if far and low + min(v.imag for v in m.insert.core) < -k.EPS:
         opposite = k.common(k.mirrored(stock), sw)
         if k.faces(opposite):
             issue = Rejected("Unresolved opposite-wall contact", opposite, c)

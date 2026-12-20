@@ -3751,3 +3751,33 @@ def test_revised_profile_rechecks_fixed_moves(desktop):
     assert rejected.value.diagnostic.witness is not None
     assert w.job == fixed
     w.close()
+
+
+def test_recover_rejected_cut(desktop, monkeypatch):
+    from turning.stock import Diagnostic
+
+    app, _ = desktop
+    job = app.journal()
+    w = app.Window(job)
+    op = job.operations[0]
+    panel = w.inspection
+    opened = []
+
+    def cancel(d):
+        opened.append(d.pages.tabText(d.pages.currentIndex()))
+        return 0
+
+    monkeypatch.setattr(app.Editor, "exec", cancel)
+    for stage, title in (("x-1", "Rough"), ("finish-1", "Finish")):
+        panel.rejected(
+            job,
+            Diagnostic("Contact", operation=op.id, tool=op.rough.tool, stage=f"{op.id}/{stage}"),
+        )
+        panel.edit_path.click()
+        assert opened[-1] == title
+        panel.edit_tool.click()
+        assert "tool" in opened[-1].lower()
+        assert w.job is job and panel.failure
+    panel.reset()
+    assert panel.edit_path.isHidden() and panel.edit_tool.isHidden()
+    w.close()

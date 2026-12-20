@@ -1,6 +1,7 @@
 """Read-only measurements of the actual residual at an operation boundary."""
 
 from dataclasses import dataclass
+from math import pi
 
 from . import kernel as k
 from .domain import Family, Role
@@ -15,12 +16,23 @@ def bounds(shape):
     return min(z), max(z), min(r), max(r)
 
 
+def area_text(value):
+    """Use shop-friendly decimals without rounding a small remnant to zero."""
+    if 0 < value < 1e-8:
+        return "<0.00000001"
+    return f"{value:.8f}".rstrip("0").rstrip(".")
+
+
 def extent_text(shape, units):
     if not k.faces(shape):
         return ""
     z0, z1, r0, r1 = bounds(shape)
-    d = units.display
-    return f"Section bounds · XØ {d(2 * r0):.8g} to {d(2 * r1):.8g}   Z {d(z0):.8g} to {d(z1):.8g} {units.value}"
+
+    def d(mm):
+        value = round(units.display(mm), 8)
+        return f"{value:.8f}".rstrip("0").rstrip(".") if value else "0"
+
+    return f"Section bounds · XØ {d(2 * r0)} to {d(2 * r1)}   Z {d(z0)} to {d(z1)} {units.value}"
 
 
 @dataclass(frozen=True)
@@ -31,9 +43,13 @@ class Section:
     opening: int = 0
     opposite: float = 0.0
     contacts: tuple[tuple[str, float], ...] | None = ()
+    nose: float = 0
+    corner: complex | None = None
 
     def label(self, index, u):
-        text = f"Section {index} · {k.area(self.shape) / u.mm(1) ** 2:.8g} {u.value}²"
+        text = f"Section {index} · {area_text(k.area(self.shape) / u.mm(1) ** 2)} {u.value}²"
+        if self.corner is not None:
+            text = f"Section {index} · Shoulder Z {u.display(self.corner.real):.8g} · Nose R{u.display(self.nose):.6g} {u.value}"
         if self.opening:
             text += f" · Opening {self.opening}"
         return text
@@ -46,7 +62,15 @@ class Section:
             details = [f"{name} ({u.display(length):.6g} {u.value})" for name, length in contacts]
             if len(contacts) < len(self.contacts):
                 details.append(f"+{len(self.contacts) - len(contacts)} more in Setup")
-            return "Stock contact length along selected finish edges · " + ", ".join(details)
+            message = "Stock contact length along selected finish edges · " + ", ".join(details)
+            if self.corner is not None:
+                d = u.display
+                return (
+                    f"Shoulder XØ {d(2 * self.corner.imag):.8g} Z {d(self.corner.real):.8g} · "
+                    f"Stock consistent with finish tool nose R{d(self.nose):.6g} {u.value}. "
+                    "Check the required corner.\n" + message
+                )
+            return message
         if not self.direction:
             return ""
         extra = ""
@@ -85,6 +109,34 @@ def contacts(curves, shape):
         return None
 
 
+def _nose_corner(shape, contact, nose):
+    """Recognize a quarter-circle tangent to both contacted sides of a square corner."""
+    tol = min(0.0001, nose * 0.001)
+    if not contact or len(contact) != 2 or nose <= k.EPS:
+        return None
+    if any(abs(length - nose) > tol for _, length in contact):
+        return None
+    edges = k.boundary(shape)
+    arcs = [e for e in edges if e.center is not None]
+    if len(edges) != 3 or len(arcs) != 1:
+        return None
+    arc = arcs[0]
+    if abs(abs(arc.sweep) - pi / 2) > 1e-6 or abs(abs(arc.a - arc.center) - nose) > tol:
+        return None
+    # The square corner must be the fourth point of the bounding square,
+    # not the arc centre as it would be for a solid quarter disk.
+    corner = arc.a + arc.b - arc.center
+    for edge in edges:
+        if edge.center is not None:
+            continue
+        if min(abs(edge.a - corner), abs(edge.b - corner)) > tol:
+            return None
+        delta = edge.b - edge.a
+        if min(abs(delta.real), abs(delta.imag)) > tol or abs(edge.length - nose) > tol:
+            return None
+    return corner
+
+
 def sections(job, op, residual):
     """Measure maximum overhang in physical station units, independent of nose size.
 
@@ -95,7 +147,9 @@ def sections(job, op, residual):
     if not shapes:
         return ()
     curves = ()
+    nose = 0
     if op.family == Family.PROFILE and op.finish:
+        nose = next((t.nose for t in job.tools if t.number == op.finish.tool), 0)
         profile = next(p for p in job.profiles if p.id == op.profile)
         try:
             curves = tuple(finish_curves(profile, op))
@@ -126,7 +180,9 @@ def sections(job, op, residual):
     for shape in shapes:
         z0, z1, r0, r1 = bounds(shape)
         lo, hi = (r0, r1) if op.face else (z0, z1)
-        piece = Section(shape, contacts=contacts(curves, shape))
+        contact = contacts(curves, shape)
+        corner = _nose_corner(shape, contact, nose)
+        piece = Section(shape, contacts=contact, nose=nose, corner=corner)
         for index, (a, b, left, right) in enumerate(windows, 1):
             if lo < a - k.EPS or hi > b + k.EPS:
                 continue

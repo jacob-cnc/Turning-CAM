@@ -11,13 +11,16 @@ disk = mount(bushing().tools[0])
 block = k.box(-10, 0, 0, 10)
 
 
-def test_axial_bar_clearance_matches_subdivision(monkeypatch):
+@pytest.mark.parametrize("radial", [False, True])
+def test_bar_clearance_matches_subdivision(monkeypatch, radial):
     from turning import stock
     from turning.accuracy import boundary_bound
 
-    tool = replace(disk, holder=Body((0.2 + 0j,), 0.2))
-    cmd = Command(k.Curve(2 + 6j, -12 + 6j), tool, block)
-    state = StockState(block)
+    tool = replace(disk, holder=Body((-0.2j if radial else 0.2 + 0j,), 0.2))
+    line = k.Curve(-5 + 1j, -5 + 15j) if radial else k.Curve(2 + 6j, -12 + 6j)
+    material = k.box(-10, 3, 0, 13) if radial else block
+    cmd = Command(line, tool, material)
+    state = StockState(material)
     depths = []
     segment = stock._cut_segment
 
@@ -213,3 +216,21 @@ def test_empty_removal_requires_unchanged_stock(monkeypatch):
     cut = s.apply([Command(path, disk, block)])
     assert any(x is block and y is cut.shape for x, y in calls)
     assert k.area(cut.history[-1].removed) == pytest.approx(8)
+
+
+def test_bar_proof_includes_full_arc_excursion():
+    from turning.stock import _cleared_before_bar
+
+    tool = replace(disk, holder=Body((0.2 + 0j,), 0.2))
+    witness = k.box(-1, 5.95, 1, 6.05)
+    shallow = k.Curve.arc(2 + 6j, -2 + 6j, -20j)
+    deep = k.Curve.arc(2 + 6j, -2 + 6j, 5j)
+    assert _cleared_before_bar(tool, shallow, witness)
+    assert not _cleared_before_bar(tool, deep, witness)
+
+
+def test_bar_alone_can_hit_opposite_wall_in_air():
+    material = k.box(-10, 5, 0, 10)
+    tool = replace(disk, holder=Body((0.2 - 8j,), 0.2))
+    with pytest.raises(Rejected, match="Bar"):
+        StockState(material).apply([Command(k.Curve(2 + 2j, -3 + 2j), tool, None)])

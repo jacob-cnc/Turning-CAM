@@ -7,8 +7,8 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBox
 from .. import kernel as k
 from ..center import axial_depths
 from ..domain import Family
+from ..remaining import area_text, extent_text, sections
 from ..remaining import changes as stock_changes
-from ..remaining import extent_text, sections
 from ..stock import side_contact
 from .scene import Preview, path, section, xy
 
@@ -23,6 +23,10 @@ class Inspection(QWidget):
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         row.addWidget(self.choice, 1)
+        self.edit_path = QPushButton("Edit toolpath…")
+        self.edit_tool = QPushButton()
+        row.addWidget(self.edit_path)
+        row.addWidget(self.edit_tool)
         self.review_positions = QPushButton("Review tool changes…")
         row.addWidget(self.review_positions)
         self.zoom = QPushButton("Focus area")
@@ -58,6 +62,9 @@ class Inspection(QWidget):
         self.changes = {}
         self.failure = None
         self.review_positions.hide()
+        self.edit_path.hide()
+        self.edit_tool.hide()
+        self.recovery_page = ""
         self.records = {}
         self.clear_sections()
         self.detail = None
@@ -91,9 +98,9 @@ class Inspection(QWidget):
                 filter(
                     None,
                     (
-                        piece.label(index, u),
-                        extent_text(piece.shape, u),
                         piece.note(u, compact=True),
+                        extent_text(piece.shape, u),
+                        piece.label(index, u),
                     ),
                 )
             )
@@ -111,7 +118,12 @@ class Inspection(QWidget):
             return
         self.clear_sections()
         key = self.choice.itemData(index)
-        if key is None and self.failure is not None:
+        rejected = key is None and self.failure is not None
+        self.edit_path.setVisible(rejected and self.failure.operation in self.operations)
+        self.edit_tool.setVisible(
+            rejected and any(t.number == self.failure.tool for t in self.job.tools)
+        )
+        if rejected:
             self.view.scene().clear()
             self.show_failure(self.job, self.failure)
             return
@@ -169,19 +181,23 @@ class Inspection(QWidget):
             if present
             else "No remaining section detected in this target at kernel resolution."
         )
+        extent = extent_text(residual, u) if present else ""
         if present:
-            description += "\n" + extent_text(residual, u)
+            description += "\n" + extent
         self.parts = sections(self.job, self.operations[key], residual)
         beyond = [p for p in self.parts if p.direction]
         if len(self.parts) == 1 and not beyond and (note := self.parts[0].note(u, compact=True)):
-            description += "\n" + note
+            description = (
+                note + "\n" + (extent if self.parts[0].corner is not None else description)
+            )
         if beyond:
             if len(beyond) == 1:
                 description += "\n" + beyond[0].note(u)
             else:
                 depth = u.display(max(p.reach for p in beyond))
                 description += f"\n{len(beyond)} sections extend up to {depth:.8g} {u.value} beyond an opening. Check undercut access."
-        self.total_text = f"At toolpath end · {area:.8g} {u.value}² remaining\n" + description
+        summary = f"At toolpath end · {area_text(area)} {u.value}² remaining"
+        self.total_text = description + "\n" + summary
         self.info.setText(self.total_text)
         if len(self.parts) > 1:
             with QSignalBlocker(self.section):
@@ -293,6 +309,18 @@ class Inspection(QWidget):
         self.review_positions.setVisible(getattr(error, "change_keys", None) is not None)
         self.add_records(job, error.completed)
         op = next((o for o in job.operations if o.id == error.operation), None)
+        self.edit_tool.setText(f"Review T{error.tool}…")
+        stage = error.stage.removeprefix(error.operation + "/")
+        if op and op.family == Family.PROFILE:
+            if stage.startswith(("finish", "spring", "face-finish")):
+                self.recovery_page = "Finish"
+            elif stage.startswith(("rough", "z-", "x-", "contour-", "cleanup", "face-rough")):
+                self.recovery_page = "Rough"
+        self.edit_path.setText(
+            {"Rough": "Edit roughing…", "Finish": "Edit finishing…"}.get(
+                self.recovery_page, "Edit toolpath…"
+            )
+        )
         title = op.name if op else "Plan"
         if error.tool is not None:
             title += f"   ·   T{error.tool}   ·   {error.stage.removeprefix(error.operation + '/')}   ·   {error.movement}"
@@ -345,6 +373,10 @@ class Inspection(QWidget):
                         usable = k.Curve(nose, nose + limit.direction * limit.usable)
                         self.view.draw(path([usable]), "#56e3d2", 3, z=7)
                     message += f" Contact on this segment reaches {units.display(reach):.6g} {units.value}."
+                    if reach > limit.usable + k.EPS:
+                        message += (
+                            f" Over by {units.display(reach - limit.usable):.5g} {units.value}."
+                        )
                     legend = (
                         "Teal usable · Pink noncutting"
                         if limit.usable > k.EPS
@@ -353,7 +385,7 @@ class Inspection(QWidget):
                     lines.append(f"Edge at farthest contact on this segment · {legend}")
                 else:
                     lines.append("Pink marks the noncutting section at segment start.")
-                lines.append(message)
+                lines.insert(1, message)
                 lines.append(
                     "Verify the measured length and mount, or review the cut and tool choice."
                 )

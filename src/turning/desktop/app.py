@@ -382,6 +382,8 @@ class Window(QMainWindow):
         self.tabs.addTab(self.sheet, "Setup")
         self.tabs.addTab(self.inspection, "Inspect")
         self.inspection.review_positions.clicked.connect(self.review_positions)
+        self.inspection.edit_path.clicked.connect(lambda: self.recover_cut("operations"))
+        self.inspection.edit_tool.clicked.connect(lambda: self.recover_cut("tools"))
         self.tabs.addTab(self.guide, "Info/Help")
         self.tabs.currentChanged.connect(self.follow_source)
         self.tabs.currentChanged.connect(self.editor_focus)
@@ -859,6 +861,31 @@ class Window(QMainWindow):
             self.revise(dlg.result_job)
             self.tabs.setCurrentIndex(0)
             self.statusBar().showMessage("Positions updated. Generate to check the tool changes.")
+
+    def recover_cut(self, group):
+        panel = self.inspection
+        failure = panel.failure
+        if failure is None or panel.job is not self.job or panel.choice.currentData() is not None:
+            return
+        for i, obj in enumerate(getattr(self.job, group)):
+            if group == "tools":
+                if obj.number != failure.tool:
+                    continue
+            elif obj.id != failure.operation:
+                continue
+            dlg = Editor(self, self.job, group, i)
+            if group == "operations" and panel.recovery_page:
+                for page in range(dlg.pages.count()):
+                    if dlg.pages.tabText(page) == panel.recovery_page and dlg.pages.isTabVisible(
+                        page
+                    ):
+                        dlg.pages.setCurrentIndex(page)
+                        break
+            if dlg.exec() and panel.job is self.job and dlg.result_job != self.job:
+                self.revise(dlg.result_job)
+                root = self.tree.topLevelItem(1 if group == "tools" else 3)
+                self.tree.setCurrentItem(root.child(i))
+            return
 
     def edit(self, *args):
         item = self.tree.currentItem()

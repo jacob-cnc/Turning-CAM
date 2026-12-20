@@ -2,6 +2,16 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Routine cuts and Inspect recovery
+
+Windows Python 3.13.18, installed stock engine from `574402cc`, unchanged in desktop `b70280e7`. Compared against the previous installed stock implementation from `9567d0c4` on the same runtime, alternating the segment calculation during generation and decoded replay. Eight jobs covered axial, contour, radial and pecked boring, a faced OD, a stepped bushing, a blended bore and a profiled groove. All listings matched byte for byte. Across 557 move endpoints the largest measured two-way boundary bound was below 0.000001 mm. The 0.001 mm gate is unchanged.
+
+Example combined planning and replay times in seconds were 6.13 → 1.81 for radial roughing, 3.08 → 1.43 for contour roughing and 0.78 → 0.73 for the simple OD. Timing varies with host load. One blended bore run slowed from 3.47 to 3.80 s, then improved on two reversed-order repeats. These are observations, not timing gates.
+
+- The insert and bar each have conservative bounds against each wall. Only separated boxes skip a sweep. For bar overlaps on the working side, project along the dominant axis and include the entire transverse range of the motion, including arc extrema, in the insert clearance proof. Keep subdivision when uncertain. See `tests/test_stock.py`.
+- Inspect offers the affected toolpath and tool when identified. A native desktop check canceled tool review without changing zoom, then changed the rejected radial pass count in Rough and regenerated successfully. Saving remains separate.
+- The shoulder explanation requires two selected surface contacts and a matching quarter-circle with the correct square corner and finish radius. The amber section stays visible. See `tests/test_remaining.py` and `tests/test_desktop.py`.
+
 ## Axial boring bar clearance
 
 Windows Python 3.13.18 installed source `9567d0c4` generated and replayed a straight bore with entrance blends and a shoulder in 1.91 s versus 14.77 s with subdivision forced on the same installation. This is a single local comparison, not a performance threshold. Posted text matched exactly. All 26 move boundaries matched within 0.001 mm with equal section areas.

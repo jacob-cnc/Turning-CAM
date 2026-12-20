@@ -105,3 +105,17 @@ def test_contacts_at_divider_exclude_neighbor_and_point_only_contact():
     assert dict(piece.contacts) == pytest.approx({"J→D": 6.35, "D→E": 1.5875})
     (piece,) = sections(j, op, region.section)
     assert dict(piece.contacts) == pytest.approx({"J→D": 6.35, "D→E": 1.5875})
+
+
+def test_finish_nose_note_matches_shape_and_selected_edges():
+    from turning.examples import journal
+
+    job = journal()
+    op = job.operations[0]
+    residual = generate(job).residuals[0][1]
+    (piece,) = sections(job, op, residual)
+    assert "Shoulder XØ 0.25 Z -0.5" in piece.note(Units.IN)
+    assert "nose R0.8 mm" in piece.note(Units.MM)
+    changed = replace(job, tools=(replace(job.tools[0], nose=0.4),))
+    assert sections(changed, op, residual)[0].corner is None
+    assert sections(job, replace(op, finish_edges=("D",)), residual)[0].corner is None
