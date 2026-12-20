@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 from dataclasses import replace
 
 import pytest
@@ -17,6 +19,32 @@ def test_roundtrip(tmp_path, fixture, units):
     assert loads(path.read_text(encoding="utf-8")) == job
     assert dumps(loads(dumps(job))) == dumps(job)
     assert replace(job, units=Units.MM).stock == fixture().stock
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permissions")
+@pytest.mark.parametrize("mode", [0o640, 0o664])
+def test_project_replacement_preserves_permissions(tmp_path, mode):
+    path = tmp_path / "project.json"
+    digest = save(path, journal())
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    path.chmod(mode)
+    revised = replace(journal(), name="Revised")
+    save(path, revised, expected=digest)
+    assert loads(path.read_text(encoding="utf8")) == revised
+    assert stat.S_IMODE(path.stat().st_mode) == mode
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symbolic links")
+def test_project_replacement_refuses_link(tmp_path):
+    target = tmp_path / "project.json"
+    digest = save(target, journal())
+    original = target.read_bytes()
+    link = tmp_path / "alias.json"
+    link.symlink_to(target.name)
+    for expected in (None, digest):
+        with pytest.raises(ValueError, match="symbolic link"):
+            save(link, bushing(), expected=expected)
+        assert link.is_symlink() and target.read_bytes() == original
 
 
 def test_dimensions():

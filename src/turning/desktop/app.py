@@ -991,12 +991,16 @@ class Window(QMainWindow):
                     self.job, self.snapshot, setup_only=selected == setup_filter
                 )
                 raw = content.encode("utf-8")
+                # QSaveFile follows links and can replace the linked project itself.
+                if file.is_symlink():
+                    raise ValueError("Review path is a symbolic link. Choose another name.")
                 out = QSaveFile(str(file))
-                if (
-                    not out.open(QIODevice.OpenModeFlag.WriteOnly)
-                    or out.write(raw) != len(raw)
-                    or not out.commit()
-                ):
+                if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
+                    raise OSError(out.errorString())
+                if file.is_symlink():
+                    out.cancelWriting()
+                    raise ValueError("Review path became a symbolic link. Choose another name.")
+                if not out.commit():
                     raise OSError(out.errorString())
                 self.statusBar().showMessage(f"Saved {file.name} · {self.review_status()}", 10000)
             except (ValueError, OSError) as exc:
