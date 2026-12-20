@@ -91,7 +91,9 @@ def test_same_t_no_interstage_swap_and_detach_replans():
     d = draft(r)
     assert d.text.count(" M6") == 1
     fixed = detach(job, r, 0)
-    assert sum(len(o.moves) - 1 for o in fixed.operations) == 33
+    count = sum(s.stop - s.first for s in r.strokes if not s.transfer)
+    assert sum(len(o.moves) - 1 for o in fixed.operations) == count
+    assert any(h.command.label == "diagonal retract" for h in r.stock.history)
     new = draft(generate(fixed))
     assert [x[1:] for x in decode(d.text)] == [x[1:] for x in decode(new.text)]
 

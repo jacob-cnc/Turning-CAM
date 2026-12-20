@@ -60,7 +60,7 @@ def test_divided_journal():
         generate(replace(j, operations=(replace(face, zones=(a, b)), replace(land, zones=(c,)))))
 
 
-def test_counterbore_x_passes_share_front_position():
+def test_counterbore_x_passes_link_at_pilot_clearance():
     from turning.replay import replay
 
     result = generate(case(2, 12, Strategy.X, 2))
@@ -70,8 +70,75 @@ def test_counterbore_x_passes_share_front_position():
     for left, right in pairwise(passes):
         end = h[left.stop - 1].command
         start = h[right.first].command
-        assert end.label == "return" and start.label == "approach"
+        assert end.label == "withdraw" and start.label == "link"
         assert end.path.b == start.path.a
-        assert end.path.a.imag == end.path.b.imag == start.path.b.imag > 0
-        assert end.path.b.real > result.job.stock.front
+        assert start.path.a.imag == start.path.b.imag > 0
+        assert start.path.b.real < start.path.a.real < result.job.stock.front
+        assert start.allowed is None and not start.feed_motion
+        assert not k.faces(h[right.first].removed)
+    for s in passes:
+        (off,) = [r for r in h[s.first : s.stop] if r.command.label == "diagonal retract"]
+        delta = off.command.path.b - off.command.path.a
+        assert delta.real == pytest.approx(-delta.imag)
+        assert delta.real == pytest.approx(result.job.clearance.cushion)
+        assert off.command.feed_motion and off.command.allowed is None and not k.faces(off.removed)
+    assert h[passes[-1].stop - 1].command.path.b.real > result.job.stock.front
     assert replay(result, draft(result)).difference_mm2 == 0
+
+
+@pytest.mark.parametrize("inside", [False, True])
+def test_local_x_link_with_peck_replays_and_keeps_all_material_cuts(inside, monkeypatch):
+    from turning import profile_links
+    from turning.accuracy import boundary_bound
+    from turning.replay import replay
+
+    job = case(2, 12, Strategy.X, 2) if inside else journal()
+    op = replace(job.operations[0], strategy=Strategy.X, rough_peck=1.0)
+    job = replace(job, operations=(op,))
+    r = generate(job)
+    listing = draft(r)
+    assert "G4 P" in listing.text and "(Link to next pass)" in listing.text
+    assert replay(r, listing).max_boundary_bound_mm < 0.0005
+    for h in r.stock.history:
+        if h.command.label == "diagonal retract":
+            delta = h.command.path.b - h.command.path.a
+            assert delta.real > 0
+            assert delta.real == pytest.approx((-1 if inside else 1) * delta.imag)
+    monkeypatch.setattr(profile_links, "refine", lambda *_: None)
+    before = generate(job)
+
+    def productive(plan):
+        return [
+            (h.command.path, h.command.dwell)
+            for h in plan.stock.history
+            if k.faces(h.removed) or h.command.dwell
+        ]
+
+    assert productive(r) == productive(before)
+    assert boundary_bound(before.stock.shape, r.stock.shape) < 1e-7
+
+    def rapid(plan):
+        return sum(h.command.path.length for h in plan.stock.history if not h.command.feed_motion)
+
+    assert rapid(r) < rapid(before)
+
+
+def test_link_candidate_failure_keeps_original_path(monkeypatch):
+    from turning import profile_links
+    from turning.stock import StockState
+
+    job = case(2, 12, Strategy.X, 2)
+    original = StockState.apply
+    tried = set()
+
+    def reject(self, commands):
+        if commands[0].label in ("diagonal retract", "link"):
+            tried.add(commands[0].label)
+            raise Rejected("Test obstruction")
+        return original(self, commands)
+
+    monkeypatch.setattr(StockState, "apply", reject)
+    result = generate(job)
+    assert tried == {"diagonal retract", "link"}
+    monkeypatch.setattr(profile_links, "refine", lambda *_: None)
+    assert draft(result) == draft(generate(job))

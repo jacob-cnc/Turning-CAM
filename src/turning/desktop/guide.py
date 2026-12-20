@@ -344,6 +344,12 @@ Toolpaths and the two divisions in Geometry. Compare Z, X and contour cuts. Insp
 along each division where finishing ends at the wall vertex. A division limits permission and
 does not add a finish edge.</p>
 
+<p><b>Shoulder retracts.</b> A clear radial return can start with a short 45° feed away
+from the shoulder. X shows twice the radial distance. Adjacent X roughing passes can link
+along Z at the same clearance diameter without returning to the front. These alternatives
+must clear the remaining stock, insert and modeled bar. A radial shoulder cut that still removes
+material stays at feed. Review the final return before cleanup or a tool change.</p>
+
 <p><b>Peck roughing.</b> On Rough, check Peck length for optional chip breaking. Start with
 0.250 in or 6.35 mm. The interval follows physical tool travel along the primary rough feed,
 including the initial feed clearance. X travel uses radius distance. Contours carry distance

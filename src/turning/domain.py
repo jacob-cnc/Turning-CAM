@@ -226,6 +226,7 @@ class Motion:
     center: Point | None = None
     clockwise: bool = False
     air_only: bool = False  # feed without cutting permission
+    chip_pause: bool = False  # stationary after this feed, timed from programmed RPM
 
 
 class Event(StrEnum):

@@ -65,6 +65,8 @@ def motion_note(cmd):
         "park": "Park tool",
         "approach": "Approach",
         "withdraw": "Retract",
+        "diagonal retract": "Diagonal retract at feed",
+        "link": "Link to next pass",
         "return": "Retract",
         "feed return": "Retract at feed",
         "chip break": "Break chip",

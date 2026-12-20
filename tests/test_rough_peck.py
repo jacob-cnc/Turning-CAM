@@ -63,3 +63,25 @@ def test_peck_stock_time_and_program(strategy):
         assert listing.text.splitlines()[listing.motion_lines[i]] == "G4 P1.25 (Chip break)"
     with pytest.raises(ValueError, match="Chip break"):
         verify(r, replace(listing, text=listing.text.replace("G4 P1.25", "G4 P1", 1)))
+
+
+def test_detach_keeps_peck_stations_and_air_permissions():
+    from turning.manual import detach
+    from turning.post import decode
+
+    j = journal()
+    job = replace(j, operations=(replace(j.operations[0], rough_peck=3.5),))
+    plan = generate(job)
+    fixed = loads(dumps(detach(job, plan, 0)))
+    assert any(m.chip_pause for op in fixed.operations for m in op.moves)
+    regenerated = generate(fixed)
+    a, b = draft(plan), draft(regenerated)
+
+    def pauses(result):
+        return [
+            (r.command.path.b, r.command.dwell) for r in result.stock.history if r.command.dwell
+        ]
+
+    assert pauses(plan) == pauses(regenerated)
+    assert [row[1:] for row in decode(a.text)] == [row[1:] for row in decode(b.text)]
+    assert replay(regenerated, b).max_boundary_bound_mm < 0.0005

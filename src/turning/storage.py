@@ -62,7 +62,7 @@ def _convert(t, v, where, reading):
                     **v,
                 }
             if t is Motion and type(v) is dict:
-                v = {"air_only": False, **v}
+                v = {"air_only": False, "chip_pause": False, **v}
             if t is Operation and type(v) is dict:
                 v = {
                     "rough_peck": 0,
@@ -82,6 +82,8 @@ def _convert(t, v, where, reading):
         if not reading and t is Tool and v.first_cut_min is None and v.first_cut_max is None:
             values.pop("first_cut_min")
             values.pop("first_cut_max")
+        if not reading and t is Motion and not v.chip_pause:
+            values.pop("chip_pause")
         if not reading and t is Operation and not v.rough_peck:
             values.pop("rough_peck")
         if not reading and t is Vertex and v.corner is None:

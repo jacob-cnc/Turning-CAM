@@ -31,13 +31,15 @@ def quick(builder, op, profile):
     if len(op.moves) < 2:
         raise Rejected("Enter start and at least one move")
     start = op.moves[0]
-    if start.rapid or start.center or start.clockwise or start.air_only:
+    if start.rapid or start.center or start.clockwise or start.air_only or start.chip_pause:
         raise Rejected("First Quick Move row must be a start point")
     cur = start.end.zx
     commands = []
     zone = resolve(profile).select(op.zones)
     for step in op.moves[1:]:
         end = step.end.zx
+        if step.rapid and step.chip_pause:
+            raise Rejected("A chip pause must follow a feed")
         if step.rapid and (step.center or step.air_only) or step.clockwise and not step.center:
             raise Rejected("Review explicit arc")
         path = (
@@ -51,6 +53,7 @@ def quick(builder, op, profile):
                 m,
                 None if step.rapid or step.air_only else zone,
                 "feed return" if step.air_only else "quick",
+                dwell=150.0 / setting.rpm if step.chip_pause else 0.0,
             )
         )
         cur = end
@@ -99,6 +102,7 @@ def detach(job, result, index):
                         point(path.center) if path.center is not None else None,
                         path.sweep < 0,
                         cmd.feed_motion and cmd.allowed is None,
+                        bool(cmd.dwell),
                     )
                 )
         replacements.append(

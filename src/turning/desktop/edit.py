@@ -1371,7 +1371,9 @@ class Editor(QDialog):
                 if move.rapid:
                     return "G0"
                 mode = ("G2" if move.clockwise else "G3") if move.center else "G1"
-                return mode + (" air" if move.air_only else "")
+                return (
+                    mode + (" air" if move.air_only else "") + (" peck" if move.chip_pause else "")
+                )
 
             moves, get_moves = table(
                 ["Mode", "X Ø", "Z", "Center X Ø", "Center Z"],
@@ -1391,7 +1393,7 @@ class Editor(QDialog):
             moves.insertWidget(
                 0,
                 QLabel(
-                    "Tool control points. Start, G0, G1, G2 or G3. Absolute centers.\nAppend air to require clear feed travel (e.g. G1 air)."
+                    "Tool control points. Start, G0, G1, G2 or G3. Absolute centers.\nAppend air for clear feed travel (G1 air) or peck for a 2½-turn pause (G1 peck)."
                 ),
             )
             page("Quick Moves", moves)
@@ -1748,9 +1750,11 @@ class Editor(QDialog):
                 if d["family"] == Family.QUICK:
                     path = []
                     for i, (mode, _x, _zz, _cx, _cz) in enumerate(get_moves()):
+                        pause = mode.endswith(" peck")
+                        mode = mode.removesuffix(" peck")
                         air = mode.endswith(" air")
                         mode = mode.removesuffix(" air")
-                        if (air and mode not in ("G1", "G2", "G3")) or mode not in (
+                        if ((air or pause) and mode not in ("G1", "G2", "G3")) or mode not in (
                             ("G0", "G1", "G2", "G3") if i else ("Start",)
                         ):
                             raise ValueError("Invalid Quick Move")
@@ -1764,6 +1768,7 @@ class Editor(QDialog):
                                 center,
                                 mode == "G2",
                                 air,
+                                pause,
                             )
                         )
                     d["moves"] = tuple(path)

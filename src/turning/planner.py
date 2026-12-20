@@ -680,6 +680,10 @@ def _plan(job, progress, previous, retain):
         event_count = len(b.events)
         try:
             _operation(b, op, profiles)
+            if op.family == Family.PROFILE:
+                from .profile_links import refine
+
+                refine(b, op, first)
         except Rejected as error:
             error.describe(operation=op.id)
             if error.diagnostic.stock is None:
