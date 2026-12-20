@@ -166,8 +166,7 @@ class EditTab(QWidget):
         self.file = None
         self.digest = None
         self.generated = True
-        self.crlf = False
-        self.bom = False
+        self.saved_bytes = None
         self.draft = ""
         layout = QVBoxLayout(self)
         bar = QHBoxLayout()
@@ -270,8 +269,7 @@ class EditTab(QWidget):
     def load(self, content, file=None, raw=None, generated=False):
         self.file = file
         self.digest = sha256(raw).hexdigest() if raw is not None else None
-        self.bom = bool(raw and raw.startswith(b"\xef\xbb\xbf"))
-        self.crlf = bool(raw and b"\r\n" in raw)
+        self.saved_bytes = raw
         self.text.setPlainText(content)
         self.text.document().setModified(False)
         self.generated = generated
@@ -343,6 +341,26 @@ class EditTab(QWidget):
     def save(self):
         return self.write(self.file) if self.file else self.save_as()
 
+    def program_bytes(self):
+        # Qt's toPlainText converts nonbreaking spaces to ordinary spaces.
+        content = self.text.document().toRawText().replace("\u2029", "\n")
+        if self.saved_bytes is None:
+            return content.encode("utf8")
+        original = self.saved_bytes.decode("utf-8-sig")
+        if original.replace("\r\n", "\n").replace("\r", "\n") == content:
+            return self.saved_bytes
+        # Keep each original terminator for in-place edits. For a changed line
+        # count use the first file terminator, or LF for a single-line file.
+        endings = re.findall(r"\r\n|[\r\n]", original)
+        if endings and len(endings) == content.count("\n"):
+            parts = content.split("\n")
+            content = "".join(a + b for a, b in zip(parts[:-1], endings, strict=True)) + parts[-1]
+        elif endings:
+            content = content.replace("\n", endings[0])
+        return content.encode(
+            "utf-8-sig" if self.saved_bytes.startswith(b"\xef\xbb\xbf") else "utf8"
+        )
+
     def write(self, path):
         try:
             if path.suffix.lower() not in (".ngc", ".nc", ".tap", ".txt"):
@@ -366,11 +384,9 @@ class EditTab(QWidget):
                     != buttons.Yes
                 ):
                     return False
-            content = self.text.toPlainText()
-            raw = (content.replace("\n", "\r\n") if self.crlf else content).encode(
-                "utf-8-sig" if self.bom else "utf8"
-            )
+            raw = self.program_bytes()
             save_program(path, raw, current)
+            self.saved_bytes = raw
             self.file = path
             self.digest = sha256(raw).hexdigest()
             self.generated = False

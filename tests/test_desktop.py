@@ -3655,6 +3655,51 @@ def test_recover_stale_change_after_reopen(desktop, monkeypatch, tmp_path):
     w.close()
 
 
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"(first)\r\n(second)\nM2\r\n",
+        b"\xef\xbb\xbf(OD\xc2\xa0finish)\r\nM2",
+        b"(first)\r(second)\rM2\r",
+    ],
+)
+def test_unchanged_program_preserves_original_bytes(desktop, tmp_path, raw):
+    app, _ = desktop
+    w = app.Window()
+    editor = w.editor
+    source = tmp_path / "original.ngc"
+    copy = tmp_path / "copy.ngc"
+    source.write_bytes(raw)
+    editor.read(source)
+    editor.text.insertPlainText("(temporary)")
+    editor.text.undo()
+    assert editor.save() and source.read_bytes() == raw
+    assert editor.write(copy) and copy.read_bytes() == raw
+    editor.text.insertPlainText("(edited)")
+    assert editor.save()
+    assert copy.read_bytes() == raw.replace(b"(", b"(edited)(", 1)
+    assert source.read_bytes() == raw
+    w.close()
+
+
+@pytest.mark.parametrize("ending", [b"\n", b"\r", b"\r\n"])
+def test_editor_new_lines_and_switch_to_generated(desktop, tmp_path, ending):
+    app, _ = desktop
+    w = app.Window()
+    editor = w.editor
+    path = tmp_path / "input.ngc"
+    path.write_bytes(b"\xef\xbb\xbf(first)" + ending + b"M2")
+    editor.read(path)
+    editor.text.insertPlainText("(extra)\n")
+    assert editor.save()
+    assert path.read_bytes() == b"\xef\xbb\xbf" + ending.join([b"(extra)", b"(first)", b"M2"])
+    editor.update_draft("(generated)\nM2\n")
+    editor.use_draft()
+    assert editor.write(tmp_path / "new.ngc")
+    assert (tmp_path / "new.ngc").read_bytes() == b"(generated)\nM2\n"
+    w.close()
+
+
 def test_edit_program_destination_and_concurrent_change(desktop, tmp_path, monkeypatch):
     from turning.desktop import code_edit
 

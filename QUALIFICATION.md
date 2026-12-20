@@ -18,6 +18,14 @@ Ten of the 16 saved JSON files had historical CRLF digests in both unit rows. Co
 
 Run `python -I -m pytest -q tests/test_audit.py` against the installed wheel. Eight checks passed including saved input bytes and generated ordinary and simulated references in both units. For the full comparison use [installed offline comparison](BUILD.md#installed-offline-comparison). To reproduce saved records use `python -I research/boundaries.py` and compare via `turning.audit.differences` with `evidence/stock-boundaries.json`. Never accept a replacement baseline based solely on the output under test.
 
+### Editor file identity on Debian
+
+The installed baseline reproduced three byte changes after typing, undoing and saving. Mixed CRLF/LF and CR-only endings were normalized and Qt replaced nonbreaking spaces. The revised wheel `d33d25aaf1c1c940ff237935a14d29987317a325ebc0d01696eac19075f6ed8b` passed its desktop probe and 14 selected desktop checks. They cover byte-preserving Save and Save as, UTF-8 BOM, line insertions, switching to generated text, changed files, linked reports and protection of older NGC for unposted work. Run the selection below in the test environment with the wheel installed.
+
+```sh
+python -I -m pytest tests/test_desktop.py -k 'unchanged_program or editor_new_lines or code_editor_isolation or edit_program_destination or save_paired_review or unposted_steps or export_refuses or stale_project or compare_saved_review'
+```
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.
