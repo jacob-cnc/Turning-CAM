@@ -259,6 +259,11 @@ unreachable sharp corners. In Save setup, select Setup sheet only as the file ty
 listing. Review any handwritten tool calls separately. The listing stops before any motion. No
 controller connection.</p>
 
+<p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
+Select the exported .txt file. The check compares the current generated text, including any loaded
+tool snapshot. It reports outside changes to the project and snapshot separately. The Edit tab
+has its own copy of the G-code and is excluded from this comparison.</p>
+
 <h2>Spot, drill and ream · millimeters</h2>
 
 <p>Start with the matching template. T1 spots to Z−1.5. T2 drills to tip Z−24 in 5 mm pecks. T3

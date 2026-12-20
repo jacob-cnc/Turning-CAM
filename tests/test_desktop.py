@@ -577,8 +577,8 @@ def test_clock_and_kernel_pause(desktop, monkeypatch):
     )
     mid = (w.times[i - 1] + w.times[i]) / 2
     w.slider.setValue(round(100000 * mid / w.times[-1]))
-    line = w.review_listing.motion_lines[i]
-    block = w.review_listing.text.splitlines()[line - 1]
+    line = w.review.listing.motion_lines[i]
+    block = w.review.listing.text.splitlines()[line - 1]
     assert block.startswith(("G2 ", "G3 "))
     assert w.source.text() == f"Draft L{line}   {block}"
     w.show_code.setChecked(True)
@@ -994,7 +994,7 @@ def test_tap_editor_and_inspection(desktop):
     tap = next(
         i for i, s in enumerate(w.code.toPlainText().splitlines(), 1) if s.startswith("(TAP ")
     )
-    children = w.review_listing.children(tap)
+    children = w.review.listing.children(tap)
     assert len(children) == 2
     for i in children:
         w.seek(50000 * (w.times[i - 1] + w.times[i]) / w.times[-1])
@@ -1011,7 +1011,7 @@ def test_peck_cycle_source(desktop):
     instance.processEvents()
     assert "G83 " in w.source.text()
     line = w.source_line
-    assert len(w.review_listing.children(line)) > 4
+    assert len(w.review.listing.children(line)) > 4
     w.next_line.click()
     assert w.current_motion == (len(w.times) - 1, 1.0)
     assert not w.next_line.isEnabled()
@@ -2962,7 +2962,7 @@ def test_step_lines_and_playback_focus(desktop):
     assert w.paths.isChecked() and w.preview.show_paths
     assert w.clock.text() == f"Est. 00:00:00 / {clock_text(w.times[-1])}"
     original = w.centralWidget().sizes()
-    lines = w.review_listing.motion_lines
+    lines = w.review.listing.motion_lines
     for i in range(3):
         w.next_line.click()
         assert w.current_motion == (i, 1.0)
@@ -3134,4 +3134,58 @@ def test_inspect_reports_local_edge_reach_in_project_units(desktop):
         assert f"segment reaches {units.display(1.937648744):.6g} {units.value}" in text
         assert w.inspection.zoom.isEnabled()
     assert w.job == job and not w.export_action.isEnabled()
+    w.close()
+
+
+def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
+    from turning.catalog import write_snapshot
+
+    app, instance = desktop
+    w = app.Window()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.review
+    messages = []
+    monkeypatch.setattr(app.QMessageBox, "information", lambda *args: messages.append(args[2]))
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda *args: messages.append(args[2]))
+    file = tmp_path / "sheet.txt"
+    monkeypatch.setattr(app.QFileDialog, "getOpenFileName", lambda *args: (str(file), ""))
+    file.write_text(w.review.text(w.job, setup_only=True), encoding="utf8", newline="\r\n")
+    w.check_review()
+    assert "Setup sheet matches" in messages[-1] and "no saved file" in messages[-1]
+    project = tmp_path / "test.json"
+    w.write_project(project)
+    snapshot = tmp_path / "tools.json"
+    write_snapshot(snapshot, w.job.tools)
+    w.attach_snapshot(snapshot)
+    w.check_review()
+    assert "differs at line 1" in messages[-1]
+    full = w.review.text(w.job, w.snapshot)
+    file.write_text(full, encoding="utf8")
+    w.check_review()
+    assert "Full review matches" in messages[-1] and "test.json on disk" in messages[-1]
+    assert "snapshot matches" in messages[-1]
+    project.write_bytes(b"external")
+    snapshot.write_bytes(b"external")
+    w.check_review()
+    assert "Project file changed" in messages[-1] and "snapshot changed" in messages[-1]
+    file.write_text(full.replace("G18 G7", "G17 G7"), encoding="utf8")
+    before = file.read_bytes()
+    w.check_review()
+    assert "G-code line 3" in messages[-1]
+    assert (
+        file.read_bytes() == before and project.read_bytes() == snapshot.read_bytes() == b"external"
+    )
+
+    class FailedCommit(app.QSaveFile):
+        def commit(self):
+            self.cancelWriting()
+            return False
+
+    monkeypatch.setattr(app, "QSaveFile", FailedCommit)
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: (str(file), ""))
+    count = len(messages)
+    w.export()
+    assert len(messages) == count + 1 and file.read_bytes() == before
     w.close()

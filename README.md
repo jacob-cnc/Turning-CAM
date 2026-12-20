@@ -102,6 +102,8 @@ Choose **Save setup** and select **Setup sheet only** as the file type to save t
 
 ### Compare a saved report with its project
 
+Open the matching project and tool snapshot if used. Press **F5**, then open the arrow beside **Save setup** and choose **Check saved setup or full review**. Select a saved `.txt` file. The desktop compares both the sheet and any included draft with the current generation. It identifies the first differing setup or G-code line. It also reports whether the open project and loaded tool snapshot still match their files on disk when the text matches. Unsaved changes and external file changes do not update the project or the report automatically. The comparison excludes the separate Edit buffer.
+
 Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Run the appropriate check below.
 
 ```text

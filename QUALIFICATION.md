@@ -613,3 +613,7 @@ Regenerated 170 fixed native inputs. Carried forward 166 records with identical 
 ### Usable straight edge contact
 
 Windows Python 3.13 wheel 80407cc1255b1f4006cc0b2805df6e7180053892d0ba7c27365f8ef25e37e5f9 passed 62 focused tests. For a straight feed, projection normal to travel recovers the distance along a straight insert side from nose tangency. The farthest point of the rejected witness determines the drawn position on that segment. Tests compare primary and secondary contact against independently calculated projections, a disabled edge, an ID mount against semicircular stock, and inch and metric inspection messages. Curved feeds, missing witnesses and near-parallel directions omit the inferred reach. The value covers only the reported conflict. It cannot qualify an edge or define its physical usable length. Existing geometry checks are unchanged.
+
+### Saved review comparison
+
+Windows Python 3.13 wheel 2b954290f5cdcaa751799616fbaeb29e46e44c3bc85d58c8fa5c42dc67261b99 passed 152 focused tests. A hidden installed window exported a full review from a generated journal using the main Save setup button. The adjacent menu checked it against the open generation and saved project, then identified a changed plane on draft line 3. Automated cases include setup-only CRLF text, external changes to project and snapshot, incomplete content, binding to the replayed revision and preserving the prior file after a failed commit. The check compares generated text. It does not evaluate Edit buffers or authorize machine output.

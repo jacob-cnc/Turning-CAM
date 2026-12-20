@@ -1,3 +1,4 @@
+from dataclasses import InitVar, dataclass, field
 from hashlib import sha256
 
 from . import __version__
@@ -6,8 +7,11 @@ from .advisory import chuck_notes
 from .build_info import source_id
 from .center import axial_depths
 from .domain import Family, GrooveFinish, Kind
+from .planner import Result
 from .playback import TIME_BASIS, Timeline, clock_text
+from .post import Listing
 from .remaining import extent_text, sections
+from .replay import Evidence
 from .storage import dumps
 from .tooling import arc_names
 
@@ -367,16 +371,53 @@ def with_catalog(job, sheet, snapshot):
     )
 
 
-def assemble(job, sheet, listing, evidence, snapshot=None, *, setup_only=False):
-    if (
-        sha256(dumps(job).encode()).hexdigest() != evidence.project_sha256
-        or sha256(listing.text.encode()).hexdigest() != evidence.draft_sha256
-    ):
-        raise ValueError("Project or listing changed after replay. Regenerate the review.")
-    text = with_catalog(job, sheet, snapshot)
-    if setup_only:
-        return text + "\n"
-    return text + "\n\nDraft listing\n\n" + listing.text
+@dataclass(frozen=True)
+class Review:
+    """Bind the setup text to one plan, replay and listing before UI handoff."""
+
+    result: InitVar[Result]
+    listing: Listing
+    evidence: Evidence
+    sheet: str = field(init=False)
+
+    def __post_init__(self, result):
+        if sha256(self.listing.text.encode()).hexdigest() != self.evidence.draft_sha256:
+            raise ValueError("Listing changed after replay. Regenerate the review.")
+        object.__setattr__(self, "sheet", setup(result, self.evidence))
+
+    def text(self, job, snapshot=None, *, setup_only=False):
+        if sha256(dumps(job).encode()).hexdigest() != self.evidence.project_sha256:
+            raise ValueError("Project changed after replay. Regenerate the review.")
+        text = with_catalog(job, self.sheet, snapshot)
+        if setup_only:
+            return text + "\n"
+        return text + "\n\nDraft listing\n\n" + self.listing.text
+
+    def compare(self, actual, job, snapshot=None):
+        """Recognize either exact export. Never execute text or trust its headers."""
+        expected = self.text(job, snapshot, setup_only=True)
+        if actual == expected:
+            return "Setup sheet"
+        heading = expected + "\nDraft listing\n\n"
+        if actual.startswith(heading):
+            code = actual[len(heading) :]
+            if code == self.listing.text:
+                return "Full review"
+            line = _first_difference(self.listing.text, code)
+            raise ValueError(f"Setup matches, but the draft differs at G-code line {line}.")
+        if actual.startswith(expected):
+            raise ValueError("Setup matches, but extra or incomplete content follows the sheet.")
+        line = _first_difference(expected, actual)
+        raise ValueError(
+            f"Setup differs at line {line}. Check the project revision, build and tool snapshot."
+        )
+
+
+def _first_difference(expected, actual):
+    for n, (left, right) in enumerate(zip(expected.split("\n"), actual.split("\n")), 1):
+        if left != right:
+            return n
+    return min(actual.count("\n"), expected.count("\n")) + 1
 
 
 def review_text(r, snapshot=None, *, setup_only=False):
@@ -385,7 +426,7 @@ def review_text(r, snapshot=None, *, setup_only=False):
 
     listing = draft(r)
     evidence = replay(r, listing)
-    return assemble(r.job, setup(r, evidence), listing, evidence, snapshot, setup_only=setup_only)
+    return Review(r, listing, evidence).text(r.job, snapshot, setup_only=setup_only)
 
 
 def main(argv=None):

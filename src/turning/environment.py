@@ -72,8 +72,8 @@ def desktop_check(app):
         if (
             text.splitlines()[1:2] != ["M2"]
             or not arcs
-            or worker.setup_text.strip() not in window.sheet.toPlainText()
-            or worker.evidence.difference_mm2 != 0
+            or worker.review.sheet.strip() not in window.sheet.toPlainText()
+            or worker.review.evidence.difference_mm2 != 0
         ):
             raise RuntimeError("Journal draft, setup sheet or stock replay failed")
         frames = []
@@ -83,7 +83,7 @@ def desktop_check(app):
             if window.preview.grab().isNull():
                 raise RuntimeError("Could not render journal")
             frames.append(window.readout.text().split()[0])
-        n = worker.evidence.movement_count
+        n = worker.review.evidence.movement_count
         if len(set(frames)) != 3 or frames[-1] != f"{n}/{n}":
             raise RuntimeError("Journal playback failed to advance")
         if {"linuxcnc", "hal", "convlathe", "PyQt5"} & sys.modules.keys():
@@ -92,7 +92,7 @@ def desktop_check(app):
             "draft_sha256": sha256(text.encode()).hexdigest(),
             "arcs": arcs,
             "frames": frames,
-            "replay": asdict(worker.evidence),
+            "replay": asdict(worker.review.evidence),
         }
     finally:
         window.close()

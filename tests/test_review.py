@@ -9,7 +9,7 @@ from turning.examples import journal, twin_start
 from turning.planner import generate
 from turning.post import draft, verify
 from turning.replay import replay
-from turning.report import assemble, main, setup
+from turning.report import Review, main, setup
 from turning.storage import save
 
 
@@ -48,7 +48,7 @@ def test_annotation_integrity_and_evidence_binding():
     with pytest.raises(ValueError, match="another plan"):
         setup(changed, ev)
     with pytest.raises(ValueError, match="changed after replay"):
-        assemble(r.job, sheet, replace(out, text=out.text + "\n"), ev)
+        Review(r, replace(out, text=out.text + "\n"), ev)
     line = next(l for l in out.text.splitlines() if l.startswith("(SYNC "))
     for bad in (line[:-1], line + ")", line.replace("(SYNC", "(INVALID")):
         with pytest.raises(ValueError):
@@ -187,3 +187,32 @@ def test_first_comment_names_program_units(units, label, word, other):
     assert list(decode(listing.text))
     with pytest.raises(ValueError, match="header units"):
         list(decode(listing.text.replace(label, other, 1)))
+
+
+def test_review_binds_setup_and_compares_both_formats():
+    result = generate(journal())
+    listing = draft(result)
+    evidence = replay(result, listing)
+    review = Review(result, listing, evidence)
+    job = result.job
+    sheet = review.text(job, setup_only=True)
+    full = review.text(job)
+    assert review.compare(sheet, job) == "Setup sheet"
+    assert review.compare(full, job) == "Full review"
+    with pytest.raises(ValueError, match="another plan"):
+        Review(replace(result, job=replace(job, name="Other")), listing, evidence)
+    with pytest.raises(ValueError, match="changed after replay"):
+        review.text(replace(job, name="Other"))
+    with pytest.raises(ValueError, match="G-code line 3"):
+        review.compare(full.replace("G18 G7", "G17 G7"), job)
+    with pytest.raises(ValueError, match="Setup differs at line 1"):
+        review.compare("Other" + sheet, job)
+    for altered in (
+        sheet[:-1],
+        sheet + "G0 X0",
+        full[:-1],
+        full + "M2",
+        full.replace("Draft listing", "Draft"),
+    ):
+        with pytest.raises(ValueError):
+            review.compare(altered, job)

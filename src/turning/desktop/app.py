@@ -8,7 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 from time import monotonic
 
-from PySide6.QtCore import QSignalBlocker, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QIODevice, QSaveFile, QSignalBlocker, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QTextCursor, QTextFormat
 from PySide6.QtWidgets import (
     QApplication,
@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
     QTabWidget,
     QTextEdit,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -45,7 +46,7 @@ from ..planner import generate_cached
 from ..playback import TIME_BASIS, Timeline, clock_text
 from ..post import draft
 from ..replay import ReplayDivergence
-from ..report import assemble, corrective_strokes, setup, unfinished_grooves, with_catalog
+from ..report import Review, corrective_strokes, unfinished_grooves, with_catalog
 from ..stock import Rejected
 from ..storage import dumps, loads, save
 from . import create, templates
@@ -113,11 +114,11 @@ class Worker(QThread):
                 evidence = replay(result, code, progress=self.replaying)
                 checkpoint()
                 self.progress.emit("Preparing setup and stock review…")
-                sheet = setup(result, evidence)
+                review = Review(result, code, evidence)
                 changes_by_op = changes(result)
             self.prefix, self.reused = prefix, reused
-            self.result, self.code, self.evidence = result, code, evidence
-            self.setup_text, self.stock_changes = sheet, changes_by_op
+            self.result, self.review = result, review
+            self.stock_changes = changes_by_op
         except CancelledError:
             self.discard = True
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
@@ -154,7 +155,8 @@ class Window(QMainWindow):
         self.resize(1180, 750)
         self.setStyleSheet("""
         QWidget {background:#101b27;color:#e0ebf6;font:10pt 'Segoe UI';}
-        QTreeWidget,QPlainTextEdit,QTextBrowser,QTableWidget {background:#121f2e;border:0;padding:8px;}
+        QToolButton,
+    QTreeWidget,QPlainTextEdit,QTextBrowser,QTableWidget {background:#121f2e;border:0;padding:8px;}
         QTreeWidget::item {padding:7px 2px;}
         QTreeWidget::item:selected {background:#195268;}
         QScrollBar {background:#0e1824; width:10px;height:10px;}
@@ -231,6 +233,11 @@ class Window(QMainWindow):
             "QToolButton:hover {background:#237b71;}"
         )
         self.export_action = action("Save setup", self.export)
+        export_button = toolbar.widgetForAction(self.export_action)
+        review_menu = QMenu(export_button)
+        review_menu.addAction("Check saved setup or full review…", self.check_review)
+        export_button.setMenu(review_menu)
+        export_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.export_action.setToolTip(
             "Save a setup sheet with tools, toolpaths and checks. Optionally include the guarded draft."
         )
@@ -448,8 +455,7 @@ class Window(QMainWindow):
         self.times = self.timeline.ends
         self.cursor = 0.0
         self.result = None
-        self.review_listing = self.review_evidence = None
-        self.base_sheet = ""
+        self.review = None
         self.stop_clock()
         self.step_end = None
         self.clock.clear()
@@ -705,7 +711,7 @@ class Window(QMainWindow):
             )
             item.setToolTip(0, reason or "")
         if self.result is not None:
-            self.sheet.setPlainText(with_catalog(self.job, self.base_sheet, self.snapshot))
+            self.sheet.setPlainText(with_catalog(self.job, self.review.sheet, self.snapshot))
 
     def disconnect_snapshot(self):
         self.snapshot = None
@@ -856,6 +862,52 @@ class Window(QMainWindow):
         if job is not None:
             self.new_document(defaults.choose(self, job))
 
+    def project_status(self):
+        doc = self.document
+        if doc.path is None:
+            return "Current project has no saved file."
+        if self.job != doc.saved:
+            return "Current project has unsaved changes."
+        try:
+            if sha256(doc.path.read_bytes()).hexdigest() == doc.digest:
+                return f"Project matches {doc.path.name} on disk."
+        except OSError:
+            return "Saved project is unavailable. Check the file location."
+        return "Project file changed on disk. Reopen it or use Save as."
+
+    def review_status(self):
+        status = self.project_status()
+        if self.snapshot is not None:
+            path, _, digest = self.snapshot
+            try:
+                if sha256(path.read_bytes()).hexdigest()[:16] != digest:
+                    return status + " Tool snapshot changed on disk. Reload it to compare."
+            except OSError:
+                return status + " Tool snapshot unavailable. Using the loaded copy."
+            return status + " Tool snapshot matches the loaded copy."
+        return status
+
+    def check_review(self):
+        if self.review is None:
+            return
+        name, _ = QFileDialog.getOpenFileName(
+            self, "Check saved setup or full review", "", "Review files (*.txt)"
+        )
+        if not name:
+            return
+        try:
+            actual = Path(name).read_text(encoding="utf-8")
+            kind = self.review.compare(actual, self.job, self.snapshot)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, "Check saved review", str(exc))
+            return
+        QMessageBox.information(
+            self,
+            "Check saved review",
+            f"{kind} matches the current generated review.\n{self.review_status()}\n"
+            "Offline comparison only. Edited G-code and physical setup are outside this check.",
+        )
+
     def export(self):
 
         if self.result is None or self.result.job != self.job:
@@ -869,18 +921,18 @@ class Window(QMainWindow):
                 file = Path(name)
                 if file.suffix.lower() != ".txt":
                     raise ValueError("Use a .txt review file")
-                file.write_text(
-                    assemble(
-                        self.job,
-                        self.base_sheet,
-                        self.review_listing,
-                        self.review_evidence,
-                        self.snapshot,
-                        setup_only=selected == setup_filter,
-                    ),
-                    encoding="utf-8",
-                    newline="\n",
+                content = self.review.text(
+                    self.job, self.snapshot, setup_only=selected == setup_filter
                 )
+                raw = content.encode("utf-8")
+                out = QSaveFile(str(file))
+                if (
+                    not out.open(QIODevice.OpenModeFlag.WriteOnly)
+                    or out.write(raw) != len(raw)
+                    or not out.commit()
+                ):
+                    raise OSError(out.errorString())
+                self.statusBar().showMessage(f"Saved {file.name} · {self.review_status()}", 10000)
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, "Cannot save", str(exc))
 
@@ -1025,11 +1077,9 @@ class Window(QMainWindow):
         self.result = w.result
         self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
         self.export_action.setEnabled(True)
-        self.code.setPlainText(w.code.text)
-        self.editor.update_draft(w.code.text)
-        self.base_sheet = w.setup_text
-        self.review_listing = w.code
-        self.review_evidence = w.evidence
+        self.review = w.review
+        self.code.setPlainText(self.review.listing.text)
+        self.editor.update_draft(self.review.listing.text)
         self.update_catalog()
         self.timeline = Timeline.build(w.result)
         self.times = self.timeline.ends
@@ -1085,7 +1135,7 @@ class Window(QMainWindow):
         if not self.times:
             return
         self.stop_clock()
-        lines = self.review_listing.motion_lines
+        lines = self.review.listing.motion_lines
         i, f = self.current_motion
         if direction < 0:
             end = bisect_left(lines, lines[i]) - 1
@@ -1193,7 +1243,7 @@ class Window(QMainWindow):
             return
         if self.readout.text() == "Frame unavailable":
             self.statusBar().showMessage("Preview restored    ·    Offline only")
-        self.mark_source(self.review_listing.motion_lines[i])
+        self.mark_source(self.review.listing.motion_lines[i])
         self.slider.setToolTip(f"Nominal motion {d:.2f} / {self.times[-1]:.2f} s")
         v = rec.command.path.point(f) + rec.command.tool.control
         u = self.job.units
