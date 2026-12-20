@@ -10,6 +10,8 @@ Each mask produced 2,319 moves across 56 toolpaths. These included 24 profiles, 
 
 Separate tests cover changed machine identity, park position, rate, INI bytes and project bytes during verification. The catalog and opaque block test keeps the limitation, omits handwritten content and identifies the block as having no generated strokes. Existing records are protected. None of these checks discovers the controller version, verifies real settings or grants machine capability.
 
+On the same installed wheel, `python -I -m pytest -q -s tests/native_stock.py` completed all 192 archived fixtures in 505.79 seconds. The check matched input hashes, interpreted paths, removal counts, checkpoint counts and stock bounds against the stored 2.9.10 results. This is a repeat of the archived synthetic comparisons, independent of the 60 saved-project checks. It does not attach native evidence to a new user project.
+
 ## Edited program recovery
 
 [Hosted offline checks for 33576c9](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50574452631) passed in both Debian environments and the headless job, including the preceding tool change recovery changes.
