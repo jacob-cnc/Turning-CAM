@@ -440,7 +440,7 @@ class Review:
         return None
 
     def check_ngc(self, raw: bytes):
-        """Compare the saved companion to replay, including the guard and exact formatting."""
+        """Compare the saved companion to replay, including the header and exact formatting."""
         if sha256(raw).hexdigest() == self.evidence.draft_sha256:
             return
         try:
@@ -583,7 +583,7 @@ def main(argv=None):
     from .planner import generate
     from .storage import loads
 
-    parser = argparse.ArgumentParser(description="Create an inert setup and motion review")
+    parser = argparse.ArgumentParser(description="Create a setup and motion review")
     parser.add_argument("project", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument(

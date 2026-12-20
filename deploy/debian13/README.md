@@ -1,6 +1,6 @@
 # Turning-CAM offline preview · Debian 13 amd64
 
-Use a normal graphical login with X11 or XWayland. The installer needs a desktop display. It never starts LinuxCNC, loads an INI, connects to HAL or updates the tool table. Generated NGC is for review only. Keep the first M2 in place.
+Use a normal graphical login with X11 or XWayland. The installer needs a desktop display. It never starts LinuxCNC, loads an INI, connects to HAL or updates the tool table. Generated NGC can command motion. Verify start positions, offsets, work coordinates and spindle behavior before use. Programs end with M5 and M2. Threading, tapping and custom blocks remain simulation only.
 
 ## Before copying to a disconnected PC
 

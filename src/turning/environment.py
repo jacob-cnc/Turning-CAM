@@ -70,12 +70,13 @@ def desktop_check(app):
         text = window.code.toPlainText()
         arcs = sum(line.split(" ", 1)[0] in {"G2", "G3"} for line in text.splitlines())
         if (
-            text.splitlines()[1:2] != ["M2"]
+            text.splitlines().count("M2") != 1
+            or not text.rstrip().endswith("M5\nM2")
             or not arcs
             or worker.review.sheet.strip() not in window.sheet.toPlainText()
             or worker.review.evidence.difference_mm2 != 0
         ):
-            raise RuntimeError("Journal draft, setup sheet or stock replay failed")
+            raise RuntimeError("Journal program, setup sheet or stock replay failed")
         frames = []
         for position in (0, 43000, 100000):
             window.slider.setValue(position)

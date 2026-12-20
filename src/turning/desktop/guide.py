@@ -269,7 +269,7 @@ Acceleration, manual changes, waits and freeform blocks are excluded. Choose a s
 or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
 dimensions, tools in first-use order, toolpaths and remaining material, including any
 unreachable sharp corners. In Save setup, select Setup sheet only as the file type to omit the draft
-listing. Review any handwritten tool calls separately. The listing stops before any motion. No
+listing. Review any handwritten tool calls separately. Generated programs can command motion. No
 controller connection.</p>
 
 <p><b>Inspect · Wall check.</b> A toolpath changed the number of connected stock sections.
@@ -283,7 +283,7 @@ does not measure minimum wall thickness or predict separation at parting.</p>
 
 <p>Generate, then choose Save NGC to save the project JSON and same-name .ngc in one folder.
 Project Save and Save as also include the current generated draft. With no current generation,
-only JSON is saved and any existing NGC may be out of date. The NGC is for review with M2 before motion.
+only JSON is saved and any existing NGC may be out of date. M2 ends the program. Verify the assumed start position, tool offsets and spindle setup before running. Jobs containing threading, tapping or custom blocks are simulation only and leave existing NGC files unchanged.
 Use Save as in Edit for your own changes.</p>
 <p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
 Select the exported .txt file. The check compares the current generated text, including any loaded
@@ -300,7 +300,7 @@ reamed section. The Bushing section template assumes a Ø10 through pilot. The S
 starts solid.</p>
 
 <h2>Edit G-code</h2>
-<p>Generate fills Edit with a copy of the guarded draft until you edit or open a file.
+<p>Generate fills Edit with a copy of the generated listing until you edit or open a file.
 In Edit, Ctrl+O, Ctrl+S and Ctrl+Shift+S apply to G-code. Elsewhere they apply to the project.
 Ctrl+F or Ctrl+H opens Find and Replace. F3 finds the next match. Check NGC scans the current
 text against project units and available tools. If you change T1 M6 to T2 M6, check that the

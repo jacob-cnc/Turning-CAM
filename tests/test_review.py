@@ -181,7 +181,11 @@ def test_first_comment_names_program_units(units, label, word, other):
 
     listing = draft(generate(replace(journal(), units=Units(units))))
     lines = listing.text.splitlines()
-    assert label in lines[0] and lines[1] == "M2" and lines[2].endswith(word)
+    assert label in lines[0] and lines[2].endswith(word)
+    assert not listing.review_only and lines.count("M2") == 1 and lines[-2:] == ["M5", "M2"]
+    assert next(s for s in lines if not s.startswith("(")).startswith("G18 ")
+    with pytest.raises(ValueError):
+        list(decode(listing.text.replace(lines[1], "M2")))
     assert "(Toolpath 1 - " in listing.text
     assert "(Retract)" in listing.text and "Withdraw" not in listing.text
     assert list(decode(listing.text))
@@ -238,7 +242,7 @@ def test_verify_companion_against_replayed_listing(tmp_path, capsys):
     main(check)
     assert "byte for byte" in capsys.readouterr().out
     for raw, message in [
-        (original.replace(b"M2\n", b"M0\n", 1), "G-code line 2"),
+        (original.replace(b"(VERIFY", b"(CHECK", 1), "G-code line 2"),
         (original.replace(b"\n", b"\r\n"), "line endings"),
         (b"\xef\xbb\xbf" + original, "encoding"),
         (b"\xff", "UTF-8"),

@@ -1,11 +1,11 @@
-"""Inert LinuxCNC review listing. The setup and initial position are unqualified."""
+"""LinuxCNC program and simulation listing. The setup and initial position are unqualified."""
 
 import re
 from dataclasses import dataclass
 from math import isfinite
 
 from .cancellation import checkpoint
-from .controller import REVIEW_HEADERS, signature
+from .controller import PROGRAM_HEADERS, REVIEW_HEADERS, signature
 from .domain import Units
 from .kernel import Curve
 from .operator_notes import headings, motion_note
@@ -24,6 +24,10 @@ class Listing:
     text: str
     motion_lines: tuple[int, ...]
 
+    @property
+    def review_only(self):
+        return self.text.partition("\n")[0] in REVIEW_HEADERS.values()
+
     def children(self, line):
         return tuple(i for i, n in enumerate(self.motion_lines) if n == line)
 
@@ -35,6 +39,28 @@ def decimal_word(value, places=12):
     """Preserve fixed-point post rounding without padding or signed zero."""
     number = f"{value:.{places}f}".rstrip("0").rstrip(".")
     return "0" if number == "-0" else number
+
+
+START_NOTE = "(VERIFY START POSITION AND TOOL OFFSETS)"
+SIM_NOTE = "(SIMULATION - UNPOSTED THREAD, TAP OR CUSTOM BLOCK)"
+
+
+def _simulation(result):
+    return bool(result.events) or any(r.command.sync for r in result.stock.history)
+
+
+def _source_lines(text):
+    """Recover annotated moves only for internal replay, preserving physical line numbers."""
+    lines = text.splitlines()
+    if len(lines) < 5:
+        raise ValueError("Incomplete program")
+    if lines[0] in REVIEW_HEADERS.values():
+        if lines[1] != SIM_NOTE or any(not s.startswith((";", "(")) for s in lines):
+            raise ValueError("Unexpected executable block in simulation")
+        return [s.removeprefix("; SIM ") for s in lines]
+    if lines[0] not in PROGRAM_HEADERS.values() or lines[1] != START_NOTE:
+        raise ValueError("Invalid program header")
+    return lines
 
 
 def draft(result: Result):
@@ -49,8 +75,8 @@ def draft(result: Result):
         return f"X{fmt(p.imag * 2)} Z{fmt(p.real)}"
 
     lines = [
-        REVIEW_HEADERS[units],
-        "M2",
+        PROGRAM_HEADERS[units],
+        START_NOTE,
         "G18 G7 G90 G91.1 G40 G80 G97 G95 G61 " + ("G20" if units == Units.IN else "G21"),
     ]
     previous = None
@@ -167,6 +193,10 @@ def draft(result: Result):
                 lines.append(f"G4 P{decimal_word(cmd.dwell)} (Chip break)")
     notes(len(result.strokes))
     lines.extend(["M5", "M2"])
+    if _simulation(result):
+        # Never post positioning moves around missing synchronized or custom motion.
+        lines[:2] = [REVIEW_HEADERS[units], SIM_NOTE]
+        lines = [s if s.startswith(("(", ";")) else "; SIM " + s for s in lines]
     output = Listing("\n".join(lines) + "\n", tuple(mapping))
     verify(result, output)
     return output
@@ -207,21 +237,16 @@ def expand83(word, initial, scale, previous_feed=None):
 
 def decode(text):
     """Read only the closed review dialect. An unknown word invalidates the listing."""
-    lines = text.splitlines()
-    if (
-        len(lines) < 5
-        or lines[0] not in REVIEW_HEADERS.values()
-        or lines[1] != "M2"
-        or lines[-2:] != ["M5", "M2"]
-    ):
-        raise ValueError("Missing review guard")
+    lines = _source_lines(text)
+    if lines[-2:] != ["M5", "M2"]:
+        raise ValueError("Missing program end")
     mode = lines[2].split()
     if mode[:-1] != ["G18", "G7", "G90", "G91.1", "G40", "G80", "G97", "G95", "G61"]:
         raise ValueError("Unexpected modes")
     if mode[-1] not in ("G20", "G21"):
         raise ValueError("Invalid unit word")
     units = Units.IN if mode[-1] == "G20" else Units.MM
-    if lines[0] != REVIEW_HEADERS[units]:
+    if lines[0] not in (PROGRAM_HEADERS[units], REVIEW_HEADERS[units]):
         raise ValueError("Review header units disagree with program mode")
     scale = units.mm(1)
     p = tool = speed = active_feed = None
@@ -416,7 +441,7 @@ def verify_transitions(result, listing):
 
     observed = []
     index = 0
-    for n, line in enumerate(listing.text.splitlines()[3:-2], 4):
+    for n, line in enumerate(_source_lines(listing.text)[3:-2], 4):
         while index < len(listing.motion_lines) and listing.motion_lines[index] < n:
             index += 1
         if line.startswith("(ASSUME ") and line.endswith(")"):
@@ -433,9 +458,9 @@ def verify_transitions(result, listing):
 
 def verify(result, listing):
     worst = 0.0
-    lines = listing.text.splitlines()
-    if len(lines) < 5 or not lines[2].strip():
-        raise ValueError("Missing review guard")
+    lines = _source_lines(listing.text)
+    if listing.review_only != _simulation(result) or not lines[2].strip():
+        raise ValueError("Incorrect program type or modes")
     if lines[2].split()[-1] != ("G20" if result.job.units == Units.IN else "G21"):
         raise ValueError("Output unit change")
     verify_transitions(result, listing)

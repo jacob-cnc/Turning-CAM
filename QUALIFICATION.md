@@ -2,6 +2,12 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Program output change · e532d956
+
+This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.
+
+In a network-disabled Debian 13 guest the standalone rs274 interpreter read the unmodified inch and metric journal listings with a synthetic zero-offset T1 table. Each reached 33 motion callbacks including two arcs before PROGRAM_END and exited successfully. This checks interpretation, not real tool changes, starting coordinates, spindle feedback, offsets or physical clearance. Threading, tapping and custom blocks still require a machine-specific post. Their simulated listings contain comments only, and project save leaves the existing NGC untouched.
+
 ## Debian 13 desktop kit and cleanup exits
 
 Source `fc5b0d9d` ran in a network-disabled QEMU guest built from Debian 13 amd64 packages. Python 3.13.5 installed the supplied wheels as an unprivileged desktop user. With foreign Python, virtual environment, library and Qt paths, QT_API set to pyqt6 and an invalid inherited platform, the installer selected xcb on Xvfb and reported Qt 6.12.1 plugins inside the new private environment. The journal rendered at moves 1, 14 and 33 of 33 with two arcs and zero replay area difference. The minimal guest warned about the C locale. Physical display, keyboard, LinuxCNC coexistence under load and real machine operation remain unqualified. No controller or HAL session was started.

@@ -73,7 +73,7 @@ def peaks(result):
                     found[key] = Demand(mode, axis, rate, limit, move, key_name, action, spindle)
 
             sync = cmd.sync
-            # The guarded listing has no qualified spindle-hand mapping. Model
+            # The simulation listing has no qualified spindle-hand mapping. Model
             # the requested thread hand and both directions of a rigid tap.
             reverse = left != (cmd.label == "tap return")
             if reverse:

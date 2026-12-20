@@ -8,6 +8,11 @@ from hashlib import sha256
 from .domain import Kind, Tool, Units
 from .storage import _convert
 
+PROGRAM_HEADERS = {
+    Units.IN: "(TURNING-CAM - INCH)",
+    Units.MM: "(TURNING-CAM - METRIC)",
+}
+
 REVIEW_HEADERS = {
     Units.IN: "(TURNING-CAM REVIEW ONLY - INCH - NO MACHINE SETUP)",
     Units.MM: "(TURNING-CAM REVIEW ONLY - METRIC - NO MACHINE SETUP)",
@@ -150,11 +155,13 @@ def scan(text):
     """Read literal words, never execute expressions, comments or subprograms."""
     units, signatures, uncertain, sync = [], [], set(), []
     blocks, headers, signed = [], [], {}
+    review_only = False
     lines = text.splitlines()
     for n, line in enumerate(lines, 1):
-        for unit, header in REVIEW_HEADERS.items():
-            if line.strip() == header:
+        for unit, header in PROGRAM_HEADERS.items():
+            if line.strip() in (header, REVIEW_HEADERS[unit]):
                 headers.append((n, unit))
+                review_only |= line.strip() == REVIEW_HEADERS[unit]
 
         # A semicolon within a parenthesized comment does not end the block.
         def comment(m, n=n):
@@ -196,7 +203,7 @@ def scan(text):
         tuple(sorted(uncertain)),
         tuple(sync),
         tuple(_stopped_feeds(blocks)),
-        bool(headers),
+        review_only,
         conflicts,
         tuple((*header, *units[0]) for header in headers if units and header[1] != units[0][1]),
     )
@@ -225,7 +232,7 @@ class ImportReview:
             )
         for header, declared, line, actual in self.scan.header_conflicts:
             warnings.append(
-                f"Review header on line {header} says {declared.value}, but the first unit command "
+                f"Program header on line {header} says {declared.value}, but the first unit command "
                 f"on line {line} selects {actual.value}. Check the program dimensions and unit mode."
             )
         for comment, expected, line, actual in self.scan.tool_conflicts:

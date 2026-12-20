@@ -375,6 +375,6 @@ def replay(result, listing, *, progress=None):
         sha256(dumps(result.job).encode()).hexdigest(),
         sha256(listing.text.encode()).hexdigest(),
         sum(line.startswith("(ASSUME ") for line in listing.text.splitlines()),
-        sum(line.startswith("G83 ") for line in listing.text.splitlines()),
+        sum(line.startswith(("G83 ", "; SIM G83 ")) for line in listing.text.splitlines()),
         depth_error,
     )

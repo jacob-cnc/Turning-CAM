@@ -234,7 +234,7 @@ class Window(QMainWindow):
         )
         self.ngc_action = action("Save NGC", self.save_current)
         self.ngc_action.setToolTip(
-            "Save project and generated review NGC together · M2 precedes motion. Use Edit for manual changes."
+            "Save project and generated NGC together. Use Edit for manual changes."
         )
         self.export_action = action("Save setup", self.export)
         export_button = toolbar.widgetForAction(self.export_action)
@@ -243,7 +243,7 @@ class Window(QMainWindow):
         export_button.setMenu(review_menu)
         export_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.export_action.setToolTip(
-            "Save a setup sheet with tools, toolpaths and checks. Optionally include the guarded draft."
+            "Save a setup sheet with tools, toolpaths and checks. Optionally include the generated listing."
         )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
@@ -1114,6 +1114,11 @@ class Window(QMainWindow):
                 f"Saved {project.name} only · NGC unchanged · Generate then Save NGC", 10000
             )
             return
+        if self.review.listing.review_only:
+            self.statusBar().showMessage(
+                f"Saved {project.name} only · Unposted steps · Existing NGC unchanged", 10000
+            )
+            return
         try:
             raw = self.review.listing.text.encode("utf8")
             if sha256(raw).hexdigest() != self.review.evidence.draft_sha256:
@@ -1132,7 +1137,7 @@ class Window(QMainWindow):
                         QMessageBox.question(
                             self,
                             "Project saved · Replace existing NGC?",
-                            f"{path.name} may contain manual changes. Replace it with the generated review draft? Choose No to keep it.",
+                            f"{path.name} may contain manual changes. Replace it with the generated program? Choose No to keep it.",
                             buttons.Yes | buttons.No,
                             buttons.No,
                         )
@@ -1145,7 +1150,7 @@ class Window(QMainWindow):
                 save_program(path, raw, current)
             self.document.ngc_digest = self.review.evidence.draft_sha256
             self.statusBar().showMessage(
-                f"Saved {project.name} + {path.name} · Review only · M2 precedes motion", 10000
+                f"Saved {project.name} + {path.name} · Verify starting position and offsets", 10000
             )
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Project saved · NGC not saved", str(exc))
@@ -1198,7 +1203,7 @@ class Window(QMainWindow):
         self.prefix = w.prefix
         self.result = w.result
         self.inspection.snapshots(w.result, self.active_operation, dict(w.review.stock_changes))
-        self.ngc_action.setEnabled(True)
+        self.ngc_action.setEnabled(not w.review.listing.review_only)
         self.export_action.setEnabled(True)
         self.review = w.review
         self.code.setPlainText(self.review.listing.text)
@@ -1255,8 +1260,13 @@ class Window(QMainWindow):
             review = f"{alert} See Setup · {review}"
         if self.machine_notice:
             review = f"{self.machine_notice} See Stock · {review}"
+        status = (
+            "Simulation only · Thread, tap or custom block not posted"
+            if self.review.listing.review_only
+            else "Verify setup before running"
+        )
         self.statusBar().showMessage(
-            f"{len(self.times)} moves{extra}{reuse}    ·    {review}    ·    Offline only"
+            f"{len(self.times)} moves{extra}{reuse}    ·    {status}    ·    {review}"
         )
 
     def set_focus_mode(self, on, *, automatic=False):
@@ -1403,7 +1413,7 @@ class Window(QMainWindow):
             self.statusBar().showMessage(f"Cannot display partial stock at move {i + 1}: {exc}")
             return
         if self.readout.text() == "Frame unavailable":
-            self.statusBar().showMessage("Preview restored    ·    Offline only")
+            self.statusBar().showMessage("Preview restored")
         self.mark_source(self.review.listing.motion_lines[i] + int(self.in_dwell))
         cmd = rec.command
         label = "Chip break" if self.in_dwell else motion_note(cmd) or cmd.label

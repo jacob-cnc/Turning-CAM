@@ -2267,7 +2267,7 @@ def test_review_progress_follows_operation_and_draft(desktop):
     count = len(w.result.strokes)
     assert replayed[0] == f"Checking draft stroke 1/{count} · {w.job.operations[0].name}"
     assert replayed[-1] == f"Checking draft stroke {count}/{count} · {w.job.operations[-1].name}"
-    assert "Offline only" in w.statusBar().currentMessage()
+    assert "Verify setup" in w.statusBar().currentMessage()
     w.close()
 
 
@@ -3272,6 +3272,22 @@ def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
     w.close()
 
 
+def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path):
+    app, instance = desktop
+    w = app.Window(app.twin_start())
+    path = tmp_path / "thread.json"
+    ngc = path.with_suffix(".ngc")
+    ngc.write_bytes(b"existing")
+    w.plan()
+    assert w.worker.wait(60000)
+    instance.processEvents()
+    assert w.review.listing.review_only and not w.ngc_action.isEnabled()
+    assert all(s.startswith(("(", ";")) for s in w.editor.text.toPlainText().splitlines())
+    w.write_project(path)
+    assert path.exists() and ngc.read_bytes() == b"existing"
+    w.close()
+
+
 def test_save_paired_review_ngc(desktop, tmp_path, monkeypatch):
     app, instance = desktop
     w = app.Window()
@@ -3286,7 +3302,11 @@ def test_save_paired_review_ngc(desktop, tmp_path, monkeypatch):
     assert w.ngc_action.isEnabled()
     w.ngc_action.trigger()
     draft = w.review.listing.text
-    assert ngc.read_bytes() == draft.encode() and draft.splitlines()[1] == "M2"
+    assert (
+        ngc.read_bytes() == draft.encode()
+        and draft.splitlines().count("M2") == 1
+        and draft.endswith("M5\nM2\n")
+    )
     ngc.write_bytes(b"(manual)")
     buttons = app.QMessageBox.StandardButton
     monkeypatch.setattr(app.QMessageBox, "question", lambda *_: buttons.No)

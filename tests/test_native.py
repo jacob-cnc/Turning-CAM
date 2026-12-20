@@ -414,7 +414,12 @@ def fixture_rows(jobs):
             result = generate(replace(job, units=unit))
             listing = draft(result)
             lines = listing.text.splitlines()
-            assert lines[1] == "M2" and "(SYNC" not in listing.text and "(TAP " not in listing.text
+            assert (
+                lines.count("M2") == 1
+                and lines[-1] == "M2"
+                and "(SYNC" not in listing.text
+                and "(TAP " not in listing.text
+            )
             body = []
             for i, line in enumerate(lines[2:], 3):
                 if line.startswith("(ASSUME "):

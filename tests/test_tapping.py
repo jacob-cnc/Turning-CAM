@@ -46,7 +46,9 @@ def test_tapping_cycle(left, units):
     r = generate(loads(dumps(j)))
     listing = draft(r)
     assert "G33" not in listing.text and listing.text.count("(TAP ") == 1
-    assert listing.text.splitlines()[1] == "M2"
+    assert listing.review_only and all(
+        line.startswith(("(", ";")) for line in listing.text.splitlines()
+    )
     assert "M3" not in listing.text.split("T4 M6")[-1]
     assert listing.children(listing.motion_lines[18]) == (18, 19)
     a, b = list(decode(listing.text))[-2:]

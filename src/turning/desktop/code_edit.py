@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controller import REVIEW_HEADERS
+
 TOKEN = re.compile(r"\([^)]*(?:\)|$)|;.*|[a-z]\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)", re.IGNORECASE)
 COMMENT_COLOR = "#e8e4d9"
 COLORS = {
@@ -240,7 +242,11 @@ class EditTab(QWidget):
             title
             + "   ·   "
             + (
-                "Guarded draft · M2 precedes motion"
+                "Simulation only · Unposted steps"
+                if self.generated
+                and self.draft
+                and self.draft.partition("\n")[0] in REVIEW_HEADERS.values()
+                else "Generated program · Verify setup before running"
                 if self.generated and self.draft
                 else "Editor only · Playback follows the generated draft"
             )

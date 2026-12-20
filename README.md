@@ -10,7 +10,7 @@ The operator defines the blank, closed machining profiles, divisions and toolpat
 
 ## Try the offline alpha
 
-Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and guarded listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
+Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and generated listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
 Select a tool, profile or toolpath in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current toolpath and then the draft stroke being checked.
 
@@ -26,11 +26,11 @@ Generated numeric words drop trailing fractional zeros and normalize negative ze
 
 If a tool change fails, **Inspect** keeps stock snapshots from toolpaths completed before the failed route’s toolpath. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
-Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. After **Generate**, use **Save NGC** to save the JSON and the same-name review draft together. Project Save and Save as also write the paired file while a current generation exists. Without one, only JSON is saved and an older .ngc can be stale. An unfamiliar or changed NGC prompts before replacement. The generated file retains M2 before motion. Use **Edit → Save as** separately for manual changes. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
+Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. After **Generate**, use **Save NGC** to save the JSON and the same-name program together. Project Save and Save as also write the paired file while a current generation exists. Without one, only JSON is saved and an older .ngc can be stale. An unfamiliar or changed NGC prompts before replacement. Generated NGC can command motion. The only M2 is at the end. Jobs with synchronization, tapping or custom blocks remain commented simulations because those steps are not posted. Saving these projects leaves any old NGC unchanged. Use **Edit → Save as** separately for manual changes. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
 For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.
 
-Run `turning-check --desktop` to check generation, replay and offscreen rendering. The journal check passed on Windows and in Debian 12 and 13 guests. See [capabilities and release checks](QUALIFICATION.md) for scope and limitations. The first M2 in the listing precedes all motion. Keep it in place. Initial positions, synchronization and tool changes are unqualified.
+Run `turning-check --desktop` to check generation, replay and offscreen rendering. The journal check passed on Windows and in Debian 12 and 13 guests. See [capabilities and release checks](QUALIFICATION.md) for scope and limitations. Verify the actual start position after every tool change against each ASSUME comment. It does not position the machine. Work coordinates, tool offsets, spindle behavior and machine-specific setup remain unqualified.
 
 ### Draw a journal from a blank job
 
@@ -114,7 +114,7 @@ Choose **Save setup** and select **Setup sheet only** as the file type to save t
 
 Open the matching project and tool snapshot if used. Press **F5**, then open the arrow beside **Save setup** and choose **Check saved setup or full review**. Select a saved `.txt` file. The desktop compares both the sheet and any included draft with the current generation. It identifies the first differing setup or G-code line. It also reports whether the open project and loaded tool snapshot still match their files on disk when the text matches. Unsaved changes and external file changes do not update the project or the report automatically. When the review matches, the desktop also checks the same-name `.ngc` beside the JSON against the exact replayed draft. A matching setup can coexist with a changed or missing program. **Check NGC** in Edit compares the separate editor text with the current generation when available. It keeps manual changes and the advisory tool and unit checks.
 
-Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Add `--check-ngc` to require a matching companion program as well as a matching report. The NGC check includes the early M2, comments, encoding and line endings. Run the appropriate check below.
+Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Add `--check-ngc` to require a matching companion program as well as a matching report. The NGC check includes the program end, comments, encoding and line endings. Run the appropriate check below.
 
 ```text
 turning-review part.json review.txt --check
@@ -123,7 +123,7 @@ turning-review part.json review.txt --check --catalog tools.json
 turning-review part.json setup.txt --check --setup-only
 ```
 
-The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
+The check regenerates the setup sheet, advisory text and generated listing. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
 ### Record a project check against saved machine settings
 
@@ -317,7 +317,7 @@ In this example T2 drills a Ø9.5 mm pilot to tip Z−24. The tap zone ends at Z
 
 ![Inspection of the blind tap window, nominal full form, requested reversal and travel reserve](examples/tap.png)
 
-**Offline only.** Playback shows nominal synchronized travel in and out. The pilot remains in the material model. The guarded draft contains an inert TAP annotation. Actual spindle reversal, stopping travel, encoder behavior and clearance require separate verification.
+**Offline only.** Playback shows nominal synchronized travel in and out. The pilot remains in the material model. The generated listing contains an inert TAP annotation. Actual spindle reversal, stopping travel, encoder behavior and clearance require separate verification.
 
 ### Calculate a thread section
 
@@ -333,7 +333,7 @@ The tool line compares the axial span of the mounted insert at final depth with 
 
 ### Review thread geometry
 
-Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The guarded draft records synchronization intent in comments only.
+Open the [twin start](examples/twin_start.json), [metric ID](examples/bore_thread.json) or [tapered OD](examples/tapered_thread.json) example, then press **F5** and choose **Inspect**. For the tapered example, compare the end of preparation with the thread stage. The gold section is an idealized axial profile. Thread valleys give no clearance credit. The generated listing records synchronization intent in comments only.
 
 In **Setup**, compare the radial thread depth error with the axial-equivalent phase error. Replay checks each start, pass and spring repeat against the requested schedule. It compares both ends of each straight drive, including the nose correction on tapered threads. For tapping, it checks hand, pitch, reserve and programmed reversal against the toolpath. These are comparisons of the draft with the job. They cannot establish physical thread fit, spindle tracking or actual reversal travel.
 
