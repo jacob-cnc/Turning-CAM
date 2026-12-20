@@ -882,17 +882,19 @@ class Window(QMainWindow):
             return "Saved project is unavailable. Check the file location."
         return "Project file changed on disk. Reopen it or use Save as."
 
+    def snapshot_status(self):
+        if self.snapshot is None:
+            return ""
+        path, _, digest = self.snapshot
+        try:
+            if sha256(path.read_bytes()).hexdigest()[:16] != digest:
+                return "Tool snapshot changed on disk. Using the loaded copy. Reload to compare the new file."
+        except OSError:
+            return "Tool snapshot unavailable. Using the loaded copy."
+        return "Tool snapshot matches the loaded copy."
+
     def review_status(self):
-        status = self.project_status()
-        if self.snapshot is not None:
-            path, _, digest = self.snapshot
-            try:
-                if sha256(path.read_bytes()).hexdigest()[:16] != digest:
-                    return status + " Tool snapshot changed on disk. Reload it to compare."
-            except OSError:
-                return status + " Tool snapshot unavailable. Using the loaded copy."
-            return status + " Tool snapshot matches the loaded copy."
-        return status
+        return " ".join(filter(None, (self.project_status(), self.snapshot_status())))
 
     def companion_status(self):
         if not self.document.path:
@@ -999,7 +1001,7 @@ class Window(QMainWindow):
                     return
                 content = Path(name).read_text(encoding="utf-8-sig")
             report = inspect_import(content, self.job.units, tools)
-            details = report.summary()
+            details = "\n".join(filter(None, (self.snapshot_status(), report.summary())))
             if self.review:
                 line = self.review.changed_line(content)
                 if line is None:

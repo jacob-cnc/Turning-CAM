@@ -2,7 +2,17 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Import advisories and editable pause retention
+
+Windows preview `d7d5a510` on CPython 3.13.18 was built as wheel SHA256 `e9ca8dc527ee50813ec1f543cc8d9b2ef7ccb18dc00d9a4ac70cecbd21c298c9`. The installed import, catalog, manual, prefix and focused desktop selection passed 67 tests. A separate desktop test edited a detached peck in both unit modes. After saving and reopening, removing one pause changed the clock by exactly the corresponding programmed dwell within the test tolerance. The guarded journal save matched the listing. The desktop scan flagged conflicting units, an edited T call and a changed snapshot together while preserving the generated draft and loaded snapshot.
+
+On the installed build, tests/native_record.py regenerated and matched all 192 fixed interpreter inputs against the recorded evidence without invoking LinuxCNC. This establishes input consistency only.
+
+For all 30 synthetic templates, generate once, post in each unit mode, and compare with the 60 hashes in evidence/template-boundaries.json. All matched and none produced import warnings against their own definitions. Replacing each literal T selection on the M6 blocks with a different number in memory produced 96 tool conflicts, one per changed block. This checks the association of nearby structured comments with literal selections, without inferring controller state or actual tool geometry. Dynamic T expressions and ambiguous selections adjacent to a signed comment require manual review. No metadata is mandatory.
+
 ## Chip breaking during profile cleanup
+
+[Hosted run 50563792889](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50563792889) at d204631 passed on Debian 12 and 13 with 781 passed and four skipped each. The 3.13 Debian 13 job also passed the installed template comparison in both units. Headless passed 668 checks with 117 skipped. These results apply to the cleanup build, before the import advisory changes.
 
 Windows preview `8b08db82` on Python 3.13.18 uses rough peck spacing for contour corrections and cleanup, including the last counted Z level and restricted recess traces. Feed distance carries across line and arc joins and resets after a pull-away. The editor, dwell stepping, posted replay, finish and spring exclusions, Quick Moves and pocket checks passed in an 18-test installed selection. The guarded desktop preview and paired save matched.
 

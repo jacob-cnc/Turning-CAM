@@ -504,7 +504,21 @@ def test_scan_uses_attached_snapshot_or_project(desktop, tmp_path, monkeypatch):
     monkeypatch.setattr(app.QMessageBox, "information", lambda _p, title, msg: messages.append(msg))
     w.check_file()
     assert "lathe.json" in messages[-1] and "T1 missing or mismatched" in messages[-1]
+    edited = code.read_text(encoding="utf8").replace("T1 M6", "T9 M6")
+    w.check_file(edited)
+    assert "lathe.json" in messages[-1] and "selects T9" in messages[-1]
+    assert "snapshot matches" in messages[-1]
+    attached = w.snapshot
+    path.write_text("external update")
+    w.check_file()
+    assert "snapshot changed on disk" in messages[-1] and "T1 missing" in messages[-1]
+    path.unlink()
+    w.check_file()
+    assert "snapshot unavailable" in messages[-1] and "T1 missing" in messages[-1]
+    assert w.snapshot is attached
     w.disconnect_snapshot()
+    w.check_file(edited)
+    assert "Project tools" in messages[-1] and "selects T9" in messages[-1]
     w.check_file()
     assert "Project tools" in messages[-1] and "No conflicting" in messages[-1]
     code.write_text("G20 T1 M6 ; (TC_TOOL T1 Q2 SIG00000000000000000000)", encoding="utf8")
@@ -3319,4 +3333,41 @@ def test_rough_peck_editor_and_line_steps(desktop):
     w.seek(100000 * (w.timeline.arrival(i) + 0.1) / w.times[-1])
     assert w.source_line == lines[i] + 1 and w.current_motion == (i, 1)
     w.document.saved = job
+    w.close()
+
+
+def test_quick_move_peck_edit_round_trip(desktop):
+    from turning.domain import Units
+    from turning.examples import journal
+    from turning.manual import detach
+    from turning.playback import Timeline
+    from turning.post import draft
+    from turning.replay import replay
+    from turning.storage import dumps, loads
+
+    app, _ = desktop
+    job = journal()
+    op = replace(job.operations[0], rough_peck=2.4, count=3, doc=None)
+    job = replace(job, operations=(op,))
+    original = generate(job)
+    fixed = loads(dumps(detach(job, original, 0)))
+    w = app.Window(fixed)
+    for units in Units:
+        current = replace(fixed, units=units)
+        editor = app.Editor(w, current, "operations", 0)
+        assert editor.build() == current
+        movements = current.operations[0].moves
+        row = next(i for i, move in enumerate(movements) if move.chip_pause)
+        item = editor.move_grid.item(row, 0)
+        assert item.text().endswith(" peck")
+        item.setText(item.text().removesuffix(" peck"))
+        changed = loads(dumps(editor.build()))
+        assert changed.operations[0].moves[row] == replace(movements[row], chip_pause=False)
+        assert changed.operations[0].moves[row + 1 :] == movements[row + 1 :]
+        editor.close()
+    regenerated = generate(changed)
+    assert Timeline.build(original).ends[-1] - Timeline.build(regenerated).ends[
+        -1
+    ] == pytest.approx(150 / op.rough.rpm)
+    assert replay(regenerated, draft(regenerated)).max_boundary_bound_mm < 0.0005
     w.close()

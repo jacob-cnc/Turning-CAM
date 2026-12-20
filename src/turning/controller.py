@@ -33,6 +33,8 @@ class Scan:
     sync_lines: tuple[tuple[int, str], ...]
     stopped_feeds: tuple[tuple[int, int], ...] = ()
     review_header: bool = False
+    tool_conflicts: tuple[tuple[int, int, int, int], ...] = ()
+    header_conflicts: tuple[tuple[int, Units, int, Units], ...] = ()
 
 
 _LITERAL = re.compile(r"([A-Z])([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
@@ -117,12 +119,43 @@ def _stopped_feeds(blocks):
             return
 
 
+def _tool_conflicts(blocks, signed, uncertain):
+    """Compare a TC_TOOL comment only with its own or the next literal tool block."""
+    pending = None
+    for n, code in blocks:
+        if n in signed:
+            pending = signed[n]
+        if not pending or not code:
+            continue
+        line, expected = pending
+        pending = None
+        if "T" not in code:
+            continue
+        words = _LITERAL.findall(code)
+        numbers = [_normalize(v) for k, v in words if k == "T"]
+        if (
+            "".join(k + v for k, v in words) != code
+            or any(k == "O" for k, _ in words)
+            or len(numbers) != 1
+            or not re.fullmatch("[0-9]{1,10}", numbers[0])
+        ):
+            uncertain.add(n)
+            continue
+        actual = int(numbers[0])
+        if actual != expected:
+            yield line, expected, n, actual
+
+
 def scan(text):
     """Read literal words, never execute expressions, comments or subprograms."""
     units, signatures, uncertain, sync = [], [], set(), []
-    blocks = []
+    blocks, headers, signed = [], [], {}
     lines = text.splitlines()
     for n, line in enumerate(lines, 1):
+        for unit, header in REVIEW_HEADERS.items():
+            if line.strip() == header:
+                headers.append((n, unit))
+
         # A semicolon within a parenthesized comment does not end the block.
         def comment(m, n=n):
             body = m[0]
@@ -134,6 +167,9 @@ def scan(text):
                 match = re.fullmatch(r"\(TC_TOOL T([0-9]{1,10}) [^()]* SIG([0-9a-f]{20})\)", body)
                 if match:
                     signatures.append((int(match[1]), match[2]))
+                    if n in signed:
+                        uncertain.add(n)
+                    signed[n] = (n, int(match[1]))
                 else:
                     uncertain.add(n)
             return " "
@@ -153,13 +189,16 @@ def scan(text):
                 units.append((n, Units.IN if normalized == "20" else Units.MM))
             if normalized in ("33", "33.1", "76"):
                 sync.append((n, "G" + normalized))
+    conflicts = tuple(_tool_conflicts(blocks, signed, uncertain))
     return Scan(
         tuple(units),
         tuple(signatures),
         tuple(sorted(uncertain)),
         tuple(sync),
         tuple(_stopped_feeds(blocks)),
-        any(line.strip() in REVIEW_HEADERS.values() for line in lines),
+        bool(headers),
+        conflicts,
+        tuple((*header, *units[0]) for header in headers if units and header[1] != units[0][1]),
     )
 
 
@@ -183,6 +222,16 @@ class ImportReview:
         elif units and self.mode not in units:
             warnings.append(
                 f"Switch controller mode to {next(iter(units)).value} to match the program."
+            )
+        for header, declared, line, actual in self.scan.header_conflicts:
+            warnings.append(
+                f"Review header on line {header} says {declared.value}, but the first unit command "
+                f"on line {line} selects {actual.value}. Check the program dimensions and unit mode."
+            )
+        for comment, expected, line, actual in self.scan.tool_conflicts:
+            warnings.append(
+                f"Tool comment on line {comment} describes T{expected}, but line {line} selects "
+                f"T{actual}. Check the tool number and geometry before relying on the comment."
             )
         if self.scan.uncertain:
             warnings.append(

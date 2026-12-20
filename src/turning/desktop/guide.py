@@ -281,7 +281,10 @@ starts solid.</p>
 <p>Generate fills Edit with a copy of the guarded draft until you edit or open a file.
 In Edit, Ctrl+O, Ctrl+S and Ctrl+Shift+S apply to G-code. Elsewhere they apply to the project.
 Ctrl+F or Ctrl+H opens Find and Replace. F3 finds the next match. Check NGC scans the current
-text against project units and available tools. It also flags a G95 feed after M5 without a visible
+text against project units and available tools. If you change T1 M6 to T2 M6, check that the
+preceding TC_TOOL comment still describes the selected tool. The scan flags differing numbers
+and a review header that disagrees with the first literal G20 or G21.
+It also flags a G95 feed after M5 without a visible
 M3 or M4 in simple single-spindle code. It cannot read spindle feedback or resolve macros. Use draft restores the generated copy.
 Playback always follows generated moves. Edited and imported text is never simulated.</p>
 
@@ -511,7 +514,7 @@ local Git checkout. The loaded copy stays in memory across project changes until
 or load a replacement. Reload to see external edits. No offsets, network access or controller
 writes are involved. The tool tree and Setup show advisories for referenced T numbers. Check NGC
 compares structured tool comments with the loaded snapshot, or with project tools when
-disconnected. Its unit comparison always uses project units. You can still plan a job with
+disconnected. It flags a changed or unavailable snapshot file and continues using the loaded copy. Its unit comparison always uses project units. You can still plan a job with
 future tooling.</p>
 
 <p>Try saving Journal tools as a new snapshot. Edit T1 nose radius and load the saved file.

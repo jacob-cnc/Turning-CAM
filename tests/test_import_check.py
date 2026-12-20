@@ -112,3 +112,41 @@ def test_review_guard_and_non_motion():
     assert not report.warnings()
     assert "Offline review only" in report.summary()
     assert not scan("G95 G1 X2\nM5\nG92 X0\nG10 L2 P1 Z0").stopped_feeds
+
+
+def test_generated_import_detects_edited_tool_and_unit_header(tmp_path, capsys):
+    from turning.planner import generate
+    from turning.post import draft
+
+    job = journal()
+    original = draft(generate(job)).text
+    assert not inspect_import(original, job.units, job.tools).warnings()
+    modified = original.replace("T1 M6", "N20 t 0 2.0 m06").replace(" G20", " G21")
+    report = inspect_import(modified, "mm", job.tools)
+    assert not report.missing and not report.mismatched
+    assert "describes T1" in report.summary() and "selects T2" in report.summary()
+    assert "says in" in report.summary() and "selects mm" in report.summary()
+    assert "Switch controller" not in report.summary()
+    path = tmp_path / "edited.ngc"
+    path.write_text(modified)
+    main([str(path), "--mode", "mm", "--json"])
+    data = json.loads(capsys.readouterr().out)
+    comment, expected, line, actual = data["scan"]["tool_conflicts"][0]
+    assert "(TC_TOOL T1 " in modified.splitlines()[comment - 1]
+    assert modified.splitlines()[line - 1] == "N20 t 0 2.0 m06"
+    assert (expected, actual) == (1, 2)
+    assert data["scan"]["header_conflicts"] == [[1, "in", 3, "mm"]]
+    assert path.read_text() == modified
+
+
+def test_tool_comment_scope_and_nonliteral_selection():
+    t = journal().tools[0]
+    tag = f"(TC_TOOL T1 Q2 R0 SIG{signature(t)})"
+    assert scan(f"{tag}\n; T7\n\n(T9)\nT3 M6").tool_conflicts == ((1, 1, 5, 3),)
+    assert scan(f"T3 M6 {tag}").tool_conflicts == ((1, 1, 1, 3),)
+    for code in ("T01 M6", "G0 X2\nT2 M6", "T1 M6\nT2 M6", "M2\nT2 M6"):
+        assert not inspect_import(f"{tag}\n{code}", "in", (t,)).warnings()
+    for code in ("T#1 M6", "T1 T2 M6", "T1.5 M6", "/T2 M6"):
+        parsed = scan(f"{tag}\n{code}")
+        assert not parsed.tool_conflicts and parsed.uncertain == (2,)
+    assert not inspect_import("G21\nT2 M6", "mm", ()).warnings()
