@@ -65,6 +65,7 @@ def _convert(t, v, where, reading):
                 v = {"air_only": False, **v}
             if t is Operation and type(v) is dict:
                 v = {
+                    "rough_peck": 0,
                     "tap_reserve": 0,
                     "allow_corrections": False,
                     "groove_finish": GrooveFinish.PATTERN.value,
@@ -81,6 +82,8 @@ def _convert(t, v, where, reading):
         if not reading and t is Tool and v.first_cut_min is None and v.first_cut_max is None:
             values.pop("first_cut_min")
             values.pop("first_cut_max")
+        if not reading and t is Operation and not v.rough_peck:
+            values.pop("rough_peck")
         if not reading and t is Vertex and v.corner is None:
             values.pop("corner")
         return t(**values) if reading else values

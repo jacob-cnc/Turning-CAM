@@ -11,6 +11,7 @@ from .cancellation import checkpoint
 from .domain import Clearance, Cutting, Family, Job, Kind, Operation, Role, Strategy
 from .finish import finish_levels
 from .geometry import incoming, resolve, stock_face
+from .peck import rough_pecks
 from .stock import Command, Rejected, StockState
 from .storage import validated_fields
 from .tooling import mount
@@ -434,7 +435,7 @@ class Builder:
                     if trial:
                         label = label.replace("rough-", "exit-")
                         cmds = trial
-                self.commit(op.id + "/" + label, settings, cmds, optional)
+                self.commit(op.id + "/" + label, settings, rough_pecks(op, label, cmds), optional)
 
             def face(z, label):
                 stroke(

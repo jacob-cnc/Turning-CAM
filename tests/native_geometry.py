@@ -46,6 +46,7 @@ class Trace:
     def unused(self, *args):
         return 0
 
+    dwell = unused  # The standalone canonical trace checks stationary pauses.
     comment = set_plane = set_feed_rate = set_g5x_offset = set_g92_offset = set_xy_rotation = (
         check_abort
     ) = unused

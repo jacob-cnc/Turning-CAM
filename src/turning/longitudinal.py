@@ -8,6 +8,7 @@ from . import kernel as k
 from .domain import Kind, Role, Strategy
 from .finish import finish_levels
 from .geometry import incoming, resolve
+from .peck import rough_pecks
 from .stock import Command, Rejected, StockState
 from .tooling import mount
 
@@ -426,7 +427,7 @@ def plan(builder, op, p):
                 if trial:
                     key = key.replace("z-", "exit-")
                     cmds = trial
-            builder.commit(op.id + "/" + key, settings, cmds, optional)
+            builder.commit(op.id + "/" + key, settings, rough_pecks(op, key, cmds), optional)
 
         def face_entry(z):
             outer = datum.diameter / 2 + m.insert.support(-1j)

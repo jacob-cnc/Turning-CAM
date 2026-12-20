@@ -344,6 +344,14 @@ Toolpaths and the two divisions in Geometry. Compare Z, X and contour cuts. Insp
 along each division where finishing ends at the wall vertex. A division limits permission and
 does not add a finish edge.</p>
 
+<p><b>Peck roughing.</b> On Rough, check Peck length for optional chip breaking. Start with
+0.250 in or 6.35 mm. The interval follows physical tool travel along the primary rough feed,
+including the initial feed clearance. X travel uses radius distance. Contours carry distance
+through lines and arcs. Each feed run resets the interval. G4 pauses in place for the time
+equivalent of 2½ turns at programmed RPM, for example 1.25 s at 120 RPM. A manual spindle
+speed change does not change this time. There is no final pause or peck retract. Rough facing
+uses the same setting. Separate cleanup, finishing and spring passes remain continuous.</p>
+
 <p><b>Contour roughing.</b> Select contour to follow successive offsets. An early level can have
 two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the
 next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert

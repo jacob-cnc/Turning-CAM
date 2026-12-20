@@ -223,7 +223,17 @@ def recess_rest_fixtures():
         yield from fixture_rows(jobs)
 
 
+def peck_fixtures():
+    j = journal()
+    jobs = {}
+    for strategy in (Strategy.Z, Strategy.X, Strategy.CONTOUR):
+        op = replace(j.operations[0], strategy=strategy, rough_peck=1.0)
+        jobs["profile_peck_" + strategy.value] = replace(j, operations=(op,))
+    yield from fixture_rows(jobs)
+
+
 def fixtures():
+    yield from peck_fixtures()
     yield from recess_rest_fixtures()
     yield from button_rest_fixtures()
     yield from rest_fixtures()
@@ -408,6 +418,10 @@ def expectations(body, rows):
 
 def compare(body, rows, trace):
     lines, scale, expected = expectations(body, rows)
+    pauses = [
+        (n, float(line.split()[1][1:])) for n, line in lines.items() if line.startswith("G4 ")
+    ]
+    observed = []
     actual = []
     active = rpm = feed = mode = plane = units = None
     finished = False
@@ -417,7 +431,10 @@ def compare(body, rows, trace):
             assert line.strip() in ("", "executing"), line
             continue
         num, op, data = m.groups()
-        if op == "CHANGE_TOOL":
+        if op == "DWELL":
+            assert not finished and actual and actual[-1][0] == int(num) - 1
+            observed.append((int(num), float(data)))
+        elif op == "CHANGE_TOOL":
             active = int(data)
         elif op == "SET_SPINDLE_SPEED":
             rpm = float(data.split(",")[1])
@@ -462,6 +479,7 @@ def compare(body, rows, trace):
         else:
             assert not op.startswith(("ARC_", "STRAIGHT_", "RIGID_TAP", "NURBS_")), op
     assert finished and len(expected) == len(actual), (len(expected), len(actual))
+    assert pauses == observed
 
     def check(got, want):
         # The standalone canonical text stream prints just four decimals.
@@ -489,6 +507,11 @@ def compare(body, rows, trace):
         "moves": len(rows),
         "arcs": sum(c.center is not None for *_, c in rows),
         "canonical_moves": len(actual),
+        **(
+            {"chip_pauses": len(observed), "pause_seconds": sum(t for _, t in observed)}
+            if observed
+            else {}
+        ),
         "fixture_sha256": hashlib.sha256(body.encode()).hexdigest(),
         "trace_sha256": hashlib.sha256(trace.encode()).hexdigest(),
     }

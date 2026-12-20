@@ -3277,3 +3277,46 @@ def test_mounted_thread_overlay(desktop, sample):
     assert other.view.section is None and not other.overlay.isEnabled()
     assert other.apply.isEnabled() and "unavailable" in other.section_note.text()
     w.close()
+
+
+def test_rough_peck_editor_and_line_steps(desktop):
+    from turning.examples import journal
+
+    app, instance = desktop
+    w = app.Window()
+    e = app.Editor(w, journal(), "operations", 0)
+    box = e.form.controls["rough_peck"]
+    assert not box.isEnabled() and float(box.text()) == 0.25
+    e.peck_enabled.click()
+    assert box.isEnabled() and e.build().operations[0].rough_peck == 6.35
+    box.setText("0")
+    with pytest.raises(ValueError, match="peck length"):
+        e.build()
+    box.setText(".175")
+    e.stages[0].controls["rpm"].setText("120")
+    assert "1.25 s" in e.peck_note.text()
+    job = e.build()
+    e.stages[0].controls["active"].click()
+    assert not box.isEnabled() and not e.build().operations[0].rough_peck
+    w.new_document(job)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    lines = w.review.listing.motion_lines
+    i = next(i for i, r in enumerate(w.result.stock.history) if r.command.dwell)
+    for _ in range(i + 1):
+        w.step_line(1)
+    assert w.source_line == lines[i] and not w.in_dwell
+    w.step_line(1)
+    assert w.source_line == lines[i] + 1 and w.in_dwell and "Chip break" in w.readout.text()
+    assert w.current_motion == (i, 1)
+    w.step_line(1)
+    assert w.source_line == lines[i + 1] and not w.in_dwell
+    w.step_line(-1)
+    assert w.source_line == lines[i] + 1 and w.in_dwell
+    w.step_line(-1)
+    assert w.source_line == lines[i] and not w.in_dwell
+    w.seek(100000 * (w.timeline.arrival(i) + 0.1) / w.times[-1])
+    assert w.source_line == lines[i] + 1 and w.current_motion == (i, 1)
+    w.document.saved = job
+    w.close()

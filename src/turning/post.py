@@ -163,6 +163,8 @@ def draft(result: Result):
                 tail = f" ({note})" if note else ""
                 lines.append(f"{word} {coords(path.b)}{center}{feed}{tail}")
             mapping.append(len(lines))
+            if cmd.dwell:
+                lines.append(f"G4 P{decimal_word(cmd.dwell)} (Chip break)")
     notes(len(result.strokes))
     lines.extend(["M5", "M2"])
     output = Listing("\n".join(lines) + "\n", tuple(mapping))
@@ -229,6 +231,13 @@ def decode(text):
             continue
         if line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
             line = re.sub(r" \([a-zA-Z ]+\)$", "", line)
+        if re.fullmatch(r"G4 P[0-9]+(?:\.[0-9]+)? \(Chip break\)", line):
+            if (
+                not lines[n - 2].startswith(("G1 ", "G2 ", "G3 "))
+                or float(line.split()[1][1:]) <= 0
+            ):
+                raise ValueError("Invalid chip break")
+            continue
         if line.startswith("(TAP "):
             active_feed = None
             fields = line.removesuffix(")").split()[1:]
@@ -433,10 +442,15 @@ def verify(result, listing):
     rows = list(decode(listing.text))
     if len(rows) != len(result.stock.history) or tuple(r[0] for r in rows) != listing.motion_lines:
         raise ValueError("Motion count or mapping differs")
+    dwells = {n: line for n, line in enumerate(lines, 1) if line.startswith("G4 ")}
     for stroke in result.strokes:
         for i in range(stroke.first, stroke.stop):
             n, t, s, f, path = rows[i]
             cmd = result.stock.history[i].command
+            if cmd.dwell:
+                expected = f"G4 P{decimal_word(150 / stroke.settings.rpm)} (Chip break)"
+                if cmd.dwell != 150 / stroke.settings.rpm or dwells.pop(n + 1, None) != expected:
+                    raise ValueError(f"Chip break changed after line {n}")
             if lines[n - 1].startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
                 note = motion_note(cmd)
                 actual = lines[n - 1].partition(" (")[2]
@@ -480,4 +494,6 @@ def verify(result, listing):
             if distance > 0.0001:
                 raise ValueError(f"Geometry changed at line {n}")
             worst = max(worst, distance)
+    if dwells:
+        raise ValueError("Unexpected chip break")
     return worst

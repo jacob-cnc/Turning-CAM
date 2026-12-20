@@ -1087,6 +1087,13 @@ class Editor(QDialog):
             f.readers["counted"] = self.by_count.isChecked
             f.add("doc", self.by_depth, o.doc or 1.27)
             f.add("count", self.by_count, o.count or 1, int)
+            self.peck_enabled = Check("Peck length")
+            self.peck_enabled.setChecked(bool(o.rough_peck))
+            f.add("rough_peck", self.peck_enabled, o.rough_peck or 6.35)
+            for widget in (self.peck_enabled, f.controls["rough_peck"]):
+                widget.setToolTip(
+                    "Pause in place for 2½ revolutions at programmed RPM between rough feed intervals. Physical tool travel, including arcs. No retract."
+                )
             f.add("cleanup", "Rough cleanup", o.cleanup)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
@@ -1128,11 +1135,30 @@ class Editor(QDialog):
                 "doc",
                 "count",
                 "leave_dia",
+                "rough_peck",
                 "cleanup",
             ):
                 move_setting(setting, stages[0])
             for setting in ("finish_passes", "spring", "groove_finish"):
                 move_setting(setting, stages[1])
+            self.peck_note = QLabel()
+            self.peck_note.setWordWrap(True)
+            stages[0].addRow(self.peck_note)
+
+            def describe_pause():
+                try:
+                    rpm = stages[0].readers["rpm"]()
+                    self.peck_note.setText(
+                        f"Pause {150 / rpm:.6g} s in place every peck length · 2½ turns at {rpm} RPM. "
+                        "Length follows physical feed travel, including arcs."
+                        if rpm > 0
+                        else "Enter positive roughing RPM."
+                    )
+                except (ValueError, ArithmeticError):
+                    self.peck_note.setText("Enter positive roughing RPM.")
+
+            stages[0].controls["rpm"].textChanged.connect(describe_pause)
+            describe_pause()
             stages[0].addRow(self.radial_note)
             stages[1].addRow(self.finish_note)
             region = resolve(p)
@@ -1504,6 +1530,11 @@ class Editor(QDialog):
                 finish_on = stages[1].readers["active"]()
                 f.controls["doc"].setEnabled(rough_on and not counted)
                 f.controls["count"].setEnabled(rough_on and counted)
+                stages[0].setRowVisible(
+                    self.peck_note, surface and rough_on and self.peck_enabled.isChecked()
+                )
+                self.peck_enabled.setEnabled(rough_on)
+                f.controls["rough_peck"].setEnabled(rough_on and self.peck_enabled.isChecked())
                 self.by_depth.setEnabled(rough_on)
                 self.by_count.setEnabled(rough_on)
                 for key, visible in {
@@ -1511,6 +1542,7 @@ class Editor(QDialog):
                     "face": surface or active in (Family.GROOVE, Family.RELIEF),
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
+                    "rough_peck": surface,
                     "cleanup": (
                         surface and not (counted and f.readers["strategy"]() == Strategy.CONTOUR)
                     )
@@ -1580,6 +1612,7 @@ class Editor(QDialog):
             f.controls["grooving"].currentIndexChanged.connect(toggle)
             f.controls["groove_finish"].currentIndexChanged.connect(toggle)
             f.controls["spacing"].currentIndexChanged.connect(toggle)
+            self.peck_enabled.toggled.connect(toggle)
             f.controls["counted"].toggled.connect(toggle)
             f.controls["cleanup"].toggled.connect(toggle)
             f.controls["face"].toggled.connect(toggle)
@@ -1598,6 +1631,14 @@ class Editor(QDialog):
                 part = f.readers["family"]() == Family.PART
                 choice = f.readers["spacing"]() if plunge and not part else None
                 inactive = {key for _, key in spacing if key and key != choice}
+                if not (
+                    f.readers["family"]() == Family.PROFILE
+                    and stages[0].readers["active"]()
+                    and self.peck_enabled.isChecked()
+                ):
+                    inactive.add("rough_peck")
+                elif not f.readers["rough_peck"]() > 1e-7:
+                    raise ValueError("Enter a positive rough peck length")
                 inactive.add("doc" if self.by_count.isChecked() else "count")
                 if not plunge and not part:
                     inactive.add("chip_break")

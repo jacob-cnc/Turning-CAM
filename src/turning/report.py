@@ -152,6 +152,17 @@ def sequence_rows(r):
             elapsed = sum(timeline.duration(s) for s in cuts)
             yield f"    Toolpath motion   {elapsed:.2f} s"
         if op.family == Family.PROFILE and op.rough:
+            if op.rough_peck:
+                pauses = [
+                    r.stock.history[i].command.dwell
+                    for stroke in cuts
+                    for i in range(stroke.first, stroke.stop)
+                    if r.stock.history[i].command.dwell
+                ]
+                yield (
+                    f"    Rough peck every {j.units.display(op.rough_peck):.8g} {j.units.value} of feed travel · "
+                    f"{len(pauses)} chip pauses at {150 / op.rough.rpm:.7g} s · {sum(pauses):.3f} s total · No retraction"
+                )
             count = sum(i in extra for i in range(first, stop))
             if op.count:
                 yield f"    Requested roughing levels {op.count}   ·   Extra corrective strokes {count}"

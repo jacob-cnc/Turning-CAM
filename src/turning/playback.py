@@ -7,7 +7,7 @@ from itertools import accumulate
 RAPID_MM_MIN = 1500.0
 TIME_BASIS = (
     f"Programmed feed, RPM and synchronized lead. Rapids assume {RAPID_MM_MIN:g} mm/min. "
-    "Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks."
+    "Includes rough peck pauses. Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks."
 )
 
 
@@ -32,20 +32,23 @@ def seconds(command, settings):
 class Timeline:
     ends: tuple[float, ...]
     tools: tuple[int, ...]
+    pauses: tuple[float, ...] = ()
 
     @classmethod
     def build(cls, result):
         history = result.stock.history
-        durations, tools = [], []
+        durations, tools, pauses = [], [], []
         for stroke in result.strokes:
             if stroke.first != len(tools):
                 raise ValueError("Discontinuous playback history")
             for i in range(stroke.first, stroke.stop):
-                durations.append(seconds(history[i].command, stroke.settings))
+                command = history[i].command
+                durations.append(seconds(command, stroke.settings) + command.dwell)
+                pauses.append(command.dwell)
                 tools.append(stroke.settings.tool)
         if len(history) != len(tools):
             raise ValueError("Unmapped playback movement")
-        return cls(tuple(accumulate(durations)), tuple(tools))
+        return cls(tuple(accumulate(durations)), tuple(tools), tuple(pauses) if any(pauses) else ())
 
     def duration(self, stroke):
         """Seconds of modeled motion in this half-open movement range."""
@@ -57,4 +60,10 @@ class Timeline:
             return len(self.ends) - 1, 1.0
         i = bisect_right(self.ends, elapsed)
         start = self.ends[i - 1] if i else 0.0
-        return i, max(0, elapsed - start) / (self.ends[i] - start)
+        arrival = self.arrival(i)
+        if elapsed >= arrival:
+            return i, 1.0
+        return i, max(0, elapsed - start) / (arrival - start)
+
+    def arrival(self, index):
+        return self.ends[index] - (self.pauses[index] if self.pauses else 0)

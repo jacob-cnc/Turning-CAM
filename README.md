@@ -58,6 +58,8 @@ After an edit, press **F5** again. The status bar reports how many toolpaths wer
 
 In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. Counted profile roughing uses N equally spaced main levels. Contour includes the rough profile in its last level. X and Z retain a separate optional cleanup trace. Excess outside a nominal contour or cleanup band is advisory. Setup lists affected sections by diameter and Z or reports an unavailable estimate. No extra corrective levels are inserted for a count, including older files with the legacy permission set. Fixed DOC retains bounded corrections. Protected stock, uncut strips, interference, motion and replay checks remain mandatory. Set spring passes on **Finish**.
 
+On **Rough**, check **Peck length** for an in-place chip break. The default interval is 0.250 in or 6.35 mm. The primary X or Z feed starts the distance count, including its feed clearance. Contour travel includes the actual arc lengths. Facing and contour corrections use the same rule. Pauses take 150 divided by programmed RPM seconds. At 120 RPM each pause takes 1.25 s regardless of actual spindle speed. There is no pause at the end of the feed. Cleanup traces, finishing and spring passes remain continuous. The clock includes these pauses and line stepping stops on each G4.
+
 ![Roughing controls for the example journal](examples/rough.png)
 
 ### Inspect motion

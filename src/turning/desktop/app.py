@@ -1224,18 +1224,24 @@ class Window(QMainWindow):
         self.stop_clock()
         lines = self.review.listing.motion_lines
         i, f = self.current_motion
+        pause = False
         if direction < 0:
-            end = bisect_left(lines, lines[i]) - 1
+            end = i if self.in_dwell else bisect_left(lines, lines[i]) - 1
+            pause = end >= 0 and end != i and bool(self.result.stock.history[end].command.dwell)
         else:
             end = bisect_right(lines, lines[i]) - 1
             if i == end and f == 1:
-                if end + 1 == len(lines):
+                if self.result.stock.history[i].command.dwell and not self.in_dwell:
+                    pause = True
+                elif end + 1 == len(lines):
                     return
-                end = bisect_right(lines, lines[end + 1]) - 1
-        position = 100000 * (self.times[end] / self.times[-1]) if end >= 0 else 0
+                else:
+                    end = bisect_right(lines, lines[end + 1]) - 1
+        elapsed = self.times[end] if pause else self.timeline.arrival(end) if end >= 0 else 0
+        position = 100000 * elapsed / self.times[-1]
         with QSignalBlocker(self.slider):
             self.slider.setValue(int(position))
-        self.seek(position, endpoint=end if end >= 0 else None)
+        self.seek(position, endpoint=(end, pause) if end >= 0 else None)
 
     def pause(self):
         if self.timer.isActive():
@@ -1312,8 +1318,12 @@ class Window(QMainWindow):
         # sub-slider-duration moves and multi-motion canned cycles.
         self.step_end = endpoint
         if endpoint is not None:
-            d = self.times[endpoint]
-        i, f = self.timeline.locate(d) if endpoint is None else (endpoint, 1.0)
+            i, self.in_dwell = endpoint
+            d = self.times[i] if self.in_dwell else self.timeline.arrival(i)
+            f = 1.0
+        else:
+            i, f = self.timeline.locate(d)
+            self.in_dwell = bool(f == 1.0 and self.result.stock.history[i].command.dwell)
         self.current_motion = i, f
         self.prev_line.setEnabled(value > 0)
         self.next_line.setEnabled(value < 100000)
@@ -1330,12 +1340,13 @@ class Window(QMainWindow):
             return
         if self.readout.text() == "Frame unavailable":
             self.statusBar().showMessage("Preview restored    ·    Offline only")
-        self.mark_source(self.review.listing.motion_lines[i])
+        self.mark_source(self.review.listing.motion_lines[i] + int(self.in_dwell))
         self.slider.setToolTip(f"Nominal motion {d:.2f} / {self.times[-1]:.2f} s")
+        label = "Chip break" if self.in_dwell else rec.command.label
         v = rec.command.path.point(f) + rec.command.tool.control
         u = self.job.units
         self.readout.setText(
-            f"{i + 1}/{len(self.times)}    T{self.timeline.tools[i]}   {rec.command.label}    X{u.display(v.imag * 2):.4f} Z{u.display(v.real):.4f}"
+            f"{i + 1}/{len(self.times)}    T{self.timeline.tools[i]}   {label}    X{u.display(v.imag * 2):.4f} Z{u.display(v.real):.4f}"
         )
 
     def closeEvent(self, event):

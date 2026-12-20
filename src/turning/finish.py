@@ -5,6 +5,7 @@ from itertools import pairwise, product
 from . import kernel as k
 from .engagement import sweep
 from .geometry import incoming
+from .peck import rough_pecks
 from .stock import Command, Rejected
 
 
@@ -247,7 +248,9 @@ def restricted(
                     )
                 move(home, "return")
             try:
-                builder.commit(f"{op.id}/{key}/span-{index}", settings, cmds, optional)
+                builder.commit(
+                    f"{op.id}/{key}/span-{index}", settings, rough_pecks(op, key, cmds), optional
+                )
                 break
             except Rejected as exc:
                 # A different exit cannot repair an identical rejected prefix.

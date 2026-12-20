@@ -9,6 +9,7 @@ from .domain import Kind, Strategy
 from .engagement import forbidden
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
+from .peck import rough_pecks
 from .planner import cleanup, contour_levels, crossings, schedule
 from .stock import Command, Rejected
 from .tooling import mount
@@ -205,7 +206,7 @@ def plan(builder, op, region, zone):
                     grant = allowed if label in ("entry", "cut", "withdraw") else None
                     cmds.append(Command(k.Curve(cur, dst), m, grant, label))
                     cur = dst
-                builder.commit(f"{op.id}/{key}", settings, cmds, True)
+                builder.commit(f"{op.id}/{key}", settings, rough_pecks(op, key, cmds), True)
 
             if op.strategy == Strategy.X:
                 # Protected material and the clearance datum stay fixed for

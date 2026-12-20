@@ -104,6 +104,7 @@ class Command:
     allowed: k.Shape | None  # None requires travel through air
     label: str = ""
     sync: Sync | None = None
+    dwell: float = 0.0  # seconds stationary at the endpoint
 
     @property
     def feed_motion(self):

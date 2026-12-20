@@ -289,6 +289,7 @@ class Operation:
     moves: tuple[Motion, ...] = ()
     block: Block | None = None
     id: str = field(default_factory=uid)
+    rough_peck: float = 0
 
 
 @dataclass(frozen=True)
@@ -545,6 +546,13 @@ def issues(job: Job) -> tuple[Finding, ...]:
         )
         require(
             o.peck >= 0 and o.step >= 0, "STEP", o.id, "Peck and width step must be nonnegative"
+        )
+        require(
+            not o.rough_peck
+            or (o.family == Family.PROFILE and o.rough is not None and o.rough_peck > 1e-7),
+            "ROUGH_PECK",
+            o.id,
+            "Choose a positive peck length for profile roughing only",
         )
         blade = o.family in (Family.GROOVE, Family.RELIEF, Family.PART)
         require(
