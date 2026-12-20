@@ -328,7 +328,7 @@ class EditTab(QWidget):
         name, selected = QFileDialog.getSaveFileName(
             self,
             "Save G-code as",
-            str(self.file or ""),
+            str(self.file or self.window_ref.save_location(True)),
             "G-code (*.ngc *.nc *.tap);;Text (*.txt)",
             "",
             QFileDialog.Option.DontConfirmOverwrite,

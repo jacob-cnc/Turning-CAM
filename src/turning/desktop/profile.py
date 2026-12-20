@@ -165,7 +165,7 @@ class ProfilePreview(QWidget):
 
     def merge_closure(self):
         t = self.grid
-        last = t.rowCount() - 1
+        last = t.vertex_count() - 1
         if (
             0 not in self.rows
             or last not in self.rows
@@ -222,7 +222,7 @@ class ProfilePreview(QWidget):
         self.base = self.region = None
         self.error = ""
         self.issue = Issue("")
-        self.owner = list(range(self.grid.rowCount()))
+        self.owner = list(range(self.grid.vertex_count()))
         self.rows = {}
         self.curves = {}
         try:
@@ -272,7 +272,7 @@ class ProfilePreview(QWidget):
                         self.curves[i] = incoming(Profile("", (self.rows[i - 1], v)), 1)
                     except (ValueError, RuntimeError, OverflowError):
                         pass
-        last = self.grid.rowCount() - 1
+        last = self.grid.vertex_count() - 1
         repeated = (
             last >= 2
             and 0 in self.rows

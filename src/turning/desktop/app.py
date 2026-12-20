@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from bisect import bisect_left, bisect_right
 from concurrent.futures import CancelledError
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
@@ -69,6 +69,7 @@ class Document:
     path: Path | None = None
     digest: str | None = None
     ngc_digest: str | None = None
+    drafts: dict = field(default_factory=dict, compare=False, repr=False)
 
     @classmethod
     def read(cls, path):
@@ -196,7 +197,8 @@ class Window(QMainWindow):
         self.timer = QTimer(self)
         self.timer.setInterval(24)
         self.timer.timeout.connect(self.tick)
-        toolbar = self.addToolBar("Project")
+        self.profile_editor = None
+        self.project_bar = toolbar = self.addToolBar("Project")
         toolbar.setMovable(False)
 
         def action(name, callback, key=None, toggle=False):
@@ -236,6 +238,11 @@ class Window(QMainWindow):
         self.ngc_action.setToolTip(
             "Save project and generated NGC together. Use Edit for manual changes."
         )
+        ngc_button = toolbar.widgetForAction(self.ngc_action)
+        ngc_menu = QMenu(ngc_button)
+        self.ngc_as_action = ngc_menu.addAction("Save NGC As…", self.save_ngc_as)
+        ngc_button.setMenu(ngc_menu)
+        ngc_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.export_action = action("Save setup", self.export)
         export_button = toolbar.widgetForAction(self.export_action)
         review_menu = QMenu(export_button)
@@ -507,6 +514,7 @@ class Window(QMainWindow):
                 )
                 child = QTreeWidgetItem(root, [name])
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
+        self.mark_drafts()
         defaults.update(self)
         self.update_catalog()
         self.tree.expandAll()
@@ -546,8 +554,7 @@ class Window(QMainWindow):
             row = next(i for i, name in dlg.section.ids_by_row.items() if name == key)
             dlg.grid.setCurrentCell(row, 1)
             dlg.grid.selectRow(row)
-            if dlg.exec():
-                self.revise(dlg.result_job)
+            self.begin_profile(dlg, self.index)
 
     def select(self, item, *args):
         if item and (data := item.data(0, Qt.ItemDataRole.UserRole)):
@@ -843,8 +850,7 @@ class Window(QMainWindow):
             from PySide6.QtCore import QTimer
 
             QTimer.singleShot(0, button.click)
-            if dlg.exec():
-                self.revise(dlg.result_job)
+            self.begin_profile(dlg, self.index)
             return
         value, ok = QInputDialog.getDouble(
             self, method, "Fraction along edge", 0.5, 0.000001, 0.999999, 6
@@ -892,11 +898,92 @@ class Window(QMainWindow):
                 self.tree.setCurrentItem(root.child(i))
             return
 
+    def draft_key(self, index):
+        profile = self.job.profiles[index] if index < len(self.job.profiles) else None
+        return self.job.units, profile
+
+    def mark_drafts(self):
+        root = self.tree.topLevelItem(2)
+        new = self.draft_key(len(self.job.profiles)) in self.document.drafts
+        root.setText(0, "Geometry · + Profile to resume draft" if new else "Geometry")
+        for i, profile in enumerate(self.job.profiles):
+            draft = self.draft_key(i) in self.document.drafts
+            root.child(i).setText(0, profile.name + (" · draft" if draft else ""))
+
+    def begin_profile(self, panel, index):
+        if self.profile_editor is not None or self.worker:
+            panel.deleteLater()
+            self.statusBar().showMessage("Finish the current task before editing geometry.")
+            return
+        self.stop_clock()
+        self.set_focus_mode(False)
+        self.profile_editor = panel
+        key = self.draft_key(index)
+        drafts = self.document.drafts
+        if key in drafts:
+            panel.history.go([drafts[key]], [])
+            panel.history.past.clear()
+            panel.history.buttons()
+            discard = QPushButton("Discard draft")
+            panel.layout().insertWidget(0, discard, 0, Qt.AlignmentFlag.AlignLeft)
+
+            def discard_draft():
+                drafts.pop(key)
+                self.mark_drafts()
+                panel.reject()
+
+            discard.clicked.connect(discard_draft)
+        actions = [a for a in self.project_bar.actions() if a.isEnabled() and a.shortcut()]
+        for action in actions:
+            action.setEnabled(False)
+        self.navigator.setEnabled(False)
+        self.project_bar.setEnabled(False)
+        self.tabs.hide()
+        panel.setWindowFlags(Qt.WindowType.Widget)
+        self.centralWidget().addWidget(panel)
+        self.centralWidget().setStretchFactor(2, 1)
+        panel.show()
+        panel.grid.setFocus()
+        self.statusBar().showMessage(
+            "OK applies a closed profile. Fewer than 3 vertices stay in this session only."
+        )
+
+        def finish(accepted):
+            self.profile_editor = None
+            panel.setParent(None)
+            panel.deleteLater()
+            self.tabs.show()
+            self.navigator.setEnabled(True)
+            self.project_bar.setEnabled(True)
+            for action in actions:
+                action.setEnabled(True)
+            self.statusBar().clearMessage()
+            if not accepted:
+                return
+            if panel.result_job is None:
+                drafts[key] = panel.history.snapshot()
+                self.mark_drafts()
+                self.statusBar().showMessage(
+                    "Draft kept in memory only. Save and Generate use completed geometry."
+                )
+                return
+            drafts.pop(key, None)
+            self.revise(panel.result_job)
+            self.mark_drafts()
+            root = self.tree.topLevelItem(2)
+            root.setExpanded(True)
+            self.tree.setCurrentItem(root.child(index))
+
+        panel.finished.connect(finish)
+
     def edit(self, *args):
         item = self.tree.currentItem()
         if not item or not (data := item.data(0, Qt.ItemDataRole.UserRole)):
             return
         dlg = Editor(self, self.job, *data)
+        if data[0] == "profiles":
+            self.begin_profile(dlg, data[1])
+            return
         if dlg.exec():
             row = self.tree.indexOfTopLevelItem(item.parent())
             self.revise(dlg.result_job)
@@ -943,7 +1030,7 @@ class Window(QMainWindow):
     def companion_status(self):
         if not self.document.path:
             return "No saved project to locate a companion NGC."
-        path = self.document.path.with_suffix(".ngc")
+        path = self.companion_path(self.document.path)
         try:
             self.review.check_ngc(regular_bytes(path))
         except FileNotFoundError:
@@ -1077,6 +1164,54 @@ class Window(QMainWindow):
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             QMessageBox.warning(self, "Open failed", str(exc))
 
+    def save_location(self, program=False):
+        root = Path.home() / "Turning-CAM-Bench" / "Projects"
+        folder = root / ("G Code" if program else "CAM Files")
+        if program and not folder.is_dir() and (root / "G Code ").is_dir():
+            folder = root / "G Code "
+        if not root.is_dir():
+            return ""
+        if not folder.is_dir():
+            folder = root
+        if not self.document.path:
+            return str(folder) + "/"
+        suffix = ".ngc" if program else ".json"
+        return str(folder / self.document.path.with_suffix(suffix).name)
+
+    @staticmethod
+    def companion_path(project):
+        path = project.with_suffix(".ngc")
+        if project.parent.name == "CAM Files":
+            for name in ("G Code", "G Code "):
+                folder = project.parent.parent / name
+                if folder.is_dir():
+                    return folder / path.name
+        return path
+
+    def save_ngc_as(self):
+        review = self.review
+        if (
+            not review
+            or review.listing.review_only
+            or not self.result
+            or self.result.job != self.job
+        ):
+            return
+        name, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save NGC As",
+            self.save_location(True),
+            "G-code (*.ngc)",
+            "",
+            QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if not name or review is not self.review:
+            return
+        path = Path(name)
+        if path.suffix.lower() != ".ngc":
+            path = Path(name + ".ngc")
+        self.write_ngc(path)
+
     def save_current(self):
         if not self.document.path:
             self.save_file()
@@ -1084,7 +1219,9 @@ class Window(QMainWindow):
             self.write_project(self.document.path)
 
     def save_file(self):
-        name, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Turning-CAM (*.json)")
+        name, _ = QFileDialog.getSaveFileName(
+            self, "Save project", self.save_location(), "Turning-CAM (*.json)"
+        )
         if name:
             path = Path(name)
             self.write_project(path if path.suffix.lower() == ".json" else Path(name + ".json"))
@@ -1113,7 +1250,6 @@ class Window(QMainWindow):
             QMessageBox.warning(self, "Save failed", str(exc))
 
     def save_companion(self, project):
-        path = project.with_suffix(".ngc")
         if not self.review or not self.result or self.result.job != self.job:
             self.statusBar().showMessage(
                 f"Saved {project.name} only · NGC unchanged · Generate then Save NGC", 10000
@@ -1124,41 +1260,44 @@ class Window(QMainWindow):
                 f"Saved {project.name} only · Unposted steps · Existing NGC unchanged", 10000
             )
             return
+        self.write_ngc(self.companion_path(project), project)
+
+    def write_ngc(self, path, project=None):
+        prefix = f"Saved {project.name} · " if project else ""
         try:
             raw = self.review.listing.text.encode("utf8")
             if sha256(raw).hexdigest() != self.review.evidence.draft_sha256:
                 raise ValueError("Draft changed since replay. Generate again.")
             if path.is_symlink():
-                raise ValueError("Choose another project name. The NGC path is a link.")
+                raise ValueError("The NGC path is a link. Choose another destination.")
             current = regular_bytes(path) if path.exists() else None
             if current != raw:
                 if self.editor.file and self.editor.file.resolve() == path.resolve():
-                    raise ValueError(
-                        "This NGC is open in Edit. Close it there or use project Save as."
-                    )
-                if current is not None and sha256(current).hexdigest() != self.document.ngc_digest:
+                    raise ValueError("This NGC is open in Edit. Close it there or use Save NGC As.")
+                if current is not None and (
+                    not project or sha256(current).hexdigest() != self.document.ngc_digest
+                ):
                     buttons = QMessageBox.StandardButton
                     if (
                         QMessageBox.question(
                             self,
-                            "Project saved · Replace existing NGC?",
-                            f"{path.name} may contain manual changes. Replace it with the generated program? Choose No to keep it.",
+                            "Replace existing NGC?",
+                            f"{path} may contain manual changes. Replace it with the generated program? Choose No to keep it.",
                             buttons.Yes | buttons.No,
                             buttons.No,
                         )
                         != buttons.Yes
                     ):
-                        self.statusBar().showMessage(
-                            f"Saved {project.name} only · Kept existing {path.name}", 10000
-                        )
+                        self.statusBar().showMessage(f"{prefix}Kept existing {path.name}", 10000)
                         return
                 save_program(path, raw, current)
-            self.document.ngc_digest = self.review.evidence.draft_sha256
+            if project:
+                self.document.ngc_digest = self.review.evidence.draft_sha256
             self.statusBar().showMessage(
-                f"Saved {project.name} + {path.name} · Verify starting position and offsets", 10000
+                f"{prefix}Saved {path} · Verify starting position and offsets", 10000
             )
         except (ValueError, OSError, RuntimeError) as exc:
-            QMessageBox.warning(self, "Project saved · NGC not saved", str(exc))
+            QMessageBox.warning(self, prefix + "NGC not saved", str(exc))
 
     def open_help(self):
         item = self.tree.currentItem()
@@ -1449,6 +1588,17 @@ class Window(QMainWindow):
         )
 
     def closeEvent(self, event):
+        if self.profile_editor is not None:
+            self.statusBar().showMessage("Finish geometry with OK or Cancel before closing.")
+            event.ignore()
+            return
+        if (
+            self.document.drafts
+            and QMessageBox.question(self, "Close", "Discard session geometry drafts?")
+            != QMessageBox.StandardButton.Yes
+        ):
+            event.ignore()
+            return
         if self.worker:
             self.closing_after_cancel = True
             self.worker.cancel()

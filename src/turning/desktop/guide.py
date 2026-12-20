@@ -281,13 +281,14 @@ In the Stepped bushing, inspect the ID groove to see where it cuts into the coun
 Planned overlaps are common. Check the drawing and cutting order. This comparison
 does not measure minimum wall thickness or predict separation at parting.</p>
 
-<p>Generate, then choose Save NGC to save the project JSON and same-name .ngc in one folder.
+<p>Generate, then choose Save NGC to save the project JSON and same-name .ngc. In Projects, use CAM Files for JSON and G Code for NGC.
+Choose Save NGC As from the Save NGC arrow to export a separate generated copy.
 Project Save and Save as also include the current generated draft. With no current generation,
 only JSON is saved and any existing NGC may be out of date. M2 ends the program. Verify the assumed start position, tool offsets and spindle setup before running. Jobs containing threading, tapping or custom blocks are simulation only and leave existing NGC files unchanged.
 Use Save as in Edit for your own changes.</p>
 <p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
 Select the exported .txt file. The check compares the current generated text, including any loaded
-tool snapshot. When the review matches, it checks the same-name .ngc beside the JSON against
+tool snapshot. When the review matches, it checks the same-name companion .ngc against
 the replayed draft, including exact line endings. It reports outside project and snapshot changes
 separately. Use Check NGC in Edit to compare the text in the editor with the generated draft.
 Manual changes are allowed. Neither comparison runs or changes the program.</p>
