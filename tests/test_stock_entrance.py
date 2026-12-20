@@ -60,6 +60,9 @@ def make(inside, rounded, delta, strategy=Strategy.Z):
 def test_stock_clips_entry(inside, rounded, delta):
     job = make(inside, rounded, delta)
     result = generate(job)
+    keys = [s.key.split("/")[-1] for s in result.strokes]
+    assert [key for key in keys if key.startswith("z-")] == [f"z-{i}" for i in range(1, 6)]
+    assert keys.count("cleanup") == 1
     ev = replay(result, draft(result))
     assert ev.max_boundary_bound_mm <= 0.001
     side = -1 if inside else 1

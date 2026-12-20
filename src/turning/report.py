@@ -6,7 +6,7 @@ from . import kernel as k
 from .advisory import chuck_notes
 from .build_info import source_id
 from .center import axial_depths
-from .domain import Family, GrooveFinish, Kind
+from .domain import Family, GrooveFinish, Kind, Strategy
 from .planner import Result
 from .playback import TIME_BASIS, Timeline, clock_text
 from .post import Listing
@@ -166,6 +166,8 @@ def sequence_rows(r):
             count = sum(i in extra for i in range(first, stop))
             if op.count:
                 yield f"    Requested roughing levels {op.count}   ·   Extra corrective strokes {count}"
+                if op.cleanup and op.strategy == Strategy.Z:
+                    yield "    Z cleanup replaces the last requested roughing level"
             elif count:
                 yield f"    Extra corrective strokes {count}"
         for depth in axial.get(op.id, ()):

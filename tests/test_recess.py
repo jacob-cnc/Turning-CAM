@@ -407,3 +407,18 @@ def test_taper_and_round_enter_a_closed_recess(internal, rounded, strategy):
             for c in k.boundary(result.stock.shape)
         )
     assert replay(result, draft(result)).difference_mm2 < 1e-7
+
+
+@pytest.mark.parametrize("internal", [True, False])
+def test_counted_z_recess_cleanup_replaces_final_level_across_pockets(internal):
+    job = recesses(internal)
+    op = replace(job.operations[0], count=5, doc=None, cleanup=True)
+    result = generate(replace(job, operations=(op,)))
+    keys = [s.key for s in result.strokes]
+    assert [key for key in keys if "/level-" in key] == [
+        f"recess/level-{n}/stroke-{i}" for n in range(1, 5) for i in ([1] if n == 1 else [1, 2])
+    ]
+    assert keys[-2:] == ["recess/cleanup/span-1", "recess/finish-1/span-1"]
+    listing = draft(result)
+    assert "Rough pass 5 - Rough cleanup" in listing.text
+    assert replay(result, listing).max_boundary_bound_mm < 0.0005

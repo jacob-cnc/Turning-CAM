@@ -363,7 +363,9 @@ two separate cuts before the land joins the paths. Nose radii can leave corner s
 next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert
 bounded corrective cuts. With # of roughing passes, contour, X and Z use evenly spaced levels.
 No corrective levels are added. Contour follows the rough profile on the final level.
-For X and Z, Rough cleanup requests a separate profile trace. Setup flags areas where removal
+For counted Z roughing, Cleanup on last pass replaces the final straight pass. Three levels give
+two straight passes and one rough profile trace. One level gives the profile trace alone.
+Facing has its own schedule. X roughing and fixed DOC retain separate optional cleanup. Setup flags areas where removal
 extends beyond the nominal layer. This is a geometry advisory, not a measurement of cutting load.
 Try five counted levels in the OD recess template and review the X and Z limits in Setup.</p>
 

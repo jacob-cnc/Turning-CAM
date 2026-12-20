@@ -1513,13 +1513,22 @@ class Editor(QDialog):
                     )
                 except (ValueError, RuntimeError):
                     show_cleanup = False
+                replaces_last = (
+                    surface and f.readers["counted"]() and f.readers["strategy"]() == Strategy.Z
+                )
                 stages[0].labelForField(f.controls["cleanup"]).setText(
-                    "Follow rough profile" if groove else "Rough cleanup"
+                    "Follow rough profile"
+                    if groove
+                    else "Cleanup on last pass"
+                    if replaces_last
+                    else "Rough cleanup"
                 )
                 f.controls["cleanup"].setToolTip(
                     "Trace the compensated shape after plunging. Requires lateral cutting. Positive peck bounds cleanup stock."
                     if groove
-                    else ""
+                    else "Use the rough profile for the last requested Z pass. A count of one runs only the cleanup trace."
+                    if replaces_last
+                    else "Trace the rough profile after the straight passes."
                 )
                 thread = active == Family.THREAD
                 quick = active == Family.QUICK

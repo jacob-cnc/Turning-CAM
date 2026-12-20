@@ -86,7 +86,8 @@ def test_stage_variations(mode):
     r = generate(replace(j, operations=ops))
     if mode == "count":
         assert sum("/face-rough-" in s.key for s in r.strokes) == 8
-        assert sum("/z-" in s.key for s in r.strokes) == 8
+        assert sum("/z-" in s.key for s in r.strokes) == 7
+        assert sum(s.key.endswith("/cleanup") for s in r.strokes) == 1
     assert k.area(r.residuals[-1][1]) == pytest.approx(0.4**2 * (1 - pi / 4), abs=1e-8)
     assert replay(r, draft(r)).difference_mm2 == 0
 

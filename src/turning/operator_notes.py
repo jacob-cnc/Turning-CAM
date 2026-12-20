@@ -1,6 +1,6 @@
 """Readable review notes derived from planned operations, without free-form code."""
 
-from .domain import Family
+from .domain import Family, Strategy
 from .planner import operation_ranges
 
 
@@ -30,6 +30,8 @@ def stage_name(stroke, op):
     key = parts[-1]
     if stroke.cycle:
         return "Peck drill"
+    if parts[0] == "cleanup" and op.count and op.strategy == Strategy.Z:
+        return f"Rough pass {op.count} - Rough cleanup"
     if key == "cleanup":
         return "Rough cleanup"
     if key == "face-finish":

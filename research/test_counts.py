@@ -18,6 +18,6 @@ def test_count_doubling_journal(strategy):
         assert row["replay_mm"] <= 0.0005
         assert row["unmeasured"] == 0
         # This example includes its own counted facing stage before the profile.
-        assert row["strokes"] == 2 * count + int(strategy != Strategy.CONTOUR)
+        assert row["strokes"] == 2 * count + int(strategy == Strategy.X)
         if strategy == Strategy.CONTOUR:
             assert row["advisories"] > 0

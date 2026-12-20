@@ -280,7 +280,7 @@ def link_bore_passes(builder, first):
 
 
 def plan(builder, op, p):
-    from .planner import cleanup, contour_levels, crossings, schedule
+    from .planner import cleanup, contour_levels, crossings, schedule, straight_z_levels
 
     side = -1 if op.internal else 1
     region = resolve(p)
@@ -454,6 +454,30 @@ def plan(builder, op, p):
                 raise Rejected("ID face offset no longer meets the authored bore entrance")
             return lead
 
+        def button_lead(approach_z):
+            # A round button following a flared mouth can leave a crescent
+            # between its outer sweep and the penultimate straight cut. Check
+            # only the omitted entry, stopping at the axial land tangency.
+            start = pos(approach_z, target)
+            land = walls[0].a
+            if start.real <= land.real + k.EPS:
+                return []
+            gap = k.common(builder.state.shape, k.disk_sweep(k.Curve(start, land), t.nose))
+            for edge in entrance:
+                if not k.faces(gap):
+                    return []
+                gap = k.subtract(gap, k.disk_sweep(edge, t.nose))
+            if not k.faces(gap):
+                return []
+            stop = max(land.real, limits(gap, side)[0])
+            return [
+                (pos(zsafe, target), "position"),
+                (start, "approach"),
+                (pos(stop, target), "cut"),
+                (start, "withdraw"),
+                (complex(approach_z, entrance[0].a.imag), "position"),
+            ]
+
         def trace(key, optional, *, early_pass=False):
             if finishing and op.finish_edges:
                 from .finish import restricted
@@ -503,6 +527,16 @@ def plan(builder, op, p):
                     (complex(approach_z, start.imag), "approach"),
                     (start, "cut"),
                 ]
+            if (
+                key == "cleanup"
+                and op.count
+                and op.strategy == Strategy.Z
+                and entrance
+                and t.kind in (Kind.BUTTON, Kind.ID_BUTTON)
+            ):
+                lead_in = button_lead(approach_z)
+                if lead_in:
+                    seq = lead_in + seq[2:]  # Already on the approach plane.
             seq.extend((c, "cut") for c in run)
             end = walls[-1].b
             if contour:
@@ -535,7 +569,7 @@ def plan(builder, op, p):
                     finish_y = max(finish_y, t.nose - limits(remaining, -side)[2])
                 span = max(0, current_rim + t.nose - finish_y)
                 previous = current_rim + t.nose
-                for i, d in enumerate(schedule(span, op, t)):
+                for i, d in enumerate(straight_z_levels(span, op, t)):
                     y = current_rim + t.nose - d
                     hits = [
                         x

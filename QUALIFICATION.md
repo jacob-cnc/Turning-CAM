@@ -2,6 +2,14 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Counted Z cleanup and profile travel
+
+Windows preview source `21f8acf6` on CPython 3.13.18 used wheel SHA256 `537627d41c7419137d55a035e678e9ac9d4f79ed98263e109783ef9957515f93`. The hidden desktop check generated a two-level Z profile with chip breaking enabled, checked the cleanup label and sequence, and compared the paired NGC save to the reviewed listing. Round button tests check clipped entries against the intended wall and residual area. A short local entry cut can clear stock between the previous level and the button sweep. The requested count governs profile levels, with independent facing and split pocket strokes.
+
+The travel and count changes were audited incrementally before the final button entry refinement. The 32 stock and 60 template inputs retained their original hashes. Two and eight listings changed respectively. The largest template diameter bound was below 0.00000014 mm. The 21 count comparisons include interrupted profiles and deliberate button spacing rejections. See research/README.md. These are offline comparisons within the model.
+
+The synthetic LinuxCNC 2.9.10 record covers 176 cases. Matching fixture hashes retained earlier interpreter records. Changed inputs were replayed in isolated Debian with both canonical motion and geometry checks. Six fixtures changed again for counted Z cleanup. Maximum reported path bound was below 7.1e-11 mm. The round button mouth regression was checked separately in the Windows geometry and listing tests. These records do not qualify a physical machine or spindle tracking.
+
 ## Reproduce the Windows check
 
 Use Python 3.11 x64. Build and install in independent environments. Run pytest from the repository root. Choose a fresh destination for each report.

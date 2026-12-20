@@ -22,19 +22,19 @@
   },
   {
     "base": {
-      "advisories": 0,
+      "advisories": 2,
       "count": 2,
-      "replay_mm": 1.302280128665027e-11,
-      "strokes": 5,
+      "replay_mm": 1.3451037086453315e-11,
+      "strokes": 4,
       "unmeasured": 0
     },
     "boundary_mm": 3.553212416786101e-16,
     "case": "journal",
     "double": {
-      "advisories": 0,
+      "advisories": 2,
       "count": 4,
-      "replay_mm": 1.2746148637873326e-11,
-      "strokes": 9,
+      "replay_mm": 1.2750180542681287e-11,
+      "strokes": 8,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,
@@ -87,8 +87,8 @@
     "base": {
       "advisories": 0,
       "count": 4,
-      "replay_mm": 4.239612674799238e-12,
-      "strokes": 5,
+      "replay_mm": 6.611359009245349e-12,
+      "strokes": 4,
       "unmeasured": 0
     },
     "boundary_mm": 0.0,
@@ -96,8 +96,8 @@
     "double": {
       "advisories": 0,
       "count": 8,
-      "replay_mm": 4.239612674799238e-12,
-      "strokes": 9,
+      "replay_mm": 6.7451182459607854e-12,
+      "strokes": 8,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,
@@ -150,8 +150,8 @@
     "base": {
       "advisories": 0,
       "count": 4,
-      "replay_mm": 2.2332139069146447e-11,
-      "strokes": 5,
+      "replay_mm": 2.2945470676870368e-11,
+      "strokes": 4,
       "unmeasured": 0
     },
     "boundary_mm": 0.0,
@@ -159,8 +159,8 @@
     "double": {
       "advisories": 0,
       "count": 8,
-      "replay_mm": 2.2284799159376428e-11,
-      "strokes": 9,
+      "replay_mm": 2.2819756129484055e-11,
+      "strokes": 8,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,
@@ -213,17 +213,17 @@
     "base": {
       "advisories": 0,
       "count": 5,
-      "replay_mm": 6.366994750712216e-13,
-      "strokes": 10,
+      "replay_mm": 6.316335081740337e-13,
+      "strokes": 8,
       "unmeasured": 0
     },
-    "boundary_mm": 7.105427357601002e-15,
+    "boundary_mm": 3.552713678800501e-15,
     "case": "windows-od",
     "double": {
-      "advisories": 0,
+      "advisories": 4,
       "count": 10,
       "replay_mm": 1.457058333204366e-12,
-      "strokes": 18,
+      "strokes": 16,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,
@@ -268,16 +268,16 @@
       "advisories": 0,
       "count": 5,
       "replay_mm": 6.948219777314079e-13,
-      "strokes": 10,
+      "strokes": 8,
       "unmeasured": 0
     },
-    "boundary_mm": 8.662441287367873e-14,
+    "boundary_mm": 1.2230509595551282e-14,
     "case": "windows-id",
     "double": {
-      "advisories": 0,
+      "advisories": 4,
       "count": 10,
       "replay_mm": 9.704948426868168e-13,
-      "strokes": 18,
+      "strokes": 16,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,
@@ -319,19 +319,19 @@
   },
   {
     "base": {
-      "advisories": 0,
+      "advisories": 1,
       "count": 6,
       "replay_mm": 3.482769628249116e-13,
-      "strokes": 13,
+      "strokes": 12,
       "unmeasured": 0
     },
     "boundary_mm": 1.582067810090848e-15,
     "case": "slim-bore",
     "double": {
-      "advisories": 0,
+      "advisories": 2,
       "count": 12,
       "replay_mm": 3.445605909559355e-13,
-      "strokes": 25,
+      "strokes": 24,
       "unmeasured": 0
     },
     "more_at_base_mm2": 0.0,

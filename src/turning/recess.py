@@ -10,7 +10,7 @@ from .engagement import forbidden
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .peck import rough_pecks
-from .planner import cleanup, contour_levels, crossings, schedule
+from .planner import cleanup, contour_levels, crossings, schedule, straight_z_levels
 from .stock import Command, Rejected
 from .tooling import mount
 
@@ -238,7 +238,7 @@ def plan(builder, op, region, zone):
                         "No accessible X plunge reaches stock. Check insert, bar and pilot."
                     )
             else:
-                for i, d in enumerate(schedule(span, op, t), 1):
+                for i, d in enumerate(straight_z_levels(span, op, t), 1):
                     r = sign * (outer + t.nose - d)
                     intervals = free_intervals(obstacle, r, rear, front)
                     if not intervals:

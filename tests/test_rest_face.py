@@ -194,7 +194,7 @@ def test_repeated_blended_bore_remnant_by_button_size(strategy, nose):
         assert "remaining stock beyond button reach" in setup(r)
         assert not list(sites(r))
     else:
-        assert strokes[0].key == f"again/{strategy.lower()}-1"
+        assert strokes[0].key == ("again/cleanup" if strategy == "Z" else "again/x-1")
         assert not r.rough_skips
         assert len(list(sites(r))) == 1
     assert replay(r, draft(r)).difference_mm2 < 1e-7
@@ -222,7 +222,7 @@ def test_roughing_skip_needs_positive_proof(monkeypatch):
     monkeypatch.setattr(k, "dilate", failed)
     monkeypatch.setattr(Builder, "commit", record)
     result = generate(replace(j, operations=(first, again)))
-    assert attempted.index("unresolved") < attempted.index("again/z-1")
+    assert attempted.index("unresolved") < attempted.index("again/cleanup")
     assert not result.rough_skips
     assert result.strokes[-1].key == "again/finish-1"
 

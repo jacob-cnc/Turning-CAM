@@ -45,6 +45,12 @@ def schedule(span, op, t):
     return depths
 
 
+def straight_z_levels(span, op, tool):
+    """Keep the N-level spacing. For counted Z the profile trace owns level N."""
+    levels = schedule(span, op, tool)
+    return levels[:-1] if op.count and op.cleanup else levels
+
+
 def crossings(c, r):
     if c.center is None:
         dy = (c.b - c.a).imag
@@ -552,7 +558,7 @@ class Builder:
                         )
                     return
                 previous = rim + t.nose
-                for i, d in enumerate(schedule(span, op, t)):
+                for i, d in enumerate(straight_z_levels(span, op, t)):
                     r = rim + t.nose - d
                     hits = [z for c in path for z in crossings(c, r)] or (
                         [end.real] if r > R else []

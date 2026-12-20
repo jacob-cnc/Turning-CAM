@@ -252,3 +252,24 @@ def test_counted_cleanup_is_one_trace(strategy, unavailable, monkeypatch):
     else:
         assert b.strokes[0].engagement[0] == pytest.approx((2, 4, 0, 1))
     assert b.state.shape is kept
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_counted_z_cleanup_replaces_last_straight_only(n):
+    from turning.replay import replay
+
+    j = journal()
+    op = replace(j.operations[0], doc=None, count=n, cleanup=True)
+    on = generate(replace(j, operations=(op,)))
+    off = generate(replace(j, operations=(replace(op, cleanup=False),)))
+
+    def straight(r):
+        return [r.stock.history[s.first].command.path.b for s in r.strokes if "/rough-" in s.key]
+
+    assert len(straight(off)) == n
+    assert straight(on) == straight(off)[:-1]
+    assert [s.key for s in on.strokes][-2:] == ["turn/cleanup", "turn/finish-1"]
+    assert on.face_schedules == off.face_schedules
+    listing = draft(on)
+    assert f"Rough pass {n} - Rough cleanup" in listing.text
+    assert replay(on, listing).max_boundary_bound_mm < 0.0005
