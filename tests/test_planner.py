@@ -32,7 +32,11 @@ def test_journal(options):
     r = generate(replace(j, operations=(replace(j.operations[0], **options),)))
     assert k.area(r.residuals[0][1]) == pytest.approx(0.8**2 * (1 - pi / 4), abs=1e-7)
     if options.get("count"):
-        assert sum("/rough-" in s.key for s in r.strokes) == 3
+        assert [s.key for s in r.strokes if "/rough-" in s.key or s.key.endswith("/cleanup")] == [
+            "turn/rough-1",
+            "turn/rough-2",
+            "turn/cleanup",
+        ]
     if options.get("early_face"):
         assert r.strokes[1].key.endswith("face-finish")
     for u in Units:

@@ -356,7 +356,7 @@ including the initial feed clearance. X travel uses radius distance. Contours ca
 through lines and arcs. Each feed run resets the interval. G4 pauses in place for the time
 equivalent of 2½ turns at programmed RPM, for example 1.25 s at 120 RPM. A manual spindle
 speed change does not change this time. There is no final pause or peck retract. Rough facing
-uses the same setting. Separate cleanup, finishing and spring passes remain continuous.</p>
+uses the same setting. Rough cleanup uses the same peck length, including when it replaces the last Z pass. Finish and spring passes remain continuous.</p>
 
 <p><b>Contour roughing.</b> Select contour to follow successive offsets. An early level can have
 two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the

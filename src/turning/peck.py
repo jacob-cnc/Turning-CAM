@@ -1,46 +1,66 @@
 """Stationary chip breaking on profile rough feeds. All distances are physical mm."""
 
 from dataclasses import replace
+from itertools import groupby
 
 from .cancellation import checkpoint
-from .domain import Strategy
 from .kernel import EPS
 from .stock import Rejected
 
 
 def rough_pecks(op, stage, commands):
-    """Split only the primary feed of each pass, carrying distance through contour joins."""
+    """Carry the interval through rough profile joins and restart after each pull-away."""
     interval = op.rough_peck
-    contour = stage.startswith("contour-") or (
-        op.strategy == Strategy.CONTOUR and stage.startswith("correction-")
-    )
-    if (
-        not interval
-        or not contour
-        and not stage.startswith(("rough-", "z-", "x-", "level-", "face-rough-", "exit-"))
-    ):
+    trace = stage == "cleanup" or stage.startswith(("contour-", "correction-"))
+    primary = stage.startswith(("rough-", "z-", "x-", "level-", "face-rough-", "exit-"))
+    if not interval or not (trace or primary):
         return commands
-    positions = []
-    for i, cmd in enumerate(commands):
-        if cmd.label in ("cut", "contour surface", "contour entry"):
-            positions.append(i)
-            if not contour:
-                break
-        elif positions:
-            break
-    if not positions:
+
+    def cutting(cmd):
+        # Restricted recess traces share the finish path builder. The stage
+        # check above excludes actual finishing and spring passes.
+        return cmd.label in (
+            "cut",
+            "contour surface",
+            "contour entry",
+            "finish surface",
+            "finish entry",
+        )
+
+    if not trace:
+        for i, cmd in enumerate(commands):
+            if cutting(cmd):
+                return [
+                    *commands[:i],
+                    *_split([cmd], interval, op.rough.rpm, 10000),
+                    *commands[i + 1 :],
+                ]
         return commands
-    first, last = positions[0], positions[-1]
-    total = sum(commands[i].path.length for i in positions)
+
+    result = []
+    remaining = 10000
+    for active, group in groupby(commands, cutting):
+        run = list(group)
+        if not active:
+            result.extend(run)
+            continue
+        steps = _split(run, interval, op.rough.rpm, remaining)
+        remaining -= sum(bool(cmd.dwell) for cmd in steps)
+        result.extend(steps)
+    return result
+
+
+def _split(commands, interval, rpm, remaining):
+    total = sum(cmd.path.length for cmd in commands)
     if total <= interval + EPS:
         return commands
-    if total / interval > 10001:
+    if total > (remaining + 1) * interval + EPS:
         raise Rejected("Too many chip pauses in one pass. Increase the rough peck length.")
-    seconds = 150.0 / op.rough.rpm
-    result = list(commands[:first])
+    seconds = 150.0 / rpm
+    result = []
     station = 1
     distance = 0.0
-    for cmd in commands[first : last + 1]:
+    for cmd in commands:
         edge = cmd.path
         end = distance + edge.length
         start = 0.0
@@ -54,4 +74,4 @@ def rough_pecks(op, stage, commands):
         if start < 1:
             result.append(cmd if not start else replace(cmd, path=edge.portion(start, 1)))
         distance = end
-    return result + list(commands[last + 1 :])
+    return result

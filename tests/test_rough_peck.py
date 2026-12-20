@@ -29,7 +29,8 @@ def test_interval_crosses_arc_and_join_without_losing_center():
     assert [bool(c.dwell) for c in steps] == [True, True, False, True, True, False]
     assert all(c.path.center == 1j and c.path.sweep > 0 for c in steps[1:3])
     assert rough_pecks(op, "finish-1", cmds) == cmds
-    assert rough_pecks(op, "cleanup", cmds) == cmds
+    for key in ("cleanup", "correction-1"):
+        assert rough_pecks(replace(op, strategy=Strategy.Z), key, cmds) == steps
     with pytest.raises(Rejected, match="Too many"):
         rough_pecks(replace(op, rough_peck=0.00001), "contour-1", cmds)
 
@@ -51,10 +52,10 @@ def test_peck_stock_time_and_program(strategy):
     assert len(pauses) == listing.text.count("G4 P1.25 (Chip break)") > 0
     assert any(s.first <= i < s.stop and "face-" not in s.key for i in pauses for s in r.strokes)
     assert all(
-        not any(s.first <= i < s.stop for i in pauses)
-        for s in r.strokes
-        if "/finish-" in s.key or "/cleanup" in s.key
+        not any(s.first <= i < s.stop for i in pauses) for s in r.strokes if "/finish-" in s.key
     )
+    if strategy != Strategy.CONTOUR:
+        assert any(s.first <= i < s.stop for s in r.strokes if "/cleanup" in s.key for i in pauses)
     clock = Timeline.build(r)
     assert clock.ends[-1] - Timeline.build(ref).ends[-1] == pytest.approx(1.25 * len(pauses))
     assert f"{len(pauses)} chip pauses" in setup(r)
@@ -82,6 +83,51 @@ def test_detach_keeps_peck_stations_and_air_permissions():
             (r.command.path.b, r.command.dwell) for r in result.stock.history if r.command.dwell
         ]
 
-    assert pauses(plan) == pauses(regenerated)
+    for (point, duration), (actual, seconds) in zip(pauses(plan), pauses(regenerated), strict=True):
+        assert abs(point - actual) < 1e-10
+        assert duration == seconds
     assert [row[1:] for row in decode(a.text)] == [row[1:] for row in decode(b.text)]
     assert replay(regenerated, b).max_boundary_bound_mm < 0.0005
+
+
+def test_counted_cleanup_resets_after_button_entry_and_skips_finish_repeats():
+    from button_cases import button_opening
+
+    j = button_opening(False, True, 0)
+    op = replace(j.operations[0], rough_peck=0.8, spring=1)
+    r = generate(replace(j, operations=(op,)))
+    cleanup = next(s for s in r.strokes if s.key.endswith("/cleanup"))
+    run = r.stock.history[cleanup.first : cleanup.stop]
+    distance = 0
+    groups = 0
+    for rec in run:
+        cmd = rec.command
+        if cmd.label != "cut":
+            assert not cmd.dwell
+            distance = 0
+            continue
+        if distance == 0:
+            groups += 1
+        distance += cmd.path.length
+        if cmd.dwell:
+            assert distance / op.rough_peck == pytest.approx(round(distance / op.rough_peck))
+            assert cmd.dwell == pytest.approx(150 / op.rough.rpm)
+    assert groups == 2
+    assert sum(bool(h.command.dwell) for h in run) > 10
+    assert not any(h.command.dwell for h in r.stock.history[cleanup.stop :])
+    assert replay(r, draft(r)).max_boundary_bound_mm < 0.0005
+
+
+@pytest.mark.parametrize("internal", [False, True])
+def test_recess_cleanup_pecks_only_on_rough_trace(internal):
+    from turning.examples import recesses
+
+    job = recesses(internal)
+    op = replace(job.operations[0], doc=None, count=5, rough_peck=3.0)
+    result = generate(replace(job, operations=(op,)))
+    cleanup = next(s for s in result.strokes if "/cleanup/" in s.key)
+    commands = [h.command for h in result.stock.history[cleanup.first : cleanup.stop]]
+    assert any(c.dwell for c in commands)
+    assert all(c.label in ("finish surface", "finish entry") for c in commands if c.dwell)
+    assert not any(h.command.dwell for h in result.stock.history[cleanup.stop :])
+    assert replay(result, draft(result)).max_boundary_bound_mm < 0.0005

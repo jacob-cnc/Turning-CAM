@@ -2,56 +2,14 @@ from dataclasses import replace
 from math import pi, sqrt
 
 import pytest
+from button_cases import button_opening as make
 
 from turning import kernel as k
-from turning.domain import Kind, Point, Profile, Role, Strategy, Vertex
-from turning.examples import bushing
-from turning.geometry import corner
+from turning.domain import Point, Strategy
 from turning.planner import generate
 from turning.post import draft
 from turning.replay import replay
 from turning.stock import Rejected
-
-
-def make(inside, rounded, delta, strategy=Strategy.Z):
-    j = bushing()
-    side = -1 if inside else 1
-    r = 9 if inside else 16
-    rim = 6 if inside else 20
-    job = replace(j, stock=replace(j.stock, front=0, pilot_diameter=12 if inside else 0))
-    points = [(2, rim), (2, r - side * 2), (delta, r - side * 2), (delta, r), (-10, r), (-10, rim)]
-    p = Profile(
-        "Opening",
-        tuple(
-            Vertex(Point(z, y), Role.CONTOUR if i in (2, 3, 4, 5) else Role.BOUNDARY, id=str(i))
-            for i, (z, y) in enumerate(points)
-        ),
-        id="open",
-    )
-    p = corner(p, "3", 1.0, rounded=rounded)
-    op = replace(
-        j.operations[0],
-        profile=p.id,
-        internal=inside,
-        doc=None,
-        count=6,
-        allow_corrections=True,
-        strategy=strategy,
-    )
-    return replace(
-        job,
-        tools=(
-            replace(
-                j.tools[0],
-                kind=Kind.ID_BUTTON if inside else Kind.BUTTON,
-                bar_diameter=6,
-                length=40,
-                projection=1,
-            ),
-        ),
-        profiles=(p,),
-        operations=(op,),
-    )
 
 
 @pytest.mark.parametrize("inside", [True, False])
@@ -63,6 +21,20 @@ def test_stock_clips_entry(inside, rounded, delta):
     keys = [s.key.split("/")[-1] for s in result.strokes]
     assert [key for key in keys if key.startswith("z-")] == [f"z-{i}" for i in range(1, 6)]
     assert keys.count("cleanup") == 1
+    cleanup = result.strokes[keys.index("cleanup")]
+    records = result.stock.history[cleanup.first : cleanup.stop]
+    # On the stock plane these two openings need a local cut. A round
+    # ID entry already covered by the button must go straight to the blend.
+    if delta == 0 and ((inside and not rounded) or (not inside and rounded)):
+        lead, back, shift = records[2:5]
+        assert k.faces(lead.removed)
+        assert -1 < lead.command.path.b.real < 0
+        assert back.command.path == lead.command.path.reversed()
+        assert not back.command.feed_motion and not shift.command.feed_motion
+        assert back.after is back.before and shift.after is shift.before
+        assert shift.command.path.a.real == shift.command.path.b.real
+    elif delta == 0 and inside and rounded:
+        assert records[3].command.path.center is not None
     ev = replay(result, draft(result))
     assert ev.max_boundary_bound_mm <= 0.001
     side = -1 if inside else 1

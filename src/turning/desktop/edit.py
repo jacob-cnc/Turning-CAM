@@ -1092,7 +1092,7 @@ class Editor(QDialog):
             f.add("rough_peck", self.peck_enabled, o.rough_peck or 6.35)
             for widget in (self.peck_enabled, f.controls["rough_peck"]):
                 widget.setToolTip(
-                    "Pause in place for 2½ revolutions at programmed RPM between rough feed intervals. Physical tool travel, including arcs. No retract."
+                    "Pause in place for 2½ revolutions at programmed RPM between rough feed intervals. Includes rough cleanup and arcs. No retract."
                 )
             f.add("cleanup", "Rough cleanup", o.cleanup)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
@@ -1150,7 +1150,7 @@ class Editor(QDialog):
                     rpm = stages[0].readers["rpm"]()
                     self.peck_note.setText(
                         f"Pause {150 / rpm:.6g} s in place every peck length · 2½ turns at {rpm} RPM. "
-                        "Length follows physical feed travel, including arcs."
+                        "Includes rough cleanup. Length follows physical travel through lines and arcs."
                         if rpm > 0
                         else "Enter positive roughing RPM."
                     )

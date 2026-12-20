@@ -229,10 +229,40 @@ def peck_fixtures():
     for strategy in (Strategy.Z, Strategy.X, Strategy.CONTOUR):
         op = replace(j.operations[0], strategy=strategy, rough_peck=1.0)
         jobs["profile_peck_" + strategy.value] = replace(j, operations=(op,))
+    for internal in (False, True):
+        window = recesses(internal)
+        op = replace(window.operations[0], doc=None, count=5, rough_peck=3.0)
+        name = "profile_peck_window_id" if internal else "profile_peck_window_od"
+        jobs[name] = replace(window, operations=(op,))
+    yield from fixture_rows(jobs)
+
+
+def counted_cleanup_fixtures():
+    from button_cases import button_opening
+
+    from turning.examples import blended_bore, bushing
+
+    bore = blended_bore()
+    bore = replace(
+        bore, stock=replace(bore.stock, pilot_diameter=16.8), tools=(bushing().tools[1],)
+    )
+    jobs = {
+        "button_entry_od": button_opening(False, True, 0.0),
+        "button_entry_id": button_opening(True, False, 0.0),
+    }
+    for name, job, count in (
+        ("count_window_id", recesses(True), 5),
+        ("count_window_od", recesses(False), 5),
+        ("count_blend", bore, 2),
+        ("count_trace_only", journal(), 1),
+    ):
+        op = replace(job.operations[0], doc=None, count=count, cleanup=True)
+        jobs[name] = replace(job, operations=(op,))
     yield from fixture_rows(jobs)
 
 
 def fixtures():
+    yield from counted_cleanup_fixtures()
     yield from peck_fixtures()
     yield from recess_rest_fixtures()
     yield from button_rest_fixtures()
@@ -568,7 +598,8 @@ def compare_geometry(body, rows, trace):
                 else Curve(start, point)
             )
             error = deviation(next(paths), native)
-        assert error <= 0.001, (n, error)
+        # The geometry callback retains full precision. Match the posted path gate.
+        assert error <= 0.0001, (n, error)
         worst = max(worst, error)
         start = point
     assert next(paths, None) is None and not cycles
@@ -619,9 +650,12 @@ def test_native_comparators_reject_drift_and_missing_motion():
             compare(body, rows, corrupt)
     moves = [["rapid"] + [0] * 9, ["line", 0, 0, 1] + [0] * 6]
     assert compare_geometry(body, rows, "TRACE " + json.dumps(moves)) == 0
-    moves[1][3] += 0.002 / 25.4
-    with pytest.raises(AssertionError):
-        compare_geometry(body, rows, "TRACE " + json.dumps(moves))
+    for axis in (1, 3):
+        for drift in (0.00011, 0.0006, 0.002):
+            changed = [row.copy() for row in moves]
+            changed[1][axis] += drift / 25.4
+            with pytest.raises(AssertionError):
+                compare_geometry(body, rows, "TRACE " + json.dumps(changed))
     with pytest.raises(ValueError):
         compare_geometry(body, rows, "TRACE " + json.dumps(moves[:1]))
 
