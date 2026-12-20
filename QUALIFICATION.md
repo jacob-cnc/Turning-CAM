@@ -2,6 +2,14 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Linux RC audit
+
+2026-12-20 · [Gate review](OFFLINE_RC.md) and [manual-change contract](CONTROLLER_INTERFACE.md). The [merge build](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50602937422) passed. The development base at `1cb669d` contains the same application source.
+
+Native Debian 13 amd64, Python 3.13.5, cadquery-ocp-novtk and proxy 8.0.1.1.0, Qt/PySide6 and Shiboken 6.12.1. The user preview with source `e7cf5a8c` passed X11 journal generation with xcb plugins inside its own environment. The rollback release remains in place. The audit used a separate wheel `d82945d9fbc460eed4c7f32aa5d71ef8f98d1b4f8321aa61ae7e53d2fc8867d7`, source `692ddadc558dccd77b8aefe672ae4aae51d0952cb63f4243aa4963ae6394011d`. It passed the offscreen desktop check and generated all 60 cases with 4,638 moves and 1,552 stock checkpoints. Maximum path bound was below 7.05e-11 mm and diameter bound below 1.39e-7 mm. Eight thread and tap cases retain nominal limitations. All 60 listing hashes diverged from the pre-header-change reference. No other template identity field differed.
+
+Using that installed wheel, 73 tests passed across transfers, roughing, static import and short callback archive replay. A further 46 passed across offsets, accuracy, geometry, compound stock, counted contour consent and the legacy correction editor. Six new mirrored two-hole checks compare staged and direct uniform growth at 0.9999, 1 and 1.0001 mm. They check area, hole count, point classification and two-way boundary agreement before and after clipping at a fixed limit. This evidence does not support expanding a fixed zone limit or automatically reassigning an authored zone. The transfer checks require no implicit M0 and verify the ordered T1, T2, T3 sequence in both units. No controller response was tested.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

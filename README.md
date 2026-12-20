@@ -94,6 +94,8 @@ Compare the original toolpath on the left with the edited profile on the right. 
 
 ### Plan manual changes and parking
 
+The controller owns the pre-change pause and coordinates one acknowledgement with M6. CAM adds no automatic M0. See the [controller interface and verification limits](CONTROLLER_INTERFACE.md).
+
 Open **Templates → Manual changes**, generate with **F5**, then open **Stock → Tool changes and park**. The bushing uses a work-coordinate change default of X diameter 70, Z20 mm. The change from T1 to T4 for the pilot uses X76, Z22. The final park is X72, Z24. These example positions belong to this project.
 
 ![Manual tool changes](examples/stations.png)
@@ -349,8 +351,8 @@ In **Setup**, compare the radial thread depth error with the axial-equivalent ph
 
 ## Tracking
 
-- [Build gates](TRACKER.csv) · P0 through P12.
-- [Decisions and verification questions](QUESTIONS.csv) · three operator decisions closed, ten engineering checks remain.
+- [Build gates](TRACKER.csv) · P0 through P12 and [offline RC audit](OFFLINE_RC.md).
+- [Decisions and verification questions](QUESTIONS.csv) · four operator decisions and ten engineering evidence records.
 - [Reuse ledger](REUSE.csv) · reference candidates only. No predecessor code transferred.
 
 The journal, stepped bushing and two-start intent have offline regression cases. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.
