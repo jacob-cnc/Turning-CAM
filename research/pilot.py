@@ -9,6 +9,7 @@ from turning import kernel as k
 from turning.geometry import resolve, stock_face
 from turning.longitudinal import extrema
 from turning.planner import generate
+from turning.playback import Timeline
 from turning.post import decode, draft
 from turning.replay import replay
 from turning.stock import _leading
@@ -32,10 +33,36 @@ def width(record):
     return max(values) - min(values)
 
 
+def check_returns(strokes, history, internal):
+    """Count returns to the stage anchor and check shortened bore links."""
+    index = strokes[0].first
+    tool = history[index].command.tool
+    anchor = pose = history[index].command.path.a
+    returns = 0
+    for stroke in strokes:
+        if stroke.first != index or stroke.stop <= index:
+            raise ValueError("Discontinuous benchmark stroke indices")
+        while index < stroke.stop:
+            cmd = history[index].command
+            if cmd.tool != tool or abs(cmd.path.a - pose) > k.EPS:
+                raise ValueError("Discontinuous benchmark movement")
+            pose = cmd.path.b
+            index += 1
+        if abs(pose - anchor) <= k.EPS:
+            returns += 1
+        elif not internal or abs(pose.real - anchor.real) > k.EPS:
+            raise ValueError("Pass did not retract to the front clearance plane")
+    if abs(pose - anchor) > k.EPS or index != len(history):
+        raise ValueError("Missing final benchmark return")
+    return returns
+
+
 def metrics(r, name, reference):
     op = r.job.operations[-1]
     strokes = [s for s in r.strokes if s.key.startswith(op.id + "/")]
     history = r.stock.history
+    returns = check_returns(strokes, history, op.internal)
+    timeline = Timeline.build(r)
     first = strokes[0].first
     before = history[first].before
     after = r.stock.shape
@@ -60,7 +87,10 @@ def metrics(r, name, reference):
     stats = {
         "entries": len(strokes),
         "corrections": sum("/correction-" in s.key for s in strokes),
-        "returns": len(strokes),
+        "returns": returns,
+        "linked_passes": len(strokes) - returns,
+        "motion_s": sum(timeline.duration(s) for s in strokes),
+        "engagement_advisories": [s.key for s in strokes if s.engagement != ()],
         "exits": 0,
         "feed_mm": 0.0,
         "rapid_mm": 0.0,
@@ -78,9 +108,6 @@ def metrics(r, name, reference):
     }
     for stroke in strokes:
         prior = None
-        start_pose = history[stroke.first].command.path.a
-        if abs(start_pose - history[stroke.stop - 1].command.path.b) > k.EPS:
-            raise ValueError("Open return in benchmark stroke")
         for i in range(stroke.first, stroke.stop):
             rec = history[i]
             cmd = rec.command
@@ -136,15 +163,16 @@ def run():
                 job = variant(j, mode, method)
                 key = f"{name}/{mode}/{method}"
                 start = perf_counter()
-                stage = "plan"
                 try:
                     result = generate(job)
+                except (ValueError, k.GeometryError) as exc:
+                    row = {"failed": "plan", "reason": str(exc)}
+                else:
+                    # An audit failure invalidates the comparison. Preserve the
+                    # last evidence file instead of scoring it as a rejected cut.
                     elapsed = perf_counter() - start
-                    stage = "audit"
                     row = metrics(result, name, reference)
                     row["plan_s"] = elapsed
-                except (ValueError, k.GeometryError) as exc:
-                    row = {"failed": stage, "reason": str(exc)}
                 print(key, row.get("reason", "ok"), flush=True)
                 report[key] = row
     return report

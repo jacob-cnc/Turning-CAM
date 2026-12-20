@@ -2,7 +2,15 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Four roughing strategies with linked passes
+
+The [comparative pilot](research/README.md) measures the emitted routes from the current planner. The earlier benchmark assumed a complete return after every stroke, causing 21 audit errors on the two ID fixtures. It now verifies continuity and the last return across the measured stage. A missing position, intermediate pass or final return fails the audit. Only planning failures receive rejection rows.
+
+Windows Python 3.11 and the installed Python 3.13.18 wheel from source `44c65261` agreed on all 72 outcomes. There were 57 successful comparisons and 15 planner rejections. Three floor contours contacted the modeled bar. Nine undercut cases contacted a nonproductive edge and three could not establish a permitted entry and exit. The successful paths matched the previous protected-section, residual, engaged length, end pose and replay measurements. With direct links, five floor passes needed one full return and 39.72 mm less rapid travel. The experimental short exit remains disabled by default.
+
 ## Rapid timing from machine limits
+
+[Hosted offline checks for f9b97c8](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50568836903) passed headless and on Debian 12 and 13.
 
 Windows Python 3.13.18 installed source `44c65261` passed 171 tests covering rates, playback, rough pecks, desktop, review, prefix reuse and environment identity. On the installed desktop a hidden window opened a five-level pecked ID recess with `examples/rate-review.ini`. Setup and playback agreed on the rates. Six links mapped to the correct source lines and paired JSON and review NGC saving preserved the displayed listing.
 
