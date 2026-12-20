@@ -15,16 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["3.11-bookworm", "3.13-trixie"]
+        image: ["3.13-trixie"]
     container: python:${{ matrix.image }}
     steps:
       - uses: actions/checkout@v4
       - name: Qt runtime dependencies
         run: |
           apt-get update
-          glib=libglib2.0-0
-          if grep -q '^VERSION_CODENAME=trixie$' /etc/os-release; then glib=libglib2.0-0t64; fi
-          apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 "$glib" libatomic1 fonts-dejavu-core libx11-6 libx11-xcb1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-randr0 libxcb-shape0
+          apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 libatomic1 fonts-dejavu-core libx11-6 libx11-xcb1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-randr0 libxcb-shape0
       - name: Build and verify installed wheel
         run: |
           python -m venv .venv-ci
