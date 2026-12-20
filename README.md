@@ -26,6 +26,8 @@ Generated numeric words drop trailing fractional zeros and normalize negative ze
 
 If a tool change fails, **Inspect** keeps stock snapshots from toolpaths completed before the failed route’s toolpath. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
+Use ordinary disk files for projects, G-code and review reports. On Linux, named pipes can wait indefinitely for another process. CAM refuses them on these save paths. If Save as reaches the current project through a directory link, the outside-edit check still applies.
+
 Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. After **Generate**, use **Save NGC** to save the JSON and the same-name program together. Project Save and Save as also write the paired file while a current generation exists. Without one, only JSON is saved and an older .ngc can be stale. An unfamiliar or changed NGC prompts before replacement. Generated NGC can command motion. The only M2 is at the end. Jobs with synchronization, tapping or custom blocks remain commented simulations because those steps are not posted. Saving these projects leaves any old NGC unchanged. Use **Edit → Save as** separately for manual changes. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
 For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.

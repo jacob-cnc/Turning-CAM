@@ -7,7 +7,7 @@ Baseline `build/core` at `1cb669d`, 2026-12-20. [Phase exits](03-Build.md#phase-
 |Gate|Existing acceptance evidence|What remains before offline sign-off|
 |---|---|---|
 |P0|Installed wheel identity, OCCT arc and Boolean, isolated Qt journal. Debian CI covers both interpreter versions.|Attach final dependency and provenance inventory. Obtain a matching Windows run from the Windows reviewer.|
-|P1|Journal and bushing round trips in both units, immutable snapshots, strict schema and outside-edit detection.|Repeat real file workflows including external changes, legacy corrections, Unicode and cross-platform line endings.|
+|P1|Journal and bushing round trips in both units, immutable snapshots, strict schema and outside-edit detection.|External changes, directory aliases, pipes, legacy corrections and Unicode line endings checked on Debian. Repeat file replacement on Windows.|
 |P2|Journal divisions, reversed endpoints, legitimate merges, parent splits, collapsed inset and narrow strip regressions.|Challenge simultaneous holes, near tangency and changing topology. Distinguish unsupported authored geometry from stock topology.|
 |P3|Direct placement comparisons, Q transforms, opposite-wall, trapped tool and productive span tests.|Extend independent contact checks to edge and bar limits. Review omitted assembly notices in Setup and Inspect on the release build.|
 |P4|19 supplied-motion bushing cases, transaction rollback, repeated cuts, convex occupancy probes and archive resweep.|Repeat callback comparison on the candidate. Probe near-coincident first contact and verify rejection leaves stock and pose unchanged.|

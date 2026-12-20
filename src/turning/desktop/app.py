@@ -49,7 +49,7 @@ from ..post import draft
 from ..replay import ReplayDivergence
 from ..report import Review, corrective_strokes, unfinished_grooves, with_catalog
 from ..stock import Rejected
-from ..storage import dumps, loads, save
+from ..storage import check_destination, dumps, loads, regular_bytes, regular_text, save
 from . import create, templates
 from . import machine as defaults
 from .code_edit import Code, EditTab, save_program
@@ -73,7 +73,7 @@ class Document:
     @classmethod
     def read(cls, path):
         source = path.resolve(strict=True)
-        raw = source.read_bytes()
+        raw = regular_bytes(source)
         return cls(loads(raw.decode("utf-8-sig")), source, sha256(raw).hexdigest())
 
 
@@ -766,7 +766,7 @@ class Window(QMainWindow):
         from ..catalog import decode
 
         try:
-            data = path.read_bytes()
+            data = regular_bytes(path)
             tools = decode(data.decode("utf-8-sig"))
         except (ValueError, RuntimeError, OSError) as exc:
             QMessageBox.warning(self, "Cannot load", str(exc))
@@ -918,7 +918,7 @@ class Window(QMainWindow):
         if self.job != doc.saved:
             return "Current project has unsaved changes."
         try:
-            if sha256(doc.path.read_bytes()).hexdigest() == doc.digest:
+            if sha256(regular_bytes(doc.path)).hexdigest() == doc.digest:
                 return f"Project matches {doc.path.name} on disk."
         except OSError:
             return "Saved project is unavailable. Check the file location."
@@ -929,7 +929,7 @@ class Window(QMainWindow):
             return ""
         path, _, digest = self.snapshot
         try:
-            if sha256(path.read_bytes()).hexdigest()[:16] != digest:
+            if sha256(regular_bytes(path)).hexdigest()[:16] != digest:
                 return "Tool snapshot changed on disk. Using the loaded copy. Reload to compare the new file."
         except OSError:
             return "Tool snapshot unavailable. Using the loaded copy."
@@ -945,7 +945,7 @@ class Window(QMainWindow):
             return "No saved project to locate a companion NGC."
         path = self.document.path.with_suffix(".ngc")
         try:
-            self.review.check_ngc(path.read_bytes())
+            self.review.check_ngc(regular_bytes(path))
         except FileNotFoundError:
             return f"No companion {path.name} was found."
         except (OSError, ValueError) as exc:
@@ -961,7 +961,7 @@ class Window(QMainWindow):
         if not name:
             return
         try:
-            actual = Path(name).read_text(encoding="utf-8")
+            actual = regular_text(Path(name), "utf-8")
             kind = self.review.compare(actual, self.job, self.snapshot)
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, "Check saved review", str(exc))
@@ -992,14 +992,11 @@ class Window(QMainWindow):
                 )
                 raw = content.encode("utf-8")
                 # QSaveFile follows links and can replace the linked project itself.
-                if file.is_symlink():
-                    raise ValueError("Review path is a symbolic link. Choose another name.")
+                check_destination(file)
                 out = QSaveFile(str(file))
                 if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
                     raise OSError(out.errorString())
-                if file.is_symlink():
-                    out.cancelWriting()
-                    raise ValueError("Review path became a symbolic link. Choose another name.")
+                check_destination(file)
                 if not out.commit():
                     raise OSError(out.errorString())
                 self.statusBar().showMessage(f"Saved {file.name} · {self.review_status()}", 10000)
@@ -1016,7 +1013,7 @@ class Window(QMainWindow):
             from ..catalog import status
             from .exchange import Exchange
 
-            incoming = loads(Path(name).read_text(encoding="utf-8-sig"))
+            incoming = loads(regular_text(Path(name), "utf-8-sig"))
             if (self.job.stock, self.job.units, self.job.target) != (
                 incoming.stock,
                 incoming.units,
@@ -1047,7 +1044,7 @@ class Window(QMainWindow):
                 )
                 if not name:
                     return
-                content = Path(name).read_text(encoding="utf-8-sig")
+                content = regular_text(Path(name), "utf-8-sig")
             report = inspect_import(content, self.job.units, tools)
             details = "\n".join(filter(None, (self.snapshot_status(), report.summary())))
             if self.review:
@@ -1094,7 +1091,9 @@ class Window(QMainWindow):
 
     def write_project(self, path):
         try:
-            path = path.absolute()
+            # Resolve directory aliases for the revision check. Keep a final
+            # symlink visible so the writer can refuse it.
+            path = path.parent.resolve(strict=True) / path.name
             if path.suffix.lower() != ".json":
                 raise ValueError("Use Save as to choose a .json project file.")
             if self.machine and path.resolve() == self.machine[0].resolve():
@@ -1131,7 +1130,7 @@ class Window(QMainWindow):
                 raise ValueError("Draft changed since replay. Generate again.")
             if path.is_symlink():
                 raise ValueError("Choose another project name. The NGC path is a link.")
-            current = path.read_bytes() if path.exists() else None
+            current = regular_bytes(path) if path.exists() else None
             if current != raw:
                 if self.editor.file and self.editor.file.resolve() == path.resolve():
                     raise ValueError(

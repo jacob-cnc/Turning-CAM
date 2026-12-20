@@ -3999,3 +3999,61 @@ def test_unknown_stock_after_history_edits_cannot_reuse_export(desktop):
             w.redo()
             check_invalid()
     w.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory links")
+def test_stale_project_save_as_through_parent_alias(desktop, tmp_path, monkeypatch):
+    app, _ = desktop
+    project = tmp_path / "part.json"
+    project.write_text(app.dumps(app.journal()), encoding="utf8")
+    document, _, _ = app.startup([str(project)], with_document=True)
+    w = app.Window(document.saved, document=document)
+    old = w.saved
+    w.revise(replace(old, name="From editor"))
+    alias = tmp_path / "again"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    project.write_bytes(b"outside edit")
+    notices = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda w, t, m: notices.append(m))
+    w.write_project(alias / project.name)
+    assert project.read_bytes() == b"outside edit"
+    assert w.document.path == project and w.saved == old
+    assert len(notices) == 1 and "changed on disk" in notices[0]
+    w.undo()
+    w.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX named pipes")
+def test_program_and_review_refuse_fifo(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    project = tmp_path / "part.json"
+    companion = project.with_suffix(".ngc")
+    report = tmp_path / "report.txt"
+    for path in (companion, report):
+        os.mkfifo(path)
+    notices = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda w, t, m: notices.append(m))
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: (str(report), ""))
+
+    # A forgotten check must fail promptly instead of waiting on another process.
+    original = type(project).read_bytes
+
+    def refuse_read(path):
+        if path in (companion, report):
+            pytest.fail(f"Attempted an ordinary blocking read of {path.name}")
+        return original(path)
+
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.review
+    monkeypatch.setattr(type(project), "read_bytes", refuse_read)
+    w.write_project(project)
+    assert project.is_file() and "regular file" in w.companion_status()
+    w.editor.read(companion)
+    assert not w.editor.write(companion)
+    w.export()
+    assert len(notices) == 4 and all("regular file" in msg for msg in notices)
+    assert companion.is_fifo() and report.is_fifo()
+    w.close()

@@ -108,6 +108,16 @@ Normal-priority GUI thread CPU peaked at 12.37 ms. The slowest individual wall u
 
 Across all 519 moves both runs agreed on tool midpoints. Moving and paused display containment differed at the same 32 of 155,648 sampled positions on 152 cutting moves. Twenty were within 1e-7 mm of a kernel edge. The farthest disputed point was 0.0002551 mm from an edge. This describes the sampled display comparison only. It cannot establish a maximum machining error. The separate `--midpoints` run included an ID relief and produced six differences in 54,272 samples. No rendering or geometry change was needed for these observations.
 
+### Directory aliases and special files
+
+On Debian the previous wheel overwrote an externally edited JSON project when Save as used a symlink to its directory. It also replaced a FIFO at the intended project path. Both failures reproduced in temporary directories. The desktop now resolves the parent before checking revision identity and keeps the final path component available for link refusal. Project and review destinations reject special files. Project, editor, companion and review reads check the descriptor as well as the path and request nonblocking open where available. A separate test swapped a file for a FIFO during open. These checks do not provide locking against concurrent writers.
+
+The installed wheel `db9c4ed803e7b09ff06c9594d27a818358ffa4dcc231fe6fce53b2d2fed597e7`, source `036911a9c508e494cace3cdbb21bd561b9d948fcb875c8d1b52e00a323c65327`, passed the desktop journal probe, 71 domain, review, catalog, manual operation and bundle checks and 40 desktop checks. The first desktop process ended on SIGTERM. The repeat ran the complete selection below.
+
+```sh
+python -I -m pytest -q tests/test_desktop.py -k 'save or export or compare or editor or project or stale or companion or fifo or unposted or history or paired or replacement'
+```
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

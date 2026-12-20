@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controller import REVIEW_HEADERS
+from ..storage import check_destination, regular_bytes
 
 TOKEN = re.compile(r"\([^)]*(?:\)|$)|;.*|[a-z]\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)", re.IGNORECASE)
 COMMENT_COLOR = "#e8e4d9"
@@ -148,10 +149,11 @@ class Code(QPlainTextEdit):
 
 def save_program(path, raw, expected):
     """Stage first, then compare with the bytes the operator agreed to replace."""
+    check_destination(path)
     out = QSaveFile(str(path))
     if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
         raise OSError(out.errorString())
-    if path.is_symlink() or (path.read_bytes() if path.exists() else None) != expected:
+    if path.is_symlink() or (regular_bytes(path) if path.exists() else None) != expected:
         out.cancelWriting()
         raise ValueError("G-code changed during save. Check the file and try again.")
     if not out.commit():
@@ -313,7 +315,7 @@ class EditTab(QWidget):
         if not self.can_replace():
             return
         try:
-            raw = path.read_bytes()
+            raw = regular_bytes(path)
             text = raw.decode("utf-8-sig")
             if "\0" in text:
                 raise ValueError("Choose a text program.")
@@ -367,7 +369,7 @@ class EditTab(QWidget):
                 raise ValueError("Use .ngc, .nc, .tap or .txt for G-code.")
             if path.is_symlink():
                 raise ValueError("This G-code path is a link. Save under a new name.")
-            current = path.read_bytes() if path.exists() else None
+            current = regular_bytes(path) if path.exists() else None
             if self.file is not None and path.resolve() == self.file.resolve():
                 if current is None or sha256(current).hexdigest() != self.digest:
                     raise ValueError("File changed on disk. Reload or save under a new name.")

@@ -145,27 +145,53 @@ def loads(data: str) -> Job:
     return checked(_convert(Job, json.loads(data, object_pairs_hook=_unique), "job", True))
 
 
-def save(path: Path, job: Job, *, expected: str | None = None):
-    content = dumps(job).encode("utf8")
+def regular_bytes(path: Path) -> bytes:
+    """Read a disk file. Refuse special devices and avoid waiting on a FIFO."""
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise OSError(f"Choose a regular file: {path}")
+
+    def opener(name, flags):
+        # The path could change to a pipe between stat and open.
+        return os.open(name, flags | getattr(os, "O_NONBLOCK", 0))
+
+    with open(path, "rb", opener=opener) as source:
+        if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            raise OSError(f"Choose a regular file: {path}")
+        return source.read()
+
+
+def regular_text(path: Path, encoding: str) -> str:
+    """Use the same universal line endings as Path.read_text."""
+    return regular_bytes(path).decode(encoding).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def check_destination(path: Path):
     try:
         previous = path.lstat()
     except FileNotFoundError:
-        previous = None
-    if previous and stat.S_ISLNK(previous.st_mode):
-        raise ValueError("Project path is a symbolic link. Choose another name.")
+        return None
+    if stat.S_ISLNK(previous.st_mode):
+        raise ValueError("Destination is a symbolic link. Choose another name.")
+    if not stat.S_ISREG(previous.st_mode):
+        raise ValueError("Choose a regular file as the destination.")
+    return previous
+
+
+def save(path: Path, job: Job, *, expected: str | None = None):
+    content = dumps(job).encode("utf8")
+    previous = check_destination(path)
     tmp = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
             tmp = Path(handle.name)
             handle.write(content)
-            if os.name == "posix" and previous and stat.S_ISREG(previous.st_mode):
+            if os.name == "posix" and previous:
                 # Copy only ordinary access bits, never setuid/setgid or sticky bits.
                 handle.flush()
                 os.fchmod(handle.fileno(), previous.st_mode & 0o777)
+        current = check_destination(path)
         if expected is not None and (
-            not path.is_file()
-            or path.is_symlink()
-            or sha256(path.read_bytes()).hexdigest() != expected
+            current is None or sha256(regular_bytes(path)).hexdigest() != expected
         ):
             raise ValueError(
                 "Project moved or changed on disk. Reopen it or use Save as to keep a separate copy."
