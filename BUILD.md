@@ -491,3 +491,17 @@ The desktop worker retains the raw plan from one successful generation in memory
 Validate every input again. Compare the complete serialized job settings, each ordered operation and the full referenced geometry and tools. This includes edge roles and lengths, overrides within the operation, speeds, recovery declarations and identifiers. After the first mismatch, plan every following operation again. Tool-change stations, individual change overrides and park are excluded from cutting identities because the transfer planner runs again over the whole sequence. The desktop always constructs a fresh listing, verifies it, replays it from original stock and prepares fresh inspection records. The cache never enters a saved job or the independent report regeneration command.
 
 Cancellation, stale results and failed checks cannot replace the previous successful revision. Switching documents clears it. Operation planning errors can still show earlier completed sections, subject to transfer checks. Those partial results do not enter the cache. See [the comparison](research/resume.py) and [invalidation tests](tests/test_prefix.py).
+
+## Edit and Generate timing
+
+Run the following in a checkout with a desktop wheel installed. The default uses the center work and manual change bushing fixtures. Pass `--case center` or `--case bushing` to isolate one. Fewer than 20 samples omit the 95th percentile.
+
+```text
+python -I research/regeneration.py --samples 20
+```
+
+The offscreen Qt run changes the last toolpath's finish rpm. It alternates which window goes first for each edit. One starts without a planning prefix, the other retains the preceding revision. Both do a full draft verification and stock replay. Timings start after the edit and cover Generate through a synchronous preview grab. They exclude startup, edit interaction, comparison and disk export. Publication time covers the desktop result handler. The longest gap includes the endpoints of each Generate interval and intervening 16 ms Qt timer ticks. This measures event loop responsiveness, including scheduling delays. It is not a prediction of machine timing.
+
+The comparison checks reused counts, exact stroke ranges, stroke data, displayed listing, replay evidence and setup text. It compares before, after and removed stock boundaries at every movement. A changed path, air classification, unmatched boundary or ignored rpm edit fails the run. The reported maximum boundary distance is in physical radius and Z.
+
+Stock processing still checks every commanded sweep. When the stock engine returns the very same section object, the removal record can hold a fresh empty OCCT compound. A different object always takes the geometric difference path even when its area appears unchanged. Within each separate pass over planned and replayed stock, contiguous identical objects need one tolerance scan. Those measurements are never transferred between passes or revisions.

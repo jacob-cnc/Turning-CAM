@@ -362,6 +362,9 @@ class StockState:
         for cmd in commands:
             checkpoint()
             after = _ordered(s, cmd)
-            records.append(Record(cmd, s, after, k.subtract(s, after)))
+            # Only the exact same stock object proves an empty difference here.
+            # _ordered still verifies the full sweep and interference first.
+            removed = k.empty_section() if after is s else k.subtract(s, after)
+            records.append(Record(cmd, s, after, removed))
             s = after
         return StockState(s, self.history + tuple(records))

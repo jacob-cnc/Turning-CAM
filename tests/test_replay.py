@@ -60,3 +60,23 @@ def test_nan():
     v = draft(r)
     with pytest.raises(ValueError):
         verify(r, replace(v, text=v.text.replace("F0.004724409449", "Fnan")))
+
+
+def test_replay_measures_each_distinct_planned_shape(monkeypatch):
+    result = generate(journal())
+    listing = draft(result)
+    baseline = replay(result, listing)
+    original = k.tolerance
+    history = [r.after for r in result.stock.history]
+    expected = [shape for i, shape in enumerate(history) if not i or history[i - 1] is not shape]
+    assert 1 < len(expected) < len(history)
+    seen = []
+
+    def observe(shape):
+        if any(shape is p for p in expected):
+            seen.append(shape)
+        return original(shape)
+
+    monkeypatch.setattr(k, "tolerance", observe)
+    assert replay(result, listing) == baseline
+    assert [id(x) for x in seen] == [id(x) for x in expected]

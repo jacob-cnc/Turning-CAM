@@ -198,7 +198,7 @@ def plan(b, op, p):
     if clear <= 0:
         raise Rejected("No radial clearance inside bore")
     home = complex(start, clear)
-    empty = k.subtract(zone, zone)
+    empty = k.empty_section()
     for n in range(t.starts):
         phase = 360 * n / t.starts
         for i, d in enumerate(depths(t, op.spring)):

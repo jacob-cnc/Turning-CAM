@@ -186,7 +186,15 @@ def replay(result, listing, *, progress=None):
     bound = verify(result, listing)
     original = result.stock.history
     rows = list(decode(listing.text))
-    worst = max((k.tolerance(r.after) for r in original), default=0.0)
+    # A checked air move can retain the identical immutable stock object.
+    worst = 0.0
+    measured = None
+    for record in original:
+        if record.after is not measured:
+            checkpoint()
+            measured = record.after
+            worst = max(worst, k.tolerance(measured))
+    measured = None
     operations = {op.id: op for op in result.job.operations}
     events = defaultdict(list)
     for index, key, status, _ in result.events:
@@ -294,7 +302,9 @@ def replay(result, listing, *, progress=None):
                 state = StockState(incoming).apply([decoded])
                 shape = state.shape
                 observed = shape
-                worst = max(worst, k.tolerance(shape))
+                if shape is not measured:
+                    worst = max(worst, k.tolerance(shape))
+                    measured = shape
                 if not cmd.sync and bool(k.faces(state.history[-1].removed)) != bool(
                     k.faces(rec.removed)
                 ):

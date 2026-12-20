@@ -7,7 +7,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from math import isfinite, pi
 
-from OCP.BRep import BRep_Tool
+from OCP.BRep import BRep_Builder, BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepAlgoAPI import (
     BRepAlgoAPI_Common,
@@ -43,7 +43,7 @@ from OCP.TopAbs import (
     TopAbs_WIRE,
 )
 from OCP.TopExp import TopExp_Explorer
-from OCP.TopoDS import TopoDS, TopoDS_Shape
+from OCP.TopoDS import TopoDS, TopoDS_Compound, TopoDS_Shape
 
 from .cancellation import checkpoint
 
@@ -444,6 +444,13 @@ def _boolean(cls, s, others):
 
 def common(a, b):
     return _boolean(BRepAlgoAPI_Common, a, [b])
+
+
+def empty_section() -> Shape:
+    """A fresh valid empty compound for a known unchanged section."""
+    section = TopoDS_Compound()
+    BRep_Builder().MakeCompound(section)
+    return valid(section)
 
 
 def subtract(a, b):

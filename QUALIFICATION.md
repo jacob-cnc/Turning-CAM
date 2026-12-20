@@ -2,7 +2,26 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Regeneration after a last toolpath edit
+
+Two installed wheels on Windows 11, Python 3.13.18, Qt 6.12.1. [Baseline 2cfa46bf](evidence/regeneration-313.json) and [revised 3bbbda41](evidence/regeneration-air-313.json) each used 20 finish rpm edits per job. [Run the comparison](BUILD.md#edit-and-generate-timing) on the target PC before making conclusions about its performance. The baseline overlapped some other local checks. Timing comparisons are observations under ordinary desktop load.
+
+| Job | Planning | Baseline median ms | Revised median ms | Revised p95 ms |
+| --- | --- | ---: | ---: | ---: |
+| Spot, drill and ream | Full | 246 | 234 | 244 |
+| Spot, drill and ream | Reuse 2 of 3 | 167 | 160 | 164 |
+| Manual changes bushing | Full | 4,646 | 4,266 | 4,527 |
+| Manual changes bushing | Reuse 10 of 11 | 2,447 | 2,214 | 2,351 |
+
+In each build all 40 fresh versus resumed pairs agreed on posted text and map, setup, replay evidence, strokes and motion. No before, removed or after stock boundary differed by more than 2.14e-14 mm in the physical section. The revised run's largest timer gap was 171 ms during a fresh bushing job. Publication took a median 27 ms for that job. The offscreen test includes the worker and the preview grab but cannot verify display smoothness at the lathe.
+
+The change removes self-subtraction only after a checked movement leaves the identical stock object in place. A regression checks that a rapid into material still fails, a real cut still computes the removed region, and unchanged records carry independent valid empty sections. Another test checks that each distinct consecutive planned state is measured in replay.
+
+The revised Windows wheel matched all 60 stored template identities and replay counts. Across 4,638 moves and 1,552 checkpoints the maximum path bound was below 7.05e-11 mm and the maximum stock bound on diameter below 1.39e-7 mm. These are internal comparison bounds.
+
 ## Saved project evidence
+
+[Hosted checks for 7b26fa9](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50575578629) passed on Debian 12, Debian 13 and the headless job, including the extended template comparison on Debian 13.
 
 The Windows Python 3.13.18 installation identified by source `2cfa46bf` and wheel `c9bf81fc25102b9d1490c535c30eff83735d5a7cd60e9fd2506499cbd1f39274` checked 30 templates in both masks. Each job used an inch INI with synthetic X, Z, path and spindle limits. Each case saved the job and machine defaults, generated a guarded draft and either a full review or a setup sheet, then verified them through a second generation in the installed package. [Reproduction instructions](BUILD.md#saved-project-evidence) use temporary files.
 

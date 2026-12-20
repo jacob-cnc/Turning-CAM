@@ -155,3 +155,30 @@ def test_side_contact_on_internal_insert_with_rounded_stock():
     assert point == pytest.approx(-2 + 3.3j, abs=1e-7)
     assert limit.side == "primary"
     assert (path.a + limit.tangent + limit.direction * reach).imag == pytest.approx(3.3, abs=1e-7)
+
+
+def test_empty_removal_requires_unchanged_stock(monkeypatch):
+    original = k.subtract
+    calls = []
+
+    def checked(a, b):
+        assert a is not b
+        calls.append((a, b))
+        return original(a, b)
+
+    monkeypatch.setattr(k, "subtract", checked)
+    air = Command(k.Curve(3 + 6j, 2 + 6j), disk, None)
+    s = StockState(block).apply([air, replace(air, path=air.path.reversed())])
+    assert s.shape is block and not calls
+    a, b = s.history
+    assert a.removed is not b.removed
+    for rec in s.history:
+        assert not rec.removed.IsNull() and not k.faces(rec.removed)
+        assert k.area(rec.removed) == 0 and k.tolerance(rec.removed) == 0
+        assert rec.frame(0.5) is block
+    path = k.Curve(2 + 6j, -12 + 6j)
+    with pytest.raises(Rejected, match="Travel"):
+        s.apply([Command(path, disk, None)])
+    cut = s.apply([Command(path, disk, block)])
+    assert any(x is block and y is cut.shape for x, y in calls)
+    assert k.area(cut.history[-1].removed) == pytest.approx(8)
