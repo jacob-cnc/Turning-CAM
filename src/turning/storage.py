@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import stat
 import tempfile
 from dataclasses import is_dataclass
 from enum import StrEnum
@@ -146,10 +147,21 @@ def loads(data: str) -> Job:
 
 def save(path: Path, job: Job, *, expected: str | None = None):
     content = dumps(job).encode("utf8")
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
-        tmp = Path(handle.name)
     try:
-        tmp.write_bytes(content)
+        previous = path.lstat()
+    except FileNotFoundError:
+        previous = None
+    if previous and stat.S_ISLNK(previous.st_mode):
+        raise ValueError("Project path is a symbolic link. Choose another name.")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            tmp = Path(handle.name)
+            handle.write(content)
+            if os.name == "posix" and previous and stat.S_ISREG(previous.st_mode):
+                # Copy only ordinary access bits, never setuid/setgid or sticky bits.
+                handle.flush()
+                os.fchmod(handle.fileno(), previous.st_mode & 0o777)
         if expected is not None and (
             not path.is_file()
             or path.is_symlink()
@@ -161,4 +173,5 @@ def save(path: Path, job: Job, *, expected: str | None = None):
         os.replace(tmp, path)
         return sha256(content).hexdigest()
     finally:
-        tmp.unlink(missing_ok=True)
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)

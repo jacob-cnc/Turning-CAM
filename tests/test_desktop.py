@@ -1701,6 +1701,43 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     w.close()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symbolic links")
+def test_export_refuses_linked_reports(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.review
+    target = tmp_path / "project.json"
+    original = app.dumps(w.job).encode()
+    target.write_bytes(original)
+    link = tmp_path / "report.txt"
+    link.symlink_to(target.name)
+    warnings = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda *args: warnings.append(args[-1]))
+    for choice in ("Setup sheet only (*.txt)", "Full review (*.txt)"):
+        monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *_, c=choice: (str(link), c))
+        w.export()
+        assert target.read_bytes() == original and link.is_symlink()
+    target.unlink()
+    w.export()
+    assert link.is_symlink() and not target.exists()
+    link.unlink()
+    target.write_bytes(original)
+
+    class LinkDuringWrite(app.QSaveFile):
+        def write(self, raw):
+            link.symlink_to(target.name)
+            return super().write(raw)
+
+    monkeypatch.setattr(app, "QSaveFile", LinkDuringWrite)
+    w.export()
+    assert link.is_symlink() and target.read_bytes() == original
+    assert len(warnings) == 4 and all("link" in msg.lower() for msg in warnings)
+    w.close()
+
+
 def test_pick_tangent_arc_in_profile_editor(desktop, monkeypatch):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
