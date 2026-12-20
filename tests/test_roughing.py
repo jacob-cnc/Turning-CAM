@@ -273,3 +273,28 @@ def test_counted_z_cleanup_replaces_last_straight_only(n):
     listing = draft(on)
     assert f"Rough pass {n} - Rough cleanup" in listing.text
     assert replay(on, listing).max_boundary_bound_mm < 0.0005
+
+
+def test_opt_in_shorter_cleanup_checks_exit_and_preserves_stock(monkeypatch):
+    from turning import profile_links
+    from turning.playback import Timeline
+    from turning.replay import replay
+    from turning.storage import dumps, loads
+
+    j = journal()
+    assert "trim_cleanup" not in dumps(j)
+    changed = replace(j, operations=(replace(j.operations[0], trim_cleanup=True),))
+    assert loads(dumps(changed)) == changed
+    full = generate(j)
+    fast = generate(changed)
+    assert Timeline.build(full).ends[-1] - Timeline.build(fast).ends[-1] > 9
+    assert k.symmetric_area(full.stock.shape, fast.stock.shape) < 1e-7
+    assert replay(fast, draft(fast)).difference_mm2 < 1e-7
+    stroke = next(s for s in full.strokes if s.key.endswith("/cleanup"))
+    part = full.stock.history[stroke.first : stroke.stop]
+
+    def obstruct(*args):
+        raise k.GeometryError("transfer obstructed")
+
+    monkeypatch.setattr(profile_links.StockState, "apply", obstruct)
+    assert profile_links._trim_cleanup(part, 0.254) is part

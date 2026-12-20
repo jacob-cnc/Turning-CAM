@@ -505,3 +505,26 @@ The offscreen Qt run changes the last toolpath's finish rpm. It alternates which
 The comparison checks reused counts, exact stroke ranges, stroke data, displayed listing, replay evidence and setup text. It compares before, after and removed stock boundaries at every movement. A changed path, air classification, unmatched boundary or ignored rpm edit fails the run. The reported maximum boundary distance is in physical radius and Z.
 
 Stock processing still checks every commanded sweep. When the stock engine returns the very same section object, the removal record can hold a fresh empty OCCT compound. A different object always takes the geometric difference path even when its area appears unchanged. Within each separate pass over planned and replayed stock, contiguous identical objects need one tolerance scan. Those measurements are never transferred between passes or revisions.
+
+
+## Debian 13 offline kit
+
+Build on a connected Debian 13 amd64 development host with Python 3.13 in a clean private build environment. Use an empty wheel directory and a new archive name.
+
+```sh
+/usr/bin/python3 -m venv .venv-package
+.venv-package/bin/python -m pip wheel -w dist/trixie '.[desktop]'
+.venv-package/bin/python -I deploy/bundle.py dist/trixie dist/Turning-CAM-Debian13.zip
+```
+
+The packager checks the four dependency wheel hashes and includes the unchanged wheels, installer, instructions and hash manifest. Review the hashes when updating dependencies. Distribute the archive checksum separately. On the target, follow [the kit instructions](deploy/debian13/README.md). The install step uses no package index and does not install apt dependencies.
+
+For compatibility checks, launch from an ordinary desktop terminal with foreign overrides. This must select the kit's own Qt plugins and print a successful journal review with xcb. Check the recorded Qt version, plugin path, Python prefix and source ID. See [Qt plugin deployment](https://doc.qt.io/qt-6/deployment-plugins.html) and [Python virtual environments](https://docs.python.org/3.13/library/venv.html).
+
+```sh
+QT_API=pyqt6 QT_QPA_PLATFORM=invalid QT_PLUGIN_PATH=/foreign \
+QT_QPA_PLATFORM_PLUGIN_PATH=/foreign PYTHONPATH=/foreign LD_LIBRARY_PATH=/foreign \
+"$HOME/.local/share/turning-cam/current/launch" --check-display
+```
+
+Do not activate a CAM environment in the LinuxCNC command owner. Use an absolute executable path and a separate project path argument. Do not use the GUI interpreter for LinuxCNC or HAL.

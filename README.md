@@ -2,6 +2,8 @@
 
 Standalone conversational programming for two-axis LinuxCNC lathes. **Offline development.** See [build and test instructions](BUILD.md). No machine-ready programs or target qualification are included.
 
+**Debian 13 amd64** · Use the [offline installer](deploy/debian13/README.md) in the supplied kit. It checks the real X11 display before switching releases. A controller can launch `$HOME/.local/share/turning-cam/current/launch` as a separate process. Keep its system Python and Qt environment independent. See [build instructions](BUILD.md#debian-13-offline-kit) to assemble the kit.
+
 The operator defines the blank, closed machining profiles, divisions and toolpath order. A shared Open CASCADE section records remaining stock. Each toolpath selects zones and validates actual contact against the mounted tool. Display X as diameter and calculate geometry in physical radius and Z.
 
 ![Manual changes bushing and synchronized G-code at the end of playback](examples/desktop.png)

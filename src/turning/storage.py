@@ -66,6 +66,7 @@ def _convert(t, v, where, reading):
             if t is Operation and type(v) is dict:
                 v = {
                     "rough_peck": 0,
+                    "trim_cleanup": False,
                     "tap_reserve": 0,
                     "allow_corrections": False,
                     "groove_finish": GrooveFinish.PATTERN.value,
@@ -86,6 +87,8 @@ def _convert(t, v, where, reading):
             values.pop("chip_pause")
         if not reading and t is Operation and not v.rough_peck:
             values.pop("rough_peck")
+        if not reading and t is Operation and not v.trim_cleanup:
+            values.pop("trim_cleanup")
         if not reading and t is Vertex and v.corner is None:
             values.pop("corner")
         return t(**values) if reading else values

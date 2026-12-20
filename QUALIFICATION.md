@@ -2,6 +2,12 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Debian 13 desktop kit and cleanup exits
+
+Source `fc5b0d9d` ran in a network-disabled QEMU guest built from Debian 13 amd64 packages. Python 3.13.5 installed the supplied wheels as an unprivileged desktop user. With foreign Python, virtual environment, library and Qt paths, QT_API set to pyqt6 and an invalid inherited platform, the installer selected xcb on Xvfb and reported Qt 6.12.1 plugins inside the new private environment. The journal rendered at moves 1, 14 and 33 of 33 with two arcs and zero replay area difference. The minimal guest warned about the C locale. Physical display, keyboard, LinuxCNC coexistence under load and real machine operation remain unqualified. No controller or HAL session was started.
+
+The same CAM wheel passed 19 targeted Windows Python 3.13 checks. Optional Z cleanup exit trimming shortened the journal nominal motion from 77.03 to 66.97 seconds. This is a motion estimate, not a cycle-time measurement. See `tests/test_roughing.py` for the unchanged section, decoded replay and blocked-exit fallback. The setting defaults off and is omitted from saved JSON when off. Older software will not understand the newly enabled field.
+
 ## Routine cuts and Inspect recovery
 
 Windows Python 3.13.18, installed stock engine from `574402cc`, unchanged in desktop `b70280e7`. Compared against the previous installed stock implementation from `9567d0c4` on the same runtime, alternating the segment calculation during generation and decoded replay. Eight jobs covered axial, contour, radial and pecked boring, a faced OD, a stepped bushing, a blended bore and a profiled groove. All listings matched byte for byte. Across 557 move endpoints the largest measured two-way boundary bound was below 0.000001 mm. The 0.001 mm gate is unchanged.

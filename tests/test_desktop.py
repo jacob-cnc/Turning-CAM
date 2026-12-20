@@ -3000,6 +3000,20 @@ def test_inspect_finish_contacts(desktop):
     panel.close()
 
 
+def test_cleanup_exit_control(desktop):
+    app, _ = desktop
+    j = app.journal()
+    w = app.Window(j)
+    editor = app.Editor(w, j, "operations", 0)
+    option = editor.form.controls["trim_cleanup"]
+    assert not option.isChecked()
+    option.setChecked(True)
+    assert editor.build().operations[0].trim_cleanup
+    editor.form.controls["cleanup"].setChecked(False)
+    assert not editor.build().operations[0].trim_cleanup
+    w.close()
+
+
 def test_step_lines_and_playback_focus(desktop):
     from turning.playback import clock_text
 
@@ -3013,6 +3027,7 @@ def test_step_lines_and_playback_focus(desktop):
     instance.processEvents()
     assert w.paths.isChecked() and w.preview.show_paths
     assert w.clock.text() == f"Est. 00:00:00 / {clock_text(w.times[-1])}"
+    assert "Toolpath 1" in w.readout.toolTip()
     original = w.centralWidget().sizes()
     lines = w.review.listing.motion_lines
     for i in range(3):

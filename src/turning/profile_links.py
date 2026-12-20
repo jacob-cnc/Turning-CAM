@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 from . import kernel as k
+from .domain import Strategy
 from .stock import Command, StockState
 
 
@@ -72,6 +73,56 @@ def _relieve(part, side, clearance):
     return part
 
 
+def _trim_cleanup(part, cushion):
+    """Move an existing checked diagonal exit forward along an empty axial feed."""
+    if len(part) < 4 or part[-1].command.label != "return":
+        return part
+    diagonal = len(part) - 2
+    if part[diagonal].command.label == "withdraw":
+        diagonal -= 1
+    if diagonal < 2 or part[diagonal].command.label != "diagonal retract":
+        return part
+    feed = part[diagonal - 1]
+    cmd = feed.command
+    line = cmd.path
+    exit_legs = part[diagonal:]
+    home = exit_legs[-1].command.path
+    if (
+        cmd.label != "cut"
+        or line.center is not None
+        or line.a.imag != line.b.imag
+        or line.b.real >= line.a.real
+        or not _air(feed)
+        or not k.faces(part[diagonal - 2].removed)
+        or any(
+            not _air(r)
+            or r.command.tool != cmd.tool
+            or r.command.allowed is not None
+            or r.command.path.center is not None
+            for r in exit_legs
+        )
+        or home.a.imag != home.b.imag
+    ):
+        return part
+    # Keep a short runout after contact. Preserve the checked diagonal, radial
+    # clearance and exact return endpoint. Never reverse the final Z rapid.
+    shift = line.length - cushion
+    if cushion <= k.EPS or shift <= k.EPS or home.a.real + shift >= home.b.real - k.EPS:
+        return part
+    try:
+        legs = [replace(cmd, path=k.Curve(line.a, line.b + shift))]
+        legs.extend(
+            replace(r.command, path=r.command.path.translate(shift)) for r in exit_legs[:-1]
+        )
+        legs.append(replace(exit_legs[-1].command, path=k.Curve(home.a + shift, home.b)))
+        checked = StockState(feed.before).apply(legs).history
+    except (k.GeometryError, RuntimeError):
+        return part
+    if not all(_air(r) for r in checked):
+        return part
+    return part[: diagonal - 1] + checked
+
+
 def _link(records, previous, part):
     """Shorten an axial clearance return, optionally straddling a centerline reset."""
     if previous.stop - previous.first < 2 or len(part) < 2:
@@ -130,6 +181,8 @@ def refine(builder, op, first):
         key = s.key.removeprefix(op.id + "/")
         if not key.startswith("face-") and "/span-" not in key:
             part = _relieve(part, -1 if op.internal else 1, builder.clearance.cushion)
+        if key == "cleanup" and op.trim_cleanup and op.strategy == Strategy.Z:
+            part = _trim_cleanup(part, builder.clearance.cushion)
         family = key.partition("-")[0]
         if (
             changed

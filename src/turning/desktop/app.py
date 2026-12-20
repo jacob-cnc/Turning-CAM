@@ -42,6 +42,7 @@ from ..cancellation import cancellable, checkpoint
 from ..domain import Family, Job, Operation, Units, uid
 from ..examples import bushing, journal, stepped, template_choices, twin_start
 from ..geometry import insert_vertex, resolve
+from ..operator_notes import headings, motion_note
 from ..planner import generate_cached
 from ..playback import Timeline, clock_text, time_basis
 from ..post import draft
@@ -459,6 +460,8 @@ class Window(QMainWindow):
         self.timeline = Timeline((), ())
         self.times = self.timeline.ends
         self.cursor = 0.0
+        self.move_starts = ()
+        self.move_headings = ()
         self.result = None
         self.review = None
         self.stop_clock()
@@ -480,6 +483,8 @@ class Window(QMainWindow):
         self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
         self.tabs.setTabToolTip(self.tabs.indexOf(self.sheet), "")
         self.readout.setText("Z →    X Ø ↓")
+        self.readout.setToolTip("")
+        self.slider.setToolTip("")
 
     def populate_tree(self):
         for key, title in [
@@ -1199,6 +1204,8 @@ class Window(QMainWindow):
         self.code.setPlainText(self.review.listing.text)
         self.editor.update_draft(self.review.listing.text)
         self.update_catalog()
+        self.move_starts = tuple(s.first for s in w.result.strokes)
+        self.move_headings = tuple(h[1:-1] for h in headings(w.result))
         self.timeline = Timeline.build(w.result)
         self.times = self.timeline.ends
         self.step_end = None
@@ -1398,8 +1405,28 @@ class Window(QMainWindow):
         if self.readout.text() == "Frame unavailable":
             self.statusBar().showMessage("Preview restored    ·    Offline only")
         self.mark_source(self.review.listing.motion_lines[i] + int(self.in_dwell))
-        self.slider.setToolTip(f"Nominal motion {d:.2f} / {self.times[-1]:.2f} s")
-        label = "Chip break" if self.in_dwell else rec.command.label
+        cmd = rec.command
+        label = "Chip break" if self.in_dwell else motion_note(cmd) or cmd.label
+        stage = bisect_right(self.move_starts, i) - 1
+        settings = self.result.strokes[stage].settings
+        units = self.job.units
+        if self.in_dwell:
+            detail = f"Stationary pause · {cmd.dwell:.3g} s"
+        elif cmd.sync:
+            detail = f"Spindle synchronized · {settings.rpm} RPM"
+        elif cmd.feed_motion:
+            detail = (
+                f"Feed {units.display(settings.feed):.6g} {units.value}/rev · {settings.rpm} RPM"
+            )
+        else:
+            detail = "Rapid"
+        duration = self.times[i] - (self.times[i - 1] if i else 0)
+        info = (
+            f"{self.move_headings[stage]}\n{detail}\n"
+            f"Move {i + 1} including pauses · {duration:.3g} s"
+        )
+        self.readout.setToolTip(info)
+        self.slider.setToolTip(info + f"\nNominal motion {d:.2f} / {self.times[-1]:.2f} s")
         v = rec.command.path.point(f) + rec.command.tool.control
         u = self.job.units
         self.readout.setText(

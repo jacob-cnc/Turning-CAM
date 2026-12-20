@@ -131,6 +131,8 @@ front Z and the optional pilot. Undo restores the previous job. Add a tool from 
 and confirm the actual dimensions.</p>
 
 <p>On Rough choose DOC for fixed radial or axial increments with a smaller last cut, or # of roughing passes to distribute the depth. Finish allowance is a diameter value. For example 0.010 inch leaves 0.005 inch normal to the surface. Rough cleanup uses the roughing tool. Spring passes on Finish use the finishing tool.</p>
+<p>With Z roughing and cleanup, <b>Shorten empty cleanup exit</b> can stop a final empty axial feed after a short runout. It requires a checked diagonal retract and a clear route back. Cutting moves, chip pauses and finish passes stay intact. Leave it off to trace the full length.</p>
+<p>Hover over the playback position or time slider to see the toolpath, pass, feed or rapid, and nominal move duration.</p>
 <p><b>Templates.</b> Search by name, tool or toolpath. Try “bushing groove” to see the ID
 groove in the stepped bushing. Use the arrow keys in the search box to browse. Select another
 toolpath above the drawing to check its target on the original stock. Use template loads the

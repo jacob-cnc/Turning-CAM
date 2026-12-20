@@ -291,6 +291,7 @@ class Operation:
     block: Block | None = None
     id: str = field(default_factory=uid)
     rough_peck: float = 0
+    trim_cleanup: bool = False
 
 
 @dataclass(frozen=True)

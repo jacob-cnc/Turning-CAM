@@ -1113,6 +1113,11 @@ class Editor(QDialog):
                     "Pause in place for 2½ revolutions at programmed RPM between rough feed intervals. Includes rough cleanup and arcs. No retract."
                 )
             f.add("cleanup", "Rough cleanup", o.cleanup)
+            f.add("trim_cleanup", "Shorten empty cleanup exit", o.trim_cleanup)
+            f.controls["trim_cleanup"].setToolTip(
+                "If the last straight Z feed removes no stock, keep a short feed past the cut "
+                "and check an earlier diagonal retract. Keep the original exit if clearance is uncertain."
+            )
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
             page("Toolpath", f)
@@ -1155,6 +1160,7 @@ class Editor(QDialog):
                 "leave_dia",
                 "rough_peck",
                 "cleanup",
+                "trim_cleanup",
             ):
                 move_setting(setting, stages[0])
             for setting in ("finish_passes", "spring", "groove_finish"):
@@ -1572,6 +1578,10 @@ class Editor(QDialog):
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
                     "rough_peck": surface,
+                    "trim_cleanup": surface
+                    and rough_on
+                    and f.readers["cleanup"]()
+                    and f.readers["strategy"]() == Strategy.Z,
                     "cleanup": (
                         surface and not (counted and f.readers["strategy"]() == Strategy.CONTOUR)
                     )
@@ -1683,6 +1693,13 @@ class Editor(QDialog):
                     if key != "spacing"
                 }
                 d["groove_finish"] = groove_style()
+                d["trim_cleanup"] = bool(
+                    d["trim_cleanup"]
+                    and d["family"] == Family.PROFILE
+                    and stages[0].readers["active"]()
+                    and d["cleanup"]
+                    and d["strategy"] == Strategy.Z
+                )
                 if part:
                     error = show_kerf()
                     if error:

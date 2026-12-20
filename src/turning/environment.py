@@ -105,6 +105,9 @@ def main():
         "--desktop", action="store_true", help="generate, replay and render a journal offscreen"
     )
     parser.add_argument(
+        "--display", action="store_true", help="use the current desktop display for --desktop"
+    )
+    parser.add_argument(
         "--wheel", type=Path, help="Compare installed Python files and metadata with this wheel"
     )
     group = parser.add_mutually_exclusive_group()
@@ -127,6 +130,8 @@ def main():
         "--record", type=Path, help="Write a new JSON file without replacing an existing file"
     )
     args = parser.parse_args()
+    if args.display and not args.desktop:
+        parser.error("--display requires --desktop")
     if args.linuxcnc_version is not None and not args.ini:
         parser.error("--linuxcnc-version requires --ini")
     if args.record and (args.record.suffix.lower() != ".json" or args.record.exists()):
@@ -163,13 +168,21 @@ def main():
         from PySide6.QtCore import qVersion
         from PySide6.QtWidgets import QApplication, QLabel
 
-        app = QApplication([sys.argv[0], "-platform", "offscreen"])
+        app = QApplication(
+            [sys.argv[0]] if args.display else [sys.argv[0], "-platform", "offscreen"]
+        )
+        if args.display and app.platformName() in ("offscreen", "minimal"):
+            raise RuntimeError("Expected a desktop display")
         label = QLabel("Turning CAM")
         if label.grab().isNull():
-            raise RuntimeError("Qt offscreen rendering failed")
+            raise RuntimeError("Qt rendering failed")
         record.update(qt=qVersion(), platform=app.platformName())
         if args.desktop:
+            from PySide6.QtCore import QLibraryInfo
+
             record.update(
+                python_environment=sys.prefix,
+                qt_plugins=QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath),
                 pyside=version("PySide6-Essentials"),
                 shiboken=version("shiboken6"),
                 desktop=desktop_check(app),
