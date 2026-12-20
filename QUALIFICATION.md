@@ -95,6 +95,19 @@ Peak resident memory was 352,180 KiB. After the initial bushing pair it rose fro
 
 The saved review harness on `cf99336` used a synthetic INI copy, project-specific defaults and the installed `66d4eae2` wheel for Journal, Manual changes, Blind tapped hole and Twin start in both units. Eight report and companion comparisons passed across 630 moves. All four synchronized cases were marked review-only. The four rate warnings reflect deliberately restricted synthetic limits. No installed configuration was used.
 
+### Native playback at two loads
+
+[Playback comparison](evidence/debian13-playback-379ebd1a.json) on the installed `379ebd1a` build, Qt 6.12.1 offscreen. Run `python -I research/playback.py` for 240 slider updates on each of six projects. The repeat also records GUI-thread CPU via `thread_time`. The two runs changed both scheduling priority and concurrent load. Their difference does not isolate any single cause.
+
+| Conditions | Wall median range ms | Worst p95 ms | Worst update ms | Over 24 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Nice 8, several concurrent geometry jobs | 16.89–55.14 | 104.77 | 153.69 | 1,005 of 1,440 |
+| Normal priority, lighter shared load | 4.76–7.09 | 10.98 | 17.56 | 0 of 1,440 |
+
+Normal-priority GUI thread CPU peaked at 12.37 ms. The slowest individual wall update and the CPU peak need not refer to the same sample. Neither series measures the compositor, actual screen refresh or end-to-end input delay. Do not promise uninterrupted playback under saturation.
+
+Across all 519 moves both runs agreed on tool midpoints. Moving and paused display containment differed at the same 32 of 155,648 sampled positions on 152 cutting moves. Twenty were within 1e-7 mm of a kernel edge. The farthest disputed point was 0.0002551 mm from an edge. This describes the sampled display comparison only. It cannot establish a maximum machining error. The separate `--midpoints` run included an ID relief and produced six differences in 54,272 samples. No rendering or geometry change was needed for these observations.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

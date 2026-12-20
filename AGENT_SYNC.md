@@ -21,7 +21,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Inventory commit `b05f2b8`. [Stage limits](QUALIFICATION.md#stage-limits-and-drawing-checks) covers three additional empty differences. Wheel `deba6651` passed 18 contact and drawing checks, 16 scaled desktop checks and all 60 reference cases.
 - Stage commit `40f54aa`. [Comparison evidence](QUALIFICATION.md#comments-only-comparisons-and-history) covers six checkout checks and eight installed desktop cases. Review records add `review_only`. The controller contract now distinguishes matching simulation comments from a posted listing. No NGC changes.
 - Comparison commit `cf99336`. [Native measurements](QUALIFICATION.md#native-edit-and-regeneration-measurements) include 176 planning checks, 40 identical edit pairs, resident memory, event latency and eight saved project comparisons. The bushing series showed continued memory growth. Repeat with longer observation.
-- In progress: archived stock batches and playback under different loads. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Regeneration commit `86aea9d`. [Playback measurements](QUALIFICATION.md#native-playback-at-two-loads) record both loads. Normal priority stayed below 24 ms on all 1,440 updates. Loaded, low-priority playback missed that interval 1,005 times. Both had identical display comparisons. No rendering change.
+- In progress: archived stock batches and longer memory observation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 
