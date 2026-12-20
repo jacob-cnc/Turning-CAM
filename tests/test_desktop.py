@@ -3379,3 +3379,103 @@ def test_quick_move_peck_edit_round_trip(desktop):
     ] == pytest.approx(150 / op.rough.rpm)
     assert replay(regenerated, draft(regenerated)).max_boundary_bound_mm < 0.0005
     w.close()
+
+
+def test_changed_machine_defaults_need_explicit_reload_and_apply(desktop, monkeypatch, tmp_path):
+    from turning.desktop import machine
+    from turning.machine import WorkPosition, capture
+
+    app, instance = desktop
+    path = tmp_path / "machine.json"
+    initial = capture(app.journal(), "Lathe")
+    initial.save(path)
+    job = initial.apply(app.journal())
+    w = app.Window(job)
+    machine.attach(w, path)
+    root = w.tree.topLevelItem(0)
+    assert "Check defaults" not in root.text(0)
+    # Whitespace changes do not affect the actual copied setup.
+    path.write_bytes(path.read_bytes() + b"\n")
+    assert machine.check_file(w) == ""
+    revised = replace(initial, park=WorkPosition(16, 22))
+    path.unlink()
+    revised.save(path)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.result.job == job
+    assert "Machine defaults changed on disk" in w.statusBar().currentMessage()
+    assert "Check defaults" in w.tree.topLevelItem(0).text(0)
+    assert "changed on disk" in w.review_status()
+    notes = []
+    buttons = app.QMessageBox.StandardButton
+    monkeypatch.setattr(
+        app.QMessageBox, "question", lambda w, title, msg, *a: notes.append(msg) or buttons.No
+    )
+    other = app.journal()
+    assert machine.choose(w, other) == other
+    assert "changed on disk" in notes[-1] and "loaded copy" in notes[-1]
+    menu = app.QMenu(w)
+    machine.menu(w, menu)
+    action = next(a for a in menu.actions() if a.text() == "Reload machine defaults")
+    action.trigger()
+    assert w.machine == (path, revised) and not w.machine_notice
+    assert w.job == job and w.result
+    assert "Check defaults" in w.tree.topLevelItem(0).text(0)
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *args: buttons.Yes)
+    w.revise(machine.choose(w, job))
+    assert w.job.park == revised.park.point() and w.result is None
+    assert "Check defaults" not in w.tree.topLevelItem(0).text(0)
+    w.undo()
+    assert w.job == job
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda *args: notes.append(args[1]))
+    path.write_text("bad file")
+    action.trigger()
+    assert notes[-1] == "Cannot load machine"
+    assert w.machine == (path, revised) and w.job == job
+    path.unlink()
+    assert "unavailable" in w.review_status()
+    machine.disconnect(w)
+    assert not w.machine_notice and "unavailable" not in w.review_status()
+    w.close()
+
+
+@pytest.mark.parametrize("synchronized", [True, False])
+def test_configured_velocity_flags_use_the_review_without_blocking_generation(
+    desktop, tmp_path, synchronized
+):
+    from turning.examples import twin_start
+    from turning.linuxcnc import read_ini
+    from turning.rates import peaks
+
+    app, instance = desktop
+    path = tmp_path / "machine.ini"
+    path.write_text(
+        "[TRAJ]\nLINEAR_UNITS=mm\nMAX_LINEAR_VELOCITY=12.7\n[AXIS_X]\nMAX_VELOCITY=0.1\n"
+    )
+    job = twin_start() if synchronized else replace(app.journal(), chuck_z=-15.24)
+    w = app.Window(replace(job, limits=read_ini(path), target="Demo"))
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    tab = w.tabs.indexOf(w.sheet)
+    assert w.result and w.export_action.isEnabled() and w.ngc_action.isEnabled()
+    warnings = tuple(d for d in peaks(w.result) if d.exceeds)
+    assert warnings and w.review.rate_warnings == warnings
+    for d in warnings:
+        assert d.describe() in w.tabs.tabToolTip(tab)
+        assert d.describe() in w.sheet.toPlainText()
+    if synchronized:
+        assert "Check sync" in w.tabs.tabText(tab)
+        sync = next(d for d in warnings if d.mode == "Sync" and d.axis == "X radial")
+        assert (
+            f"Sync X radial exceeds configured speed at move {sync.move}"
+            in w.statusBar().currentMessage()
+        )
+        assert "Reduce programmed RPM" in w.statusBar().currentMessage()
+    else:
+        assert "Check chuck" in w.tabs.tabText(tab) and "Check speeds" in w.tabs.tabText(tab)
+    w.revise(job)
+    assert w.tabs.tabText(tab) == "Setup" and not w.tabs.tabToolTip(tab)
+    w.undo()
+    w.close()

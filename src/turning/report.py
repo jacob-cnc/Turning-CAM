@@ -10,6 +10,7 @@ from .domain import Family, GrooveFinish, Kind, Strategy
 from .planner import Result
 from .playback import Timeline, clock_text, time_basis
 from .post import Listing
+from .rates import Demand, describe_peaks, peaks
 from .remaining import extent_text, sections
 from .replay import Evidence
 from .storage import dumps
@@ -187,6 +188,10 @@ def sequence_rows(r):
 
 
 def setup(r, evidence=None):
+    return _setup(r, evidence, peaks(r))
+
+
+def _setup(r, evidence, demands):
     j = r.job
     u = j.units
     s = j.stock
@@ -204,9 +209,8 @@ def setup(r, evidence=None):
     ]
     if j.target != "offline" or j.limits:
         from .machine import describe
-        from .rates import review
 
-        rows.extend(["Project work positions", describe(j), *review(r), ""])
+        rows.extend(["Project work positions", describe(j), *describe_peaks(demands), ""])
     from .transfers import summary as transfer_summary
 
     rows.extend(chuck_notes(r))
@@ -405,11 +409,14 @@ class Review:
     listing: Listing
     evidence: Evidence
     sheet: str = field(init=False)
+    rate_warnings: tuple[Demand, ...] = field(init=False)
 
     def __post_init__(self, result):
         if sha256(self.listing.text.encode()).hexdigest() != self.evidence.draft_sha256:
             raise ValueError("Listing changed after replay. Regenerate the review.")
-        object.__setattr__(self, "sheet", setup(result, self.evidence))
+        demands = peaks(result)
+        object.__setattr__(self, "rate_warnings", tuple(d for d in demands if d.exceeds))
+        object.__setattr__(self, "sheet", _setup(result, self.evidence, demands))
 
     def text(self, job, snapshot=None, *, setup_only=False):
         if sha256(dumps(job).encode()).hexdigest() != self.evidence.project_sha256:

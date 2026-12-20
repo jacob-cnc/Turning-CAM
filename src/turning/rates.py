@@ -101,7 +101,10 @@ def peaks(result):
 
 
 def review(result):
-    rows = peaks(result)
+    return describe_peaks(peaks(result))
+
+
+def describe_peaks(rows):
     if not rows:
         return []
     text = ["Requested peaks at programmed rpm · advisory only", *(r.describe() for r in rows)]

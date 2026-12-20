@@ -2,7 +2,15 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Machine defaults and velocity warnings
+
+Installed Windows Python 3.13.18 source `e999661d` passed 178 desktop, machine, playback, review, rates, environment and research tests. In a hidden native window the two-start example using `examples/rate-review.ini` flagged synchronized X travel at move 23 while also reporting changed machine defaults. Reloading changed the comparison without changing the project or invalidating its review. Tests also cover removal, unreadable data, formatting changes, explicit application, undo, simultaneous chuck and feed warnings, and removal of stale tab warnings. The paired review save, six ID links and pecked cleanup were checked on that desktop install.
+
+With the same synthetic limits, full review text for the journal, two-start thread, ID thread and ID recess matched source `44c65261` after normalizing only the application source digest. The desktop displays the existing configured-rate comparison. It does not measure following error, observe spindle feedback or authorize machine execution.
+
 ## Four roughing strategies with linked passes
+
+[Hosted offline checks for 7d192f2](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50569947030) passed headless and on Debian 12 and 13, including the short research tests.
 
 The [comparative pilot](research/README.md) measures the emitted routes from the current planner. The earlier benchmark assumed a complete return after every stroke, causing 21 audit errors on the two ID fixtures. It now verifies continuity and the last return across the measured stage. A missing position, intermediate pass or final return fails the audit. Only planning failures receive rejection rows.
 

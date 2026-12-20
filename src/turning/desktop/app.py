@@ -189,6 +189,7 @@ class Window(QMainWindow):
         self.document = document or Document(self.job)
         self.snapshot = None
         self.machine = None
+        self.machine_notice = ""
         self.worker = None
         self.prefix = None
         self.undo_stack = []
@@ -476,6 +477,7 @@ class Window(QMainWindow):
         self.editor.update_draft("")
         self.sheet.clear()
         self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup")
+        self.tabs.setTabToolTip(self.tabs.indexOf(self.sheet), "")
         self.readout.setText("Z →    X Ø ↓")
 
     def populate_tree(self):
@@ -895,7 +897,9 @@ class Window(QMainWindow):
         return "Tool snapshot matches the loaded copy."
 
     def review_status(self):
-        return " ".join(filter(None, (self.project_status(), self.snapshot_status())))
+        return " ".join(
+            filter(None, (self.project_status(), self.snapshot_status(), defaults.check_file(self)))
+        )
 
     def companion_status(self):
         if not self.document.path:
@@ -1130,6 +1134,7 @@ class Window(QMainWindow):
             return
         self.clear_review()
         self.redraw()
+        defaults.check_file(self)
         self.worker = Worker(self.job, self.prefix)
         self.run_action.setText("Cancel")
         self.worker.progress.connect(self.show_progress)
@@ -1194,6 +1199,23 @@ class Window(QMainWindow):
             if count
             else ""
         )
+        if warnings := self.review.rate_warnings:
+            tab = self.tabs.indexOf(self.sheet)
+            sync = max(
+                (d for d in warnings if d.mode == "Sync"),
+                key=lambda d: d.rate / d.limit,
+                default=None,
+            )
+            flag = "Check sync" if sync else "Check speeds"
+            self.tabs.setTabText(tab, f"{self.tabs.tabText(tab)} · {flag}")
+            self.tabs.setTabToolTip(tab, "\n".join(d.describe() for d in warnings))
+            if sync:
+                alert = f"Sync {sync.axis} exceeds configured speed at move {sync.move}. Reduce programmed RPM."
+            else:
+                alert = "Programmed speed exceeds a configured limit."
+            review = f"{alert} See Setup · {review}"
+        if self.machine_notice:
+            review = f"{self.machine_notice} See Stock · {review}"
         self.statusBar().showMessage(
             f"{len(self.times)} moves{extra}{reuse}    ·    {review}    ·    Offline only"
         )

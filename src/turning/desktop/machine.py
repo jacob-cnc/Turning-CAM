@@ -8,6 +8,20 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 from ..machine import capture, describe, read
 
 
+def check_file(w):
+    """Compare values only at explicit review points. Never replace the loaded copy."""
+    if not w.machine:
+        return ""
+    path, loaded = w.machine
+    try:
+        notice = "" if read(path) == loaded else "Machine defaults changed on disk."
+    except (OSError, ValueError, OverflowError, RecursionError):
+        notice = "Machine defaults file unavailable or invalid."
+    w.machine_notice = notice
+    update(w)
+    return notice
+
+
 def update(w):
     root = w.tree.topLevelItem(0)
     root.setText(0, root.text(0).removesuffix("   ·   Check defaults"))
@@ -15,8 +29,12 @@ def update(w):
     if w.machine:
         path, machine = w.machine
         same = machine.apply(w.job) == w.job
-        hint += f"\nLoaded {path}\n" + ("Matches project" if same else "Different from project")
-        if not same:
+        hint += f"\nLoaded copy of {path}\n" + (
+            "Matches project" if same else "Different from project"
+        )
+        if w.machine_notice:
+            hint += f"\n{w.machine_notice} Right-click Stock to reload."
+        if not same or w.machine_notice:
             root.setText(0, root.text(0) + "   ·   Check defaults")
     root.setToolTip(0, describe(w.job) + "\n" + hint)
 
@@ -24,10 +42,12 @@ def update(w):
 def attach(w, path):
     try:
         machine = read(path)
-    except (OSError, ValueError, OverflowError) as exc:
+    except (OSError, ValueError, OverflowError, RecursionError) as exc:
+        check_file(w)
         QMessageBox.warning(w, "Cannot load machine", str(exc))
         return
     w.machine = (path, machine)
+    w.machine_notice = ""
     update(w)
     w.statusBar().showMessage(f"{machine.name} defaults loaded. Right-click Stock to apply.")
 
@@ -35,14 +55,20 @@ def attach(w, path):
 def choose(w, job):
     if w.machine is None:
         return job
+    notice = check_file(w)
     proposed = w.machine[1].apply(job)
     if proposed == job:
         return job
     buttons = QMessageBox.StandardButton
     message = (
-        "Current work positions\n"
+        (
+            f"{notice} Using the loaded copy. To review the file instead, choose No, then right-click Stock and reload.\n\n"
+            if notice
+            else ""
+        )
+        + "Current work positions\n"
         + describe(job)
-        + "\n\nProposed work positions\n"
+        + f"\n\nProposed work positions from {w.machine[0].name}\n"
         + describe(proposed)
         + f"\n\nKeep {len(job.changes)} individual overrides. Confirm the work origin and incoming tool positions. Apply these defaults?"
     )
@@ -83,6 +109,7 @@ def save(w):
 
 def disconnect(w):
     w.machine = None
+    w.machine_notice = ""
     update(w)
     w.statusBar().showMessage("Machine defaults disconnected. Project retained.")
 
@@ -131,6 +158,9 @@ def menu(w, m):
     m.addAction("Load machine defaults…", lambda: load(w))
     m.addAction("Save project positions and limits as new machine defaults…", lambda: save(w))
     if w.machine:
+        if notice := check_file(w):
+            m.addAction(notice).setEnabled(False)
+        m.addAction("Reload machine defaults", lambda: attach(w, w.machine[0]))
         m.addAction("Review and apply defaults…", lambda: w.revise(choose(w, w.job)))
         m.addAction("Disconnect machine defaults", lambda: disconnect(w))
     if w.job.target != "offline":

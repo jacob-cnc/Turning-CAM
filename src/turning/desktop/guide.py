@@ -253,6 +253,9 @@ until pause or completion. F11 controls focus manually. Turn on G-code beside Pl
 the highlighted line. Prev line and Next line pause at motion endpoints, skipping setup
 and comment lines. Several movements can share a G83 block and step together. Rapids use the imported INI path speed or 1500 mm/min (about 59 in/min) if missing.
 Configured axis speeds also limit the estimate. Hover over the clock to check the rates.
+If programmed motion exceeds an imported speed limit, hover over Setup for the affected
+moves. Check sync highlights the largest relative synchronized overrun. These are estimates
+from commanded motion. Actual tracking and acceleration remain unverified.
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier
 or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
 dimensions, tools in first-use order, toolpaths and remaining material, including any
@@ -589,6 +592,12 @@ incoming envelope cannot be retained.</p>
 compare. Review and apply copies those work positions in one undoable edit, preserving
 individual overrides. New templates offer the same choice. Saved projects retain their own
 values when opened. Disconnecting leaves copied positions in place.</p>
+
+<p>If the loaded machine file changes or becomes unavailable, Generate and the Stock menu
+flag it. Right-click Stock → Reload machine defaults to refresh the comparison.
+Review and apply defaults is a separate step. Check the proposed limits and positions,
+including any blanks that will clear a project default. Undo restores the previous project
+values. A directly imported INI is a snapshot. Read it again to refresh its limits.</p>
 
 <p>Generate a Stepped bushing. Open Stock → Tool changes and park. Try work X diameter 70, Z20
 mm as the change default, and X72, Z24 as final park. The example is for review only. Leave

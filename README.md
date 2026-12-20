@@ -149,6 +149,8 @@ In **Stock → Tool changes and park**, set a change default and an optional fin
 
 Load that file from **Stock** or launch with `turning-cam examples/stepped.json --machine lathe.json`. Hover over **Stock** to compare, then choose **Review and apply defaults**. Confirm that the work origin fits this setup. The dialog shows positions in project units. A blank in the machine file clears that project default on approval. Individual overrides remain in place. Press **F5** to regenerate and check Setup.
 
+Generate, the Stock menu and review checks compare the loaded defaults with their JSON file. **Check defaults** can indicate a project difference, a changed file or a file that can no longer be read. Hover over Stock for details. **Reload machine defaults** refreshes the comparison only. Review and apply separately to change the project. If the file is unavailable, the loaded copy remains available for explicit use.
+
 Templates offer the loaded defaults. Opening a saved project keeps its own positions. Disconnecting leaves copied values intact. Use **Clear machine name and limits, keep positions** to remove the association. Both applying and clearing a name support undo.
 
 ### Compare programmed rates with a LinuxCNC INI
@@ -156,6 +158,8 @@ Templates offer the loaded defaults. Opening a saved project keeps its own posit
 Open [Twin start](examples/twin_start.json). Right-click **Stock → Read velocity limits from LinuxCNC INI** and select the [synthetic example](examples/rate-review.ini). Give it a machine name and review the proposed rates. **F5 → Setup** shows the requested speeds. At S200, Z needs 10.58 mm/s. The pullout at move 23 needs 7.23 mm/s on X and 12.82 mm/s along the path. Both exceed this example’s limits. The report recommends reviewing spindle speed. No speed or move changes automatically.
 
 Use a self-contained copy of your INI for a real comparison. Importing rates this way keeps the current work positions. The project stores the rates and source digest, so reload if the machine changes. **Remove configured velocity limits** keeps the machine name. A missing limit remains unknown for rate checks. For rapid timing, playback and Setup use `[TRAJ] MAX_LINEAR_VELOCITY` or a fallback of 1500 mm/min. Any supplied X and Z axis limits also apply. Each straight rapid takes the longest of the coordinated path time, physical radial X time and Z time. Display jog settings are ignored. These estimates do not change the posted moves. The file’s native linear units are independent of G20/G21.
+
+After generation, **Check speeds** or **Check sync** on Setup flags a programmed rate above an imported limit. Hover over the tab for the affected peaks and moves. For synchronized cuts, the status bar identifies the highest demand relative to its limit. These offline advisories do not diagnose actual spindle tracking or block generation.
 
 To carry the snapshot to a disconnected PC, save machine defaults in the desktop or run the following with your own paths and observed controller version.
 
