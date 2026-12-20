@@ -21,6 +21,9 @@ def commit_editor(w, candidate, group, index, title):
     original = w.job
     editor = Editor(w, candidate, group, index)
     editor.setWindowTitle(f"{title}   ·   {candidate.units.value}")
+    if group == "profiles":
+        w.begin_profile(editor, index)
+        return
     if not editor.exec() or w.job != original:
         return
     result = editor.result_job

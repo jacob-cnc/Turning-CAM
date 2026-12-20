@@ -2,7 +2,7 @@
 
 from dataclasses import fields, replace
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
     QPushButton,
     QRadioButton,
@@ -148,22 +149,46 @@ class VertexTable(QTableWidget):
     """A construction row belongs to the editor, never to the profile."""
 
     open_wire = False
+    delete_break = Signal(int)
+
+    @staticmethod
+    def has_break(item):
+        return item is not None and item.column() == 7 and bool(item.data(Qt.ItemDataRole.UserRole))
+
+    def keyPressEvent(self, event):
+        if (
+            event.key() == Qt.Key.Key_Delete
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+            and self.has_break(self.currentItem())
+        ):
+            self.delete_break.emit(self.currentRow())
+            return
+        super().keyPressEvent(event)
+
+    def contextMenuEvent(self, event):
+        item = self.itemAt(event.pos())
+        if not self.has_break(item):
+            return super().contextMenuEvent(event)
+        self.setCurrentItem(item)
+        menu = QMenu(self)
+        delete = menu.addAction("Delete")
+        if menu.exec(event.globalPos()) == delete:
+            self.delete_break.emit(item.row())
+        menu.deleteLater()
 
     def vertex_count(self):
-        return self.rowCount() - int(self.open_wire)
+        return self.rowCount() - 1
 
     def append_input(self):
         with QSignalBlocker(self):
             self.append_vertex()
-        self.open_wire = True
 
     def extend_wire(self, item):
-        if self.open_wire and item.row() == self.vertex_count():
+        if item.row() == self.vertex_count():
             self.append_input()
 
     def open_for_entry(self):
-        if not self.open_wire:
-            self.append_input()
+        self.open_wire = True
         self.setCurrentCell(self.vertex_count(), 1)
         self.setFocus()
 
@@ -185,8 +210,8 @@ def table(headers, rows, make_row=None):
         append(row)
     if make_row:
         tab.append_vertex = lambda: append(make_row(tab))
-        if not rows:
-            tab.append_input()
+        tab.open_wire = not rows
+        tab.append_input()
         tab.itemChanged.connect(tab.extend_wire)
     tab.resizeColumnsToContents()
     box = QVBoxLayout()
@@ -201,16 +226,14 @@ def table(headers, rows, make_row=None):
             tab.history.editor.close_wire.setText("Close Wire")
             tab.history.editor.section.refresh()
             return
-        if make_row and tab.open_wire:
+        if make_row:
             with QSignalBlocker(tab):
                 tab.append_vertex()
             tab.setCurrentCell(tab.rowCount() - 1, 1)
             move(old + 1 - tab.currentRow(), inserting=True)
             return
-        append(make_row(tab) if make_row else [""] * len(headers))
-        tab.setCurrentCell(tab.rowCount() - 1, 1 if make_row else 0)
-        if make_row and old >= 0 and any(tab.item(old, j).text().strip() for j in (1, 2)):
-            move(old + 1 - tab.currentRow())
+        append([""] * len(headers))
+        tab.setCurrentCell(tab.rowCount() - 1, 0)
 
     def move(delta, *, inserting=False):
         start = tab.currentRow()
@@ -636,6 +659,7 @@ class Editor(QDialog):
                 cell.setToolTip(
                     ("Radius" if entry[1].rounded else "Chamfer distance along each edge")
                     + (" · divisions at end" if entry[1].attach_end else " · divisions at start")
+                    + " · Press Del or right-click to delete."
                     if entry
                     else "Select a vertex and choose Radius blend or Chamfer."
                 )
@@ -727,7 +751,7 @@ class Editor(QDialog):
                 if i < 0 or grid.rowCount() < 2:
                     return
                 try:
-                    start = grid_point(grid, (i - 1) % grid.rowCount(), 1, u).zx
+                    start = grid_point(grid, (i - 1) % grid.vertex_count(), 1, u).zx
                 except ValueError:
                     QMessageBox.warning(
                         self, "Quarter arc", "Fill in the previous row’s X and Z first."
@@ -759,7 +783,7 @@ class Editor(QDialog):
 
             def tangent():
                 i = grid.currentRow()
-                if i < 0:
+                if not 0 <= i < grid.vertex_count():
                     return
                 try:
                     profile = draft_profile()
@@ -791,7 +815,7 @@ class Editor(QDialog):
                 if i < 0 or grid.rowCount() < 2:
                     raise ValueError("Enter two endpoints first.")
                 return tuple(
-                    grid_point(grid, row, 1, u).zx for row in ((i - 1) % grid.rowCount(), i)
+                    grid_point(grid, row, 1, u).zx for row in ((i - 1) % grid.vertex_count(), i)
                 )
 
             def edit_arc():
@@ -863,10 +887,10 @@ class Editor(QDialog):
                 if not ok:
                     return
                 try:
-                    if grid.rowCount() < 3:
+                    if grid.vertex_count() < 3:
                         raise ValueError("Enter this vertex and both adjacent points first.")
                     prev, tip, nxt = (
-                        draft_vertex(row % grid.rowCount()) for row in (i - 1, i, i + 1)
+                        draft_vertex(row % grid.vertex_count()) for row in (i - 1, i, i + 1)
                     )
                     names = used | {
                         grid.item(row, 0).text().strip() for row in range(grid.rowCount())
@@ -994,9 +1018,8 @@ class Editor(QDialog):
                         grid.open_for_entry()
                         return
                     grid.open_wire = False
-                    grid.removeRow(grid.rowCount() - 1)
-                    if grid.currentRow() < 0:
-                        grid.setCurrentCell(grid.rowCount() - 1, 1)
+                    if grid.currentRow() < 0 or grid.currentRow() == grid.vertex_count():
+                        grid.setCurrentCell(grid.vertex_count() - 1, 1)
                 else:
                     grid.open_for_entry()
                 self.close_wire.setText("Close Wire" if grid.open_wire else "Open Wire")
@@ -1005,11 +1028,14 @@ class Editor(QDialog):
             self.close_wire.setText("Close Wire" if grid.open_wire else "Open Wire")
             self.close_wire.clicked.connect(command(toggle_wire))
 
-            def clear_break():
-                set_break(grid.currentRow(), None)
+            def clear_break(row):
+                set_break(row, None)
                 self.section.refresh()
 
-            self.section.clear_break.clicked.connect(command(clear_break))
+            grid.delete_break.connect(lambda row: self.history.run(clear_break, row))
+            self.section.clear_break.clicked.connect(
+                lambda: grid.delete_break.emit(grid.currentRow())
+            )
             grid.cellDoubleClicked.connect(
                 lambda i, j: (
                     self.history.run(trim, get_break(i)[1].rounded)
@@ -1019,6 +1045,7 @@ class Editor(QDialog):
             )
             self.section.radius.clicked.connect(command(lambda: trim(True)))
             self.section.chamfer.clicked.connect(command(lambda: trim(False)))
+            split.setChildrenCollapsible(False)
             split.addWidget(self.section)
             split.setSizes([430, 660])
             layout.addWidget(split)
@@ -1837,6 +1864,9 @@ class Editor(QDialog):
         buttons.rejected.connect(self.reject)
 
     def apply(self):
+        if hasattr(self, "section") and not self.isWindow() and self.grid.vertex_count() < 3:
+            self.accept()
+            return
         if hasattr(self, "close_wire") and self.grid.open_wire:
             self.close_wire.click()
             if self.grid.open_wire:

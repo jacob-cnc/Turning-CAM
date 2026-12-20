@@ -2,7 +2,15 @@
 
 Follow the [sync protocol](AGENTS.md). Keep one section per active branch.
 
-## Ready for Linux PC testing · 2026-12-20
+## Turning-CAM Offline · 31ab0747
+
+Linux desktop baseline for offline review. This supersedes the earlier preview and bench shortcuts. Retain the older builds for rollback. The controller and machine qualification are unchanged.
+
+- Inline geometry keeps short drafts in memory only. Complete profiles before saving. A trailing row is always available. Delete a chamfer or radius from its Break cell with Del or the context menu.
+- Save NGC As exports a separate generated copy. Projects/CAM Files and Projects/G Code hold paired project and program files. Existing manual changes still require confirmation.
+- Desktop checks cover profile edits, draft recovery, corner breaks, undo, save destinations and overwrite protection. Continue offline operator review.
+
+## Earlier Linux bench verification · 2026-12-20
 
 The Linux Turning-CAM agent verified the isolated Debian 13 bench installation against `build/core` at `27bebd8`. [Offline gates](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50611561619) passed on `9487645` for both Debian versions and headless testing. Only this handoff file changed afterward.
 

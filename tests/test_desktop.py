@@ -99,7 +99,7 @@ def test_arc_choices(desktop):
     dlg.pick(choices[1])
     assert dlg.choice == choices[1]
     e = app.Editor(w, w.job, "profiles", 0)
-    assert e.grid.rowCount() == len(w.job.profiles[0].vertices)
+    assert e.grid.vertex_count() == len(w.job.profiles[0].vertices)
 
 
 def test_blade_controls(desktop):
@@ -1299,7 +1299,7 @@ def test_blank_to_journal(desktop, monkeypatch):
                     grid.item(i, 3).setText("boundary")
             assert grid.rowCount() == 10
             d.close_wire.click()
-            assert grid.rowCount() == 9 and d.section.region
+            assert grid.vertex_count() == 9 and d.section.region
             for i, (a, b) in enumerate([("V3", "V8"), ("V4", "V7")]):
                 add_row(d.divisions)
                 d.divisions.item(i, 1).setText(a)
@@ -1320,6 +1320,8 @@ def test_blank_to_journal(desktop, monkeypatch):
     assert w.worker is None
     assert loads(dumps(w.job)) == w.job
     app.create.profile(w)
+    accept(w.profile_editor)
+    w.profile_editor.apply()
     assert len(resolve(w.job.profiles[0]).zones) == 3
     app.create.operation(w)
     assert not w.job.operations
@@ -1950,15 +1952,13 @@ def test_form_checkbox_caption_keyboard_and_accessibility(desktop):
     w.close()
 
 
-def test_click_blended_entry_labels(desktop, monkeypatch):
+def test_click_blended_entry_labels(desktop):
     app, instance = desktop
     from PySide6.QtCore import QRectF, Qt
     from PySide6.QtTest import QTest
 
     from turning.examples import blended_bore
 
-    rows = []
-    monkeypatch.setattr(app.Editor, "exec", lambda d: rows.append(d.grid.currentRow()) or 0)
     w = app.Window(blended_bore())
     w.resize(1280, 800)
     w.show()
@@ -1978,9 +1978,10 @@ def test_click_blended_entry_labels(desktop, monkeypatch):
         v.viewport(), Qt.MouseButton.LeftButton, pos=v.labels["v2.break2"].center().toPoint()
     )
     instance.processEvents()
-    assert rows == [
-        next(i for i, vertex in enumerate(w.job.profiles[0].vertices) if vertex.id == "v2.break2")
-    ]
+    assert w.profile_editor.grid.currentRow() == next(
+        i for i, vertex in enumerate(w.job.profiles[0].vertices) if vertex.id == "v2.break2"
+    )
+    w.profile_editor.reject()
     w.ids.setChecked(False)
     w.redraw()
     instance.processEvents()
@@ -2717,7 +2718,7 @@ def test_edit_intersection(desktop, monkeypatch, rounded):
 
     monkeypatch.setattr(Chamfer, "exec", choose_size)
     (s.radius if rounded else s.chamfer).click()
-    assert e.grid.rowCount() == 5 and view.points[1] == p.vertices[1].point.zx
+    assert e.grid.vertex_count() == 5 and view.points[1] == p.vertices[1].point.zx
     assert e.grid.item(1, 7).text() == ("R 0.01" if rounded else "C 0.01")
     s.from_here.click()
     click(4)
@@ -2727,12 +2728,40 @@ def test_edit_intersection(desktop, monkeypatch, rounded):
     assert len(q.vertices) == 6 and q.divisions[0].start == q.vertices[2].id
     e.close()
     f = app.Editor(w, saved, "profiles", 0)
-    assert f.grid.rowCount() == 5 and f.build() == saved
+    assert f.grid.vertex_count() == 5 and f.build() == saved
     assert f.divisions.item(0, 1).text() == "V2"
     f.section.pick(1)
     f.grid.item(1, 2).setText("-.02")
     f.section.refresh()
     assert f.section.region and f.section.base.vertices[2].corner.original.z == u.mm(-0.02)
+    from PySide6.QtCore import QTimer
+    from PySide6.QtGui import QContextMenuEvent
+
+    f.show()
+    instance.processEvents()
+    grid = f.grid
+    grid.setCurrentCell(1, 2)
+    QTest.keyClick(grid, Qt.Key.Key_Delete)
+    assert f.get_break(1) and grid.item(1, 2).text() == "-.02"
+    grid.setCurrentCell(1, 7)
+    QTest.keyClick(grid, Qt.Key.Key_Delete)
+    assert not f.get_break(1) and len(f.section.region.profile.vertices) == 5
+    f.history.undo.click()
+    assert f.get_break(1) and len(f.section.region.profile.vertices) == 6
+    grid.setCurrentCell(0, 7)
+    pos = grid.visualItemRect(grid.item(1, 7)).center()
+    event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, pos, grid.viewport().mapToGlobal(pos))
+
+    def choose_delete():
+        menu = instance.activePopupWidget()
+        action = menu.actions()[0]
+        QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center())
+
+    QTimer.singleShot(0, choose_delete)
+    instance.sendEvent(grid.viewport(), event)
+    assert not f.get_break(1) and grid.currentRow() == 1
+    f.history.undo.click()
+    assert f.get_break(1)
     f.section.clear_break.click()
     assert len(f.section.region.profile.vertices) == 5 and f.section.base.divisions[0].start == "V2"
     f.close()
@@ -2934,11 +2963,11 @@ def test_open_wire_entry_local_history_and_partial_close(desktop, monkeypatch):
     assert t.rowCount() == 5 and t.item(3, 1).text() == ".5"
     t.item(3, 2).setText("0")
     e.close_wire.click()
-    assert t.rowCount() == 4 and not t.open_wire and e.section.region
+    assert t.vertex_count() == 4 and not t.open_wire and e.section.region
     undo()
     assert t.open_wire and t.rowCount() == 5 and 0 not in e.section.curves
     redo()
-    assert not t.open_wire and t.rowCount() == 4 and 0 in e.section.curves
+    assert not t.open_wire and t.vertex_count() == 4 and 0 in e.section.curves
     e.section.divide.click()
     e.section.pick(0)
     e.section.pick(2)
@@ -3006,7 +3035,7 @@ def test_max_chamfer_accounts_for_adjacent_break_and_undo(desktop, inch, monkeyp
     for i in (0, 1):
         e.section.pick(i)
         e.section.chamfer.click()
-        assert e.section.region and e.grid.rowCount() == 4
+        assert e.section.region and e.grid.vertex_count() == 4
     result = e.build()
     assert len(result.profiles[0].vertices) == 6
     e.history.undo.click()
@@ -4056,4 +4085,122 @@ def test_program_and_review_refuse_fifo(desktop, tmp_path, monkeypatch):
     w.export()
     assert len(notices) == 4 and all("regular file" in msg for msg in notices)
     assert companion.is_fifo() and report.is_fifo()
+    w.close()
+
+
+def test_inline_profile_session_and_project(desktop, tmp_path):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QDialogButtonBox, QPushButton
+
+    app, gui = desktop
+    w = app.Window()
+    original = w.job
+    w.show()
+    w.tree.setCurrentItem(w.tree.topLevelItem(2).child(0))
+    w.edit()
+    gui.processEvents()
+    p = w.profile_editor
+    assert not p.isWindow() and p.parentWidget() == w.centralWidget()
+    assert w.navigator.isVisible() and not w.tabs.isVisible()
+    assert not w.run_action.isEnabled()
+    while p.grid.vertex_count() > 1:
+        p.grid.removeRow(1)
+    p.grid.item(0, 1).setText("3")
+    p.grid.item(0, 2).setText("1")
+    p.apply()
+    assert w.job == original and w.profile_editor is None
+    assert w.run_action.isEnabled()
+    w.edit()
+    p = w.profile_editor
+    assert p.grid.rowCount() == 2
+    assert p.grid.item(1, 1).text() == p.grid.item(1, 2).text() == ""
+    p.grid.item(1, 1).setText("3.017")
+    p.grid.item(1, 2).setText("0")
+    assert p.grid.rowCount() == 3 and not p.grid.open_wire
+    p.apply()
+    w.edit()
+    p = w.profile_editor
+    assert p.grid.vertex_count() == 2 and p.grid.rowCount() == 3
+    assert p.grid.item(2, 1).text() == p.grid.item(2, 2).text() == ""
+    assert [p.grid.item(0, i).text() for i in (1, 2)] == ["3", "1"]
+    next(b for b in p.findChildren(QPushButton) if b.text() == "Discard draft").click()
+    w.edit()
+    p = w.profile_editor
+    gui.processEvents()
+    name = p.history.name
+    name.setFocus()
+    name.selectAll()
+    QTest.keyClicks(name, "Revised journal")
+    p.grid.setCurrentCell(0, 2)
+    p.grid.editItem(p.grid.item(0, 2))
+    gui.processEvents()
+    QTest.keyClicks(gui.focusWidget(), "0.020")
+    ok = p.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok)
+    QTest.mouseClick(ok, Qt.MouseButton.LeftButton)
+    assert w.job.profiles[0].name == "Revised journal"
+    w.edit()
+    assert w.profile_editor.history.name.text() == "Revised journal"
+    assert float(w.profile_editor.grid.item(0, 2).text()) == 0.020
+    w.profile_editor.reject()
+    path = tmp_path / "revised.json"
+    w.write_project(path)
+    assert app.Document.read(path).saved == w.job
+    w.undo()
+    assert w.job == original
+    w.hide()
+
+
+def test_inline_new_profile_draft(desktop):
+    app, _gui = desktop
+    w = app.Window()
+    original = w.job
+    app.create.profile(w)
+    p = w.profile_editor
+    p.grid.item(0, 1).setText("3")
+    p.grid.item(0, 2).setText("1")
+    p.apply()
+    assert w.job == original
+    app.create.profile(w)
+    assert w.profile_editor.grid.item(0, 2).text() == "1"
+    w.profile_editor.reject()
+
+
+@pytest.mark.parametrize("folder", ["G Code", "G Code "])
+def test_ngc_as_and_project_folders(desktop, tmp_path, monkeypatch, folder):
+    app, instance = desktop
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    root = tmp_path / "Turning-CAM-Bench" / "Projects"
+    cam = root / "CAM Files"
+    code = root / folder
+    cam.mkdir(parents=True)
+    code.mkdir()
+    w = app.Window()
+    assert Path(w.save_location()) == cam
+    assert Path(w.save_location(True)) == code
+    w.plan()
+    assert w.worker.wait(60000)
+    instance.processEvents()
+    project = cam / "Bore.json"
+    w.write_project(project)
+    raw = w.review.listing.text.encode()
+    assert (code / "Bore.ngc").read_bytes() == raw
+    assert not project.with_suffix(".ngc").exists()
+    assert "matches" in w.companion_status()
+    copy = code / "Bore.rev2"
+
+    def choose(*args):
+        assert Path(args[2]) == code / "Bore.ngc"
+        return str(copy), ""
+
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", choose)
+    before = project.stat().st_mtime_ns
+    w.ngc_as_action.trigger()
+    output = code / "Bore.rev2.ngc"
+    assert output.read_bytes() == raw
+    assert w.document.path == project and project.stat().st_mtime_ns == before
+    output.write_bytes(b"(edited)")
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *_: app.QMessageBox.StandardButton.No)
+    w.ngc_as_action.trigger()
+    assert output.read_bytes() == b"(edited)"
     w.close()
