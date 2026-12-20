@@ -249,3 +249,153 @@ def test_verify_companion_against_replayed_listing(tmp_path, capsys):
             main(check)
         assert message in capsys.readouterr().err
         assert companion.read_bytes() == raw
+
+
+def test_saved_target_evidence(tmp_path, capsys, monkeypatch):
+    import json
+
+    from turning import report
+    from turning.linuxcnc import read_ini
+    from turning.machine import Machine, WorkPosition
+
+    ini = tmp_path / "lathe.ini"
+    raw = b"[TRAJ]\nLINEAR_UNITS=mm\nMAX_LINEAR_VELOCITY=0.01\n"
+    ini.write_bytes(raw)
+    machine = Machine(
+        "Bench",
+        None,
+        WorkPosition(64, 20),
+        schema="turning-machine-2",
+        limits=read_ini(ini, "2.9.10"),
+    )
+    defaults = tmp_path / "defaults.json"
+    machine.save(defaults)
+    job = machine.apply(journal())
+    project = tmp_path / "project.json"
+    save(project, job)
+    program = project.with_suffix(".ngc")
+    program.write_bytes(draft(generate(job)).text.encode())
+    sheet = tmp_path / "setup.txt"
+    output = tmp_path / "record.json"
+    args = [str(project), str(sheet), "--setup-only"]
+    main(args)
+    check = [
+        *args,
+        "--check",
+        "--check-ngc",
+        "--machine",
+        str(defaults),
+        "--ini",
+        str(ini),
+        "--record",
+        str(output),
+    ]
+    main(check)
+    saved = output.read_bytes()
+    evidence = json.loads(saved)
+    assert evidence["environment"]["machine_qualification"] == "unverified"
+    assert evidence["native_replay"] == "unverified"
+    assert evidence["toolpaths"][0]["family"] == "profile"
+    assert evidence["toolpaths"][0]["strokes_excluding_transfers"] > 0
+    assert evidence["rate_warnings"] and evidence["ini_copy"]["version"] == "2.9.10"
+    assert evidence["file_sha256"] == {
+        key: sha256(path.read_bytes()).hexdigest()
+        for key, path in [
+            ("ngc", program),
+            ("project", project),
+            ("machine", defaults),
+            ("ini", ini),
+            ("review", sheet),
+        ]
+    }
+    assert evidence["file_sha256"]["ngc"] == evidence["replay"]["draft_sha256"]
+    assert str(tmp_path) not in saved.decode()
+    with pytest.raises(SystemExit):
+        main(check)
+    assert saved == output.read_bytes()
+    output.unlink()
+    for other, message in [
+        (replace(machine, name="Other"), "Machine name"),
+        (replace(machine, park=None), "park position"),
+        (replace(machine, limits=replace(machine.limits, path_mm_s=12)), "Machine limits"),
+    ]:
+        defaults.unlink()
+        other.save(defaults)
+        with pytest.raises(SystemExit):
+            main(check)
+        assert message in capsys.readouterr().err and not output.exists()
+    defaults.unlink()
+    machine.save(defaults)
+    ini.write_bytes(raw + b"; same rates but changed source\n")
+    with pytest.raises(SystemExit):
+        main(check)
+    assert "INI copy differs" in capsys.readouterr().err and not output.exists()
+    ini.write_bytes(raw)
+    original = report._record
+
+    def changed(*a):
+        project.write_bytes(project.read_bytes() + b"\n")
+        original(*a)
+
+    monkeypatch.setattr(report, "_record", changed)
+    with pytest.raises(SystemExit):
+        main(check)
+    assert "changed during verification" in capsys.readouterr().err and not output.exists()
+
+
+def test_record_distinguishes_quick_moves_and_opaque_blocks(tmp_path):
+    import json
+
+    from turning.domain import Motion, Point
+    from turning.linuxcnc import read_ini
+    from turning.machine import capture
+
+    j = journal()
+    quick = replace(
+        j.operations[0],
+        family=Family.QUICK,
+        rough=None,
+        moves=(Motion(Point(2, 5)), Motion(Point(2, 4), True), Motion(Point(0, 4))),
+    )
+    opaque = replace(
+        j.operations[0],
+        id="last",
+        family=Family.BLOCK,
+        block=Block("G1 X0\n; confidential", j.units),
+    )
+    ini = tmp_path / "source.ini"
+    ini.write_bytes(b"[TRAJ]\nLINEAR_UNITS=inch\n[AXIS_X]\nMAX_VELOCITY=1\n")
+    job = replace(j, operations=(quick, opaque), target="confidential", limits=read_ini(ini))
+    defaults = tmp_path / "defaults.json"
+    capture(job, job.target).save(defaults)
+    project = tmp_path / "part.json"
+    save(project, job)
+    snapshot = tmp_path / "confidential.json"
+    write_snapshot(snapshot, job.tools)
+    project.with_suffix(".ngc").write_bytes(draft(generate(job)).text.encode())
+    args = [str(project), str(tmp_path / "review.txt"), "--catalog", str(snapshot)]
+    main(args)
+    record = tmp_path / "record.json"
+    main(
+        [
+            *args,
+            "--check",
+            "--check-ngc",
+            "--ini",
+            str(ini),
+            "--machine",
+            str(defaults),
+            "--record",
+            str(record),
+        ]
+    )
+    raw = record.read_bytes()
+    assert b"confidential" not in raw
+    data = json.loads(raw)
+    assert data["version_source"] == "unknown"
+    assert data["file_sha256"]["catalog"] == sha256(snapshot.read_bytes()).hexdigest()
+    moves, block = data["toolpaths"]
+    assert moves["family"] == "quick move" and moves["strokes_excluding_transfers"] > 0
+    assert block["family"] == "custom block" and not block["strokes_excluding_transfers"]
+    assert "Block effects" in data["replay"]["limitation"]
+    assert data["replay"]["difference_mm2"] is None

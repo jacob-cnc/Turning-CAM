@@ -442,6 +442,26 @@ Exit 0 indicates completed requested offline checks. A template mismatch returns
 
 On pushes that already trigger Offline gates, the marker `[template audit]` in the head commit message adds the complete comparison to the 3.13 Trixie job only. This optional step uses the installed wheel and checked-in template reference. Routine pushes still exercise the template registry and comparison failures without duplicating all replay work.
 
+## Saved project evidence
+
+For a project already generated with an imported INI, run the following from the installation that made the report. Supply a new record filename and the original self-contained INI copy. Keep records local because they include rates, tool numbers and file digests.
+
+```text
+turning-review part.json review.txt --check --check-ngc --machine bench.json --ini bench.ini --record part-check.json --wheel dist/turning_cam-0.1.0a1-py3-none-any.whl
+```
+
+Add `--setup-only` for a standalone setup sheet. Supply `--catalog tools.json` if the original included a catalog. The wheel option compares installed source and package metadata with the given archive. Without it the record still identifies the source tree and runtime, but carries no wheel digest.
+
+The check regenerates from the project, verifies the review text and the exact guarded companion NGC, and compares target name, work change and park defaults, imported limits and the INI digest. Individual change overrides stay in the project. Any discrepancy prevents a record. File digests are compared again before writing. Keep the inputs stable throughout the run. The output includes the actual file digests along with normalized project and draft identities from replay. The INI version label comes from the saved defaults. There is no controller version discovery or HAL inspection.
+
+Read the toolpaths in order. A row with zero strokes excluding transfers is not evidence for a cut. Check rate warnings separately, including unknown limits in the INI record. Rate units are rpm for spindle and mm/s for linear motion. Read replay limitations before interpreting the boundary figures. A nominal thread, tap or unknown block effect cannot prove final stock. The record leaves native replay, physical qualification and owner acceptance open.
+
+To reproduce the synthetic checks from a checkout using the installed wheel, run the command below. Omit the template filters for every bundled example. Select `--unit IN` or `--unit MM` for one program mask. The temporary INI uses inch machine limits in both cases.
+
+```text
+python -I research/saved_reviews.py dist/turning_cam-0.1.0a1-py3-none-any.whl --template "Face and bore" --template "Twin start"
+```
+
 ## Indexed entry experiment
 
 [Fixed G33 tests](tests/test_native_thread.py) and [guest observations](evidence/debian13-g33.json) cover two starts on a cylinder and three on a taper. All usable spans run from Z0 to Z−22 mm. Each start crosses the same diameter at Z0. Only the hypothetical air-side travel varies. The production planner keeps a common entry plane with explicit angular phase.

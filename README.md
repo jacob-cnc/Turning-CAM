@@ -123,6 +123,16 @@ turning-review part.json setup.txt --check --setup-only
 
 The check regenerates the setup sheet, advisory text and guarded draft. It compares the selected export after normalizing file line endings. A difference returns a nonzero exit status and leaves the file untouched. Changes to the job, tool snapshot, formatting or calculated results can all cause a difference. The report identifies the application source, project and draft with separate SHA-256 digests. If two installations show the same version but different source digests, compare the builds before investigating the job. Run `turning-check --desktop` on each PC and compare `source_sha256`. See [installed wheel checks](BUILD.md) for the full comparison. Matching a review does not qualify the controller, tool offsets, physical setup or handwritten block effects.
 
+### Record a project check against saved machine settings
+
+If you generated the project with imported machine limits, you can keep a local record of which defaults and INI copy matched the program. Use the same saved work positions, review type and catalog as the original export.
+
+```text
+turning-review part.json setup.txt --check --setup-only --check-ngc --machine bench.json --ini bench.ini --record part-check.json
+```
+
+Omit `--setup-only` for a full review. Use a fresh record filename each time. The check leaves your project and its defaults alone. See [what the record verifies](BUILD.md#saved-project-evidence) before using it for a release review.
+
 ### Reproduce a rejected cut
 
 Save the failing project. From the installed environment, give the second argument a new directory name.

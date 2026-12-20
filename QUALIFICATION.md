@@ -2,7 +2,17 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Saved project evidence
+
+The Windows Python 3.13.18 installation identified by source `2cfa46bf` and wheel `c9bf81fc25102b9d1490c535c30eff83735d5a7cd60e9fd2506499cbd1f39274` checked 30 templates in both masks. Each job used an inch INI with synthetic X, Z, path and spindle limits. Each case saved the job and machine defaults, generated a guarded draft and either a full review or a setup sheet, then verified them through a second generation in the installed package. [Reproduction instructions](BUILD.md#saved-project-evidence) use temporary files.
+
+Each mask produced 2,319 moves across 56 toolpaths. These included 24 profiles, 15 grooves, four drills, four reliefs, three threads, two parting cuts, two spot drills, a reamer, a tap and a quick move. All had generated strokes. Each run recorded 21 rate warnings under the synthetic limits. Four cases per mask retained nominal stock limitations for thread or tap intent. The tap is an offline example outside the manual spindle chooser. The desktop installation repeated the inch Manual changes case with 206 moves and one rate warning.
+
+Separate tests cover changed machine identity, park position, rate, INI bytes and project bytes during verification. The catalog and opaque block test keeps the limitation, omits handwritten content and identifies the block as having no generated strokes. Existing records are protected. None of these checks discovers the controller version, verifies real settings or grants machine capability.
+
 ## Edited program recovery
+
+[Hosted offline checks for 33576c9](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50574452631) passed in both Debian environments and the headless job, including the preceding tool change recovery changes.
 
 Windows Python 3.13.18 installed source `717c48a3` passed 20 focused desktop checks. A hidden native window saved an extensionless selection as rough.ngc. A second writer then changed the destination after staging and before the final comparison. The editor kept its modified buffer and the other writer's bytes were preserved. Additional cases cover declining replacement, selecting Text, refusing a linked destination and paired project saves. This final comparison narrows the race window but does not lock out other writers.
 

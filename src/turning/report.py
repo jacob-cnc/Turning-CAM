@@ -494,9 +494,91 @@ def review_text(r, snapshot=None, *, setup_only=False):
     return _review(r).text(r.job, snapshot, setup_only=setup_only)
 
 
+def _inputs(args):
+    files = {
+        "project": args.project,
+        "review": args.output,
+        "ngc": args.project.with_suffix(".ngc"),
+        "machine": args.machine,
+        "ini": args.ini,
+        "catalog": args.catalog,
+    }
+    return {key: sha256(path.read_bytes()).hexdigest() for key, path in files.items() if path}
+
+
+def _record(args, result, review, initial):
+    """Tie exact saved artifacts to offline replay. Never apply new defaults to a job."""
+    import json
+    from dataclasses import asdict
+
+    from .environment import probe
+    from .linuxcnc import read_ini
+    from .machine import capture, read
+    from .planner import operation_ranges
+
+    job = result.job
+    machine = read(args.machine)
+    if machine.name != job.target:
+        raise ValueError("Machine name differs from the project's target.")
+    expected = capture(job, machine.name)
+    if machine.change != expected.change or machine.park != expected.park:
+        raise ValueError("Tool change or park position differs from the machine defaults.")
+    if not machine.limits or machine.limits != expected.limits:
+        raise ValueError("Machine limits missing or different from the project.")
+    limits = read_ini(args.ini, machine.limits.version)
+    if machine.limits != limits or limits.source_sha256 != initial["ini"]:
+        raise ValueError("INI copy differs from the saved machine limits or digest.")
+    toolpaths = []
+    for number, (op, (first, stop)) in enumerate(operation_ranges(result), 1):
+        runs = [s for s in result.strokes[first:stop] if not s.transfer]
+        toolpaths.append(
+            {
+                "number": number,
+                "family": op.family.value,
+                "profile_side": ("ID" if op.internal else "OD")
+                if op.family == Family.PROFILE
+                else None,
+                "profile_face": op.face if op.family == Family.PROFILE else None,
+                "rough_strategy": op.strategy.value
+                if op.family == Family.PROFILE and op.rough
+                else None,
+                "strokes_excluding_transfers": len(runs),
+                "tools": sorted({s.settings.tool for s in runs}),
+            }
+        )
+    data = {
+        "schema": "turning-offline-review-1",
+        "environment": probe(),
+        "file_sha256": initial,
+        "setup_only": args.setup_only,
+        "program_units": job.units.value,
+        "ini_copy": asdict(limits),
+        "version_source": "operator supplied" if limits.version != "unknown" else "unknown",
+        "toolpaths": toolpaths,
+        "individual_change_positions": len(job.changes),
+        "rate_warnings": [
+            {"mode": d.mode, "axis": d.axis, "move": d.move, "rate": d.rate, "limit": d.limit}
+            for d in review.rate_warnings
+        ],
+        "replay": asdict(review.evidence),
+        "native_replay": "unverified",
+        "operator_acceptance": "unverified",
+    }
+    if args.wheel:
+        from .build_info import check_wheel
+
+        data["environment"]["wheel_sha256"] = check_wheel(args.wheel)
+    payload = json.dumps(data, sort_keys=True, allow_nan=False, indent=2)
+    if initial != _inputs(args) or initial["ngc"] != review.evidence.draft_sha256:
+        raise ValueError("An input changed during verification. Check the files and retry.")
+    with args.record.open("x", encoding="utf8", newline="\n") as f:
+        f.write(payload + "\n")
+
+
 def main(argv=None):
     import argparse
     from pathlib import Path
+    from zipfile import BadZipFile
 
     from .planner import generate
     from .storage import loads
@@ -522,12 +604,30 @@ def main(argv=None):
         action="store_true",
         help="With --check, also verify the same-name .ngc beside the JSON against replay.",
     )
+    parser.add_argument(
+        "--record",
+        type=Path,
+        help="New JSON evidence for --check --check-ngc with --machine and --ini",
+    )
+    parser.add_argument("--machine", type=Path, help="Saved machine defaults for this project")
+    parser.add_argument("--ini", type=Path, help="Self-contained INI copy used for those defaults")
+    parser.add_argument(
+        "--wheel", type=Path, help="Also verify installed package against this wheel"
+    )
     args = parser.parse_args(argv)
+    if args.record:
+        if not (args.check and args.check_ngc and args.machine and args.ini):
+            parser.error("--record requires --check --check-ngc --machine and --ini")
+        if args.record.suffix.lower() != ".json" or args.record.exists():
+            parser.error("Choose a new JSON file for --record")
+    elif args.machine or args.ini or args.wheel:
+        parser.error("--machine, --ini and --wheel require --record")
     if args.check_ngc and not args.check:
         parser.error("--check-ngc requires --check")
     if args.output.suffix.lower() != ".txt":
         parser.error("Choose a .txt review destination")
     try:
+        initial = _inputs(args) if args.record else None
         snapshot = None
         if args.catalog:
             from .catalog import decode
@@ -547,11 +647,14 @@ def main(argv=None):
             if args.check_ngc:
                 review.check_ngc(args.project.with_suffix(".ngc").read_bytes())
                 print("Companion NGC matches replay byte for byte.")
+            if args.record:
+                _record(args, result, review, initial)
+                print("Recorded offline evidence. LinuxCNC version is operator reported.")
             print(f"{item} matches regeneration. Machine qualification outstanding.")
             return
         with args.output.open("x", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, BadZipFile, OverflowError) as exc:
         parser.error(str(exc))
 
 
