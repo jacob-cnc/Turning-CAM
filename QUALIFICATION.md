@@ -80,6 +80,21 @@ The prior CLI and desktop confirmed byte equality without identifying a matching
 
 Debian 13 wheel `66d4eae2dc80faa38e12561a7bd7caeaea6426d1abd817d24a53bc8a2aa844d5`, source `68a39103a53995d5afa8e0c4c359feaa01f5439524c4344d256a8148bb230313`. Eight installed desktop cases passed. Both tap and thread saves preserved the older NGC, reported a mismatch and kept NGC export disabled even when a synthetic comments-only match was supplied manually. Inserting an opaque M100 ahead of the journal invalidated both exports. Undo and regeneration reproduced the original listing. Redo again refused planning until the stock, position and modes could be established. Other cases covered cross-file append conflicts, stale saves, inactive block units and saved reviews. The custom block was data only.
 
+### Native edit and regeneration measurements
+
+The broader planning selection for `40f54aa` passed 176 tests covering stock, cycles, roughing, finish, recesses, planning prefix reuse, stock entrances, compound cuts and buttons. The separate [Debian run](evidence/debian13-regeneration-379ebd1a.json) used the installed `379ebd1a` source with `python -I research/regeneration.py --memory --samples 20`. Both projects ran in one process under shared load with other geometry checks. Each project had one initial generation and twenty pairs of alternating fresh and resumed runs. All 40 pairs matched on listing, mapping, setup, replay evidence, strokes and motion. The greatest stock boundary difference was 2.14e-14 mm or less.
+
+| Project | Method | Median ms | p95 ms | Worst event gap ms |
+| --- | --- | ---: | ---: | ---: |
+| Center work, 21 moves | Fresh | 466 | 735 | 58 |
+| Center work | Reuse 2 of 3 | 298 | 484 | 53 |
+| Manual changes, 206 moves | Fresh | 8,445 | 12,215 | 144 |
+| Manual changes | Reuse 10 of 11 | 4,671 | 6,903 | 161 |
+
+Peak resident memory was 352,180 KiB. After the initial bushing pair it rose from 348,296 to 352,180 KiB across 19 further pairs. The increase slowed but continued. Distinguish retained history, allocator behavior and potential leaks with a longer run before sign-off.
+
+The saved review harness on `cf99336` used a synthetic INI copy, project-specific defaults and the installed `66d4eae2` wheel for Journal, Manual changes, Blind tapped hole and Twin start in both units. Eight report and companion comparisons passed across 630 moves. All four synchronized cases were marked review-only. The four rate warnings reflect deliberately restricted synthetic limits. No installed configuration was used.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

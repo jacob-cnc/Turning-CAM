@@ -502,6 +502,8 @@ Run the following in a checkout with a desktop wheel installed. The default uses
 python -I research/regeneration.py --samples 20
 ```
 
+On Linux add `--memory` to record the process resident set and high water mark in KiB from procfs after the initial run and each pair of edits. Both windows share the process. The first pair also initializes the second window. Later fixtures inherit the same process and its high water mark. Compare trends under similar load, including after warmup. A short series cannot determine leak freedom.
+
 The offscreen Qt run changes the last toolpath's finish rpm. It alternates which window goes first for each edit. One starts without a planning prefix, the other retains the preceding revision. Both do a full draft verification and stock replay. Timings start after the edit and cover Generate through a synchronous preview grab. They exclude startup, edit interaction, comparison and disk export. Publication time covers the desktop result handler. The longest gap includes the endpoints of each Generate interval and intervening 16 ms Qt timer ticks. This measures event loop responsiveness, including scheduling delays. It is not a prediction of machine timing.
 
 The comparison checks reused counts, exact stroke ranges, stroke data, displayed listing, replay evidence and setup text. It compares before, after and removed stock boundaries at every movement. A changed path, air classification, unmatched boundary or ignored rpm edit fails the run. The reported maximum boundary distance is in physical radius and Z.

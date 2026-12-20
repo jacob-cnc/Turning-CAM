@@ -20,7 +20,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Installer commit `715cd5b`. [Kit inventory](QUALIFICATION.md#debian-dependency-inventory) records per-wheel hashes and declarations. Three bundle tests passed. No distribution approval. Repeat on the final artifact.
 - Inventory commit `b05f2b8`. [Stage limits](QUALIFICATION.md#stage-limits-and-drawing-checks) covers three additional empty differences. Wheel `deba6651` passed 18 contact and drawing checks, 16 scaled desktop checks and all 60 reference cases.
 - Stage commit `40f54aa`. [Comparison evidence](QUALIFICATION.md#comments-only-comparisons-and-history) covers six checkout checks and eight installed desktop cases. Review records add `review_only`. The controller contract now distinguishes matching simulation comments from a posted listing. No NGC changes.
-- In progress: archived stock batches, larger planning suite, saved-project replay, sustained regeneration and playback. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Comparison commit `cf99336`. [Native measurements](QUALIFICATION.md#native-edit-and-regeneration-measurements) include 176 planning checks, 40 identical edit pairs, resident memory, event latency and eight saved project comparisons. The bushing series showed continued memory growth. Repeat with longer observation.
+- In progress: archived stock batches and playback under different loads. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 
