@@ -613,6 +613,13 @@ mm as the change default, and X72, Z24 as final park. The example is for review 
 individual rows blank to inherit the default. Fill both coordinates to override one change.
 Same-number stages do not require a change.</p>
 
+<p>If a saved override no longer matches, choose Review tool changes in Inspect. The change
+number counts swaps within the receiving toolpath. Compare both T numbers and the change
+number, especially when a tool pair repeats. Clear stale overrides leaves matching positions,
+the default and final park intact. Review the current rows, click OK and generate again.
+For example, if a saved T1 → T4 now reads T2 → T4, the old position will not transfer.
+Use Cancel to keep the original assignments or Undo to revert an accepted edit.</p>
+
 <p>Generate again. The first tool is assumed at the stated work position. The outgoing tool
 travels to the change point. After the manual swap, the operator must establish that work
 position with the new tool. Inspect both legs and check actual offsets, machine limits and

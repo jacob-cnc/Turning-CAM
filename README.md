@@ -96,6 +96,8 @@ Open **Templates → Manual changes**, generate with **F5**, then open **Stock �
 
 ![Manual tool changes](examples/stations.png)
 
+If the sequence changes, **Inspect → Review tool changes** opens the position editor with unmatched rows marked **Stale**. Each override belongs to the receiving toolpath, its change number within that toolpath and the outgoing and incoming T numbers. **Clear stale overrides** clears only unmatched pairs. Check the remaining rows, including any blank pairs that use the change default, then accept and regenerate. Cancel preserves the original assignments. Undo restores them after acceptance.
+
 Enter both coordinates or clear both. A blank change row inherits the default. Leaving the default blank assumes a separate starting position for each unspecified change. Generate again to review the travel and starting positions in **Setup**. Confirm the first position and re-establish the incoming tool position after every manual change. The preview cannot verify physical offsets or the swap itself.
 
 ### Save a setup sheet

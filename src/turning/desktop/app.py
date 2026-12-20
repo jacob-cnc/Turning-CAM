@@ -381,6 +381,7 @@ class Window(QMainWindow):
         self.tabs.addTab(self.editor, "Edit")
         self.tabs.addTab(self.sheet, "Setup")
         self.tabs.addTab(self.inspection, "Inspect")
+        self.inspection.review_positions.clicked.connect(self.review_positions)
         self.tabs.addTab(self.guide, "Info/Help")
         self.tabs.currentChanged.connect(self.follow_source)
         self.tabs.currentChanged.connect(self.editor_focus)
@@ -850,6 +851,14 @@ class Window(QMainWindow):
             self.revise(change_profile(self, self.job, p, q))
         except (ValueError, RuntimeError) as exc:
             self.statusBar().showMessage(str(exc))
+
+    def review_positions(self):
+        job = self.job
+        dlg = Editor(self, job, "stock", 0)
+        if dlg.exec() and self.job == job and dlg.result_job != job:
+            self.revise(dlg.result_job)
+            self.tabs.setCurrentIndex(0)
+            self.statusBar().showMessage("Positions updated. Generate to check the tool changes.")
 
     def edit(self, *args):
         item = self.tree.currentItem()

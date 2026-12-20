@@ -7,7 +7,7 @@ from ..transfers import sites
 
 
 class Positions(QVBoxLayout):
-    def __init__(self, job, result):
+    def __init__(self, job, result, keys=None):
         super().__init__()
         self.u = job.units
         self.entries = {}
@@ -22,21 +22,34 @@ class Positions(QVBoxLayout):
         self.addLayout(self.grid)
         for col, text in enumerate(("Position", f"X Ø ({self.u.value})", f"Z ({self.u.value})")):
             self.grid.addWidget(QLabel(text), 0, col)
-        self.add("default", "Change default", job.change_position, "Unspecified")
-        self.add("park", "Final park", job.park, "Off")
         self.saved = job.changes
         names = {o.id: f"{i}. {o.name}" for i, o in enumerate(job.operations, 1)}
-        points = {}
         if result is not None and result.job == job:
-            points = {s.key: None for _, s in sites(result)}
+            keys = tuple(s.key for _, s in sites(result))
+        actual = dict.fromkeys(keys or ())
+        self.stale = {c.key for c in job.changes if keys is not None and c.key not in actual}
+        self.add("default", "Change default", job.change_position, "Unspecified")
+        self.add("park", "Final park", job.park, "Off")
+        if self.stale:
+            warning = QLabel(
+                "The marked overrides no longer match the sequence. Clear them and review the current changes below. No position moves to a different tool automatically."
+            )
+            warning.setWordWrap(True)
+            self.insertWidget(1, warning)
+            clear_stale = QPushButton("Clear stale overrides")
+            clear_stale.clicked.connect(self.clear_stale)
+            self.insertWidget(2, clear_stale)
+        points = {c.key: c.position for c in job.changes if c.key in self.stale}
+        points.update(actual)
         points.update((c.key, c.position) for c in job.changes)
         for key, point in points.items():
             op, n, old, new = key
             self.add(
                 key,
-                f"{names.get(op, 'Removed toolpath')} · {n} · T{old} → T{new}",
+                ("Stale · " if key in self.stale else "")
+                + f"{names.get(op, 'Removed toolpath')}\nChange {n} · T{old} → T{new}",
                 point,
-                "Default",
+                "Remove" if key in self.stale else "Default",
             )
         note = QLabel(
             "Generate to list actual tool changes. Blank pairs inherit the default. Clear both fields to remove an override. A changed sequence may require new assignments."
@@ -53,6 +66,8 @@ class Positions(QVBoxLayout):
         row = self.grid.rowCount()
         label = QLabel(title)
         label.setWordWrap(True)
+        if key in self.stale:
+            label.setStyleSheet("color: #ffd36b")
         self.grid.addWidget(label, row, 0)
         self.original[key] = point
         self.entries[key] = QLineEdit(), QLineEdit()
@@ -62,6 +77,11 @@ class Positions(QVBoxLayout):
             w.setPlaceholderText(hint)
             w.setAccessibleName(title + (" X diameter" if i == 0 else " Z"))
             self.grid.addWidget(w, row, i + 1)
+
+    def clear_stale(self):
+        for key in self.stale:
+            for widget in self.entries[key]:
+                widget.clear()
 
     def clear_overrides(self):
         for key, widgets in self.entries.items():

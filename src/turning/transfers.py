@@ -71,9 +71,22 @@ def plan(result):
 
     job = result.job
     stations = dict(sites(result))
-    keys = {s.key for s in stations.values()}
-    if any(c.key not in keys for c in job.changes):
-        raise Rejected("Tool change order changed. Clear stale overrides under Stock.")
+    sequence = tuple(s.key for s in stations.values())
+    keys = set(sequence)
+    stale = [c for c in job.changes if c.key not in keys]
+    if stale:
+        c = stale[0]
+        owner = next(
+            (f"Toolpath {i}" for i, o in enumerate(job.operations, 1) if o.id == c.operation),
+            "Removed toolpath",
+        )
+        more = f" {len(stale)} unmatched positions." if len(stale) > 1 else ""
+        error = Rejected(
+            f"{owner} · change {c.occurrence} · T{c.previous} → T{c.incoming} no longer matches the sequence.{more} "
+            "Review stale overrides under Stock → Tool changes and park."
+        )
+        error.describe(operation=c.operation, change_keys=sequence)
+        raise error
     history = result.stock.history
     strokes = []
     records = []

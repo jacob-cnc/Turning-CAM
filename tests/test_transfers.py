@@ -233,3 +233,37 @@ def test_unreachable_transfer_retains_only_completed_operations(stage, radius, c
     for key, stock, residual in d.completed:
         assert not k.symmetric_area(stock, dict(expected.end_stock)[key])
         assert not k.symmetric_area(residual, dict(expected.residuals)[key])
+
+
+def test_stale_diagnostic_distinguishes_no_swaps_from_unknown():
+    j = configured()
+    only = replace(j, operations=j.operations[:1])
+    with pytest.raises(Rejected, match="Removed toolpath") as failure:
+        generate(only)
+    assert failure.value.diagnostic.change_keys == ()
+    assert failure.value.diagnostic.operation == j.operations[1].id
+    assert Rejected("Unrelated").diagnostic.change_keys is None
+
+
+def test_switching_face_order_only_invalidates_the_repeated_swap():
+    j = journal()
+    op = j.operations[0]
+    op = replace(op, finish=replace(op.finish, tool=2), early_face=True)
+    first = Change(op.id, 1, 1, 2, Point(11, 17))
+    last = Change(op.id, 3, 1, 2, Point(12, 18))
+    j = replace(
+        j,
+        operations=(op,),
+        tools=(*j.tools, replace(j.tools[0], number=2)),
+        change_position=Point(10, 16),
+        park=Point(13, 19),
+        changes=(first, last),
+    )
+    assert [s.key for _, s in sites(generate(j)) if s.custom] == [first.key, last.key]
+    later = replace(j, operations=(replace(op, early_face=False),))
+    with pytest.raises(Rejected, match="change 3") as err:
+        generate(loads(dumps(later)))
+    assert err.value.diagnostic.change_keys == (first.key,)
+    corrected = generate(replace(later, changes=(first,)))
+    assert [(s.position, s.custom) for _, s in sites(corrected)] == [(first.position, True)]
+    assert replay(corrected, draft(corrected)).difference_mm2 == 0

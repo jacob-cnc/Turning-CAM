@@ -25,6 +25,8 @@ class Diagnostic:
     operation: str = ""
     limiting_edge: k.Curve | None = None
     completed: tuple[tuple[str, k.Shape, k.Shape | None], ...] = ()
+    # An empty sequence is a known plan with no swaps. None means no sequence was checked.
+    change_keys: tuple[tuple[str, int, int, int], ...] | None = None
 
 
 @dataclass(frozen=True)

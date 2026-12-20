@@ -22,6 +22,8 @@ class Inspection(QWidget):
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         row.addWidget(self.choice, 1)
+        self.review_positions = QPushButton("Review tool changes…")
+        row.addWidget(self.review_positions)
         self.zoom = QPushButton("Focus area")
         row.addWidget(self.zoom)
         fit = QPushButton("Fit all")
@@ -54,6 +56,7 @@ class Inspection(QWidget):
         self.axial = {}
         self.changes = {}
         self.failure = None
+        self.review_positions.hide()
         self.records = {}
         self.clear_sections()
         self.detail = None
@@ -274,6 +277,7 @@ class Inspection(QWidget):
     def rejected(self, job, error):
         self.reset()
         self.failure = error
+        self.review_positions.setVisible(getattr(error, "change_keys", None) is not None)
         self.add_records(job, error.completed)
         op = next((o for o in job.operations if o.id == error.operation), None)
         title = op.name if op else "Plan"

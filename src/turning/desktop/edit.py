@@ -387,7 +387,14 @@ class Editor(QDialog):
         if group == "stock":
             from .stations import Positions
 
-            self.positions = Positions(job, getattr(parent, "result", None))
+            inspection = getattr(parent, "inspection", None)
+            failure = (
+                inspection.failure
+                if inspection and getattr(inspection, "job", None) == job
+                else None
+            )
+            keys = getattr(failure, "change_keys", None)
+            self.positions = Positions(job, getattr(parent, "result", None), keys)
             v = job.stock
             f.add("name", "Job", job.name, str)
             f.addRow("Input and output", QLabel(f"{u.value}   ·   Change on the project toolbar"))
@@ -428,6 +435,8 @@ class Editor(QDialog):
             page("Stock", f)
             page("Advanced clearance", options)
             page("Tool changes and park", self.positions)
+            if self.positions.stale:
+                tabs.setCurrentIndex(tabs.count() - 1)
         elif group == "tools":
             from ..catalog import tool_fields
             from .insert import MountView, Suggestion

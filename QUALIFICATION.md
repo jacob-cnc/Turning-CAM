@@ -2,6 +2,12 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Reordered tool changes
+
+Windows Python 3.13.18 installed source `d8bed297` passed 191 targeted tests. All four station cases (steps and pecks in both units) also matched the archived LinuxCNC callbacks on replay.
+
+With early face finishing enabled the synthetic job changed T1 to T2, T2 to T1, then T1 to T2. Changes 1 and 3 had individual positions. Turning off early face finishing left only change 1. The hidden desktop check identified change 3, retained change 1 and regenerated 41 moves after correction. Tests also cover reopen, cancel, undo, park retention and the difference between an unknown sequence and a verified empty sequence. No machine was connected.
+
 ## Wall checks in Inspect and Setup
 
 Windows Python 3.13.18 installed source `a6cff00e` passed 184 tests. A hidden native window verified setup exports in both cut orders at 1150 × 700 and focused on the 3 mm contour with an empty target residual.

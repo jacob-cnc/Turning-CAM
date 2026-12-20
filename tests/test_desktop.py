@@ -3514,3 +3514,66 @@ def test_configured_velocity_flags_use_the_review_without_blocking_generation(
     assert w.tabs.tabText(tab) == "Setup" and not w.tabs.tabToolTip(tab)
     w.undo()
     w.close()
+
+
+def test_recover_stale_change_after_reopen(desktop, monkeypatch, tmp_path):
+    from PySide6.QtWidgets import QPushButton
+
+    from turning.domain import Change, Point
+    from turning.examples import center_work
+    from turning.transfers import sites
+
+    app, instance = desktop
+    job = center_work()
+    stale = Change(job.operations[1].id, 1, 5, 2, Point(13, 19))
+    valid = Change(job.operations[2].id, 1, 2, 3, Point(14, 20))
+    job = replace(job, change_position=Point(12, 16), park=Point(18, 25), changes=(stale, valid))
+    path = tmp_path / "positions.json"
+    app.save(path, job)
+    document = app.Document.read(path)
+    w = app.Window(document.saved)
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert not w.result and not w.ngc_action.isEnabled()
+    assert "Toolpath 2" in w.inspection.info.text() and "T5" in w.inspection.info.text()
+    assert not w.inspection.review_positions.isHidden()
+    pair = (job.operations[1].id, 1, 1, 2)
+    assert w.inspection.failure.change_keys == (pair, valid.key)
+    accepted = []
+
+    def review(editor):
+        assert editor.pages.tabText(editor.pages.currentIndex()) == "Tool changes and park"
+        pos = editor.positions
+        assert pos.stale == {stale.key}
+        assert pos.entries[stale.key][0].accessibleName().startswith("Stale")
+        assert not pos.entries[pair][0].text()
+        next(
+            b for b in editor.findChildren(QPushButton) if b.text() == "Clear stale overrides"
+        ).click()
+        assert editor.build() == replace(job, changes=(valid,))
+        if not accepted:
+            return 0
+        editor.apply()
+        return editor.result()
+
+    monkeypatch.setattr(app.Editor, "exec", review)
+    w.inspection.review_positions.click()
+    assert w.job == job and w.inspection.failure
+    accepted.append(True)
+    w.inspection.review_positions.click()
+    assert w.job == replace(job, changes=(valid,))
+    assert w.inspection.review_positions.isHidden() and w.inspection.failure is None
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.result and w.ngc_action.isEnabled()
+    assert [(s.position, s.custom) for _, s in sites(w.result)] == [
+        (job.change_position, False),
+        (valid.position, True),
+    ]
+    w.undo()
+    assert w.job == job and w.result is None
+    editor = app.Editor(w, w.job, "stock", 0)
+    assert not editor.positions.stale and editor.build() == job
+    w.close()
