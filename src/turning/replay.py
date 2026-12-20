@@ -79,6 +79,7 @@ class ReplayDivergence(k.GeometryError):
             curve=decoded.path,
             stock=incoming,
             witness=detail.witness if detail else None,
+            contact_point=detail.contact_point if detail else None,
             limiting_edge=detail.limiting_edge if detail else None,
         )
         self.path_bound_mm = bound

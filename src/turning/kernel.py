@@ -456,6 +456,82 @@ def common(a, b):
     return _boolean(BRepAlgoAPI_Common, a, [b])
 
 
+# Investigation band for nearly coincident supports after an empty Boolean.
+# This never changes OCCT tolerances or permits a known intersection.
+_CONTACT_BAND_MM = 0.001
+
+
+def _near_support(point, edges):
+    # Only investigate near-coincidence. Distance to the entire supporting
+    # line or circle is a lower bound on distance to a bounded edge.
+    for edge in edges:
+        if edge.center is None:
+            distance = abs(((point - edge.a) / (edge.b - edge.a)).imag) * abs(edge.b - edge.a)
+        else:
+            distance = abs(abs(point - edge.center) - abs(edge.a - edge.center))
+        if distance <= _CONTACT_BAND_MM:
+            return True
+    return False
+
+
+def _contact_points(edge, others):
+    yield from curve_extrema(edge)
+    yield edge.point(0.5)
+    if edge.center is None:
+        return
+    # At an interior extremum of separation the normal is perpendicular
+    # to the opposing line or joins the centers of the two circles.
+    radius = abs(edge.a - edge.center)
+    for other in others:
+        if other.center is None:
+            direction = 1j * other.tangent(0)
+            separation = abs(((edge.center - other.a) / direction).real)
+            if abs(separation - radius) > _CONTACT_BAND_MM:
+                continue
+        else:
+            delta = other.center - edge.center
+            if not delta:
+                continue
+            r = abs(other.a - other.center)
+            if (
+                min(abs(abs(delta) - radius - r), abs(abs(delta) - abs(radius - r)))
+                > _CONTACT_BAND_MM
+            ):
+                continue
+            direction = delta / abs(delta)
+        for sign in (-1, 1):
+            point = edge.center + sign * radius * direction
+            if fraction(edge, point) is not None:
+                yield point
+
+
+def penetration_witness(a, b):
+    """Find evidence contradicting an empty intersection. Absence proves nothing.
+
+    OCCT may merge nearly coincident edges in a Boolean even when the face
+    classifier resolves a boundary point strictly inside the other section.
+    Probe both ways so a short contact need not span the longer edge's midpoint.
+    """
+    first, second = outer_bounds(a), outer_bounds(b)
+    for i in (0, 2):
+        if first[i + 1] < second[i] or second[i + 1] < first[i]:
+            return None
+    left, right = boundary(a), boundary(b)
+    for edges, opposite, other, bounds in ((left, right, b, second), (right, left, a, first)):
+        z0, z1, r0, r1 = bounds
+        for edge in edges:
+            for p in dict.fromkeys(_contact_points(edge, opposite)):
+                if (
+                    z0 <= p.real <= z1
+                    and r0 <= p.imag <= r1
+                    and _near_support(p, opposite)
+                    and location(other, p) == "inside"
+                    and edge_distance(other, p) > EPS
+                ):
+                    return p
+    return None
+
+
 def empty_section() -> Shape:
     """A fresh valid empty compound for a known unchanged section."""
     section = TopoDS_Compound()

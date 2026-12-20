@@ -75,7 +75,16 @@ def tool_rows(t, units):
 
     kind = t.kind.value.replace("id_", "ID ").replace("_", " ")
     suffix = "" if t.name.casefold() == kind.casefold() else f"    {kind}"
-    yield f"T{t.number}   {t.name}{suffix}    Q{t.q}"
+    bar = t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE)
+    if t.kind == Kind.DRILL:
+        model = "point and flute envelope"
+    elif t.kind == Kind.TAP:
+        model = "nominal tap envelope"
+    elif bar:
+        model = "insert and simplified bar"
+    else:
+        model = "insert only"
+    yield f"T{t.number}   {t.name}{suffix}    Q{t.q}    Model · {model}"
     if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
         yield f"    R{d(t.nose)}   Cutting arcs   " + arc_names(t.cutting_arcs)
     elif t.kind in (Kind.TURN, Kind.BORE):
@@ -95,7 +104,7 @@ def tool_rows(t, units):
             "unset" if t.first_cut_min is None else f"Ø{d(t.first_cut_min)} to {d(t.first_cut_max)}"
         )
         yield f"    First cut at blade center   {interval}   Verify shank curvature separately."
-    if t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE):
+    if bar:
         yield f"    Bar Ø{d(t.bar_diameter)}   Length {d(t.length)}   Projection {d(t.projection)}"
 
 
@@ -210,6 +219,7 @@ def _setup(r, evidence, demands, stock_changes):
         f"Turning CAM {__version__}   Source SHA-256   {source_id()}",
         f"Project SHA-256   {revision}",
         blank_description(s, u),
+        "Check full holders, jaws and fixtures separately. See each tool’s modeled section below.",
         "",
     ]
     if j.target != "offline" or j.limits:

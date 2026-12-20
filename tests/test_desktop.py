@@ -1683,6 +1683,8 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     assert "Stale view" not in dest.read_text(encoding="utf8")
     main([str(project), str(dest), "--check", "--catalog", str(snapshot)])
     full = dest.read_text(encoding="utf8")
+    for note in ("Check full holders, jaws and fixtures separately", "Model · insert only"):
+        assert note in w.sheet.toPlainText() and note in full
     sheet = tmp_path / "setup.txt"
 
     def save_setup(_parent, _title, _path, filters):
@@ -2270,6 +2272,8 @@ def test_rejected_park_retains_inspection_only(desktop):
     choice = w.inspection.choice
     assert choice.count() == 4 and "park" in choice.currentText()
     assert "full tool diameter" in w.inspection.info.text()
+    assert "axial tool at segment start" in w.inspection.info.text()
+    assert "Check full holders" in w.inspection.info.text()
     from turning.desktop.scene import xy
 
     anchor = xy(w.inspection.failure.curve.a)
@@ -3901,4 +3905,31 @@ def test_recover_rejected_cut(desktop, monkeypatch):
         assert w.job is job and panel.failure
     panel.reset()
     assert panel.edit_path.isHidden() and panel.edit_tool.isHidden()
+    w.close()
+
+
+def test_inspect_stock_contact_uses_diameter_and_project_units(desktop):
+    from turning import kernel as k
+    from turning.domain import Units
+    from turning.examples import bushing
+    from turning.stock import Diagnostic
+    from turning.tooling import mount
+
+    app, _ = desktop
+    job = bushing()
+    tool = next(mount(t) for t in job.tools if t.bar_diameter)
+    failure = Diagnostic(
+        "Unresolved stock penetration near tangency",
+        mount=tool,
+        curve=k.Curve(2 + 2j, -12 + 2j),
+        stock=k.box(-10, 5, 0, 10),
+        contact_point=-2.54 - 5.08j,
+    )
+    w = app.Window(job)
+    for units, location in [(Units.MM, "XØ-10.16 Z-2.54 mm"), (Units.IN, "XØ-0.4 Z-0.1 in")]:
+        w.inspection.rejected(replace(job, units=units), failure)
+        text = w.inspection.info.text()
+        assert "simplified bar" in text and "Check full holders" in text
+        assert "Stock contact · " + location in text
+        assert not w.export_action.isEnabled()
     w.close()

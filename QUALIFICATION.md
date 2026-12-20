@@ -46,6 +46,14 @@ The original decoder accepted edited coordinates containing underscores and G83 
 
 On Debian 13 the source checkout passed all 120 tests in `test_cycles`, `test_replay`, `test_review`, `test_tapping`, `test_threads` and `test_transfers`. The regressions include an edited journal, a full-width digit, an invalid peck increment and a small valid inherited feed. No interpreter was invoked.
 
+### Near-tangent stock and assembly limits
+
+Debian 13 wheel `4257b073ad2467c51434baaa915521f9954e98134de180d88e2cb617c3814674`, source `76666bc98bcd8fc3a1ac9521cf54b054fbee444203d1742bc3ade8d854339e34`. With 0.0000002 mm penetration, six parallel travel fixtures returned empty OCCT intersections even though independent classification placed a boundary point inside stock. Four angled approaches exposed the same issue between the sampled endpoints, cardinal extrema and midpoints. The added normal checks cover line/arc and arc/arc tangencies. A contradictory interior point farther than the kernel epsilon from the other boundary rejects the move. The 0.001 mm search band filters candidate supports after an empty Boolean. It does not authorize removal. Finite probes cannot prove absence of all tiny contacts or establish general first ownership.
+
+The installed wheel passed 133 checks in stock, stock entrance, compound stock, button, advisory, cycles, review, tapping and three desktop cases covering verified exports, rejected park and inspection recovery. Two further off-axis and reflected bar cases passed. All 12 near-contact cases in `tests/test_stock.py` distinguish tangent and clear positions from penetration. A further desktop check confirmed negative contact X diameter and Z in both units. The Setup sheet and full review now state the modeled tool section and the omitted holder and workholding checks. Inspect distinguishes an axial tool from an insert and shows simplified bars on rejection. Recheck old reports with their matching build. A source change during the first checkout run correctly invalidated regeneration. The fixed wheel passed the same comparison.
+
+Filtering remote supports reduced one instrumented 206-move bushing run from 2.51 to 0.93 process CPU seconds inside the new guard across 547 calls. Both runs retained the same draft hash. This measurement excludes display performance and is not a timing guarantee.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

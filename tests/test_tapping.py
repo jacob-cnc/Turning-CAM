@@ -60,7 +60,9 @@ def test_tapping_cycle(left, units):
     evidence = replay(r, listing)
     assert evidence.tap_cycles == 1 and evidence.sync_segments == 0
     assert evidence.difference_mm2 is None and "overtravel" in evidence.limitation
-    assert "nominal full form" in setup(r, evidence)
+    sheet = setup(r, evidence)
+    assert "nominal full form" in sheet
+    assert "Model · nominal tap envelope" in sheet
     approach = next(x for x in chuck_approaches(r) if x.tool == 4)
     assert approach.z == pytest.approx(-18) and approach.near
     expected = r.stock.history[-3].after

@@ -142,6 +142,8 @@ def test_realized_setup_order_and_dimensions():
         "T3",
     ]
     assert "No planned strokes   T12" in rows
+    for model in ("insert only", "insert and simplified bar", "point and flute envelope"):
+        assert any(row.endswith("Model · " + model) for row in rows)
     assert "3. Pilot   ·   drill   ·   T4   ·   1 stroke" in rows
     assert "11. Kerf   ·   part   ·   T3   ·   1 stroke" in rows
     assert any("Bar Ø8   Length 40   Projection 1" in row for row in rows)

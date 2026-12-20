@@ -14,7 +14,7 @@ Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtua
 
 Select a tool, profile or toolpath in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current toolpath and then the draft stroke being checked.
 
-In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
+In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. The tool list identifies the modeled section for each tool. Check the complete holder, jaws and other fixtures separately, even when an axial chuck distance is shown. Verify drawing dimensions, setup and machine behavior separately.
 
 Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
 

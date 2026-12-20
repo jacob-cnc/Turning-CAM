@@ -14,7 +14,9 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - [PR #2](https://github.com/jacob-cnc/Turning-CAM/pull/2) covers this branch. Reference update `669816a` retains the existing numeric gates. Three editor byte changes reproduced and resolved in `desktop/code_edit.py`. The isolated editor wheel passed 14 [focused tests](QUALIFICATION.md#editor-file-identity-on-debian).
 - Editor commit `c9983c0`. The second 60-case comparison passed. [Debian rehearsal](QUALIFICATION.md#debian-rehearsal) records the fixed ZIP metadata, identical builds, corruption rejection and four X11 checks. The installed preview and previous release were untouched.
 - Packaging commit `3e2b6e9`. [Fixed-point listing verification](QUALIFICATION.md#fixed-point-listing-verification) covers two reproduced decoder failures and 120 passing tests. Output is unchanged.
-- In progress: callback stock replay and small stock contact investigation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- [Post CI](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50605233950) passed on `dcb8cc0`. [Contact evidence](QUALIFICATION.md#near-tangent-stock-and-assembly-limits) covers 133 installed checks plus two opposite-wall tests and one Inspect check. Contradictions after empty stock intersections now stop planning. E10 warnings appear in Setup and Inspect. No change to controller behavior.
+- Keep development at 0.1.0a1. Recommend 0.1.0rc1 for the private candidate once offline gates pass. No public release or preview replacement.
+- In progress: archived stock batches and a related empty difference at the stage boundary (0.0000002 mm). Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 

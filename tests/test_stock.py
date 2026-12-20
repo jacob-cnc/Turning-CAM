@@ -234,3 +234,86 @@ def test_bar_alone_can_hit_opposite_wall_in_air():
     tool = replace(disk, holder=Body((0.2 - 8j,), 0.2))
     with pytest.raises(Rejected, match="Bar"):
         StockState(material).apply([Command(k.Curve(2 + 2j, -3 + 2j), tool, None)])
+
+
+@pytest.mark.parametrize("angle", [0, 0.47, -0.83])
+@pytest.mark.parametrize("side", [-1, 1])
+def test_nearly_coincident_travel_cannot_hide_stock(angle, side):
+    from cmath import exp
+
+    rotation = exp(angle * 1j)
+    origin = 23j - 16
+
+    def point(z, r):
+        return origin + rotation * complex(z, side * r)
+
+    material = k.polygon(point(-10, -4), point(0, -4), point(0, 0), point(-10, 0))
+    state = StockState(material)
+
+    def travel(depth):
+        height = disk.insert.radius - depth
+        path = k.Curve(point(2, height), point(-12, height))
+        return state.apply([Command(path, disk, None)])
+
+    for depth in (0, -2 * k.EPS):
+        assert travel(depth).shape is material
+    for depth in (2 * k.EPS, 1e-5):
+        with pytest.raises(Rejected) as caught:
+            travel(depth)
+        assert caught.value.diagnostic.stock is material
+        assert caught.value.diagnostic.curve is not None
+        if caught.value.witness is None:
+            assert caught.value.diagnostic.contact_point is not None
+    assert not state.history
+
+
+@pytest.mark.parametrize("direction", [0.328, -1.135])
+@pytest.mark.parametrize("round_stock", [False, True])
+def test_contact_at_interior_of_rotated_arc(direction, round_stock):
+    from cmath import exp
+
+    normal = exp(direction * 1j)
+    base = 20j
+    surface = base + normal * 5
+    if round_stock:
+        material = k.disk(base, 5)
+    else:
+        span = 3j * normal
+        material = k.polygon(base - span, surface - span, surface + 2 * span, base + 2 * span)
+
+    def approach(depth):
+        tip = surface + normal * (disk.insert.radius - depth)
+        move = Command(k.Curve(tip + normal * (2 + 0.7j), tip), disk, None)
+        return StockState(material).apply([move])
+
+    assert approach(0).shape is material
+    assert approach(-2 * k.EPS).shape is material
+    with pytest.raises(Rejected):
+        approach(2 * k.EPS)
+
+
+@pytest.mark.parametrize("axial", [False, True])
+def test_near_tangent_travel_against_opposite_bore_wall(axial):
+    from turning.center import CenterMount, Drill
+
+    state = StockState(k.box(-10, 5, 0, 10))
+
+    def travel(depth):
+        if axial:
+            tool = CenterMount(Drill(1, 118, 20))
+            height = -4 - depth
+        else:
+            tool = replace(disk, holder=Body((-6.8j,), 0.2))
+            height = 2 - depth
+        path = k.Curve(2 + height * 1j, -12 + height * 1j)
+        return state.apply([Command(path, tool, None, "park")])
+
+    for depth in (0, -2 * k.EPS):
+        assert travel(depth).shape is state.shape
+    with pytest.raises(Rejected) as caught:
+        travel(2 * k.EPS)
+    error = caught.value
+    if error.witness is None:
+        point = error.diagnostic.contact_point
+        assert point is not None
+        assert point.imag == pytest.approx(-5, abs=3 * k.EPS)
