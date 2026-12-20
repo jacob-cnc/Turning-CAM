@@ -127,3 +127,32 @@ def test_saved_input_audit_is_still_distinct_from_templates(tmp_path):
     assert actual["fixture_IN"]["input_sha256"] == sha256(raw).hexdigest()
     assert actual["fixture_IN"]["moves"] == actual["fixture_MM"]["moves"]
     assert actual["fixture_IN"]["draft_sha256"] != actual["fixture_MM"]["draft_sha256"]
+
+
+def test_saved_evidence_identifies_checked_out_files():
+    """File evidence covers actual bytes, including the repository LF convention."""
+    rows = reference(ARCHIVE.with_name("stock-boundaries.json").read_bytes())
+    expected = {
+        f"{name}_{unit}": sha256(raw).hexdigest()
+        for name, raw in inputs(ARCHIVE.parents[1], False)
+        for unit in ("MM", "IN")
+    }
+    assert expected == {key: r["input_sha256"] for key, r in rows.items()}
+
+
+@pytest.mark.parametrize("name", ["Journal", "Twin start"])
+def test_current_post_matches_reference_for_posted_and_simulated_jobs(name):
+    from dataclasses import replace
+
+    from turning.domain import Units
+    from turning.planner import generate
+    from turning.post import draft
+
+    job = examples.template_choices()[name]()
+    rows = reference(ARCHIVE.read_bytes())
+    for unit in Units:
+        listing = draft(generate(replace(job, units=unit)))
+        assert listing.review_only == (name == "Twin start")
+        assert (
+            sha256(listing.text.encode()).hexdigest() == rows[f"{name}_{unit.name}"]["draft_sha256"]
+        )

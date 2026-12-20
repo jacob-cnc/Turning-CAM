@@ -10,6 +10,14 @@ Native Debian 13 amd64, Python 3.13.5, cadquery-ocp-novtk and proxy 8.0.1.1.0, Q
 
 Using that installed wheel, 73 tests passed across transfers, roughing, static import and short callback archive replay. A further 46 passed across offsets, accuracy, geometry, compound stock, counted contour consent and the legacy correction editor. Six new mirrored two-hole checks compare staged and direct uniform growth at 0.9999, 1 and 1.0001 mm. They check area, hole count, point classification and two-way boundary agreement before and after clipping at a fixed limit. This evidence does not support expanding a fixed zone limit or automatically reassigning an authored zone. The transfer checks require no implicit M0 and verify the ordered T1, T2, T3 sequence in both units. No controller response was tested.
 
+### Reference reconciliation
+
+The old references at `eacf04b` preceded the approved post change. Before updating each digest, restore only the old review heading and opening M2 in memory and strip the generated `; SIM ` prefix from simulation lines. All 60 template and 32 saved-example listings reproduced the previous hashes exactly. Ordinary listings had the current unit header, setup reminder and single terminal M2 after M5. Eight rows in each set were comments only. No legacy text was written as an executable program.
+
+Ten of the 16 saved JSON files had historical CRLF digests in both unit rows. Converting the repository LF bytes to CRLF in memory reproduced every one of those 20 old input hashes. The refreshed reference uses the actual LF checkout under `.gitattributes`. No examples changed. Keep exact input identity and all numeric gates intact. The 32 saved rows retained 2,098 movements, 686 stock checkpoints and their limitations.
+
+Run `python -I -m pytest -q tests/test_audit.py` against the installed wheel. Eight checks passed including saved input bytes and generated ordinary and simulated references in both units. For the full comparison use [installed offline comparison](BUILD.md#installed-offline-comparison). To reproduce saved records use `python -I research/boundaries.py` and compare via `turning.audit.differences` with `evidence/stock-boundaries.json`. Never accept a replacement baseline based solely on the output under test.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

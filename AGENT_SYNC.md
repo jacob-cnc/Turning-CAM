@@ -10,7 +10,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Windows reviewers can compare this branch to the base. Coordinate overlapping CAM edits through the branch PR. The independent controller session owns its code. Keep communication at the file and process boundary.
 - Preserve the installed preview and rollback. No live machine tests. Keep existing post behavior while reviewing M6 and controller-owned pre-change acknowledgement. No automatic M0 decision has been implemented.
 - [Gate review](OFFLINE_RC.md) maps all exits. [Qualification](QUALIFICATION.md#linux-rc-audit) records the separate Linux wheel, 73 + 46 passing checks and the stale 60-case listing reference. Owner confirmed [controller-managed acknowledgement](CONTROLLER_INTERFACE.md). Q1 now reflects the approved counted cleanup rule. No change to motion or post behavior.
-- Next verify reference changes against the prior listing bytes, check saved-file line endings and replay archived callbacks. Reviewers should keep acceptance and machine qualification open.
+- Audit commit `d42fab0`. [Reference reconciliation](QUALIFICATION.md#reference-reconciliation) recovered every previous digest in memory for 60 templates and 32 saved cases. Ten saved projects had CRLF-based historical input records. Eight audit tests passed. No post, project or tolerance changes.
+- In progress: independent installed comparison, callback stock replay and editor round trips. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 
