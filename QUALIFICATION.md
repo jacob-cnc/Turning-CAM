@@ -19,6 +19,8 @@ The change removes self-subtraction only after a checked movement leaves the ide
 
 The revised Windows wheel matched all 60 stored template identities and replay counts. Across 4,638 moves and 1,552 checkpoints the maximum path bound was below 7.05e-11 mm and the maximum stock bound on diameter below 1.39e-7 mm. These are internal comparison bounds.
 
+Windows wheel `8244afd71549ec2a65ca2add0159a8aebae63ad0c3e0d7ad6d7f85567fcd7b71` also repeated all 192 archived interpreter fixtures through `tests/native_stock.py` in 502.80 seconds. The installed desktop copy matched the wheel and repeated the 206-move manual changes case. The archive covers synthetic inputs and confers no machine qualification.
+
 ## Saved project evidence
 
 [Hosted checks for 7b26fa9](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50575578629) passed on Debian 12, Debian 13 and the headless job, including the extended template comparison on Debian 13.
