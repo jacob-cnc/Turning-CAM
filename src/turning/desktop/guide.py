@@ -463,7 +463,11 @@ envelope before resuming. Never treat the listing as machine code.</p>
 <p><b>Detach a journal.</b> Generate the journal and right-click Face and turn → Detach to Quick
 Moves. Open the two fixed groups to inspect the different feed settings. Centers are absolute.
 G1 air, G2 air and G3 air must clear stock at feed. Ordinary feeds may cut within the selected
-zones. The moves stay fixed when geometry changes. Undo restores the generated toolpath.
+zones. The moves stay fixed when geometry changes. Check each group under Inspect after a
+profile or tool edit. Green shows modeled removal by this group. The dashed outline shows
+where cutting is allowed. The group may leave material there. Setup lists the cutting rows
+in the Quick Moves table, counting Start as row 1. Station and park travel do not count.
+Undo restores the generated toolpath.
 Drilling cycles become individual moves. Reaming, threads and parting retain their required
 checks and cannot be detached.</p>
 

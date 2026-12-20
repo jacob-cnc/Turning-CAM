@@ -203,6 +203,10 @@ Generate the journal, right-click **Face and turn** and choose **Detach to Quick
 
 Detaching freezes the coordinates. Edits to a tool or profile will no longer reshape these passes. Cutting feeds can remove material within the selected zones. The original roughing allowance, cleanup, finish plan and canned cycle no longer govern them. Generate again to check the revised path and inspect the result. Undo restores the original toolpath.
 
+After **Generate**, open **Inspect** and select the fixed group. Green shows the section removed by that group alone. The dashed outline shows the area in which its cutting feeds are allowed to remove stock. Material can remain inside it. Use **Focus area** to check a narrow cut. **Setup** lists all cutting rows, counting Start as row 1 in each group. Automatic station travel and chip pauses do not add rows. The area is a two-dimensional section in physical radius and Z, measured against the incoming stock model. Any declared stock after a custom block still needs operator verification.
+
+![Journal roughing group with removed stock in green and a dashed cutting boundary](examples/quick-removal.png)
+
 To practice on a pre-bored blank, choose **Bushing section**. Its Ø10 mm pilot is already present. Choose **Stepped bushing** to start solid and drill the pilot as part of the job.
 
 ### Fit an insert to a turning or boring tool

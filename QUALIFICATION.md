@@ -2,7 +2,19 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Quick Move removal in Inspect and Setup
+
+Windows Python 3.13.18 installed source `d8307eb0` used the per-move stock records for the fixed group. Green shows removal, and a dashed boundary shows cutting permission when a cutting feed exists. A pure rapid or required air feed has no cutting permission. No completion target is inferred. Row 1 is Start and each group restarts its numbering. Setup includes all cutting rows even when Inspect shortens a long list.
+
+Run `python -I research/detach.py` on the installed wheel. The current 15 jobs converted 28 eligible toolpaths and contained 1,059 decoded movements. The 45 fixed groups contained 401 cutting rows. Every row matched a cutting feed and its removed section lay inside permission. The largest absolute difference between the sum of removed sections and the decrease in group stock area was below 1.72e-12 mm². All original versus converted final stock area differences were zero at kernel resolution. Maximum path deviation was below 8.76e-13 mm.
+
+A separate pecked journal test used automatic station travel, park and a handwritten call with retained incoming stock. The reported roughing rows were 4–7, 12–19, 23–30 and 38. Finishing rows were 4–8. Only the modeled moves were measured. No behavior of the handwritten call was assumed verified.
+
+A follow-up changed the journal diameter after detaching both groups. The authored moves remained fixed and the first group was rejected outside the edited machining area.
+
 ## Review scope after a profile edit
+
+[Hosted checks for 7c001e7](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50577862851) passed on Debian 12, Debian 13 and the headless job.
 
 Windows Python 3.13.18 installed source `8826bf8e` passed 152 desktop, geometry, prefix and remaining-stock tests. At 900 × 620 and 720 × 520 the journal comparison showed the original selection beside the edited one. The test clicks the maps, checks Fit both and verifies that the original remains unchanged. A changed edge on a verified region opens Finish extent directly for whole and explicitly selected zones. The dialog names the affected toolpath and uses the original edge caption.
 

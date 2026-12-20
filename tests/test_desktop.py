@@ -3692,3 +3692,62 @@ def test_compare_scopes_preserves_verified_zone(desktop, monkeypatch, whole):
     assert result.operations == (replace(op, finish_edges=("D",)),)
     assert w.job == job
     w.close()
+
+
+def test_inspect_quick_cut_and_clear_travel(desktop):
+    from turning.desktop.inspection import Inspection
+    from turning.domain import Family, Motion, Point
+    from turning.report import _review
+
+    app, _ = desktop
+    j = app.journal()
+    start, travel, feed = Motion(Point(2, 5)), Motion(Point(2, 4), True), Motion(Point(0, 4))
+    op = replace(j.operations[0], family=Family.QUICK, rough=None, moves=(start, travel, feed))
+    result = generate(replace(j, operations=(op,)))
+    review = _review(result)
+    inspection = Inspection()
+    inspection.snapshots(result, op, dict(review.stock_changes))
+    assert "1 of 1 feed moves cut stock" in inspection.info.text()
+    assert "cutting rows · 3" in inspection.info.text() and "cutting rows · 3" in review.sheet
+    assert "Green" in inspection.info.text() and "Dashed" in inspection.info.text()
+    assert inspection.detail is not None and inspection.zoom.isEnabled()
+    assert not result.residuals and inspection.section.isHidden()
+    inspection.focus_area()
+    assert not inspection.view.auto
+    for return_move in (travel, replace(travel, rapid=False, air_only=True)):
+        clear = replace(op, moves=(start, return_move))
+        result = generate(replace(j, operations=(clear,)))
+        inspection.snapshots(result, clear)
+        assert "No stock removed" in inspection.info.text()
+        assert "Green" not in inspection.info.text() and "Dashed" not in inspection.info.text()
+        assert not inspection.zoom.isEnabled() and inspection.detail is None
+    inspection.reset()
+    assert not inspection.changes
+    inspection.close()
+
+
+def test_revised_profile_rechecks_fixed_moves(desktop):
+    from turning.desktop.edit import change_profile
+    from turning.manual import detach
+    from turning.stock import Rejected
+
+    app, _ = desktop
+    source = app.journal()
+    fixed = detach(source, generate(source), 0)
+    w = app.Window(fixed)
+    p = fixed.profiles[0]
+    larger = replace(
+        p,
+        vertices=tuple(
+            replace(v, point=replace(v.point, r=v.point.r + 0.3)) if v.id in ("C", "J", "D") else v
+            for v in p.vertices
+        ),
+    )
+    edited = change_profile(w, fixed, p, larger)
+    assert edited.operations == fixed.operations
+    with pytest.raises(Rejected, match="Outside stage permission") as rejected:
+        generate(edited)
+    assert rejected.value.diagnostic.operation == fixed.operations[0].id
+    assert rejected.value.diagnostic.witness is not None
+    assert w.job == fixed
+    w.close()

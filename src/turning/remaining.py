@@ -145,13 +145,72 @@ def sections(job, op, residual):
 
 
 @dataclass(frozen=True)
+class QuickView:
+    """Removal for one group of fixed moves, with editor row 1 reserved for Start."""
+
+    feeds: int
+    cuts: tuple[tuple[int, k.Shape], ...]
+    zone: k.Shape | None
+
+    def message(self, u, setup):
+        if not self.cuts:
+            return "No stock removed by these Quick Moves."
+        area = sum(k.area(shape) for _, shape in self.cuts) / u.mm(1) ** 2
+        rows = []
+        start = end = self.cuts[0][0]
+        for row, _ in self.cuts[1:]:
+            if row != end + 1:
+                rows.append(str(start) if start == end else f"{start}–{end}")
+                start = row
+            end = row
+        rows.append(str(start) if start == end else f"{start}–{end}")
+        if not setup and len(rows) > 8:
+            rows = [*rows[:8], "… (all rows in Setup)"]
+        return (
+            f"Modeled removal {area:.8g} {u.value}² · {len(self.cuts)} of {self.feeds} feed moves cut stock.\n"
+            f"Quick Moves cutting rows · {', '.join(rows)}"
+        )
+
+
+def quick_view(result, op, start, stop):
+    records = (
+        result.stock.history[i]
+        for stroke in result.strokes[start:stop]
+        if not stroke.transfer
+        for i in range(stroke.first, stroke.stop)
+    )
+    cuts = []
+    zone = None
+    feeds = 0
+    for row, (move, record) in enumerate(zip(op.moves[1:], records, strict=True), 2):
+        if not move.rapid:
+            feeds += 1
+        if record.command.allowed is not None:
+            zone = record.command.allowed
+        if k.faces(record.removed):
+            cuts.append((row, record.removed))
+    return QuickView(feeds, tuple(cuts), zone)
+
+
+@dataclass(frozen=True)
 class ChangeView:
     spans: tuple[tuple[str, tuple[k.Curve, ...]], ...] = ()
     counts: tuple[int, int] | tuple[()] = ()
     unavailable: bool = False
+    quick: QuickView | None = None
 
     def message(self, u, *, setup=False):
         notes = []
+        if self.quick:
+            notes.append(self.quick.message(u, setup))
+            if not setup:
+                legend = []
+                if self.quick.cuts:
+                    legend.append("Green · Removed by this group")
+                if self.quick.zone is not None:
+                    legend.append("Dashed · Permitted cutting area")
+                if legend:
+                    notes.append("     ".join(legend))
         if self.counts:
             a, b = self.counts
             notes.append(f"Stock sections changed from {a} to {b}. Check the remaining wall.")
@@ -194,6 +253,7 @@ def changes(result):
         after = result.stock.history[result.strokes[stop - 1].stop - 1].after
         counts = len(k.faces(before)), len(k.faces(after))
         counts = counts if counts[0] != counts[1] else ()
+        quick = quick_view(result, op, start, stop) if op.family == Family.QUICK else None
         lost = []
         try:
             for name, spans in tracked:
@@ -211,8 +271,8 @@ def changes(result):
                 if spans:
                     tracked.append((f"{n} {op.name}", spans))
         except (ValueError, RuntimeError):
-            views[op.id] = ChangeView(tuple(lost), counts, True)
+            views[op.id] = ChangeView(tuple(lost), counts, True, quick)
             continue
-        if lost or counts:
-            views[op.id] = ChangeView(tuple(lost), counts)
+        if lost or counts or quick:
+            views[op.id] = ChangeView(tuple(lost), counts, quick=quick)
     return views

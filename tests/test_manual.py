@@ -311,3 +311,58 @@ def test_active_comment_requires_recovery(text):
     )
     with pytest.raises(Rejected, match="Restore stock"):
         generate(replace(job, operations=(raw, op)))
+
+
+def test_fixed_group_removal_after_pecks_transfers_and_recovery():
+    from turning import kernel as k
+    from turning.domain import Operation
+    from turning.manual import detach
+    from turning.remaining import changes
+    from turning.report import setup
+
+    job = journal()
+    job = replace(
+        job,
+        change_position=Point(8, 11),
+        park=Point(12, 14),
+        operations=(replace(job.operations[0], rough_peck=2),),
+    )
+    original = generate(job)
+    fixed = detach(job, original, 0)
+    rough, finish = fixed.operations
+    routine = Operation(
+        "Check",
+        "journal",
+        None,
+        None,
+        family=Family.BLOCK,
+        block=Block(
+            "o<deburr> call",
+            job.units,
+            finish.moves[0].end,
+            modes_confirmed=True,
+            keep_incoming=True,
+        ),
+    )
+    result = generate(replace(fixed, operations=(rough, routine, finish)))
+    assert [s.transfer for s in result.strokes if s.transfer] == ["change in", "park"]
+    views = changes(result)
+    assert routine.id not in views
+    total = 0
+    sheet = setup(result)
+    for op, n in [(rough, 21), (finish, 5)]:
+        v = views[op.id].quick
+        assert len(v.cuts) == n
+        assert v.feeds == sum(not m.rapid for m in op.moves[1:])
+        assert v.message(job.units, True).splitlines()[-1] in sheet
+        for row, shape in v.cuts:
+            move = op.moves[row - 1]
+            assert not move.rapid and not move.air_only
+            assert not k.faces(k.subtract(shape, v.zone))
+            total += k.area(shape)
+    assert "4–7, 12–19, 23–30, 38" in sheet and "4–8" in sheet
+    assert total == pytest.approx(
+        k.area(original.stock.history[0].before) - k.area(result.stock.shape)
+    )
+    assert "0.03041748 in²" in sheet
+    assert "19.62" in views[rough.id].quick.message(Units.MM, False)

@@ -7,9 +7,10 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBox
 from .. import kernel as k
 from ..center import axial_depths
 from ..domain import Family
+from ..remaining import changes as stock_changes
 from ..remaining import extent_text, sections
 from ..stock import side_contact
-from .scene import Preview, path, xy
+from .scene import Preview, path, section, xy
 
 
 class Inspection(QWidget):
@@ -158,7 +159,7 @@ class Inspection(QWidget):
                     )
                 )
             else:
-                self.info.setText("Stock after Quick Moves. No target residual is inferred.")
+                self.info.setText("Quick Moves · Modeled stock at the end of this group")
             self.overlay(None, "#ffd36b", "#e89a36")
             return
         area = k.area(residual) / u.mm(1) ** 2
@@ -194,7 +195,7 @@ class Inspection(QWidget):
 
     def snapshots(self, result, selected, changes=None):
         self.reset()
-        self.changes = changes or {}
+        self.changes = stock_changes(result) if changes is None else changes
         self.axial = axial_depths(result)
         residuals = dict(result.residuals)
         self.add_records(
@@ -242,12 +243,24 @@ class Inspection(QWidget):
             if not lost.isEmpty():
                 self.view.draw(lost, "#ff79bd", 2, z=8)
         rect = None
+        if change and change.quick:
+            removed = QPainterPath()
+            for _, part in change.quick.cuts:
+                removed.addPath(section(part))
+            if not removed.isEmpty():
+                self.view.draw(removed, "#71e6ab", 1, "#286b55", 4)
+                rect = removed.boundingRect()
+            if change.quick.zone is not None:
+                zone = section(change.quick.zone)
+                self.view.draw(zone, "#bde4ff", 1.5, z=5, boundary=True)
+                if rect is None:
+                    rect = zone.boundingRect()
         if shape is not None and k.faces(shape):
             item = self.view.solid(shape, color, fill, 6)
             # Pen bounds in model units would swamp a narrow witness.
             rect = item.path().boundingRect()
         elif not lost.isEmpty():
-            rect = lost.boundingRect()
+            rect = lost.boundingRect() if rect is None else rect.united(lost.boundingRect())
         if rect is not None:
             pad = max(rect.width(), rect.height(), 0.01) * 0.25
             self.detail = rect.adjusted(-pad, -pad, pad, pad)
