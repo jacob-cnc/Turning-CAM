@@ -444,6 +444,8 @@ On pushes that already trigger Offline gates, the marker `[template audit]` in t
 
 ## Saved project evidence
 
+The additive `review_only` boolean on `turning-offline-review-1` records whether the regenerated listing contains only review comments. The older `setup_only` flag describes the report format. Either format can describe simulated work. Treat a missing flag in historical evidence as unknown. A matching file conveys no execution permission. In `research/saved_reviews.py` the harness supplies a synthetic comments-only companion for these cases and checks the flag.
+
 For a project already generated with an imported INI, run the following from the installation that made the report. Supply a new record filename and the original self-contained INI copy. Keep records local because they include rates, tool numbers and file digests.
 
 ```text
@@ -500,6 +502,8 @@ Run the following in a checkout with a desktop wheel installed. The default uses
 python -I research/regeneration.py --samples 20
 ```
 
+On Linux add `--memory` to record the process resident set and high water mark in KiB from procfs after the initial run and each pair of edits. Both windows share the process. The first pair also initializes the second window. Later fixtures inherit the same process and its high water mark. Compare trends under similar load, including after warmup. A short series cannot determine leak freedom.
+
 The offscreen Qt run changes the last toolpath's finish rpm. It alternates which window goes first for each edit. One starts without a planning prefix, the other retains the preceding revision. Both do a full draft verification and stock replay. Timings start after the edit and cover Generate through a synchronous preview grab. They exclude startup, edit interaction, comparison and disk export. Publication time covers the desktop result handler. The longest gap includes the endpoints of each Generate interval and intervening 16 ms Qt timer ticks. This measures event loop responsiveness, including scheduling delays. It is not a prediction of machine timing.
 
 The comparison checks reused counts, exact stroke ranges, stroke data, displayed listing, replay evidence and setup text. It compares before, after and removed stock boundaries at every movement. A changed path, air classification, unmatched boundary or ignored rpm edit fails the run. The reported maximum boundary distance is in physical radius and Z.
@@ -513,11 +517,19 @@ Build on a connected Debian 13 amd64 development host with Python 3.13 in a clea
 
 ```sh
 /usr/bin/python3 -m venv .venv-package
-.venv-package/bin/python -m pip wheel -w dist/trixie '.[desktop]'
+export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+.venv-package/bin/python -m pip install setuptools==84.2.1
+.venv-package/bin/python -m pip wheel --no-build-isolation -w dist/trixie '.[desktop]'
 .venv-package/bin/python -I deploy/bundle.py dist/trixie dist/Turning-CAM-Debian13.zip
 ```
 
+For a repeat build use two clean copies of the same commit, the same commit epoch, Python 3.13.5 and pip 25.1.1. Compare ZIP bytes with `cmp`. The packager normalizes ZIP timestamps and file modes. See [Debian rehearsal](QUALIFICATION.md#debian-rehearsal) for the tested inputs.
+
+From an X11 session run `python3 -I research/rehearse_kit.py dist/Turning-CAM-Debian13.zip` on a trusted local build with its checksum alongside. This runs the installer in a temporary home, tests failed installation and rollback and removes both releases on exit. It executes kit code with your permissions. A checksum supplied alongside an unknown kit cannot establish trust.
+
 The packager checks the four dependency wheel hashes and includes the unchanged wheels, installer, instructions and hash manifest. Review the hashes when updating dependencies. Distribute the archive checksum separately. On the target, follow [the kit instructions](deploy/debian13/README.md). The install step uses no package index and does not install apt dependencies.
+
+Run `python3 -I research/kit_inventory.py dist/Turning-CAM-Debian13.zip` to record a trusted kit for rights and dependency review. Save the JSON with the build evidence. The script compares the supplied ZIP digest, manifest, wheel hashes and wheel set. It reads package metadata and scans each wheel member for ELF magic without importing it. Allow temporary disk space for the largest wheel. Check the four upstream hashes independently against `deploy/bundle.py`. Review the actual terms, bundled native dependencies, source lineage, notices and system prerequisites separately before distribution.
 
 For compatibility checks, launch from an ordinary desktop terminal with foreign overrides. This must select the kit's own Qt plugins and print a successful journal review with xcb. Check the recorded Qt version, plugin path, Python prefix and source ID. See [Qt plugin deployment](https://doc.qt.io/qt-6/deployment-plugins.html) and [Python virtual environments](https://docs.python.org/3.13/library/venv.html).
 

@@ -37,7 +37,14 @@ def test_manual_swaps(u):
     sheet = setup(result)
     assert "Change T1 → T2" in sheet and "override" in sheet and "Final park" in sheet
     listing = draft(result)
-    assert listing.text.count(" M6") == 3
+    # A separate M0 would duplicate the controller's manual-change acknowledgement.
+    lines = listing.text.splitlines()
+    assert not any(word in ("M0", "M00") for line in lines for word in line.split())
+    changes = [i for i, line in enumerate(lines) if line.endswith(" M6")]
+    assert [lines[i] for i in changes] == ["T1 M6", "T2 M6", "T3 M6"]
+    for i in changes:
+        assert lines[i - 2] == "M5" and lines[i - 1].startswith("(TC_TOOL ")
+        assert lines[i + 1] == "G43" and lines[i + 2].startswith("(ASSUME ")
     assert replay(result, listing).difference_mm2 == 0
     records = result.stock.history
     assert len(records) == 33

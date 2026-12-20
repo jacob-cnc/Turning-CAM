@@ -4,7 +4,7 @@ import json
 from math import ceil
 from pathlib import Path
 from statistics import median
-from time import perf_counter
+from time import perf_counter, thread_time
 
 from PySide6.QtCore import QPointF, qVersion
 from PySide6.QtWidgets import QApplication
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 from turning import kernel as k
 from turning.desktop.app import Window
 from turning.desktop.scene import section, xy
+from turning.environment import probe
 from turning.examples import journal, profile_groove, split_relief, stepped, twin_start
 
 
@@ -74,10 +75,13 @@ def sample(app, job, count=240):
         # Supply deterministic sample positions without any automatic intervening ticks.
         w.timer.start(600_000)
         costs = []
+        gui_times = []
         for i in range(1, count + 1):
             start = perf_counter()
+            cpu = thread_time()
             w.slider.setValue(i * 100000 // count)
             app.processEvents()
+            gui_times.append(1000 * (thread_time() - cpu))
             costs.append(1000 * (perf_counter() - start))
             if not w.timer.isActive() or not w.preview.stock_item.isVisible():
                 raise RuntimeError(w.statusBar().currentMessage())
@@ -91,6 +95,12 @@ def sample(app, job, count=240):
             "p95_ms": sorted(costs)[ceil(0.95 * count) - 1],
             "max_ms": max(costs),
             "over_24_ms": sum(t > 24 for t in costs),
+            "gui_thread_ms": {
+                "median": median(gui_times),
+                "p95": sorted(gui_times)[ceil(0.95 * count) - 1],
+                "max": max(gui_times),
+                "over_24_ms": sum(t > 24 for t in gui_times),
+            },
         }
     finally:
         w.close()
@@ -130,6 +140,7 @@ if __name__ == "__main__":
     print(
         json.dumps(
             {
+                "environment": probe(),
                 "qt": qVersion(),
                 "platform": application.platformName(),
                 "samples": records,

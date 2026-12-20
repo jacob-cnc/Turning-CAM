@@ -39,6 +39,18 @@ def install():
     base.mkdir(parents=True, exist_ok=True)
     menu.parent.mkdir(parents=True, exist_ok=True)
     release = Path(tempfile.mkdtemp(prefix="release-", dir=base))
+    try:
+        pending = prepare(release, entry)
+        pending.replace(current)
+    except (Exception, SystemExit):
+        # Only the new staging tree belongs to this attempt. A failed check
+        # must leave both the active release and any rollback copies intact.
+        shutil.rmtree(release)
+        raise
+    print("Ready. Open Turning-CAM (offline) from Applications or run", current / "launch")
+
+
+def prepare(release, entry):
     print("Installing in", release, flush=True)
     python = release / "bin/python"
     pip = [python, "-I", "-m", "pip", "--isolated", "--disable-pip-version-check"]
@@ -94,8 +106,7 @@ def install():
         print("Previous release:", current.resolve())
     pending = release / "activate"
     pending.symlink_to(release)
-    pending.replace(current)
-    print("Ready. Open Turning-CAM (offline) from Applications or run", current / "launch")
+    return pending
 
 
 if __name__ == "__main__":

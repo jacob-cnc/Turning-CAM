@@ -1,0 +1,286 @@
+{
+  "change_position": null,
+  "changes": [],
+  "chuck_z": null,
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Flanged hub",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.06,
+        "rpm": 700,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "op.Outside",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Outside",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Flange",
+      "rough": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 1
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.06,
+        "rpm": 700,
+        "tool": 2
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "op.Through",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Through",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Through",
+      "rough": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 2
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "park": null,
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "Flange",
+      "name": "Flange",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v0",
+          "point": {
+            "r": 20.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v1",
+          "point": {
+            "r": 14.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v2",
+          "point": {
+            "r": 14.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v3",
+          "point": {
+            "r": 14.0,
+            "z": -22.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v4",
+          "point": {
+            "r": 19.0,
+            "z": -22.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v5",
+          "point": {
+            "r": 19.0,
+            "z": -28.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v6",
+          "point": {
+            "r": 20.0,
+            "z": -28.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Through",
+      "name": "Through",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.0",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.1",
+          "point": {
+            "r": 6.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.2",
+          "point": {
+            "r": 6.0,
+            "z": -37.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.3",
+          "point": {
+            "r": 0.0,
+            "z": -37.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 40.0,
+    "front": 0.6,
+    "pilot_bottom": null,
+    "pilot_diameter": 10.0,
+    "rear": -46.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "button",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 0.0,
+      "name": "Button",
+      "nose": 0.4,
+      "number": 1,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 2,
+      "secondary": 0.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    },
+    {
+      "bar_diameter": 8.0,
+      "cutting_arcs": 15,
+      "ic": 6.35,
+      "included": 55.0,
+      "kind": "bore",
+      "lateral": false,
+      "length": 40.0,
+      "mount": 4.0,
+      "name": "Bore",
+      "nose": 0.4,
+      "number": 2,
+      "primary": 3.0,
+      "projection": 1.0,
+      "q": 3,
+      "secondary": 3.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "mm"
+}

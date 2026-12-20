@@ -298,3 +298,54 @@ def test_opt_in_shorter_cleanup_checks_exit_and_preserves_stock(monkeypatch):
 
     monkeypatch.setattr(profile_links.StockState, "apply", obstruct)
     assert profile_links._trim_cleanup(part, 0.254) is part
+
+
+@pytest.mark.parametrize(
+    "depth,surfaces",
+    [
+        (0.5, (1.3375, 1.0875, 0.8375, 0.5875, 0.35725, 0.127)),
+        (0.75, (1.2125, 0.8375, 0.48225, 0.127)),
+    ],
+)
+def test_journal_corner_removal_fits_independent_normal_band(depth, surfaces):
+    from math import hypot
+
+    from turning.stock import Rejected
+
+    # The journal drawing is the union of a long cylinder and the larger
+    # shoulder behind Z-12.7. Inside the blank the distance to their union
+    # increases monotonically in both Z and radius. Maxima occur on a boundary.
+    def distance(p):
+        shoulder = max(0, p.real + 12.7)
+        land = hypot(max(0, p.real), max(0, p.imag - 3.175))
+        return min(shoulder, land)
+
+    def bound(edge, limit, start=0.0, end=1.0):
+        # Distance to a fixed closed set changes by at most distance traveled.
+        # Enclose the complete interval from its midpoint, including on arcs.
+        middle = (start + end) / 2
+        value = distance(edge.point(middle))
+        assert value <= limit
+        if value + (end - start) * edge.length / 2 <= limit:
+            return
+        assert end - start > 1e-9, "unresolved corner band"
+        bound(edge, limit, start, middle)
+        bound(edge, limit, middle, end)
+
+    job = journal()
+    op = replace(job.operations[0], strategy=Strategy.CONTOUR, doc=depth)
+    result = generate(replace(job, operations=(op,)))
+    cuts = [s for s in result.strokes if s.key.startswith(("turn/correction-", "turn/contour-"))]
+    for stroke, offset in zip(cuts, surfaces, strict=True):
+        records = result.stock.history[stroke.first : stroke.stop]
+        (section,) = k.clip_line(records[-1].after, k.Curve(-5, -5 + 6j))
+        assert section.b.imag == pytest.approx(3.175 + offset, abs=1e-7, rel=0)
+        for record in records:
+            for edge in k.boundary(record.removed):
+                bound(edge, offset + depth)
+
+    # Removing the first correction must expose material outside the band.
+    with pytest.raises(Rejected) as caught:
+        generate(replace(job, operations=(replace(op, cleanup=False),)))
+    points = [edge.point(0.5) for edge in k.boundary(caught.value.witness)]
+    assert max(map(distance, points)) > surfaces[1] + depth

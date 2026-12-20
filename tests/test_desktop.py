@@ -1683,6 +1683,8 @@ def test_export_uses_verified_listing_and_live_advisories(desktop, tmp_path, mon
     assert "Stale view" not in dest.read_text(encoding="utf8")
     main([str(project), str(dest), "--check", "--catalog", str(snapshot)])
     full = dest.read_text(encoding="utf8")
+    for note in ("Check full holders, jaws and fixtures separately", "Model · insert only"):
+        assert note in w.sheet.toPlainText() and note in full
     sheet = tmp_path / "setup.txt"
 
     def save_setup(_parent, _title, _path, filters):
@@ -2117,7 +2119,7 @@ def test_inspect_drill_point_and_flat_depth(desktop):
     panel.close()
 
 
-@pytest.mark.parametrize("action", ["cancel", "undo", "close", "keep"])
+@pytest.mark.parametrize("action", ["cancel", "undo", "close", "keep", "division"])
 def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
     import threading
 
@@ -2161,6 +2163,13 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
             w.revise(replace(w.job, name="Edited"))
             w.undo()
             assert w.job == worker.job
+        elif action == "division":
+            from turning.desktop.edit import change_profile
+
+            profile = w.job.profiles[0]
+            merged = replace(profile, divisions=profile.divisions[:1])
+            w.revise(change_profile(w, w.job, profile, merged))
+            assert w.job.profiles[0] == merged
         else:
             w.close()
     finally:
@@ -2175,11 +2184,16 @@ def test_cooperative_cancel_during_geometry(desktop, monkeypatch, action):
     if action == "keep":
         assert w.job != w.saved and not w.closing_after_cancel
         w.undo()
-    if action == "cancel":
+    if action in ("cancel", "division"):
         w.plan()
         assert w.worker.wait(30000)
         instance.processEvents()
         assert w.result and w.export_action.isEnabled()
+        if action == "division":
+            assert w.result.job == w.job != worker.job
+            w.undo()
+            assert w.job == worker.job and not w.review
+            assert not w.ngc_action.isEnabled() and not w.export_action.isEnabled()
     w.close()
 
 
@@ -2270,6 +2284,8 @@ def test_rejected_park_retains_inspection_only(desktop):
     choice = w.inspection.choice
     assert choice.count() == 4 and "park" in choice.currentText()
     assert "full tool diameter" in w.inspection.info.text()
+    assert "axial tool at segment start" in w.inspection.info.text()
+    assert "Check full holders" in w.inspection.info.text()
     from turning.desktop.scene import xy
 
     anchor = xy(w.inspection.failure.curve.a)
@@ -3309,10 +3325,13 @@ def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
     w.close()
 
 
-def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path):
+@pytest.mark.parametrize("template", ["thread", "tap"])
+def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path, template):
+    from turning.examples import tapped_hole
+
     app, instance = desktop
-    w = app.Window(app.twin_start())
-    path = tmp_path / "thread.json"
+    w = app.Window(app.twin_start() if template == "thread" else tapped_hole())
+    path = tmp_path / f"{template}.json"
     ngc = path.with_suffix(".ngc")
     ngc.write_bytes(b"existing")
     w.plan()
@@ -3322,6 +3341,10 @@ def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path):
     assert all(s.startswith(("(", ";")) for s in w.editor.text.toPlainText().splitlines())
     w.write_project(path)
     assert path.exists() and ngc.read_bytes() == b"existing"
+    assert "NGC differs" in w.companion_status()
+    ngc.write_bytes(w.review.listing.text.encode())
+    assert "Simulation only" in w.companion_status()
+    assert not w.ngc_action.isEnabled()
     w.close()
 
 
@@ -3655,6 +3678,51 @@ def test_recover_stale_change_after_reopen(desktop, monkeypatch, tmp_path):
     w.close()
 
 
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"(first)\r\n(second)\nM2\r\n",
+        b"\xef\xbb\xbf(OD\xc2\xa0finish)\r\nM2",
+        b"(first)\r(second)\rM2\r",
+    ],
+)
+def test_unchanged_program_preserves_original_bytes(desktop, tmp_path, raw):
+    app, _ = desktop
+    w = app.Window()
+    editor = w.editor
+    source = tmp_path / "original.ngc"
+    copy = tmp_path / "copy.ngc"
+    source.write_bytes(raw)
+    editor.read(source)
+    editor.text.insertPlainText("(temporary)")
+    editor.text.undo()
+    assert editor.save() and source.read_bytes() == raw
+    assert editor.write(copy) and copy.read_bytes() == raw
+    editor.text.insertPlainText("(edited)")
+    assert editor.save()
+    assert copy.read_bytes() == raw.replace(b"(", b"(edited)(", 1)
+    assert source.read_bytes() == raw
+    w.close()
+
+
+@pytest.mark.parametrize("ending", [b"\n", b"\r", b"\r\n"])
+def test_editor_new_lines_and_switch_to_generated(desktop, tmp_path, ending):
+    app, _ = desktop
+    w = app.Window()
+    editor = w.editor
+    path = tmp_path / "input.ngc"
+    path.write_bytes(b"\xef\xbb\xbf(first)" + ending + b"M2")
+    editor.read(path)
+    editor.text.insertPlainText("(extra)\n")
+    assert editor.save()
+    assert path.read_bytes() == b"\xef\xbb\xbf" + ending.join([b"(extra)", b"(first)", b"M2"])
+    editor.update_draft("(generated)\nM2\n")
+    editor.use_draft()
+    assert editor.write(tmp_path / "new.ngc")
+    assert (tmp_path / "new.ngc").read_bytes() == b"(generated)\nM2\n"
+    w.close()
+
+
 def test_edit_program_destination_and_concurrent_change(desktop, tmp_path, monkeypatch):
     from turning.desktop import code_edit
 
@@ -3856,4 +3924,136 @@ def test_recover_rejected_cut(desktop, monkeypatch):
         assert w.job is job and panel.failure
     panel.reset()
     assert panel.edit_path.isHidden() and panel.edit_tool.isHidden()
+    w.close()
+
+
+def test_inspect_stock_contact_uses_diameter_and_project_units(desktop):
+    from turning import kernel as k
+    from turning.domain import Units
+    from turning.examples import bushing
+    from turning.stock import Diagnostic
+    from turning.tooling import mount
+
+    app, _ = desktop
+    job = bushing()
+    tool = next(mount(t) for t in job.tools if t.bar_diameter)
+    failure = Diagnostic(
+        "Unresolved stock penetration near tangency",
+        mount=tool,
+        curve=k.Curve(2 + 2j, -12 + 2j),
+        stock=k.box(-10, 5, 0, 10),
+        contact_point=-2.54 - 5.08j,
+    )
+    w = app.Window(job)
+    for units, location in [(Units.MM, "XØ-10.16 Z-2.54 mm"), (Units.IN, "XØ-0.4 Z-0.1 in")]:
+        w.inspection.rejected(replace(job, units=units), failure)
+        text = w.inspection.info.text()
+        assert "simplified bar" in text and "Check full holders" in text
+        assert "Stock contact · " + location in text
+        assert not w.export_action.isEnabled()
+    w.close()
+
+
+def test_unknown_stock_after_history_edits_cannot_reuse_export(desktop):
+    from turning.domain import Block, Family
+
+    app, instance = desktop
+    w = app.Window()
+    job = w.job
+    op = job.operations[0]
+    opaque = replace(
+        op,
+        id="opaque",
+        name="Unmodeled action",
+        family=Family.BLOCK,
+        rough=None,
+        finish=None,
+        block=Block("M100", job.units),
+    )
+
+    def plan():
+        w.plan()
+        worker = w.worker
+        assert worker.wait(30000)
+        instance.processEvents()
+        assert w.worker is None
+        return worker
+
+    def check_invalid():
+        assert w.review is None and w.result is None
+        assert not w.ngc_action.isEnabled() and not w.export_action.isEnabled()
+        assert not w.code.toPlainText() and not w.sheet.toPlainText()
+
+    assert not plan().error and w.ngc_action.isEnabled()
+    original = w.review.listing
+    w.revise(replace(job, operations=(opaque, op)))
+    check_invalid()
+    for attempt in range(2):
+        assert "Restore stock" in str(plan().error)
+        check_invalid()
+        w.undo()
+        check_invalid()
+        assert not plan().error and w.review.listing == original
+        assert w.ngc_action.isEnabled()
+        if not attempt:
+            w.redo()
+            check_invalid()
+    w.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory links")
+def test_stale_project_save_as_through_parent_alias(desktop, tmp_path, monkeypatch):
+    app, _ = desktop
+    project = tmp_path / "part.json"
+    project.write_text(app.dumps(app.journal()), encoding="utf8")
+    document, _, _ = app.startup([str(project)], with_document=True)
+    w = app.Window(document.saved, document=document)
+    old = w.saved
+    w.revise(replace(old, name="From editor"))
+    alias = tmp_path / "again"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    project.write_bytes(b"outside edit")
+    notices = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda w, t, m: notices.append(m))
+    w.write_project(alias / project.name)
+    assert project.read_bytes() == b"outside edit"
+    assert w.document.path == project and w.saved == old
+    assert len(notices) == 1 and "changed on disk" in notices[0]
+    w.undo()
+    w.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX named pipes")
+def test_program_and_review_refuse_fifo(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    project = tmp_path / "part.json"
+    companion = project.with_suffix(".ngc")
+    report = tmp_path / "report.txt"
+    for path in (companion, report):
+        os.mkfifo(path)
+    notices = []
+    monkeypatch.setattr(app.QMessageBox, "warning", lambda w, t, m: notices.append(m))
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *args: (str(report), ""))
+
+    # A forgotten check must fail promptly instead of waiting on another process.
+    original = type(project).read_bytes
+
+    def refuse_read(path):
+        if path in (companion, report):
+            pytest.fail(f"Attempted an ordinary blocking read of {path.name}")
+        return original(path)
+
+    w.plan()
+    assert w.worker.wait(30000)
+    instance.processEvents()
+    assert w.review
+    monkeypatch.setattr(type(project), "read_bytes", refuse_read)
+    w.write_project(project)
+    assert project.is_file() and "regular file" in w.companion_status()
+    w.editor.read(companion)
+    assert not w.editor.write(companion)
+    w.export()
+    assert len(notices) == 4 and all("regular file" in msg for msg in notices)
+    assert companion.is_fifo() and report.is_fifo()
     w.close()

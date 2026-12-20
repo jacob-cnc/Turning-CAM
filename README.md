@@ -12,9 +12,11 @@ The operator defines the blank, closed machining profiles, divisions and toolpat
 
 Install with `python -m pip install ".[desktop]"` in a Python 3.11–3.13 virtual environment. Run `turning-cam`. The journal is loaded on startup. Press F5 to generate it or choose **Templates → Stepped bushing** for the integrated example. The **Save setup** action writes a text review with the setup, revision digest and generated listing. A terminal-only installation can run `turning-review examples/stepped.json bushing.txt`.
 
+For 12 additional editable projects and a 22-entry tool geometry snapshot, see the [offline bench pack](examples/bench/README.md).
+
 Select a tool, profile or toolpath in the tree and press **F1** for its help topic. **Info/Help** has a topic menu and text search. Press Enter to find the next match. During generation the status bar shows the current toolpath and then the draft stroke being checked.
 
-In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. Verify drawing dimensions, setup and machine behavior separately.
+In **Setup**, compare the formatting bound with the stock boundary checks. The first measures the posted path against planned motion. The second compares the remaining material after each distinct stock change. The X value is a diameter bound. These checks measure internal consistency. The tool list identifies the modeled section for each tool. Check the complete holder, jaws and other fixtures separately, even when an axial chuck distance is shown. Verify drawing dimensions, setup and machine behavior separately.
 
 Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and generated units. The drawing shows X diameter increasing down and Z increasing right. Click a vertex to select a corner. **90° quadrant** computes the endpoint and center from the start, radius and initial tangent.
 
@@ -22,9 +24,11 @@ Choose **Inch** or **mm** on the toolbar. The mask sets dimensional entry and ge
 
 The first comment names the program units, **INCH** or **METRIC**. The draft labels toolpaths, passes and individual moves, including **Retract**. Feed per revolution carries through positioning moves. Read the most recent F in that sequence. A tool change, custom event or synchronized stroke requires a fresh feed on the next ordinary cut. A new speed alone does not change feed per revolution.
 
-Generated numeric words drop trailing fractional zeros and normalize negative zero. A compensated arc can still have a long decimal to preserve its geometry. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. In Edit, Save as adds .ngc to an extensionless name (.txt with the Text filter) and asks before replacing a different existing file. Save to a regular file. If the destination changes during the write, the editor keeps your edits for recovery. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
+Generated numeric words drop trailing fractional zeros and normalize negative zero. A compensated arc can still have a long decimal to preserve its geometry. **Edit** holds a separate copy. Open, Save, Save as, Undo and Redo apply to G-code while Edit is selected. In Edit, Save as adds .ngc to an extensionless name (.txt with the Text filter) and asks before replacing a different existing file. Save to a regular file. If the destination changes during the write, the editor keeps your edits for recovery. Saving unchanged G-code preserves ordinary LF, CRLF or CR line endings, mixed endings, UTF-8 BOM and nonbreaking spaces. In-place edits retain each line ending by position. When the line count changes, the editor uses the first existing line ending or LF for a file with none. Use Ctrl+H for replacement and **Check NGC** for an advisory scan. Changes in Edit never drive playback. For tapered threads, **Inspect** and **Setup** show the requested diameters at each end of the usable span.
 
 If a tool change fails, **Inspect** keeps stock snapshots from toolpaths completed before the failed route’s toolpath. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
+
+Use ordinary disk files for projects, G-code and review reports. On Linux, named pipes can wait indefinitely for another process. CAM refuses them on these save paths. If Save as reaches the current project through a directory link, the outside-edit check still applies.
 
 Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. After **Generate**, use **Save NGC** to save the JSON and the same-name program together. Project Save and Save as also write the paired file while a current generation exists. Without one, only JSON is saved and an older .ngc can be stale. An unfamiliar or changed NGC prompts before replacement. Generated NGC can command motion. The only M2 is at the end. Jobs with synchronization, tapping or custom blocks remain commented simulations because those steps are not posted. Saving these projects leaves any old NGC unchanged. Use **Edit → Save as** separately for manual changes. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
@@ -94,6 +98,8 @@ Compare the original toolpath on the left with the edited profile on the right. 
 
 ### Plan manual changes and parking
 
+The controller owns the pre-change pause and coordinates one acknowledgement with M6. CAM adds no automatic M0. See the [controller interface and verification limits](CONTROLLER_INTERFACE.md).
+
 Open **Templates → Manual changes**, generate with **F5**, then open **Stock → Tool changes and park**. The bushing uses a work-coordinate change default of X diameter 70, Z20 mm. The change from T1 to T4 for the pilot uses X76, Z22. The final park is X72, Z24. These example positions belong to this project.
 
 ![Manual tool changes](examples/stations.png)
@@ -114,7 +120,7 @@ Choose **Save setup** and select **Setup sheet only** as the file type to save t
 
 Open the matching project and tool snapshot if used. Press **F5**, then open the arrow beside **Save setup** and choose **Check saved setup or full review**. Select a saved `.txt` file. The desktop compares both the sheet and any included draft with the current generation. It identifies the first differing setup or G-code line. It also reports whether the open project and loaded tool snapshot still match their files on disk when the text matches. Unsaved changes and external file changes do not update the project or the report automatically. When the review matches, the desktop also checks the same-name `.ngc` beside the JSON against the exact replayed draft. A matching setup can coexist with a changed or missing program. **Check NGC** in Edit compares the separate editor text with the current generation when available. It keeps manual changes and the advisory tool and unit checks.
 
-Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Add `--check-ngc` to require a matching companion program as well as a matching report. The NGC check includes the program end, comments, encoding and line endings. Run the appropriate check below.
+Save the project that generated the report. Use the same application build and, if a tool snapshot was attached, the same snapshot file and name. Add `--check-ngc` to require a matching companion program as well as a matching report. The NGC check includes the program end, comments, encoding and line endings. A comments-only thread, tap or custom-block listing can match a separately saved file. The comparison labels that match **Simulation only**. A normal project save leaves any earlier NGC untouched for those jobs. Run the appropriate check below.
 
 ```text
 turning-review part.json review.txt --check
@@ -349,8 +355,8 @@ In **Setup**, compare the radial thread depth error with the axial-equivalent ph
 
 ## Tracking
 
-- [Build gates](TRACKER.csv) · P0 through P12.
-- [Decisions and verification questions](QUESTIONS.csv) · three operator decisions closed, ten engineering checks remain.
+- [Build gates](TRACKER.csv) · P0 through P12 and [offline RC audit](OFFLINE_RC.md).
+- [Decisions and verification questions](QUESTIONS.csv) · four operator decisions and ten engineering evidence records.
 - [Reuse ledger](REUSE.csv) · reference candidates only. No predecessor code transferred.
 
 The journal, stepped bushing and two-start intent have offline regression cases. Earlier experiments motivate the architecture. Each production capability must earn its own acceptance evidence.

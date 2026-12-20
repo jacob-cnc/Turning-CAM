@@ -27,6 +27,7 @@ class Diagnostic:
     completed: tuple[tuple[str, k.Shape, k.Shape | None], ...] = ()
     # An empty sequence is a known plan with no swaps. None means no sequence was checked.
     change_keys: tuple[tuple[str, int, int, int], ...] | None = None
+    contact_point: complex | None = None
 
 
 @dataclass(frozen=True)
@@ -296,6 +297,28 @@ def _possible_walls(bounds, points, body):
     return low <= r1 and high >= r0, low <= -r0 and high >= -r1
 
 
+def _contact(stock, envelope, path):
+    hit = k.common(stock, envelope)
+    if not k.faces(hit):
+        point = k.conflict_point(envelope, stock)
+        if point is not None:
+            error = Rejected("Unresolved stock penetration near tangency", curve=path)
+            error.describe(contact_point=point)
+            raise error
+    return hit
+
+
+def _require_coverage(hit, allowed, path, reason):
+    outside = k.subtract(hit, allowed)
+    if k.faces(outside):
+        raise Rejected(reason, outside, path)
+    point = k.conflict_point(hit, allowed, difference=True)
+    if point is not None:
+        error = Rejected(reason, curve=path)
+        error.describe(contact_point=point)
+        raise error
+
+
 def _cut_segment(stock, cmd, depth):
     c = cmd.path
     m = cmd.tool
@@ -323,21 +346,19 @@ def _cut_segment(stock, cmd, depth):
                 max(c.a.imag, c.b.imag) + m.insert.radius,
             )
             for obstacle in (stock, k.mirrored(stock)):
-                hit = k.common(obstacle, sw)
+                hit = _contact(obstacle, sw, c)
                 if k.faces(hit):
                     raise Rejected("Off-center axial envelope meets material", hit, c)
             return stock
         sw = m.insert.sweep(c)
-        hit = k.common(stock, sw)
+        hit = _contact(stock, sw, c)
         if not k.faces(hit):
             return stock
         if cmd.allowed is None or c.b.real >= c.a.real:
             raise Rejected("Axial transfer meets material", hit, c)
-        if k.faces(k.common(stock, m.insert.at(c.a))):
+        if k.faces(_contact(stock, m.insert.at(c.a), c)):
             raise Rejected("Drill starts embedded", hit, c)
-        leak = k.subtract(hit, cmd.allowed)
-        if k.faces(leak):
-            raise Rejected("Drill exceeds selected section", leak, c)
+        _require_coverage(hit, cmd.allowed, c, "Drill exceeds selected section")
         return k.subtract(stock, sw)
     bounds = k.outer_bounds(stock)
     points = tuple(k.curve_extrema(c))
@@ -345,15 +366,13 @@ def _cut_segment(stock, cmd, depth):
         points += (c.point(1),)
     near, far = _possible_walls(bounds, points, m.insert)
     sw = sweep(m.insert, c) if near or far else None
-    hit = k.common(stock, sw) if near else None
+    hit = _contact(stock, sw, c) if near else None
     cut = near and bool(k.faces(hit))
     if cut:
         if cmd.allowed is None:
             raise Rejected("Travel intersects material", hit, c)
-        outside = k.subtract(hit, cmd.allowed)
-        if k.faces(outside):
-            raise Rejected("Outside stage permission", outside, c)
-        initial = k.common(stock, m.insert.at(c.a))
+        _require_coverage(hit, cmd.allowed, c, "Outside stage permission")
+        initial = _contact(stock, m.insert.at(c.a), c)
         if k.faces(initial):
             raise Rejected("Starts embedded in material", initial, c)
 
@@ -364,7 +383,7 @@ def _cut_segment(stock, cmd, depth):
         for opposite_wall, possible in enumerate(walls):
             if not possible:
                 continue
-            witness = k.common(k.mirrored(stock) if opposite_wall else stock, bar)
+            witness = _contact(k.mirrored(stock) if opposite_wall else stock, bar, c)
             if k.faces(witness):
                 if cut and not opposite_wall and _cleared_before_bar(m, c, witness):
                     continue
@@ -376,7 +395,7 @@ def _cut_segment(stock, cmd, depth):
     # makes two equivalent near-axis passes disagree about reflected contact.
     low = min(p.imag for p in points)
     if far and low + min(v.imag for v in m.insert.core) < -k.EPS:
-        opposite = k.common(k.mirrored(stock), sw)
+        opposite = _contact(k.mirrored(stock), sw, c)
         if k.faces(opposite):
             issue = Rejected("Unresolved opposite-wall contact", opposite, c)
     if cut and issue is None:
@@ -384,7 +403,7 @@ def _cut_segment(stock, cmd, depth):
             if e.role != "body":
                 continue
             for ribbon in _leading(e.curve, c):
-                witness = k.common(stock, ribbon)
+                witness = _contact(stock, ribbon, c)
                 if k.faces(witness):
                     issue = Rejected("Nonproductive edge contacts stock", witness, c)
                     issue.describe(limiting_edge=e.curve.translate(c.a))

@@ -1,0 +1,263 @@
+{
+  "environment": {
+    "application": "0.1.0a1",
+    "source_sha256": "68a39103a53995d5afa8e0c4c359feaa01f5439524c4344d256a8148bb230313",
+    "system": "Linux",
+    "os_release": "6.12.122+deb13-rt-amd64",
+    "python": "3.13.5",
+    "arch": "x86_64",
+    "binding": "8.0.1.1.0",
+    "proxy": "8.0.1.1.0",
+    "area_mm2": 1.5707963267948966,
+    "machine_qualification": "unverified"
+  },
+  "qt": "6.12.1",
+  "platform": "offscreen",
+  "bushing": {
+    "initial_ms": 6208.09,
+    "operations": 11,
+    "moves": 206,
+    "max_boundary_mm": 2.1316282072803006e-14,
+    "samples": 50,
+    "process_memory": [
+      {
+        "resident_kib": 339576,
+        "peak_kib": 341380
+      },
+      {
+        "resident_kib": 347028,
+        "peak_kib": 347028
+      },
+      {
+        "resident_kib": 347740,
+        "peak_kib": 347740
+      },
+      {
+        "resident_kib": 348900,
+        "peak_kib": 348900
+      },
+      {
+        "resident_kib": 349376,
+        "peak_kib": 349376
+      },
+      {
+        "resident_kib": 349844,
+        "peak_kib": 349844
+      },
+      {
+        "resident_kib": 349968,
+        "peak_kib": 349968
+      },
+      {
+        "resident_kib": 349968,
+        "peak_kib": 349968
+      },
+      {
+        "resident_kib": 349984,
+        "peak_kib": 349984
+      },
+      {
+        "resident_kib": 350396,
+        "peak_kib": 350396
+      },
+      {
+        "resident_kib": 350396,
+        "peak_kib": 350396
+      },
+      {
+        "resident_kib": 350396,
+        "peak_kib": 350396
+      },
+      {
+        "resident_kib": 350576,
+        "peak_kib": 350576
+      },
+      {
+        "resident_kib": 350816,
+        "peak_kib": 350816
+      },
+      {
+        "resident_kib": 350984,
+        "peak_kib": 350984
+      },
+      {
+        "resident_kib": 351124,
+        "peak_kib": 351124
+      },
+      {
+        "resident_kib": 351220,
+        "peak_kib": 351220
+      },
+      {
+        "resident_kib": 351304,
+        "peak_kib": 351304
+      },
+      {
+        "resident_kib": 351364,
+        "peak_kib": 351364
+      },
+      {
+        "resident_kib": 351424,
+        "peak_kib": 351424
+      },
+      {
+        "resident_kib": 351568,
+        "peak_kib": 351568
+      },
+      {
+        "resident_kib": 351772,
+        "peak_kib": 351772
+      },
+      {
+        "resident_kib": 351780,
+        "peak_kib": 351780
+      },
+      {
+        "resident_kib": 351780,
+        "peak_kib": 351780
+      },
+      {
+        "resident_kib": 351788,
+        "peak_kib": 351788
+      },
+      {
+        "resident_kib": 351800,
+        "peak_kib": 351800
+      },
+      {
+        "resident_kib": 351800,
+        "peak_kib": 351800
+      },
+      {
+        "resident_kib": 351904,
+        "peak_kib": 351904
+      },
+      {
+        "resident_kib": 351968,
+        "peak_kib": 351968
+      },
+      {
+        "resident_kib": 352216,
+        "peak_kib": 352216
+      },
+      {
+        "resident_kib": 352508,
+        "peak_kib": 352508
+      },
+      {
+        "resident_kib": 352576,
+        "peak_kib": 352576
+      },
+      {
+        "resident_kib": 352760,
+        "peak_kib": 352760
+      },
+      {
+        "resident_kib": 353156,
+        "peak_kib": 353156
+      },
+      {
+        "resident_kib": 353188,
+        "peak_kib": 353188
+      },
+      {
+        "resident_kib": 353432,
+        "peak_kib": 353432
+      },
+      {
+        "resident_kib": 353732,
+        "peak_kib": 353732
+      },
+      {
+        "resident_kib": 353832,
+        "peak_kib": 353832
+      },
+      {
+        "resident_kib": 353996,
+        "peak_kib": 353996
+      },
+      {
+        "resident_kib": 354072,
+        "peak_kib": 354072
+      },
+      {
+        "resident_kib": 354076,
+        "peak_kib": 354076
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354080,
+        "peak_kib": 354080
+      },
+      {
+        "resident_kib": 354088,
+        "peak_kib": 354088
+      },
+      {
+        "resident_kib": 354088,
+        "peak_kib": 354088
+      },
+      {
+        "resident_kib": 354100,
+        "peak_kib": 354100
+      },
+      {
+        "resident_kib": 354108,
+        "peak_kib": 354108
+      }
+    ],
+    "fresh": {
+      "elapsed_ms": {
+        "median": 6106.83,
+        "max": 14621.44,
+        "p95": 11781.6
+      },
+      "publish_ms": {
+        "median": 45.09,
+        "max": 131.89,
+        "p95": 109.65
+      },
+      "longest_ui_gap_ms": {
+        "median": 57.61,
+        "max": 157.29,
+        "p95": 126.6
+      }
+    },
+    "resumed": {
+      "elapsed_ms": {
+        "median": 3081.74,
+        "max": 6658.46,
+        "p95": 6223.11
+      },
+      "publish_ms": {
+        "median": 43.38,
+        "max": 109.63,
+        "p95": 79.53
+      },
+      "longest_ui_gap_ms": {
+        "median": 56.25,
+        "max": 194.96,
+        "p95": 125.78
+      }
+    }
+  }
+}

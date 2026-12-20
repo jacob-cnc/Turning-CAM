@@ -13,7 +13,7 @@ from .post import Listing
 from .rates import Demand, describe_peaks, peaks
 from .remaining import ChangeView, changes, extent_text, sections
 from .replay import Evidence
-from .storage import dumps
+from .storage import dumps, regular_bytes, regular_text
 from .tooling import arc_names
 
 
@@ -75,7 +75,16 @@ def tool_rows(t, units):
 
     kind = t.kind.value.replace("id_", "ID ").replace("_", " ")
     suffix = "" if t.name.casefold() == kind.casefold() else f"    {kind}"
-    yield f"T{t.number}   {t.name}{suffix}    Q{t.q}"
+    bar = t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE)
+    if t.kind == Kind.DRILL:
+        model = "point and flute envelope"
+    elif t.kind == Kind.TAP:
+        model = "nominal tap envelope"
+    elif bar:
+        model = "insert and simplified bar"
+    else:
+        model = "insert only"
+    yield f"T{t.number}   {t.name}{suffix}    Q{t.q}    Model · {model}"
     if t.kind in (Kind.BUTTON, Kind.ID_BUTTON):
         yield f"    R{d(t.nose)}   Cutting arcs   " + arc_names(t.cutting_arcs)
     elif t.kind in (Kind.TURN, Kind.BORE):
@@ -95,7 +104,7 @@ def tool_rows(t, units):
             "unset" if t.first_cut_min is None else f"Ø{d(t.first_cut_min)} to {d(t.first_cut_max)}"
         )
         yield f"    First cut at blade center   {interval}   Verify shank curvature separately."
-    if t.kind in (Kind.BORE, Kind.ID_BUTTON, Kind.ID_BLADE):
+    if bar:
         yield f"    Bar Ø{d(t.bar_diameter)}   Length {d(t.length)}   Projection {d(t.projection)}"
 
 
@@ -210,6 +219,7 @@ def _setup(r, evidence, demands, stock_changes):
         f"Turning CAM {__version__}   Source SHA-256   {source_id()}",
         f"Project SHA-256   {revision}",
         blank_description(s, u),
+        "Check full holders, jaws and fixtures separately. See each tool’s modeled section below.",
         "",
     ]
     if j.target != "offline" or j.limits:
@@ -439,6 +449,11 @@ class Review:
             return _first_difference(self.listing.text, actual)
         return None
 
+    def match_message(self, message):
+        if self.listing.review_only:
+            return f"Simulation only · No machining program posted. {message}"
+        return message
+
     def check_ngc(self, raw: bytes):
         """Compare the saved companion to replay, including the header and exact formatting."""
         if sha256(raw).hexdigest() == self.evidence.draft_sha256:
@@ -503,7 +518,7 @@ def _inputs(args):
         "ini": args.ini,
         "catalog": args.catalog,
     }
-    return {key: sha256(path.read_bytes()).hexdigest() for key, path in files.items() if path}
+    return {key: sha256(regular_bytes(path)).hexdigest() for key, path in files.items() if path}
 
 
 def _record(args, result, review, initial):
@@ -551,6 +566,7 @@ def _record(args, result, review, initial):
         "environment": probe(),
         "file_sha256": initial,
         "setup_only": args.setup_only,
+        "review_only": review.listing.review_only,
         "program_units": job.units.value,
         "ini_copy": asdict(limits),
         "version_source": "operator supplied" if limits.version != "unknown" else "unknown",
@@ -632,21 +648,21 @@ def main(argv=None):
         if args.catalog:
             from .catalog import decode
 
-            raw = args.catalog.read_bytes()
+            raw = regular_bytes(args.catalog)
             snapshot = args.catalog, decode(raw.decode("utf-8-sig")), sha256(raw).hexdigest()[:16]
-        result = generate(loads(args.project.read_text(encoding="utf-8-sig")))
+        result = generate(loads(regular_text(args.project, "utf-8-sig")))
         review = _review(result)
         text = review.text(result.job, snapshot, setup_only=args.setup_only)
         if args.check:
-            actual = args.output.read_text(encoding="utf-8")
+            actual = regular_text(args.output, "utf-8")
             if actual != text:
                 parser.error(
                     "Review differs from regeneration. Check project, build, catalog and listing."
                 )
             item = "Setup sheet" if args.setup_only else "Review"
             if args.check_ngc:
-                review.check_ngc(args.project.with_suffix(".ngc").read_bytes())
-                print("Companion NGC matches replay byte for byte.")
+                review.check_ngc(regular_bytes(args.project.with_suffix(".ngc")))
+                print(review.match_message("Companion NGC matches replay byte for byte."))
             if args.record:
                 _record(args, result, review, initial)
                 print("Recorded offline evidence. LinuxCNC version is operator reported.")

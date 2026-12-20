@@ -151,3 +151,33 @@ def test_oversized_dimension_diagnoses_field():
     raw["stock"]["diameter"] = 10**400
     with pytest.raises(ValueError, match="job.stock.diameter"):
         loads(json.dumps(raw))
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX named pipe")
+def test_project_save_refuses_fifo(tmp_path):
+    destination = tmp_path / "part.json"
+    os.mkfifo(destination)
+    with pytest.raises(ValueError, match="regular file"):
+        save(destination, journal())
+    assert destination.is_fifo()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX named pipes")
+def test_reader_refuses_pipe_substituted_during_open(tmp_path, monkeypatch):
+    from turning.storage import regular_bytes
+
+    source = tmp_path / "part.ngc"
+    source.write_bytes(b"ordinary")
+    original = os.open
+
+    def switch(name, flags, *args, **kwargs):
+        if os.fspath(name) == str(source):
+            assert flags & os.O_NONBLOCK
+            source.unlink()
+            os.mkfifo(source)
+        return original(name, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", switch)
+    with pytest.raises(OSError, match="regular file"):
+        regular_bytes(source)
+    assert source.is_fifo()

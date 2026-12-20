@@ -1,0 +1,290 @@
+{
+  "midpoints": {
+    "platform": "offscreen",
+    "qt": "6.12.1",
+    "samples": {
+      "id_relief": {
+        "comparison": {
+          "cut_midpoints": 14,
+          "different_samples": 1,
+          "max_mismatch_distance_to_kernel_edge_mm": 6.014677626956555e-06,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "moves": 69
+      },
+      "journal": {
+        "comparison": {
+          "cut_midpoints": 11,
+          "different_samples": 3,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00025509128294500113,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "moves": 33
+      },
+      "profile": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 2,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0002477472793902893,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "moves": 82
+      }
+    }
+  },
+  "nice_8_under_load": {
+    "platform": "offscreen",
+    "qt": "6.12.1",
+    "samples": {
+      "face_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 12,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0002477472793865255,
+          "max_per_cut": 8,
+          "on_kernel_edge": 10
+        },
+        "max_ms": 111.48302000037802,
+        "median_ms": 30.486386000120547,
+        "moves": 82,
+        "nominal_seconds": 121.53680871732965,
+        "over_24_ms": 154,
+        "p95_ms": 83.74750399889308,
+        "samples": 240
+      },
+      "id_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 14,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00015669320072135627,
+          "max_per_cut": 10,
+          "on_kernel_edge": 10
+        },
+        "max_ms": 131.08735000059824,
+        "median_ms": 39.60851200099569,
+        "moves": 82,
+        "nominal_seconds": 124.63360871732961,
+        "over_24_ms": 193,
+        "p95_ms": 96.42506899945147,
+        "samples": 240
+      },
+      "journal": {
+        "comparison": {
+          "cut_midpoints": 11,
+          "different_samples": 3,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00025509128294500113,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "max_ms": 99.8841029995674,
+        "median_ms": 25.45824349999748,
+        "moves": 33,
+        "nominal_seconds": 77.03020335994627,
+        "over_24_ms": 133,
+        "p95_ms": 65.3480569999374,
+        "samples": 240
+      },
+      "od_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 2,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0002477472793902893,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "max_ms": 153.69401899988588,
+        "median_ms": 55.135978500402416,
+        "moves": 82,
+        "nominal_seconds": 122.09680871732965,
+        "over_24_ms": 208,
+        "p95_ms": 104.76995399949374,
+        "samples": 240
+      },
+      "stepped": {
+        "comparison": {
+          "cut_midpoints": 57,
+          "different_samples": 1,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00011471376660780013,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "max_ms": 123.60789499871316,
+        "median_ms": 16.887785499420715,
+        "moves": 184,
+        "nominal_seconds": 829.8722534558419,
+        "over_24_ms": 117,
+        "p95_ms": 93.3307600007538,
+        "samples": 240
+      },
+      "twin_start": {
+        "comparison": {
+          "cut_midpoints": 0,
+          "different_samples": 0,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0,
+          "max_per_cut": 0,
+          "on_kernel_edge": 0
+        },
+        "max_ms": 133.49604700124473,
+        "median_ms": 53.264126499925624,
+        "moves": 56,
+        "nominal_seconds": 66.85958924526786,
+        "over_24_ms": 200,
+        "p95_ms": 99.96823999972548,
+        "samples": 240
+      }
+    }
+  },
+  "normal": {
+    "environment": {
+      "application": "0.1.0a1",
+      "arch": "x86_64",
+      "area_mm2": 1.5707963267948966,
+      "binding": "8.0.1.1.0",
+      "machine_qualification": "unverified",
+      "os_release": "6.12.122+deb13-rt-amd64",
+      "proxy": "8.0.1.1.0",
+      "python": "3.13.5",
+      "source_sha256": "379ebd1afe3617029bd55c3032ea3a7f2fe068f044d969efdd489884fcdd158a",
+      "system": "Linux"
+    },
+    "platform": "offscreen",
+    "qt": "6.12.1",
+    "samples": {
+      "face_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 12,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0002477472793865255,
+          "max_per_cut": 8,
+          "on_kernel_edge": 10
+        },
+        "gui_thread_ms": {
+          "max": 8.837328000000255,
+          "median": 4.674415500000251,
+          "over_24_ms": 0,
+          "p95": 6.460537999998905
+        },
+        "max_ms": 9.06257000133337,
+        "median_ms": 4.757800999868778,
+        "moves": 82,
+        "nominal_seconds": 121.53680871732965,
+        "over_24_ms": 0,
+        "p95_ms": 6.573758000740781,
+        "samples": 240
+      },
+      "id_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 14,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00015669320072135627,
+          "max_per_cut": 10,
+          "on_kernel_edge": 10
+        },
+        "gui_thread_ms": {
+          "max": 8.76839700000076,
+          "median": 5.150048500000892,
+          "over_24_ms": 0,
+          "p95": 7.727356000000185
+        },
+        "max_ms": 8.939325998653658,
+        "median_ms": 5.186892499295936,
+        "moves": 82,
+        "nominal_seconds": 124.63360871732961,
+        "over_24_ms": 0,
+        "p95_ms": 7.863771999836899,
+        "samples": 240
+      },
+      "journal": {
+        "comparison": {
+          "cut_midpoints": 11,
+          "different_samples": 3,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00025509128294500113,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "gui_thread_ms": {
+          "max": 9.865192999999994,
+          "median": 5.1412270000001925,
+          "over_24_ms": 0,
+          "p95": 6.3102649999997595
+        },
+        "max_ms": 12.891905000287807,
+        "median_ms": 5.602384500889457,
+        "moves": 33,
+        "nominal_seconds": 77.03020335994627,
+        "over_24_ms": 0,
+        "p95_ms": 9.334006999779376,
+        "samples": 240
+      },
+      "od_profile_groove": {
+        "comparison": {
+          "cut_midpoints": 28,
+          "different_samples": 2,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0002477472793902893,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "gui_thread_ms": {
+          "max": 10.83260200000069,
+          "median": 6.943552499999672,
+          "over_24_ms": 0,
+          "p95": 9.178121999999789
+        },
+        "max_ms": 11.70867800101405,
+        "median_ms": 7.0410579992312705,
+        "moves": 82,
+        "nominal_seconds": 122.09680871732965,
+        "over_24_ms": 0,
+        "p95_ms": 9.415590999196866,
+        "samples": 240
+      },
+      "stepped": {
+        "comparison": {
+          "cut_midpoints": 57,
+          "different_samples": 1,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.00011471376660780013,
+          "max_per_cut": 1,
+          "on_kernel_edge": 0
+        },
+        "gui_thread_ms": {
+          "max": 12.372472999999662,
+          "median": 6.633982000000094,
+          "over_24_ms": 0,
+          "p95": 7.958548000000398
+        },
+        "max_ms": 17.556833001435734,
+        "median_ms": 7.094880000295234,
+        "moves": 184,
+        "nominal_seconds": 829.8722534558419,
+        "over_24_ms": 0,
+        "p95_ms": 10.9821620008006,
+        "samples": 240
+      },
+      "twin_start": {
+        "comparison": {
+          "cut_midpoints": 0,
+          "different_samples": 0,
+          "max_mismatch_distance_to_kernel_edge_mm": 0.0,
+          "max_per_cut": 0,
+          "on_kernel_edge": 0
+        },
+        "gui_thread_ms": {
+          "max": 10.341527000000461,
+          "median": 5.189499499999695,
+          "over_24_ms": 0,
+          "p95": 8.737091000000419
+        },
+        "max_ms": 12.501592000262463,
+        "median_ms": 5.549913999857381,
+        "moves": 56,
+        "nominal_seconds": 66.85958924526786,
+        "over_24_ms": 0,
+        "p95_ms": 9.66905399945972,
+        "samples": 240
+      }
+    }
+  }
+}

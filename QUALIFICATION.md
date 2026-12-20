@@ -2,6 +2,142 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Debian bench build
+
+On 2026-12-20 the owner narrowed this milestone to offline bench use. Application commit `bffd455`, wheel SHA-256 `db9c4ed803e7b09ff06c9594d27a818358ffa4dcc231fe6fce53b2d2fed597e7`, kit SHA-256 `776744cd5c69d8cc4d73228cf578f9bf69c9d8ff6e5336cc7df26742befbdc00`. The [bench pack](examples/bench/README.md) is a separate set of editable files at `e766ea4`.
+
+- Verified the ZIP checksum, extracted it and ran the supplied installer under a separate home on Debian 13 x86-64. Python 3.13.5, PySide6 Essentials, Qt and Shiboken 6.12.1, OCP noVTK and proxy 8.0.1.1.0. The normal preview target stayed unchanged.
+- The separate shortcut passed desktop-file-validate. Both installation and the bench launcher with `--check-display` passed with foreign Qt, Python and library paths. XCB loaded private plugins. PyQt6, hal and linuxcnc were undiscoverable in isolated Python. The Open CASCADE area check returned 1.5707963267948966 mm². Journal replay checked 33 moves, two arcs and frames 1, 14 and 33.
+- For each new JSON project, round-trip with storage, generate, draft and replay using the installed wheel. All 12 passed across 586 moves with no replay limitation or measured stock area difference. This compares the draft with its plan. It does not certify drawing accuracy.
+- At 125% X11 scaling, the window displayed all 12 temporary projects in a Unicode path with spaces. BOM and CRLF inputs saved to canonical project bytes and retained mode 0640. The catalog loaded in the window. Additive transfer accepted all 22 entries, allowed a remap and refused an occupied number.
+- Follow up on a distinct install name and icon option, opening external templates as untitled copies, and playback latency under load. The earlier 0.0002551 mm observation concerned display sampling. No geometry or post changes for this milestone. Full qualification and the interrupted archive comparison remain open.
+
+## Linux RC audit
+
+2026-12-20 · [Gate review](OFFLINE_RC.md) and [manual-change contract](CONTROLLER_INTERFACE.md). The [merge build](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50602937422) passed. The development base at `1cb669d` contains the same application source.
+
+Native Debian 13 amd64, Python 3.13.5, cadquery-ocp-novtk and proxy 8.0.1.1.0, Qt/PySide6 and Shiboken 6.12.1. The user preview with source `e7cf5a8c` passed X11 journal generation with xcb plugins inside its own environment. The rollback release remains in place. The audit used a separate wheel `d82945d9fbc460eed4c7f32aa5d71ef8f98d1b4f8321aa61ae7e53d2fc8867d7`, source `692ddadc558dccd77b8aefe672ae4aae51d0952cb63f4243aa4963ae6394011d`. It passed the offscreen desktop check and generated all 60 cases with 4,638 moves and 1,552 stock checkpoints. Maximum path bound was below 7.05e-11 mm and diameter bound below 1.39e-7 mm. Eight thread and tap cases retain nominal limitations. All 60 listing hashes diverged from the pre-header-change reference. No other template identity field differed.
+
+Using that installed wheel, 73 tests passed across transfers, roughing, static import and short callback archive replay. A further 46 passed across offsets, accuracy, geometry, compound stock, counted contour consent and the legacy correction editor. Six new mirrored two-hole checks compare staged and direct uniform growth at 0.9999, 1 and 1.0001 mm. They check area, hole count, point classification and two-way boundary agreement before and after clipping at a fixed limit. This evidence does not support expanding a fixed zone limit or automatically reassigning an authored zone. The transfer checks require no implicit M0 and verify the ordered T1, T2, T3 sequence in both units. No controller response was tested.
+
+### Reference reconciliation
+
+The old references at `eacf04b` preceded the approved post change. Before updating each digest, restore only the old review heading and opening M2 in memory and strip the generated `; SIM ` prefix from simulation lines. All 60 template and 32 saved-example listings reproduced the previous hashes exactly. Ordinary listings had the current unit header, setup reminder and single terminal M2 after M5. Eight rows in each set were comments only. No legacy text was written as an executable program.
+
+Ten of the 16 saved JSON files had historical CRLF digests in both unit rows. Converting the repository LF bytes to CRLF in memory reproduced every one of those 20 old input hashes. The refreshed reference uses the actual LF checkout under `.gitattributes`. No examples changed. Keep exact input identity and all numeric gates intact. The 32 saved rows retained 2,098 movements, 686 stock checkpoints and their limitations.
+
+Run `python -I -m pytest -q tests/test_audit.py` against the installed wheel. Eight checks passed including saved input bytes and generated ordinary and simulated references in both units. For the full comparison use [installed offline comparison](BUILD.md#installed-offline-comparison). To reproduce saved records use `python -I research/boundaries.py` and compare via `turning.audit.differences` with `evidence/stock-boundaries.json`. Never accept a replacement baseline based solely on the output under test.
+
+### Editor file identity on Debian
+
+The installed baseline reproduced three byte changes after typing, undoing and saving. Mixed CRLF/LF and CR-only endings were normalized and Qt replaced nonbreaking spaces. The revised wheel `d33d25aaf1c1c940ff237935a14d29987317a325ebc0d01696eac19075f6ed8b` passed its desktop probe and 14 selected desktop checks. They cover byte-preserving Save and Save as, UTF-8 BOM, line insertions, switching to generated text, changed files, linked reports and protection of older NGC for unposted work. Run the selection below in the test environment with the wheel installed.
+
+```sh
+python -I -m pytest tests/test_desktop.py -k 'unchanged_program or editor_new_lines or code_editor_isolation or edit_program_destination or save_paired_review or unposted_steps or export_refuses or stale_project or compare_saved_review'
+```
+
+### Debian rehearsal
+
+The second installed comparison of all 60 templates against the reconciled reference reported zero differences. Both native records had identical template fields.
+
+Two clean exports of `c9983c0` on Debian 13 produced identical wheels but different ZIPs with the original packager. With normalized ZIP metadata both archives matched byte for byte. Python 3.13.5, pip 25.1.1, setuptools 84.2.1 and SOURCE_DATE_EPOCH=1797756833 reproduced the application wheel again without an index or build isolation in a separate private builder. The dependency wheels came from the previously verified kit inputs.
+
+| Input or output | SHA-256 |
+| --- | --- |
+| Installed application source | `448c99f5031d3134a57b1b7fd04b2ccc70943c6b65feb9ef728805e3460ff6fa` |
+| Application wheel | `926d1101eb0eddc4c8cc249f6a179ca657095ca95ca0309c4f7bf15c105af7e7` |
+| Normalized kit | `119cc1948480dec2286f30e2bf21d82edc1f0e674dc52ef7bcb23f25c0808f43` |
+
+[Kit rehearsal](BUILD.md#debian-13-offline-kit) passed four xcb checks with foreign overrides in a temporary home containing spaces. The initial release survived a deliberate wheel hash failure. A second installation selected a distinct release and switching back restored the original. All four checks required private plugins, matching source and zero replay area difference. Both releases used the same alpha payload. Cross-version migration, final candidate identity and distribution approval remain open.
+
+### Fixed-point listing verification
+
+The original decoder accepted edited coordinates containing underscores and G83 feeds containing exponent notation. Both negative checks failed before the fix. Replay now requires ASCII fixed-point numeric text in the closed dialect and carries inherited peck feed numerically. This changes verification only. Generated programs and the controller-owned pause remain unchanged.
+
+On Debian 13 the source checkout passed all 120 tests in `test_cycles`, `test_replay`, `test_review`, `test_tapping`, `test_threads` and `test_transfers`. The regressions include an edited journal, a full-width digit, an invalid peck increment and a small valid inherited feed. No interpreter was invoked.
+
+### Near-tangent stock and assembly limits
+
+Debian 13 wheel `4257b073ad2467c51434baaa915521f9954e98134de180d88e2cb617c3814674`, source `76666bc98bcd8fc3a1ac9521cf54b054fbee444203d1742bc3ade8d854339e34`. With 0.0000002 mm penetration, six parallel travel fixtures returned empty OCCT intersections even though independent classification placed a boundary point inside stock. Four angled approaches exposed the same issue between the sampled endpoints, cardinal extrema and midpoints. The added normal checks cover line/arc and arc/arc tangencies. A contradictory interior point farther than the kernel epsilon from the other boundary rejects the move. The 0.001 mm search band filters candidate supports after an empty Boolean. It does not authorize removal. Finite probes cannot prove absence of all tiny contacts or establish general first ownership.
+
+The installed wheel passed 133 checks in stock, stock entrance, compound stock, button, advisory, cycles, review, tapping and three desktop cases covering verified exports, rejected park and inspection recovery. Two further off-axis and reflected bar cases passed. All 12 near-contact cases in `tests/test_stock.py` distinguish tangent and clear positions from penetration. A further desktop check confirmed negative contact X diameter and Z in both units. The Setup sheet and full review now state the modeled tool section and the omitted holder and workholding checks. Inspect distinguishes an axial tool from an insert and shows simplified bars on rejection. Recheck old reports with their matching build. A source change during the first checkout run correctly invalidated regeneration. The fixed wheel passed the same comparison.
+
+Filtering remote supports reduced one instrumented 206-move bushing run from 2.51 to 0.93 process CPU seconds inside the new guard across 547 calls. Both runs retained the same draft hash. This measurement excludes display performance and is not a timing guarantee.
+
+### Failed preparation cleanup
+
+The stock-contact wheel above matched all 60 installed cases against the reconciled reference with 4,638 moves and 1,552 checkpoints. No listing or numerical gate changed. With the revised installer the same wheel produced kit SHA-256 `c20273c0dd8066bf8642585e9b4ded78affe46fb07d1220284eed82cdaa43611`. Its application wheel used the earlier fixed epoch 1797756833.
+
+The installer previously left a partial release on a failed virtual environment creation. The new test reproduced the orphan and checks that the previous symlink and content survive. Both `tests/test_bundle.py` checks passed. The disposable kit rehearsal verified the directory inventory across a real pip hash rejection and passed the four xcb checks including rollback. This covers handled preparation failures. Interruption or power loss may still require inspection of an incomplete staging directory.
+
+### Debian dependency inventory
+
+[Kit c20273c0](evidence/debian13-kit-c20273c0.json) records all five wheels and 363 ELF files, including helpers without library extensions. The wheel metadata declares Apache-2.0 for cadquery-ocp-novtk and its proxy. PySide6 Essentials and Shiboken declare LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only. The CAM wheel has no license field. The filename scan found no separate matching license or notice paths. The 77 OCP, 284 Qt and 2 Shiboken ELF files include bundled libraries whose terms need separate review. The count excludes Debian system libraries. This inventory cannot establish redistribution rights or completeness of attribution.
+
+Three bundle tests passed, including an extensionless ELF helper, an embedded notice path, a changed payload and an extra unlisted wheel. Follow [the build procedure](BUILD.md#debian-13-offline-kit) to regenerate the inventory from the final candidate. Record any distribution decision separately in the [reuse ledger](REUSE.csv).
+
+### Stage limits and drawing checks
+
+Debian 13 application wheel `deba6651f0ca8979183e7d0786f55e72eef9ff59c5b93721c3943670ee94670d` with source `379ebd1afe3617029bd55c3032ea3a7f2fe068f044d969efdd489884fcdd158a`. All 60 installed cases matched, including exact draft hashes, 4,638 moves and 1,552 stock checkpoints. The largest internal path and diameter bounds stayed below 7.05e-11 and 1.39e-7 mm respectively.
+
+The previous wheel accepted 0.0000002 mm cuts past a flat limit during drilling and turning, and into a protected round island away from the endpoints and midpoint. Each difference was empty. The revised coverage check looks for a removed boundary point outside permission or a permission boundary strictly inside removal. It uses the same near-contact band and kernel distance check. All three regressions reject penetration and retain exact tangency. The 18 installed checks include the twelve travel cases and three independent Q2 drawing cases in `test_accuracy.py`. These read posted X, Z, F, I and K without the application decoder and measure the final section as two rectangles plus a square less a quarter circle. The 0.375 inch blank, 0.25 inch journal and 0.5 inch length were exercised in both units with 0.4, 0.8 and 1.2 mm noses, including zero leave, save/load and deterministic listing equality. This covers that drawing and mounting only.
+
+Sixteen installed offscreen cases passed at QT_SCALE_FACTOR=1.5. A division merge during a blocked geometry operation discarded the worker, kept exports disabled until regeneration and cleared the review again on undo. Other cases covered compact toolbar visibility, keyboard use, blank-to-journal entry, stale files, manual scope confirmation and playback focus. These timings and assertions cannot establish physical monitor readability.
+
+### Comments-only comparisons and history
+
+The prior CLI and desktop confirmed byte equality without identifying a matching simulation file in the comparison message. Three negative tests reproduced this for a custom block, thread and tap. Six focused checkout tests passed after labeling simulation matches and recording `review_only` separately from `setup_only`. This adds context to comparisons. No program words or automatic pauses changed.
+
+Debian 13 wheel `66d4eae2dc80faa38e12561a7bd7caeaea6426d1abd817d24a53bc8a2aa844d5`, source `68a39103a53995d5afa8e0c4c359feaa01f5439524c4344d256a8148bb230313`. Eight installed desktop cases passed. Both tap and thread saves preserved the older NGC, reported a mismatch and kept NGC export disabled even when a synthetic comments-only match was supplied manually. Inserting an opaque M100 ahead of the journal invalidated both exports. Undo and regeneration reproduced the original listing. Redo again refused planning until the stock, position and modes could be established. Other cases covered cross-file append conflicts, stale saves, inactive block units and saved reviews. The custom block was data only.
+
+### Native edit and regeneration measurements
+
+The broader planning selection for `40f54aa` passed 176 tests covering stock, cycles, roughing, finish, recesses, planning prefix reuse, stock entrances, compound cuts and buttons. The separate [Debian run](evidence/debian13-regeneration-379ebd1a.json) used the installed `379ebd1a` source with `python -I research/regeneration.py --memory --samples 20`. Both projects ran in one process under shared load with other geometry checks. Each project had one initial generation and twenty pairs of alternating fresh and resumed runs. All 40 pairs matched on listing, mapping, setup, replay evidence, strokes and motion. The greatest stock boundary difference was 2.14e-14 mm or less.
+
+| Project | Method | Median ms | p95 ms | Worst event gap ms |
+| --- | --- | ---: | ---: | ---: |
+| Center work, 21 moves | Fresh | 466 | 735 | 58 |
+| Center work | Reuse 2 of 3 | 298 | 484 | 53 |
+| Manual changes, 206 moves | Fresh | 8,445 | 12,215 | 144 |
+| Manual changes | Reuse 10 of 11 | 4,671 | 6,903 | 161 |
+
+Peak resident memory was 352,180 KiB. After the initial bushing pair it rose from 348,296 to 352,180 KiB across 19 further pairs. The increase slowed but continued. Distinguish retained history, allocator behavior and potential leaks with a longer run before sign-off.
+
+The saved review harness on `cf99336` used a synthetic INI copy, project-specific defaults and the installed `66d4eae2` wheel for Journal, Manual changes, Blind tapped hole and Twin start in both units. Eight report and companion comparisons passed across 630 moves. All four synchronized cases were marked review-only. The four rate warnings reflect deliberately restricted synthetic limits. No installed configuration was used.
+
+### Native playback at two loads
+
+[Playback comparison](evidence/debian13-playback-379ebd1a.json) on the installed `379ebd1a` build, Qt 6.12.1 offscreen. Run `python -I research/playback.py` for 240 slider updates on each of six projects. The repeat also records GUI-thread CPU via `thread_time`. The two runs changed both scheduling priority and concurrent load. Their difference does not isolate any single cause.
+
+| Conditions | Wall median range ms | Worst p95 ms | Worst update ms | Over 24 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Nice 8, several concurrent geometry jobs | 16.89–55.14 | 104.77 | 153.69 | 1,005 of 1,440 |
+| Normal priority, lighter shared load | 4.76–7.09 | 10.98 | 17.56 | 0 of 1,440 |
+
+Normal-priority GUI thread CPU peaked at 12.37 ms. The slowest individual wall update and the CPU peak need not refer to the same sample. Neither series measures the compositor, actual screen refresh or end-to-end input delay. Do not promise uninterrupted playback under saturation.
+
+Across all 519 moves both runs agreed on tool midpoints. Moving and paused display containment differed at the same 32 of 155,648 sampled positions on 152 cutting moves. Twenty were within 1e-7 mm of a kernel edge. The farthest disputed point was 0.0002551 mm from an edge. This describes the sampled display comparison only. It cannot establish a maximum machining error. The separate `--midpoints` run included an ID relief and produced six differences in 54,272 samples. No rendering or geometry change was needed for these observations.
+
+### Directory aliases and special files
+
+On Debian the previous wheel overwrote an externally edited JSON project when Save as used a symlink to its directory. It also replaced a FIFO at the intended project path. Both failures reproduced in temporary directories. The desktop now resolves the parent before checking revision identity and keeps the final path component available for link refusal. Project and review destinations reject special files. Project, editor, companion and review reads check the descriptor as well as the path and request nonblocking open where available. A separate test swapped a file for a FIFO during open. These checks do not provide locking against concurrent writers.
+
+The installed wheel `db9c4ed803e7b09ff06c9594d27a818358ffa4dcc231fe6fce53b2d2fed597e7`, source `036911a9c508e494cace3cdbb21bd561b9d948fcb875c8d1b52e00a323c65327`, passed the desktop journal probe, 71 domain, review, catalog, manual operation and bundle checks and 40 desktop checks. The first desktop process ended on SIGTERM. The repeat ran the complete selection below.
+
+```sh
+python -I -m pytest -q tests/test_desktop.py -k 'save or export or compare or editor or project or stale or companion or fifo or unposted or history or paired or replacement'
+```
+
+### Bushing and corner controls
+
+[Long bushing run](evidence/debian13-bushing-68a39103.json) on the `68a39103` wheel used `python -I research/regeneration.py --case bushing --samples 50 --memory` in one process. All 50 fresh versus resumed pairs matched. The largest compared boundary separation was below 2.14e-14 mm. Median generation times were 6.11 s fresh and 3.08 s resumed under varying shared load. The longest observed UI timer gap was 195 ms. Resident memory grew from 347,028 KiB after pair 1 to 354,076 after pair 40 and 354,108 after pair 50. Only 32 KiB of growth occurred in the last ten pairs. This is a finite workload with undo history retained.
+
+On the same installed application `python -I -m pytest -q -s research/compare_pilot.py` matched all 72 reference outcomes. All 57 completed routes retained the reference metrics within the supplied bounds, zero excess and missing overlap metrics as asserted by the harness, and matching planned and posted arc counts. Three floor variants encountered bar interference. Nine undercut attempts hit nonproductive edges and three lacked a verified entry and exit. These 15 expected rejections are specific to those strategies and assumptions. No automatic short exit or real timing decision follows.
+
+On the `036911a9` build all 21 bushing checks passed, including 12 independent drawing sections between Z −0.5 and −43 mm. The checks distinguish the R1 lips, counterbore, ID and OD grooves, relief, kerf, blind drilling and the discarded tail. Five additional section checks cover the changes at Z −8 mm through Outside, Pilot, Through and Counterbore and the intact stock across the future kerf. The existing alternate order and supplied-motion checks still pass.
+
+Two journal tests in `tests/test_roughing.py` bound fixed-depth contour removal independently of the kernel offset operation. The ideal section is a union of cylinders. Distance to it increases monotonically with Z and radius within the blank, so a maximum over a removed face occurs on its boundary. A midpoint distance plus half the traveled edge length bounds every point on each interval. Subdivision until the entire boundary passes checks the actual removals at 0.5 and 0.75 mm depth, including the corrective layers. Both runs reject an uncorrected first pass and expose points beyond the band. This reasoning is specific to that section. Counted levels retain their advisory behavior.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

@@ -5,7 +5,7 @@ from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import kernel as k
-from ..center import axial_depths
+from ..center import CenterMount, axial_depths
 from ..domain import Family
 from ..remaining import area_text, extent_text, sections
 from ..remaining import changes as stock_changes
@@ -353,7 +353,16 @@ class Inspection(QWidget):
                 return f"X{u.display(control.imag * 2):.7g} Z{u.display(control.real):.7g}"
 
             lines.append(f"Controlled move · {coords(c.a)} → {coords(c.b)} {u.value}")
-            lines.append("Gold shows the insert at segment start and its anchor path.")
+            body = "axial tool" if isinstance(m, CenterMount) else "insert"
+            lines.append(f"Gold shows the {body} at segment start and its anchor path.")
+            if m.holder:
+                lines.append("Blue shows the simplified bar.")
+            lines.append("Check full holders, jaws and fixtures separately.")
+            if error.contact_point is not None:
+                p = error.contact_point
+                lines.append(
+                    f"Stock contact · XØ{u.display(p.imag * 2):.10g} Z{u.display(p.real):.10g} {u.value}"
+                )
             if error.reason == "Off-center axial envelope meets material":
                 lines.append("The travel check uses the full tool diameter through the tip.")
         if error.limiting_edge is not None:

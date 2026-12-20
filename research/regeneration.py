@@ -6,6 +6,7 @@ import json
 import sys
 from dataclasses import replace
 from math import ceil
+from pathlib import Path
 from statistics import median
 from time import perf_counter
 
@@ -92,13 +93,27 @@ def summary(rows):
     return results
 
 
-def measure(app, name, repeats):
+def linux_memory():
+    """Read current and peak process RSS in KiB outside the timed interval."""
+    fields = {}
+    for line in Path("/proc/self/status").read_text().splitlines():
+        key, _, value = line.partition(":")
+        if key in ("VmRSS", "VmHWM"):
+            amount, unit = value.split()
+            if unit != "kB":
+                raise ValueError("Unexpected process memory units")
+            fields[key] = int(amount)
+    return {"resident_kib": fields["VmRSS"], "peak_kib": fields["VmHWM"]}
+
+
+def measure(app, name, repeats, memory=False):
     job = CASES[name]()
     fresh, reused = TimedWindow(job), TimedWindow(job)
     for w in (fresh, reused):
         w.resize(1200, 780)
         w.show()
     first = generate(app, reused, 0)
+    usage = [linux_memory()] if memory else []
     last = job.operations[-1]
     baseline = reused.review.evidence.draft_sha256
     rows = {"fresh": [], "resumed": []}
@@ -120,6 +135,8 @@ def measure(app, name, repeats):
         if digest == baseline:
             raise ValueError("RPM edit missing from draft")
         baseline = digest
+        if memory:
+            usage.append(linux_memory())
         print(name, index + 1, flush=True, file=sys.stderr)
     for w in (fresh, reused):
         w.hide()
@@ -130,6 +147,7 @@ def measure(app, name, repeats):
         "moves": reused.review.evidence.movement_count,
         "max_boundary_mm": worst,
         "samples": repeats,
+        **({"process_memory": usage} if memory else {}),
         **{key: summary(values) for key, values in rows.items()},
     }
 
@@ -138,11 +156,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=tuple(CASES))
     parser.add_argument("--samples", type=int, default=20)
+    parser.add_argument(
+        "--memory", action="store_true", help="record Linux process RSS after each pair"
+    )
     args = parser.parse_args()
+    if args.memory and not sys.platform.startswith("linux"):
+        parser.error("--memory requires Linux procfs")
     if not 1 <= args.samples <= 100:
         parser.error("Choose 1 to 100 samples")
     app = QApplication(["regeneration", "-platform", "offscreen"])
     data = {"environment": probe(), "qt": qVersion(), "platform": app.platformName()}
     for case in [args.case] if args.case else CASES:
-        data[case] = measure(app, case, args.samples)
+        data[case] = measure(app, case, args.samples, args.memory)
     print(json.dumps(data, indent=2))

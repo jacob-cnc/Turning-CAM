@@ -185,6 +185,42 @@ def test_inspect(seq, r, total, part):
     assert k.symmetric_area(product(a), product(b)) == pytest.approx(part, abs=1e-7)
 
 
+def check_drawing_sections(result):
+    """Drawing radii at independent Z stations, including the discarded tail."""
+
+    def radii(shape, z):
+        spans = k.clip_line(shape, C(z - 1j, z + 21j))
+        return tuple(value.imag for line in spans for value in (line.a, line.b))
+
+    # At half the length of each R1 lip the section offset is sqrt(1 - .5²).
+    lip = (1 - 0.5**2) ** 0.5
+    stations = {
+        -0.5: (10 - lip, 15 + lip),
+        -3: (9, 16),
+        -8: (10.25, 16),
+        -13: (6, 16),
+        -15: (6, 14.8),
+        -20: (6, 18),
+        -25: (6, 15.5),
+        -31: (6, 18),
+        -33.5: (),
+        -36: (6, 20),
+        -40: (10 / 3, 20),
+        -43: (0, 20),
+    }
+    for z, expected in stations.items():
+        assert radii(result.stock.shape, z) == pytest.approx(expected, abs=1e-7, rel=0), z
+
+    # Verify chronology at a station later opened by the internal groove.
+    checkpoints = {}
+    for op, (start, stop) in zip(result.job.operations, result.stroke_ranges, strict=True):
+        if start < stop:
+            checkpoints[op.name] = result.stock.history[result.strokes[stop - 1].stop - 1].after
+    for name, inner in (("Outside", 0), ("Pilot", 5), ("Through", 6), ("Counterbore", 9)):
+        assert radii(checkpoints[name], -8) == pytest.approx((inner, 16), abs=1e-7, rel=0)
+    assert radii(checkpoints["Relief"], -33.5) == pytest.approx((6, 18), abs=1e-7, rel=0)
+
+
 def test_generated_bushing():
     from dataclasses import replace
 
@@ -195,6 +231,7 @@ def test_generated_bushing():
     job = stepped()
     result = generate(job)
     draft(result)
+    check_drawing_sections(result)
     supplied = stage(base + "X").shape
     actual = result.stock.shape
     assert k.symmetric_area(product(actual), product(supplied)) < 1e-7

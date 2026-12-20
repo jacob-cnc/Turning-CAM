@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controller import REVIEW_HEADERS
+from ..storage import check_destination, regular_bytes
 
 TOKEN = re.compile(r"\([^)]*(?:\)|$)|;.*|[a-z]\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)", re.IGNORECASE)
 COMMENT_COLOR = "#e8e4d9"
@@ -148,10 +149,11 @@ class Code(QPlainTextEdit):
 
 def save_program(path, raw, expected):
     """Stage first, then compare with the bytes the operator agreed to replace."""
+    check_destination(path)
     out = QSaveFile(str(path))
     if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
         raise OSError(out.errorString())
-    if path.is_symlink() or (path.read_bytes() if path.exists() else None) != expected:
+    if path.is_symlink() or (regular_bytes(path) if path.exists() else None) != expected:
         out.cancelWriting()
         raise ValueError("G-code changed during save. Check the file and try again.")
     if not out.commit():
@@ -166,8 +168,7 @@ class EditTab(QWidget):
         self.file = None
         self.digest = None
         self.generated = True
-        self.crlf = False
-        self.bom = False
+        self.saved_bytes = None
         self.draft = ""
         layout = QVBoxLayout(self)
         bar = QHBoxLayout()
@@ -270,8 +271,7 @@ class EditTab(QWidget):
     def load(self, content, file=None, raw=None, generated=False):
         self.file = file
         self.digest = sha256(raw).hexdigest() if raw is not None else None
-        self.bom = bool(raw and raw.startswith(b"\xef\xbb\xbf"))
-        self.crlf = bool(raw and b"\r\n" in raw)
+        self.saved_bytes = raw
         self.text.setPlainText(content)
         self.text.document().setModified(False)
         self.generated = generated
@@ -315,7 +315,7 @@ class EditTab(QWidget):
         if not self.can_replace():
             return
         try:
-            raw = path.read_bytes()
+            raw = regular_bytes(path)
             text = raw.decode("utf-8-sig")
             if "\0" in text:
                 raise ValueError("Choose a text program.")
@@ -343,13 +343,33 @@ class EditTab(QWidget):
     def save(self):
         return self.write(self.file) if self.file else self.save_as()
 
+    def program_bytes(self):
+        # Qt's toPlainText converts nonbreaking spaces to ordinary spaces.
+        content = self.text.document().toRawText().replace("\u2029", "\n")
+        if self.saved_bytes is None:
+            return content.encode("utf8")
+        original = self.saved_bytes.decode("utf-8-sig")
+        if original.replace("\r\n", "\n").replace("\r", "\n") == content:
+            return self.saved_bytes
+        # Keep each original terminator for in-place edits. For a changed line
+        # count use the first file terminator, or LF for a single-line file.
+        endings = re.findall(r"\r\n|[\r\n]", original)
+        if endings and len(endings) == content.count("\n"):
+            parts = content.split("\n")
+            content = "".join(a + b for a, b in zip(parts[:-1], endings, strict=True)) + parts[-1]
+        elif endings:
+            content = content.replace("\n", endings[0])
+        return content.encode(
+            "utf-8-sig" if self.saved_bytes.startswith(b"\xef\xbb\xbf") else "utf8"
+        )
+
     def write(self, path):
         try:
             if path.suffix.lower() not in (".ngc", ".nc", ".tap", ".txt"):
                 raise ValueError("Use .ngc, .nc, .tap or .txt for G-code.")
             if path.is_symlink():
                 raise ValueError("This G-code path is a link. Save under a new name.")
-            current = path.read_bytes() if path.exists() else None
+            current = regular_bytes(path) if path.exists() else None
             if self.file is not None and path.resolve() == self.file.resolve():
                 if current is None or sha256(current).hexdigest() != self.digest:
                     raise ValueError("File changed on disk. Reload or save under a new name.")
@@ -366,11 +386,9 @@ class EditTab(QWidget):
                     != buttons.Yes
                 ):
                     return False
-            content = self.text.toPlainText()
-            raw = (content.replace("\n", "\r\n") if self.crlf else content).encode(
-                "utf-8-sig" if self.bom else "utf8"
-            )
+            raw = self.program_bytes()
             save_program(path, raw, current)
+            self.saved_bytes = raw
             self.file = path
             self.digest = sha256(raw).hexdigest()
             self.generated = False

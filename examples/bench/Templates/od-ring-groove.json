@@ -1,0 +1,143 @@
+{
+  "change_position": null,
+  "changes": [],
+  "chuck_z": null,
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "OD ring groove",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 3
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "recess",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "OD ring groove",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Ring groove",
+      "rough": {
+        "feed": 0.2,
+        "rpm": 400,
+        "tool": 3
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "park": null,
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "Ring groove",
+      "name": "Ring groove",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v0",
+          "point": {
+            "r": 10.0,
+            "z": -4.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v1",
+          "point": {
+            "r": 8.5,
+            "z": -4.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v2",
+          "point": {
+            "r": 8.5,
+            "z": -8.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "v3",
+          "point": {
+            "r": 10.0,
+            "z": -8.0
+          },
+          "role": "contour"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 20.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -28.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "button",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 0.0,
+      "name": "Button",
+      "nose": 0.4,
+      "number": 3,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 0.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "mm"
+}
