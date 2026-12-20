@@ -16,6 +16,7 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Packaging commit `3e2b6e9`. [Fixed-point listing verification](QUALIFICATION.md#fixed-point-listing-verification) covers two reproduced decoder failures and 120 passing tests. Output is unchanged.
 - [Post CI](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50605233950) passed on `dcb8cc0`. [Contact evidence](QUALIFICATION.md#near-tangent-stock-and-assembly-limits) covers 133 installed checks plus two opposite-wall tests and one Inspect check. Contradictions after empty stock intersections now stop planning. E10 warnings appear in Setup and Inspect. No change to controller behavior.
 - Keep development at 0.1.0a1. Recommend 0.1.0rc1 for the private candidate once offline gates pass. No public release or preview replacement.
+- Contact commit `1852950` matched all 60 installed templates. [Installer recovery](QUALIFICATION.md#failed-preparation-cleanup) records cleanup after a failed venv and a corrupt wheel. [PR CI](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50605236813) passed on the earlier post revision.
 - In progress: archived stock batches and a related empty difference at the stage boundary (0.0000002 mm). Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work

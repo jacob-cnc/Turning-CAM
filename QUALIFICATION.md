@@ -54,6 +54,12 @@ The installed wheel passed 133 checks in stock, stock entrance, compound stock, 
 
 Filtering remote supports reduced one instrumented 206-move bushing run from 2.51 to 0.93 process CPU seconds inside the new guard across 547 calls. Both runs retained the same draft hash. This measurement excludes display performance and is not a timing guarantee.
 
+### Failed preparation cleanup
+
+The stock-contact wheel above matched all 60 installed cases against the reconciled reference with 4,638 moves and 1,552 checkpoints. No listing or numerical gate changed. With the revised installer the same wheel produced kit SHA-256 `c20273c0dd8066bf8642585e9b4ded78affe46fb07d1220284eed82cdaa43611`. Its application wheel used the earlier fixed epoch 1797756833.
+
+The installer previously left a partial release on a failed virtual environment creation. The new test reproduced the orphan and checks that the previous symlink and content survive. Both `tests/test_bundle.py` checks passed. The disposable kit rehearsal verified the directory inventory across a real pip hash rejection and passed the four xcb checks including rollback. This covers handled preparation failures. Interruption or power loss may still require inspection of an incomplete staging directory.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

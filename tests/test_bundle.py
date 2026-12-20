@@ -39,3 +39,43 @@ def test_bundle_ignores_file_times_and_modes(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="hash mismatch"):
         pack["bundle"](tmp_path, tmp_path / "bad.zip")
     assert not (tmp_path / "bad.zip").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Debian kit uses POSIX symlinks")
+def test_failed_release_is_removed_but_existing_files_survive(tmp_path):
+    from types import SimpleNamespace
+
+    script = Path(__file__).resolve().parents[1] / "deploy/debian13/install.py"
+    install = run_path(str(script))["install"]
+    base = tmp_path / "CAM home"
+    old = base / "release-existing"
+    old.mkdir(parents=True)
+    (old / "keep").write_bytes(b"prior release")
+    current = base / "current"
+    current.symlink_to(old)
+    menu = tmp_path / "applications/turning-cam-offline.desktop"
+
+    def fail(command, *, check):
+        assert check and command[-2] == "venv"
+        directory = command[-1]
+        assert directory.parent == base and directory != old
+        (directory / "partial").write_bytes(b"incomplete")
+        raise OSError("Simulated venv failure")
+
+    install.__globals__.update(
+        base=base,
+        current=current,
+        menu=menu,
+        os=SimpleNamespace(getuid=lambda: 1000, environ={"DISPLAY": ":test"}),
+        sys=SimpleNamespace(version_info=(3, 13), executable="python"),
+        platform=SimpleNamespace(
+            freedesktop_os_release=lambda: {"ID": "debian", "VERSION_ID": "13"},
+            machine=lambda: "x86_64",
+        ),
+        subprocess=SimpleNamespace(run=fail),
+    )
+    with pytest.raises(OSError, match="Simulated"):
+        install()
+    assert current.resolve() == old and (current / "keep").read_bytes() == b"prior release"
+    assert not menu.exists()
+    assert set(base.iterdir()) == {current, old}

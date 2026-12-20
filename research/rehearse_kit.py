@@ -75,7 +75,10 @@ def rehearse(archive, root):
     (wheel,) = directory.glob("turning_cam-*.whl")
     raw = wheel.read_bytes()
     wheel.write_bytes(raw + b"corrupt")
+    prior = set(current.parent.iterdir())
     install(corrupt=True)
+    if set(current.parent.iterdir()) != prior:
+        raise RuntimeError("Failed installation left a partial release or removed prior files")
     if current.resolve() != old or check() != source:
         raise RuntimeError("Failed installation changed the selected release")
     wheel.write_bytes(raw)
