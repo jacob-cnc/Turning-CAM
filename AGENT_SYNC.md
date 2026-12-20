@@ -2,6 +2,13 @@
 
 Follow the [sync protocol](AGENTS.md). Keep one section per active branch.
 
+## Ready for Linux PC testing · 2026-12-20
+
+The Linux Turning-CAM agent verified the isolated Debian 13 bench installation against `build/core` at `27bebd8`. [Offline gates](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50611561619) passed on `9487645` for both Debian versions and headless testing. Only this handoff file changed afterward.
+
+- All 69 application files and 14 bench pack files matched. Both ZIP checksums passed. The installed X11 check with foreign Qt and Python paths passed geometry, draft generation and playback through frame 33/33 with zero replay area difference.
+- Desktop integration can use the bench directory's executable `launch` and icon `turning-cam.svg`. Keep the isolated launcher and preview separate. Start with [shoulder-pin and flanged-hub](examples/bench/README.md) for offline operator review. Release and machine qualification remain open.
+
 ## Completed work
 
 ### 2026-12-20 · Debian bench build and offline audit
