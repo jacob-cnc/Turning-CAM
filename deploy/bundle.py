@@ -2,8 +2,9 @@
 
 from hashlib import file_digest
 from pathlib import Path
+from shutil import copyfileobj
 from sys import argv
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 # The three upstream version pins come from pyproject.toml. Shiboken tracks Qt.
 EXPECTED = {
@@ -19,24 +20,32 @@ def digest(file):
         return file_digest(stream, "sha256").hexdigest()
 
 
+def member(name):
+    """Use the ZIP epoch and deterministic Unix modes independently of local metadata."""
+    info = ZipInfo("Turning-CAM-Debian13/" + name)
+    info.create_system = 3
+    info.external_attr = (0o100755 if name in ("install.sh", "launch") else 0o100644) << 16
+    return info
+
+
 def bundle(wheels, archive):
     (wheel,) = wheels.glob("turning_cam-*-py3-none-any.whl")
     pins = {**EXPECTED, wheel.name: digest(wheel)}
     for name, expected in pins.items():
         if digest(wheels / name) != expected:
             raise ValueError(f"Wheel hash mismatch for {name}")
-    folder = "Turning-CAM-Debian13/"
     source = Path(__file__).parent / "debian13"
     checksum = archive.with_suffix(".zip.sha256")
     if checksum.exists():
         raise FileExistsError(checksum)
     with ZipFile(archive, "x") as out:
         for name in ("README.md", "install.sh", "install.py", "launch"):
-            out.writestr(folder + name, (source / name).read_text(encoding="utf8").encode())
+            out.writestr(member(name), (source / name).read_text(encoding="utf8").encode())
         for name in pins:
-            out.write(wheels / name, folder + name)
+            with (wheels / name).open("rb") as src, out.open(member(name), "w") as dest:
+                copyfileobj(src, dest)
         out.writestr(
-            folder + "wheels.txt",
+            member("wheels.txt"),
             "".join(f"./{name} --hash=sha256:{value}\n" for name, value in pins.items()),
         )
     with checksum.open("x", encoding="utf8", newline="\n") as f:

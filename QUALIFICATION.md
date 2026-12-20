@@ -26,6 +26,20 @@ The installed baseline reproduced three byte changes after typing, undoing and s
 python -I -m pytest tests/test_desktop.py -k 'unchanged_program or editor_new_lines or code_editor_isolation or edit_program_destination or save_paired_review or unposted_steps or export_refuses or stale_project or compare_saved_review'
 ```
 
+### Debian rehearsal
+
+The second installed comparison of all 60 templates against the reconciled reference reported zero differences. Both native records had identical template fields.
+
+Two clean exports of `c9983c0` on Debian 13 produced identical wheels but different ZIPs with the original packager. With normalized ZIP metadata both archives matched byte for byte. Python 3.13.5, pip 25.1.1, setuptools 84.2.1 and SOURCE_DATE_EPOCH=1797756833 reproduced the application wheel again without an index or build isolation in a separate private builder. The dependency wheels came from the previously verified kit inputs.
+
+| Input or output | SHA-256 |
+| --- | --- |
+| Installed application source | `448c99f5031d3134a57b1b7fd04b2ccc70943c6b65feb9ef728805e3460ff6fa` |
+| Application wheel | `926d1101eb0eddc4c8cc249f6a179ca657095ca95ca0309c4f7bf15c105af7e7` |
+| Normalized kit | `119cc1948480dec2286f30e2bf21d82edc1f0e674dc52ef7bcb23f25c0808f43` |
+
+[Kit rehearsal](BUILD.md#debian-13-offline-kit) passed four xcb checks with foreign overrides in a temporary home containing spaces. The initial release survived a deliberate wheel hash failure. A second installation selected a distinct release and switching back restored the original. All four checks required private plugins, matching source and zero replay area difference. Both releases used the same alpha payload. Cross-version migration, final candidate identity and distribution approval remain open.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

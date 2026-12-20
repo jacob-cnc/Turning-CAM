@@ -8,11 +8,12 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 
 - Owns offline release candidate work in Turning-CAM. First milestone covers P0–P12 acceptance, E1–E10, the saved template reference and the controller interface contract. Expected changes include TRACKER.csv, QUESTIONS.csv, QUALIFICATION.md, evidence, focused tests and documentation.
 - Windows reviewers can compare this branch to the base. Coordinate overlapping CAM edits through the branch PR. The independent controller session owns its code. Keep communication at the file and process boundary.
-- Preserve the installed preview and rollback. No live machine tests. Keep existing post behavior while reviewing M6 and controller-owned pre-change acknowledgement. No automatic M0 decision has been implemented.
+- Preserve the installed preview and rollback. No live machine tests. Owner selected controller-managed pre-change acknowledgement with M6. Preserve the post without an automatic M0.
 - [Gate review](OFFLINE_RC.md) maps all exits. [Qualification](QUALIFICATION.md#linux-rc-audit) records the separate Linux wheel, 73 + 46 passing checks and the stale 60-case listing reference. Owner confirmed [controller-managed acknowledgement](CONTROLLER_INTERFACE.md). Q1 now reflects the approved counted cleanup rule. No change to motion or post behavior.
 - Audit commit `d42fab0`. [Reference reconciliation](QUALIFICATION.md#reference-reconciliation) recovered every previous digest in memory for 60 templates and 32 saved cases. Ten saved projects had CRLF-based historical input records. Eight audit tests passed. No post, project or tolerance changes.
 - [PR #2](https://github.com/jacob-cnc/Turning-CAM/pull/2) covers this branch. Reference update `669816a` retains the existing numeric gates. Three editor byte changes reproduced and resolved in `desktop/code_edit.py`. The isolated editor wheel passed 14 [focused tests](QUALIFICATION.md#editor-file-identity-on-debian).
-- In progress: independent installed comparison, callback stock replay and release-kit recovery rehearsal. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Editor commit `c9983c0`. The second 60-case comparison passed. [Debian rehearsal](QUALIFICATION.md#debian-rehearsal) records the fixed ZIP metadata, identical builds, corruption rejection and four X11 checks. The installed preview and previous release were untouched.
+- In progress: callback stock replay, posted word validation and small stock contact investigation. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 
