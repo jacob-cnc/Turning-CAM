@@ -2,6 +2,22 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Stock replay from LinuxCNC motion callbacks
+
+[Hosted offline checks for 51f2dd7](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50570824824) passed headless and on Debian 12 and 13. The following check adds a separate native geometry input to the stock comparison.
+
+A fresh run against source `e999661d` in a networkless Debian 13 guest matched all 192 synthetic inputs and previously recorded results for LinuxCNC 2.9.10. The guest's rs274 executable, interpreter library and Python gcode binding matched the 2.9.10 package identified below byte for byte. Both G20 and G21 are represented. The 15,808 callbacks included 15,550 planned moves with 778 arcs. The remaining callbacks set synthetic initial positions or represented same-position cycle traverses.
+
+Replaying the interpreted curves on the Windows Python 3.13.18 wheel yielded 5,672 material-removing moves and 5,864 stock checkpoints. The largest controlled-path bound was below 7.05e-11 mm. The largest two-sided stock boundary bound on diameter was below 1.39e-7 mm on the metric paired ID grooves. No move switched between air and material removal. Neither final stock difference contained a face in any case. Windows Python 3.11 independently regenerated the fixtures and replayed all 192 archived callback arrays in batches, matching the counts and boundary checks. The decompressed arrays matched the final archive byte for byte.
+
+The [archived callback data](evidence/debian13-motion-2.9.10.json.gz) is gzip-compressed JSON. Each key identifies a fixed synthetic test and each value contains the numeric motion array emitted by the LinuxCNC Python binding. The [stock report](evidence/debian13-stock-2.9.10.json) associates each array with its input digest, removal count, checkpoint count and maximum two-sided boundary bound expressed on diameter. The [standalone interpreter report](evidence/debian13-rs274-2.9.10.json) covers tool calls, feeds, spindle words, stationary pauses and the canonical sequence separately.
+
+To replay the archive on the installed wheel, install the dev extra and run `python -I -m pytest -q -s tests/native_stock.py` at the repository root. This regenerates the fixed inputs and checks their hashes. It does not need a LinuxCNC installation. The regular tests check archive consistency and replay journal arcs and a G83 cycle in both units. The longer check repeats the stock comparison for every fixture. To collect fresh geometry instead, follow the isolated interpreter procedure below for `tests/test_native.py`.
+
+The comparison reconstructs the actual line and arc endpoints, centers and turns from the interpreter callback stream in inches. It checks the synthetic initial pose and same-position G83 traversal separately. Each real move uses its selected tool, reconstructed from the job, with the control-point shift removed. The check starts from the initial stock and sweeps each interpreted path in time order. It checks removal versus air on every move, both directions of the boundary comparison at each distinct stock state and both final stock differences. A shortened facing cut and a cut shortened into air are independent negative controls.
+
+These checks use the same Open CASCADE stock engine, tool definitions and stage permissions as planning. They test the interpreter handoff. They do not independently certify the physical insert, holder, compensation, real offsets, stock, spindle tracking or setup. The geometry probe excludes tool-change and offset commands. The synthetic starting poses have no travel qualification. Synchronized cutting and custom-block recovery are outside this matrix.
+
 ## Machine defaults and velocity warnings
 
 Installed Windows Python 3.13.18 source `e999661d` passed 178 desktop, machine, playback, review, rates, environment and research tests. In a hidden native window the two-start example using `examples/rate-review.ini` flagged synchronized X travel at move 23 while also reporting changed machine defaults. Reloading changed the comparison without changing the project or invalidating its review. Tests also cover removal, unreadable data, formatting changes, explicit application, undo, simultaneous chuck and feed warnings, and removal of stale tab warnings. The paired review save, six ID links and pecked cleanup were checked on that desktop install.

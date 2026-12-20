@@ -1,0 +1,1363 @@
+{
+  "archive_sha256": "b82f17f3fc41cc35027c6bd4b188bfc0959b959e3a39f4d661f5f86590b80c4c",
+  "cases": {
+    "annulus_contour_IN": {
+      "checkpoints": 74,
+      "diameter_bound_mm": 7.344881701505378e-11,
+      "fixture_sha256": "aa608c8b7629d747ad0327a72046096dcb81d4fa6219ba6a35cc6c2915fea306",
+      "geometry_sha256": "e8c43b79fe01708c2e062043cbe9852feb3cbc94967ee137754c9bb32b22f4df",
+      "removing_moves": 73
+    },
+    "annulus_contour_MM": {
+      "checkpoints": 74,
+      "diameter_bound_mm": 2.034440653194589e-12,
+      "fixture_sha256": "3d741b1c83b6221052f26231d5696126fcb665e8979347bda3ba3966141d4815",
+      "geometry_sha256": "abb1f88e31dbe9993059eb46986f9bac2e56d3f2695a6aa9217981c7f17654cd",
+      "removing_moves": 73
+    },
+    "annulus_early_IN": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 4.3355575373950956e-11,
+      "fixture_sha256": "322684a72923dc72a67eea91fc632d666fd2350fbfc02190cfe5b855ee2fd449",
+      "geometry_sha256": "6593c18bb4baa4cbed2f3444ebe6646b2b71abe73ecee6e207715aa755f263e5",
+      "removing_moves": 29
+    },
+    "annulus_early_MM": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 6.43485265072741e-14,
+      "fixture_sha256": "a165b2e7a136afbe993a521da7989a45f80beb4f9a088204f0cd96e5574fa11a",
+      "geometry_sha256": "67cbe290f640939f824e7c6d461b33cf668764562bb4e774468b243203e9ccde",
+      "removing_moves": 29
+    },
+    "annulus_x_IN": {
+      "checkpoints": 44,
+      "diameter_bound_mm": 5.4781677505757177e-11,
+      "fixture_sha256": "95f1289a033fc4bf649c51b3fb0ee9a86c7a08c7ddd4397cc8c13e7fb7274f05",
+      "geometry_sha256": "9d9be40e8a1e33064a8222eb99353451d9cd236c7c64ada0205295d3434e1136",
+      "removing_moves": 43
+    },
+    "annulus_x_MM": {
+      "checkpoints": 44,
+      "diameter_bound_mm": 1.8685301052998337e-13,
+      "fixture_sha256": "20fed8a3b2437b74a69fef98b06f6cf6aec16669c0cc48cee77bf32f7915bf0a",
+      "geometry_sha256": "3752c9eca57c8fd4c358749d6a74993a0baa4937793267bc3f465a741073c101",
+      "removing_moves": 43
+    },
+    "annulus_z_IN": {
+      "checkpoints": 31,
+      "diameter_bound_mm": 4.337218431039935e-11,
+      "fixture_sha256": "764b7e03c998808b63580ba75c8c7c5f141992cf7acffc58cb60112acc0e4089",
+      "geometry_sha256": "be63762e1491b0679617de903e85233879b64b86c5cf551600d1be7081e9c6be",
+      "removing_moves": 30
+    },
+    "annulus_z_MM": {
+      "checkpoints": 31,
+      "diameter_bound_mm": 5.750783137371631e-14,
+      "fixture_sha256": "ee0c0f75b0f0f82965649da250704dbb8529a208521c972492bbb4025f128b3c",
+      "geometry_sha256": "36bef64e3a82fcd427197eb615f695c4ec5514b7880b6ce343fbe3cef1f22a47",
+      "removing_moves": 30
+    },
+    "blade_cleanup_face_IN": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.2018990721139263e-10,
+      "fixture_sha256": "cb466902d0a8078a1432621961a52bcf62bbef77834e00d9eb019ed248d8af40",
+      "geometry_sha256": "83928a6bc885cb618a3ed5fb38e5a775175298f0ac0e7055388c88d7c16b6ea9",
+      "removing_moves": 28
+    },
+    "blade_cleanup_face_MM": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.8367538692898753e-12,
+      "fixture_sha256": "04831188167ff6ecc03b54c850470b177abd6e77fbfb4abad50a39632436430e",
+      "geometry_sha256": "52aa61faabab16463f2514f21061916587f7f06eefadc22e3ab40eab9f75e3e8",
+      "removing_moves": 28
+    },
+    "blade_cleanup_id_IN": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.0499828670448117e-10,
+      "fixture_sha256": "39fc9262d3cee3e1b1580fa12c96d2437d9b9028744897fa811a0212b2be02b0",
+      "geometry_sha256": "3524060d95889dffd1f4f7bff6dda58f0d19afb82a22d148aedf8fc600d71fbc",
+      "removing_moves": 28
+    },
+    "blade_cleanup_id_MM": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.841444570781446e-12,
+      "fixture_sha256": "ee49a1b6c5ec710ab47c150b0f48e64b80b51c41ddeeb47e22739e6723686e07",
+      "geometry_sha256": "13ac91967c930a450f67fa6d92cc3c1db8f6f50643075a91d9dd66f9f513561d",
+      "removing_moves": 28
+    },
+    "blade_cleanup_od_IN": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 9.167035175812654e-11,
+      "fixture_sha256": "880d3ad487be2f02b879c05dedd99114b7500a2fdecbf190dca5f92218f1fcc8",
+      "geometry_sha256": "a1e3d956a6077fa3f8b7146d453dda5b09a99009b0c79946c1e55c04033f2c42",
+      "removing_moves": 28
+    },
+    "blade_cleanup_od_MM": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.6635202167904337e-12,
+      "fixture_sha256": "6d2a5a51ba24f41d0b28f6392a17fb4e81cfbf7e7101a868f82c5406bae3d19a",
+      "geometry_sha256": "1da13ebfa1476e4501446f9a71205a5720da354d22620913dbcb44d9ecad7459",
+      "removing_moves": 28
+    },
+    "blade_face_IN": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 7.926585901917873e-11,
+      "fixture_sha256": "7a84113bf3426f748ad5e45c23543eb2b8f57ab0599c8a099dcb053deb527c06",
+      "geometry_sha256": "391aacaf41b162bc1fab0147b5210665cee9957c09284996c21a9ec783d31845",
+      "removing_moves": 20
+    },
+    "blade_face_MM": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 2.543197344364553e-12,
+      "fixture_sha256": "1aecc01201e95475587f058e302ae49a3ece85c00ab41f1f92f67bc53fc2fa50",
+      "geometry_sha256": "5ac161cdd37ee3bff007cdb01782178ca987556e563494799937ca482abe0b5a",
+      "removing_moves": 20
+    },
+    "blade_id_IN": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 7.062265969066482e-11,
+      "fixture_sha256": "f20805c56d1d59fc220374a043c6986e675c7379351797416f421a86add020d9",
+      "geometry_sha256": "3137fce442b79370704f14082b7733ef557d1976fc4c4d44390822f7b16978c9",
+      "removing_moves": 20
+    },
+    "blade_id_MM": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 1.685708615737441e-12,
+      "fixture_sha256": "47803e7e296dc5fbb201786fb57aab6333780547091d72a701622b152575d09b",
+      "geometry_sha256": "93430234edde8f365c1628f2060357b8aadf30516515367b4453e2ef75d4fb1a",
+      "removing_moves": 20
+    },
+    "blade_od_IN": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 6.503930075524856e-11,
+      "fixture_sha256": "9a3b72264b55f501290135d88f260811ec5485c8da720980c97ad91afbc1ba0f",
+      "geometry_sha256": "93baafbc1d57606ce8ad525b7891ea041de582447856b641d044bb8ad0cfb4d8",
+      "removing_moves": 20
+    },
+    "blade_od_MM": {
+      "checkpoints": 21,
+      "diameter_bound_mm": 1.9079879823434824e-12,
+      "fixture_sha256": "f15204ddfab02766bed00b7fb2af551c5a40d526a961e4130b931e145da28b8e",
+      "geometry_sha256": "f2ad813ad82709845fee457c06bd5f8354326f9089394f1f6ae53ebd417a6c19",
+      "removing_moves": 20
+    },
+    "button_entry_id_IN": {
+      "checkpoints": 22,
+      "diameter_bound_mm": 8.623495121354885e-11,
+      "fixture_sha256": "47a43b22f6ab31e515075589c3787c86515008596712847859efb6dd9507be8e",
+      "geometry_sha256": "383b477f2c42183cee4189c6975dfa9e3ab03549945d10043c0c2529e847a735",
+      "removing_moves": 21
+    },
+    "button_entry_id_MM": {
+      "checkpoints": 22,
+      "diameter_bound_mm": 2.7530885668117257e-12,
+      "fixture_sha256": "6404069ac157b45efe7856daf4211cc505e37b1ffb31e75eb00243296135276a",
+      "geometry_sha256": "ad53900f9dae0b9ccbab9860f66bef988fbe5c8c4ce81f10f6adc009fd80b1cc",
+      "removing_moves": 21
+    },
+    "button_entry_od_IN": {
+      "checkpoints": 18,
+      "diameter_bound_mm": 8.738601984422573e-11,
+      "fixture_sha256": "ae2cea901ea781c3daa84b4364dfbbb5740766062107ab16319d8eef21a292d3",
+      "geometry_sha256": "e1fbe14e7326660e97563c76efc1255f9704af7427dcced0a9150c4dcb382715",
+      "removing_moves": 17
+    },
+    "button_entry_od_MM": {
+      "checkpoints": 18,
+      "diameter_bound_mm": 1.9029267276420044e-12,
+      "fixture_sha256": "84a8396fe13ddc3f7ad718f0214726d9bb8ac88b3621f67dc7023020bbe5c5d1",
+      "geometry_sha256": "8b8b857c5863789c72da7d31d5b5015dd41bd96693a078b1f30efd4c527573b8",
+      "removing_moves": 17
+    },
+    "button_repeat_IN": {
+      "checkpoints": 40,
+      "diameter_bound_mm": 9.279762742767559e-11,
+      "fixture_sha256": "a1d1fc09d03eba9a667030e42991595c143a7b90a4daa1f09543c2bdb8827abd",
+      "geometry_sha256": "113b4d4af5b003133a1b11844dac171922c79a52ea9273f88dac255cd529ea57",
+      "removing_moves": 39
+    },
+    "button_repeat_MM": {
+      "checkpoints": 40,
+      "diameter_bound_mm": 3.425883500779924e-12,
+      "fixture_sha256": "b24abb5603d9128ff5c6c4981c22e72a2185b6afdcf50c9cc06db94b0630be42",
+      "geometry_sha256": "1b407817a6f6dfb78cbf59a24bf53f51fb8683a2ecbe4e97f702206127d1a35c",
+      "removing_moves": 39
+    },
+    "button_smaller_x_IN": {
+      "checkpoints": 42,
+      "diameter_bound_mm": 9.279762742767559e-11,
+      "fixture_sha256": "08a0f62a6bfaed415f53abdf3ba4d4fcffc49833eb30d52336d1488435ea42b0",
+      "geometry_sha256": "6021597773dc6214af51714991366122f47f18b49c747d947b2f20193e704e3a",
+      "removing_moves": 41
+    },
+    "button_smaller_x_MM": {
+      "checkpoints": 42,
+      "diameter_bound_mm": 3.425883500779924e-12,
+      "fixture_sha256": "f8aae6287c45089c0232e784c135b745d3cb72590408b4591c14a5e277e5fbd3",
+      "geometry_sha256": "cb305297cf528ca80586be4433ec09baeb2a8d3edf157d663e9b5400fd0e30ce",
+      "removing_moves": 41
+    },
+    "button_smaller_z_IN": {
+      "checkpoints": 42,
+      "diameter_bound_mm": 9.279762742767559e-11,
+      "fixture_sha256": "07f666ae710c1942b21c0a7ac6120f4af564e8e913884bd314154da3dc47ae2f",
+      "geometry_sha256": "1cfef1bfcac9233753d9e95ae278e55455ff3af089b613de21041afa0edf8ff9",
+      "removing_moves": 41
+    },
+    "button_smaller_z_MM": {
+      "checkpoints": 42,
+      "diameter_bound_mm": 3.425883500779924e-12,
+      "fixture_sha256": "3541e5eb8dc0590851e826153f645cc2b2c06b38e4d60a1127980cf32a1fd0be",
+      "geometry_sha256": "4119e42ab88ef69753013028d9739301b1a32f209c018f34db885418c5096464",
+      "removing_moves": 41
+    },
+    "center_IN": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 2.127050370203482e-11,
+      "fixture_sha256": "b6e1a89b50c838252a842c7cfd693dfb7ba8e0dd9680c564278a750e543ada8e",
+      "geometry_sha256": "b4e034b98eaf01f91c041c2947c248cc55dfc924fcb29484a14c3da1ae6d2a87",
+      "removing_moves": 7
+    },
+    "center_MM": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 0.0,
+      "fixture_sha256": "62c8ecf11d311771222984bb6980dd5fc2e5cdcfcc010671043d0cfa7b1b2494",
+      "geometry_sha256": "1cf7dd606a3d8841a7276d1bd1dad04af1f6ce7f27a3698917ff28b859f8d170",
+      "removing_moves": 7
+    },
+    "center_cycle_IN": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 4.3215209188929293e-11,
+      "fixture_sha256": "75e0290abf620e5841cb0a06108f072a7dbd0cf50e77f23ed816497c283f417c",
+      "geometry_sha256": "b602dbb2e1820ce7b5f423e0d6fe9e8056ec92c142f0f1e04697f220c426f0ae",
+      "removing_moves": 7
+    },
+    "center_cycle_MM": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 1.0207104128178371e-14,
+      "fixture_sha256": "8696a216f205954c1e651618f68eba540fcb5372f38e64d338a4548b6b8411dd",
+      "geometry_sha256": "6f46414ae2cb47ec8eb60495f1653669fe0c68d57d7632b84d0aa187523a42f9",
+      "removing_moves": 7
+    },
+    "cone_front_IN": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 6.361444840791723e-11,
+      "fixture_sha256": "58408818886da3827cba5111e15f81b4167b7e4d1d61f12c94c50137c3519f6d",
+      "geometry_sha256": "cc431b93dacb65340f617ed839ca4fca4d9f77452ac98043e7d7a2138d28930a",
+      "removing_moves": 19
+    },
+    "cone_front_MM": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 1.96108781177492e-12,
+      "fixture_sha256": "8f635fc0c6439c7a2049a2501c63d5c28d399222c8ccec03e368df4319067334",
+      "geometry_sha256": "1233157b527e512e16359c380b60aae8c80dab7b852fdf472ad2178af7951704",
+      "removing_moves": 19
+    },
+    "cone_reverse_IN": {
+      "checkpoints": 28,
+      "diameter_bound_mm": 1.197892270537187e-10,
+      "fixture_sha256": "df4b61624193465b7c10b6641170d74b90f702a14f9191c06c0a2409ff769358",
+      "geometry_sha256": "a33951ad17b8b9f4646c4c305eca83cc6adbad3c64822b672293840d2cf49df3",
+      "removing_moves": 27
+    },
+    "cone_reverse_MM": {
+      "checkpoints": 28,
+      "diameter_bound_mm": 1.7401668665964856e-12,
+      "fixture_sha256": "ec28c7bf04bb8c5c72b32e4fb73680ab20042a808808006cf76f67acd2a3b01e",
+      "geometry_sha256": "c7017cae37e1f7e4e60af95280d6f45010e1c0e2ac9ca87308ec7fb7266e87b9",
+      "removing_moves": 27
+    },
+    "count_blend_IN": {
+      "checkpoints": 16,
+      "diameter_bound_mm": 9.344746276491011e-11,
+      "fixture_sha256": "ebd38cadf1b9e2ec4716e196b236722f66038674ddfc4233585b34dd9d14f58c",
+      "geometry_sha256": "15532ae4da40b2b011272f7ef53a6753e70db73ed152757fb1f65908bfd5add5",
+      "removing_moves": 15
+    },
+    "count_blend_MM": {
+      "checkpoints": 16,
+      "diameter_bound_mm": 3.507611255672916e-12,
+      "fixture_sha256": "51875d13efb416083b48ac56218fdc5e41d3e99754f740438d49c5e3153277f3",
+      "geometry_sha256": "e84d94c776ed8a75d731e4b94a04881ee9eaa6da90574c667dcb11449e178185",
+      "removing_moves": 15
+    },
+    "count_trace_only_IN": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 3.090572996369475e-11,
+      "fixture_sha256": "1337f4ddae1be4e15079268fad81f999bd85c2d9c569800a5901420c4dbeaa0d",
+      "geometry_sha256": "6d3e2c32509b18d68527753eb5ca25735a492b0aa03ea9cca207aed0e874cb99",
+      "removing_moves": 9
+    },
+    "count_trace_only_MM": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 1.3600578422221613e-13,
+      "fixture_sha256": "633dfcbbd77c90027856c6595ac6d70fd97f49921e10829db9f454246d82323c",
+      "geometry_sha256": "9e165036b73336de2dad04c5be8272207345e7880674a17ef1ff88408c780075",
+      "removing_moves": 9
+    },
+    "count_window_id_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 8.614924487412829e-11,
+      "fixture_sha256": "f96113b6e766e4797d80b381f6e15db9af6f90cc634fac2e7e345db9b4c73e06",
+      "geometry_sha256": "e39d7a3cc4a793d82b9f241e1a0ed9c20e7e0abde7df7456c4aec23b9f838ec6",
+      "removing_moves": 40
+    },
+    "count_window_id_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.3553730478426444e-12,
+      "fixture_sha256": "9905e5a7f602b00fa910327cfda2d1cd4062752d55e8d29c35ef3cb3a21b2c55",
+      "geometry_sha256": "cd3480199c3cf0d0f3fecf68e3cd801e8fc43e6198a9d2eb6827d7263ebe256f",
+      "removing_moves": 40
+    },
+    "count_window_od_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 8.88424436917757e-11,
+      "fixture_sha256": "77c6e28cb345977c2258f1a62c4ba340597f523811c403fb1eabe0f409510b24",
+      "geometry_sha256": "a423fa51926c1c34da8d9919bc2a39c35e6afc646db1c8fb80ffb854f0e917a0",
+      "removing_moves": 40
+    },
+    "count_window_od_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.2637592257627423e-12,
+      "fixture_sha256": "49392f050c8a15059c14fa63723d8d16eb1321cbccb3a4ff623f267695691ce7",
+      "geometry_sha256": "ae8523567e646e8e9f3731824050bac1fa67bceb9436a3020436275b52dec018",
+      "removing_moves": 40
+    },
+    "entrance_bevel_IN": {
+      "checkpoints": 48,
+      "diameter_bound_mm": 6.25480322441502e-11,
+      "fixture_sha256": "459d66f1fd2b2190ad6a251ff4e1590514ef91e941a778572c664d5d6d4108a3",
+      "geometry_sha256": "0f94061211221e1d7361ad7e60e0ca00f7b4bb7316dc9b122f3c38ade7dcf3a1",
+      "removing_moves": 47
+    },
+    "entrance_bevel_MM": {
+      "checkpoints": 48,
+      "diameter_bound_mm": 2.7087736290567563e-12,
+      "fixture_sha256": "389532b3f98b981b8b232bad137b47a415c43f773fc68d4418135aa31641cbea",
+      "geometry_sha256": "0f7b97e0836128aa54e3b4557f1b341c633d49bc5d2f1027dd62a2ece3846e1a",
+      "removing_moves": 47
+    },
+    "entrance_blend_IN": {
+      "checkpoints": 40,
+      "diameter_bound_mm": 9.279762742767559e-11,
+      "fixture_sha256": "360ee030e9aabafc5fa285aef9a0f9e402fbd0567c8822f2072525500464bd1e",
+      "geometry_sha256": "dff32f290ab8090b1fe08a35aa75fb4ce4168ab359ff93bd5a70d10123446618",
+      "removing_moves": 39
+    },
+    "entrance_blend_MM": {
+      "checkpoints": 40,
+      "diameter_bound_mm": 3.425883500779924e-12,
+      "fixture_sha256": "83762f10908f54b3186c6b2e89769a99757316b92696efc82693bedebd4c5b36",
+      "geometry_sha256": "520623605cda18179af6363140412fb1f6a388a4e16cce55016152c4293cc348",
+      "removing_moves": 39
+    },
+    "entrance_exact_IN": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 4.262057404993401e-11,
+      "fixture_sha256": "b3b85fb6526092a9229fe3ebc079b2d28b0d5dd7ded9feb369a3d3fa9e1af96b",
+      "geometry_sha256": "92a99f0b5164cb6343bb2a7601bd96ec4b451cf63dc8d7936cee0dc8fe441d48",
+      "removing_moves": 34
+    },
+    "entrance_exact_MM": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 8.581473278013488e-14,
+      "fixture_sha256": "0fdb6cd0ffb7e1ed265faaf85f02e37227a94a22da18fc8e2617108a3e08b440",
+      "geometry_sha256": "8870497f24b08b21639595bf7b377824840da1b8b2010a24f2317d36e6c9eac7",
+      "removing_moves": 34
+    },
+    "entrance_round_IN": {
+      "checkpoints": 33,
+      "diameter_bound_mm": 5.1747907957958923e-11,
+      "fixture_sha256": "7cb4d042f9217249b1c65e8a0de1a8293de624de2916053e4874a7c06d696b29",
+      "geometry_sha256": "838e11b12176155224a1ad1c3439a6e6c7c4bffaba50bec3d6b22d0aec116e7c",
+      "removing_moves": 32
+    },
+    "entrance_round_MM": {
+      "checkpoints": 33,
+      "diameter_bound_mm": 2.1192451172493204e-12,
+      "fixture_sha256": "0bb949794d6717ab0090b6c314950f87f86fae167e9b37651aba9d323292314f",
+      "geometry_sha256": "206de0bbd9f595f09f7fc08b1619e3073547bb91bbe6b3a901110ee82704f7d2",
+      "removing_moves": 32
+    },
+    "exit_id_IN": {
+      "checkpoints": 7,
+      "diameter_bound_mm": 5.2573947825634964e-11,
+      "fixture_sha256": "0d1cb629a7efde0800d882cc0bb69b34dbdd6e5d7ca4e2ca9ebb69a5984c0c83",
+      "geometry_sha256": "72deb18f75202d15e31fbe36941d1dc9b6213e3158d11072f4bcd5f0f1da1e3c",
+      "removing_moves": 6
+    },
+    "exit_id_MM": {
+      "checkpoints": 7,
+      "diameter_bound_mm": 1.0779031717035343e-12,
+      "fixture_sha256": "cd261ea75b2ccad991a76608671590ae2b49ede78a08a6f1009f86c6b180b4be",
+      "geometry_sha256": "4245875b917013984be065ba03a4fe42af31e6135229eca87ad871daebc1472f",
+      "removing_moves": 6
+    },
+    "exit_od_IN": {
+      "checkpoints": 7,
+      "diameter_bound_mm": 4.906612547075808e-11,
+      "fixture_sha256": "1729dab3e5b26540d8aeeafbc013a2aa537962bbe11dbdb01aaa65e91a382272",
+      "geometry_sha256": "5dd3285e0f145afacec2cab0e813b1155c35079c903f78c59b23e830cf33ca95",
+      "removing_moves": 6
+    },
+    "exit_od_MM": {
+      "checkpoints": 7,
+      "diameter_bound_mm": 1.0712049851358392e-12,
+      "fixture_sha256": "6fcc501da92c5d0eed1e97c2926fed4f9635942b4d87b7fbccbfd7de5126de5d",
+      "geometry_sha256": "69cac6dddd8afdd5573d65a885ae02876e63972db159f4359dcbb40b448e73fb",
+      "removing_moves": 6
+    },
+    "face_IN": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 5.079810955700351e-11,
+      "fixture_sha256": "40823080de6a8eea281d8be9bbd1f2edc77db34ae50922987b8df2422ca6a299",
+      "geometry_sha256": "ba69180d73a328c5a1570da63fa6a11c88c33f7db883aaccf62e86eba9b625a2",
+      "removing_moves": 11
+    },
+    "face_MM": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 7.993605777301124e-15,
+      "fixture_sha256": "a60292ef87aefdccac11511402968aefa2e438fcf47cd1098717d54f6f650fe2",
+      "geometry_sha256": "dd97d53238119bec6c724d51a1dae3d4eefd16bbc82d404d9884d8e9239337bb",
+      "removing_moves": 11
+    },
+    "face_break_IN": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 5.079810955700351e-11,
+      "fixture_sha256": "f46b477a11e8a46d8342ada7bf0b1342510f7a1f23eeee6f34689a14e8588a07",
+      "geometry_sha256": "09b1b3f5289216230ca930bbf737142d3b24053415fb15de7864a4c3b7691e4e",
+      "removing_moves": 11
+    },
+    "face_break_MM": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 7.993605777301124e-15,
+      "fixture_sha256": "9f0bc908ef1b592e673ce8b81649f0f77b527cf8d9441c3eb97a05fd5f541dff",
+      "geometry_sha256": "99c638e5f71a7ca3797f9e812b1edd2458eed59cc9e7b24eaf6d62c87577ee55",
+      "removing_moves": 11
+    },
+    "face_continuous_IN": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 4.928761487686153e-11,
+      "fixture_sha256": "6f7542667b6b2d6f54bafd65ae44904b8033a58c580aed802fd91941fd90886b",
+      "geometry_sha256": "7ae618ec37cd0afeb8c55858dabe7cb2bbebc944918f38bc85f4232d412574ae",
+      "removing_moves": 8
+    },
+    "face_continuous_MM": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 7.993605777301124e-15,
+      "fixture_sha256": "86ff6aa236da1e60692128a3a5389c9f908075f2d0b16fae790f889f0480c82d",
+      "geometry_sha256": "ab118d7ef3cd0f58ce977b741db0a72b2f9f90e730be42f963c4f05ad44b38d5",
+      "removing_moves": 8
+    },
+    "face_floor_IN": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 4.928761487686153e-11,
+      "fixture_sha256": "dd197ac9251f7ede1d683e43dec0ca6577f1feaed4bf0a7faacfbb3fd65f56c0",
+      "geometry_sha256": "0f614ec97d402234bd39a5df4e0c231c7924be41eeb15426ac3dbfa0bcc7f258",
+      "removing_moves": 8
+    },
+    "face_floor_MM": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 1.1255117686736659e-14,
+      "fixture_sha256": "e0eeb043b5f47f92ee400634775f151bb5048d9d64f3c5419b1675733a9ce933",
+      "geometry_sha256": "7b0e3a7feb8c5aa690cd886b63e342a5e5e23cff5683868825de45a734f76c58",
+      "removing_moves": 8
+    },
+    "face_separate_IN": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 4.928761487686153e-11,
+      "fixture_sha256": "a3c1706f01895e09e36a5df6e4414d71ca10b76d08f2fafb9c49d96354bcdbb5",
+      "geometry_sha256": "6f48d799ec28ade606b4d25939cb73dec7933876c860da49fb090c47442cc9ce",
+      "removing_moves": 9
+    },
+    "face_separate_MM": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 1.06581410364015e-14,
+      "fixture_sha256": "de4618834f534bed895e272ea11ec9b122d5d6d61db57300bbe8fc4659b8d5cc",
+      "geometry_sha256": "37c3a6ab467bf98eacac8b5c5d83dfa37210d447f0b8cae8000e68f4cea19de3",
+      "removing_moves": 9
+    },
+    "face_split_IN": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 4.928761487686153e-11,
+      "fixture_sha256": "c19947a53129b571dc484d629e89f1153c336306ebb8838549733b22bdd6f4fb",
+      "geometry_sha256": "847ac543f165237590ca63cfff2b339ee51bdb5e6cab3dbae9cc723e9d98e52b",
+      "removing_moves": 9
+    },
+    "face_split_MM": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 7.993605777301124e-15,
+      "fixture_sha256": "2852cc86998ff0d47cbfbbf3b1376c641787d906bd41c701ed0b382ce6fec0fd",
+      "geometry_sha256": "cd36a84f21fb977a53db717ab9ddb1af8333a10914a8d4c9675fd51c321ff6b1",
+      "removing_moves": 9
+    },
+    "face_walls_IN": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 4.928761487686153e-11,
+      "fixture_sha256": "fb4d225a127bc5e15ca2457a4b4a969338ea1add1a832a754c530a57fc1741b6",
+      "geometry_sha256": "766e27481ad9d0993c390b8119fba5bef7c8536ccddc9f60a6e5f6eb12d5494a",
+      "removing_moves": 8
+    },
+    "face_walls_MM": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 2.664535259100378e-15,
+      "fixture_sha256": "f3b17aa96a5cb8e7e36b8c710e30c399e2d14a70d76b3a6c756876beb204ea10",
+      "geometry_sha256": "a0c0c56d0cfb8c3576c53b237850cdf11af7a4c4bbb46933dc244e55c8491f22",
+      "removing_moves": 8
+    },
+    "fixed_id_IN": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.0491943070767451e-10,
+      "fixture_sha256": "2243915ccaa6566c015e2991a511225dc0d3acb4ac70c5c750dfca4cda651416",
+      "geometry_sha256": "3524060d95889dffd1f4f7bff6dda58f0d19afb82a22d148aedf8fc600d71fbc",
+      "removing_moves": 28
+    },
+    "fixed_id_MM": {
+      "checkpoints": 29,
+      "diameter_bound_mm": 1.8339081316735675e-12,
+      "fixture_sha256": "81ea82b443593eb9bd33e38f3b03a8af8ada9e3eba17fbde141f5d1bc6df5ea2",
+      "geometry_sha256": "13ac91967c930a450f67fa6d92cc3c1db8f6f50643075a91d9dd66f9f513561d",
+      "removing_moves": 28
+    },
+    "fixed_peck_IN": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 2.1272253250241415e-11,
+      "fixture_sha256": "58958de4a7bcf32bb073bed2d589c09db1db0ea8bcefc9acf20325fa08229627",
+      "geometry_sha256": "fa3aa457675d33d709ef09de3e03f6a6ba273744042a40d679a607be133a7a62",
+      "removing_moves": 7
+    },
+    "fixed_peck_MM": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 0.0,
+      "fixture_sha256": "1561f008d282ea41c66f745d58c4ac2104d05d2cad10965cc7a322d87b446065",
+      "geometry_sha256": "57b7426f27d7573b833261913b0be8f9ef5c79f9e008946bc7abb1668066dbf2",
+      "removing_moves": 7
+    },
+    "id_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 9.492071731140279e-11,
+      "fixture_sha256": "36617c5a829733fc8d38e5eee1c45533358249e02c2c5a9583575e834dc53ba7",
+      "geometry_sha256": "fd80d6f0a13ab422e231454665d99573087cc1da159ff8ad3de979dedaf5087f",
+      "removing_moves": 40
+    },
+    "id_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.4903633882568101e-12,
+      "fixture_sha256": "50e0e7d65f16181a1270d4b0435eca37200c7df72d40627def8f33b5e0430280",
+      "geometry_sha256": "bb9e6207d57db2a831ba3347151df5b3bf8e334159c4fe0eb08772b5492ce257",
+      "removing_moves": 40
+    },
+    "id_contour_IN": {
+      "checkpoints": 80,
+      "diameter_bound_mm": 2.1964032226622828e-10,
+      "fixture_sha256": "187868b190b67b4f7ddc9ce50b7ebca796ece145bfbbeafd3fea2e42c3d74321",
+      "geometry_sha256": "0e1e87c22db20bd5fc240584b85ca70b634c731b91833199baad51a84f9ece9c",
+      "removing_moves": 79
+    },
+    "id_contour_MM": {
+      "checkpoints": 80,
+      "diameter_bound_mm": 8.167849318426458e-12,
+      "fixture_sha256": "7a90dd5f746312296f0005a359cc0d0ee1b7262293c0d81ccbb9660f70c1a270",
+      "geometry_sha256": "b3ce05744081fa341a8c7522b20ba3328ce7b62385c7f78dbae7f1f1decdd8d2",
+      "removing_moves": 79
+    },
+    "id_split_IN": {
+      "checkpoints": 75,
+      "diameter_bound_mm": 7.018358769457787e-11,
+      "fixture_sha256": "5906bd29d7fb04d3677592cd3532d768bf43bc38c0e423626796493138a0b1d4",
+      "geometry_sha256": "d11f5a7056ee3d1cf9a1680390c3a2540be7291279e5a7cd65ad05e28aed8041",
+      "removing_moves": 74
+    },
+    "id_split_MM": {
+      "checkpoints": 75,
+      "diameter_bound_mm": 1.0733199965483015e-13,
+      "fixture_sha256": "5dc6781841d749c4ff48febde6dc81da678b9c49acf8be9bf8af9012aa3c6d7f",
+      "geometry_sha256": "2ebd93c69276f8236ebe72d789fe248dc336ad32d591cb9c0b27e7a8feed1804",
+      "removing_moves": 74
+    },
+    "id_x_IN": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 9.978528732711289e-11,
+      "fixture_sha256": "d1c3b742529bbbdda7a6e97462a945b47e87742ba834a4b1b155736de69af0fe",
+      "geometry_sha256": "06043e93c6711efafa523f670d00d885c5875824d278078a7ff629f3170cb775",
+      "removing_moves": 48
+    },
+    "id_x_MM": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 3.0018949620598766e-13,
+      "fixture_sha256": "11ce6d665a915a0a9e0e62008d98dc76bda0b4bddb678fb949035ea18da2c045",
+      "geometry_sha256": "764791b67515a36ffef423a7e6d43046826fb8e7008943106d70994ff27cd91a",
+      "removing_moves": 48
+    },
+    "journal_IN": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 2.6851856054265098e-11,
+      "fixture_sha256": "e22b18d9c80b8d7b77ea9a57262615c70940823c7a479089dedb2c1181a8a50f",
+      "geometry_sha256": "f0a597632711a15f05a6ab868fc87641e94d59cc6f6ded59253a4ebc2b1a21c0",
+      "removing_moves": 11
+    },
+    "journal_MM": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 2.8923996585025386e-14,
+      "fixture_sha256": "5d63026c393154727bba42a33bec2f315102987b7a0da0909dcb200a86409f37",
+      "geometry_sha256": "fed9bfea67f723b9eaa81873141a10f18b9ca8c8059b3862aeb569c1a98e6ba9",
+      "removing_moves": 11
+    },
+    "journal_contour_IN": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 2.8123995577546646e-11,
+      "fixture_sha256": "6093ab8dfd5e81af0fcd3ff4f23800d0bf9c3f9e5fab7bc0817bf19e4eee17b0",
+      "geometry_sha256": "712f46832611a64234b5cdb6097e2d924608586e5345a5d510cbb8a1bee5ce1a",
+      "removing_moves": 14
+    },
+    "journal_contour_MM": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 1.8341240205916186e-12,
+      "fixture_sha256": "c68203876be787d876cb07f1d4a45115986f9b5221aad890dfce4416dfe4d9f1",
+      "geometry_sha256": "f1af0002899c93edb6704dff0cd03bf1048a96e4d76e4163f12b2ee4ce1dc2c3",
+      "removing_moves": 14
+    },
+    "kerf_q1_IN": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 4.030553668599168e-12,
+      "fixture_sha256": "2bf3a285bfdfdf8eb1efa6236c8e1f13668c1ebf597442e85e9acccbba69e46d",
+      "geometry_sha256": "c86dc599c0a94eaab929308e4e3dd177e5234137b792be013df798d5eece8b84",
+      "removing_moves": 1
+    },
+    "kerf_q1_MM": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 1.065814103640152e-14,
+      "fixture_sha256": "cdc5a4288aac4ab59d2a4284d72705e308d2d822f3487e04905e6c62329e4a4f",
+      "geometry_sha256": "8a8f8c04a866ec3da68348d2659a2c0efe35e24062a4a2762fd69d97862f1513",
+      "removing_moves": 1
+    },
+    "kerf_q2_IN": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 3.445374144711193e-11,
+      "fixture_sha256": "d8e38cd460f718c5f03faea9a2c16bfb29cedf865e2a9ba40b6662603b029a11",
+      "geometry_sha256": "1c0dd70fd95383c88a3f493a4e21a26cebd3ced467fb889076b24754ce4ab2bb",
+      "removing_moves": 1
+    },
+    "kerf_q2_MM": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 1.065814103640152e-14,
+      "fixture_sha256": "c26dd59f3e9b0113aabeb80ea34b237558850caae2d347b2ce505263833de0de",
+      "geometry_sha256": "cd5026e35648bfd51b909d00c14c679bb48c63123a17423149791aec6c0b9986",
+      "removing_moves": 1
+    },
+    "kerf_q6_IN": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 1.8641100243250193e-11,
+      "fixture_sha256": "57819fd2b5dfc9b4f13509a7c77b4087d8e4f3765fb96be9a6c3b620b1dbda30",
+      "geometry_sha256": "a88d623bd98326392e4d43efeeed0e233a2f205a6ce7c5c5eaf5bfe7449f4df8",
+      "removing_moves": 1
+    },
+    "kerf_q6_MM": {
+      "checkpoints": 2,
+      "diameter_bound_mm": 1.065814103640152e-14,
+      "fixture_sha256": "b5c7ac3cf1218602d848ae21493bf3b046172841bd365d3823c14e9fd0345ec1",
+      "geometry_sha256": "f1a19d8332cb8cdea52c5fec8e7f7598ecde42b65c9a8b67bf3ebac10a3a4f35",
+      "removing_moves": 1
+    },
+    "od_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 9.786172597284375e-11,
+      "fixture_sha256": "ce17e43f461346134631cae89227ad46e907019429d63b49efaef7d6a8af7ae6",
+      "geometry_sha256": "b09420b4efab7aa77bfa9ca9e6cacd6ed10e064e7c8d2f04ca6f14b31134d520",
+      "removing_moves": 40
+    },
+    "od_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.4176360703954296e-12,
+      "fixture_sha256": "72f8305c06d6b63e7aecf690ed598f6ea1e663814e76b1659d5c4c300171b56f",
+      "geometry_sha256": "31a6280dc78877a7a5d8f1ffb04f104e4125d56dca36f22961f35f80f6c7917e",
+      "removing_moves": 40
+    },
+    "od_contour_IN": {
+      "checkpoints": 80,
+      "diameter_bound_mm": 1.5508338584326357e-10,
+      "fixture_sha256": "9dcd68d9ce84b9a1d82169d2a648662339ec6893f1ebf1549278d4fa490ce331",
+      "geometry_sha256": "1c2180b45cd865c155153c34a9cfa46dca99ed7189333ac9b276b18d29fccb6e",
+      "removing_moves": 79
+    },
+    "od_contour_MM": {
+      "checkpoints": 80,
+      "diameter_bound_mm": 5.637211119458733e-12,
+      "fixture_sha256": "a3b10ce2bb1fa22f19d9c74c6a549fe851b500cbe6eb61d98f4849d5cb982bdc",
+      "geometry_sha256": "f69e53cf03fdbbc7f480a808e5dcffc9fdddffc96a943340b157301642970e36",
+      "removing_moves": 79
+    },
+    "od_split_IN": {
+      "checkpoints": 75,
+      "diameter_bound_mm": 7.306959095794869e-11,
+      "fixture_sha256": "54790b2f6e867c6808ddb558617ef66d430c019f1877df65fdb1241ec733242b",
+      "geometry_sha256": "58964dc007491df94eb26d8861166618112d0def8a77a10146d4ffaa99f0ec79",
+      "removing_moves": 74
+    },
+    "od_split_MM": {
+      "checkpoints": 75,
+      "diameter_bound_mm": 7.854411852470156e-14,
+      "fixture_sha256": "dcddcac78ce7af3d19e7efe63d3150158adba6dc4e60f359841573d3b31c2914",
+      "geometry_sha256": "d39165e888e12f348b7247cae20ba8ac032b2df46f547d6bd62aad3852b1c221",
+      "removing_moves": 74
+    },
+    "od_x_IN": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 1.0656566113196274e-10,
+      "fixture_sha256": "791623f0b21e0441e78d8e7bf456e8bd66e2cdd3f7fdbc17b64dbbab7f9f4583",
+      "geometry_sha256": "f375230bf4b27767761da5e2e839075e96f440b5bec82555575a371de31845f5",
+      "removing_moves": 48
+    },
+    "od_x_MM": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 1.82141086278861e-13,
+      "fixture_sha256": "285307774e1cb707452d2411c6e303a3f498ef1fbc260df682b21acf0675e8d3",
+      "geometry_sha256": "18533a743f675402fa7fa068e16c459efdbbf53afd65e86b4fb05c50cff854be",
+      "removing_moves": 48
+    },
+    "pair_face_IN": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 6.988070144990826e-08,
+      "fixture_sha256": "0c09f23c6d4e20278ecebb24e9b7af0d5bdcbd80db35344fd840643b1ef76f6d",
+      "geometry_sha256": "f7cc328d213c6876ac57d51ba9cc143f13ce18fba4549e614931fa3c0dfc9675",
+      "removing_moves": 19
+    },
+    "pair_face_MM": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 6.989214233499666e-08,
+      "fixture_sha256": "893c283685d024c893f7dc011a896b4af948b0fe6c002ca8985d62a761705202",
+      "geometry_sha256": "6eba272cdec4d03afc9b26dfc18474d32d552f3717a397685172a2a878d4505f",
+      "removing_moves": 19
+    },
+    "pair_id_IN": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 1.3896034455077653e-07,
+      "fixture_sha256": "895292cd97dbff246c58fc10355b1972c4e51c63d3ed7e821f570418bcecc3a9",
+      "geometry_sha256": "4d7c3d825d176ce9e3e0bc09eec5ad2d6046c907048bdab33186d0689539070f",
+      "removing_moves": 19
+    },
+    "pair_id_MM": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 1.3898899453579432e-07,
+      "fixture_sha256": "5375deab7c24dbc2c8d53afa4bd5d3ccc81eabdce0e4f6ca4993cb5b7e0dca15",
+      "geometry_sha256": "d35571dcf258c4cf4e6727f861cc2f38cba4e9f7c5ba1032f1f35df9825261b5",
+      "removing_moves": 19
+    },
+    "pair_od_IN": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 1.2011636448903935e-07,
+      "fixture_sha256": "46e7f9e4b13bce8934542efe5183320dc66e936c2ecf0c9080259bda0e7cd37f",
+      "geometry_sha256": "c1059de7d61a70f0206e4dc024f5a0fa1bb3691c3fef1a32a5afeeaa89bad51e",
+      "removing_moves": 19
+    },
+    "pair_od_MM": {
+      "checkpoints": 20,
+      "diameter_bound_mm": 1.2013700079194228e-07,
+      "fixture_sha256": "dce384b5afbd04f3f0eae0db8f19b6ed1742eedbabb1340607ce50be1a7391dc",
+      "geometry_sha256": "e85e701d240f8b89197c90d722cec890e5f985d622c965b76bf890fd66920294",
+      "removing_moves": 19
+    },
+    "partial_IN": {
+      "checkpoints": 4,
+      "diameter_bound_mm": 1.2806875689227165e-11,
+      "fixture_sha256": "9c9513fea4f30c89b824120e94b4ffbbc95bcf4fb04ae2e129287aeb7a503b90",
+      "geometry_sha256": "d6ebb9d738323198e084e6de9f1065b0a716e6d49845e7c16cfbcab6cc5de10d",
+      "removing_moves": 3
+    },
+    "partial_MM": {
+      "checkpoints": 4,
+      "diameter_bound_mm": 1.3322676295501878e-15,
+      "fixture_sha256": "ec52f725f5bcf4a86cf0f2cca9177eef0ae2c4f3863d864d276d38d6be22fada",
+      "geometry_sha256": "a6c963ea1e643368265a617f1ceb2980b20fee560455785b807ae9d55bcfa586",
+      "removing_moves": 3
+    },
+    "peck5_IN": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 9.121947641688166e-11,
+      "fixture_sha256": "b2435b85b5d6cc98bf8340b1a052a5c06c4129be1c998f4121f63305455db417",
+      "geometry_sha256": "a06dc2a80d772f749a4e782014ae2a7c5233a96c44326f0ebc3020590622ca6e",
+      "removing_moves": 9
+    },
+    "peck5_MM": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 8.881784197001252e-16,
+      "fixture_sha256": "45de4b4921d3d2e12e21dd05617e074ccaf49ede18f669235beb88ee05742fc0",
+      "geometry_sha256": "9928723d1eaa378e99cb4908cba30248772a668ffce2c9b80df7b29719bc3573",
+      "removing_moves": 9
+    },
+    "peck6_IN": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 2.4414248400717042e-11,
+      "fixture_sha256": "9b283fea4635c9280283c1b01008cdfa4cea58ee3cc63c6b92b9eddf338fe019",
+      "geometry_sha256": "cf47d0aad2d71f541701248132d1e362807d714d1d981a6eb201bca4bae214a1",
+      "removing_moves": 8
+    },
+    "peck6_MM": {
+      "checkpoints": 9,
+      "diameter_bound_mm": 1.7763568394002505e-15,
+      "fixture_sha256": "dcd1bc29a6d4f76d67aac801f6aa4e351d67c54fb9b333e7797a2fedfe67cb88",
+      "geometry_sha256": "1491ab45db2f16c7107fc931cf74fc0aeca954ac0c1b86dd909ce7ffb2cf83e8",
+      "removing_moves": 8
+    },
+    "profile_peck_X_IN": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 5.235475323645233e-11,
+      "fixture_sha256": "ffae50ba6c418d5471d85636ac23a4fd335ed723e0d7fe9ad703edf6df401946",
+      "geometry_sha256": "60d6595e343c964458084985cd6357b7f4064f425ea791685b375fabf12d9daf",
+      "removing_moves": 57
+    },
+    "profile_peck_X_MM": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 5.688560733574377e-13,
+      "fixture_sha256": "89a6498754e68071148d40d3903635b8688b4083755d2bec5a09ef34c500ce58",
+      "geometry_sha256": "1ab17dc604b12d9708566c7e8595312f5a0e86ec7302bd5f7be1603c3819ebbe",
+      "removing_moves": 57
+    },
+    "profile_peck_Z_IN": {
+      "checkpoints": 44,
+      "diameter_bound_mm": 5.034239463525e-11,
+      "fixture_sha256": "1589eff84d0253a425e81dd918399824b1c69050a6acd559cf9ed584ab01009c",
+      "geometry_sha256": "41d868c0c3ae94860c4acf55fe14e3077059ee636c21fbd0f781a01bb45329b4",
+      "removing_moves": 43
+    },
+    "profile_peck_Z_MM": {
+      "checkpoints": 44,
+      "diameter_bound_mm": 2.337573490818518e-13,
+      "fixture_sha256": "9b654ccfb460d7446bf6d27bd1dce872ab83e0c24973a685f0412cbf7f8907e8",
+      "geometry_sha256": "c56ad62d78838a50d3c36609918ca357b8590d48ca89c90b57bbda01b9a29a48",
+      "removing_moves": 43
+    },
+    "profile_peck_contour_IN": {
+      "checkpoints": 60,
+      "diameter_bound_mm": 1.0317287714456885e-10,
+      "fixture_sha256": "f33cac633516239a6d1027604bf0a02614c50b1b638b51f5c6e3a436b66a1f13",
+      "geometry_sha256": "e3253ae3957fdfc5ebd94445d9a152d8da4bf972de40ac3679f2ba4ca88c3681",
+      "removing_moves": 59
+    },
+    "profile_peck_contour_MM": {
+      "checkpoints": 60,
+      "diameter_bound_mm": 2.214296645991996e-12,
+      "fixture_sha256": "a5a8e11c4b524329ce48a41c5959d1ef6f779e5a2d69ca00542e33f10a70e01f",
+      "geometry_sha256": "b9629168c7d704a88bd64c083e5d7f2ea923b72e378f754d83e45778b59e8d68",
+      "removing_moves": 59
+    },
+    "profile_peck_window_id_IN": {
+      "checkpoints": 63,
+      "diameter_bound_mm": 8.614924487412829e-11,
+      "fixture_sha256": "83d90c4f2fb1d555598765456ba2291f66ddd3f4dc267ff6604127d0ba0884d0",
+      "geometry_sha256": "51b2d142e8f6dd7485ebc2aa2620930f79dc998ec993a913d09e4b390571a8cc",
+      "removing_moves": 62
+    },
+    "profile_peck_window_id_MM": {
+      "checkpoints": 63,
+      "diameter_bound_mm": 1.3553730478426444e-12,
+      "fixture_sha256": "1a7dc8aa26c54715b34e942683c267ca1f7d5f4e3314f77bbf45138a03b102f5",
+      "geometry_sha256": "8fe1afc5bc47f4d277e66acb1bbdc0d67eed12e664f5c0a5b571092f237554f0",
+      "removing_moves": 62
+    },
+    "profile_peck_window_od_IN": {
+      "checkpoints": 61,
+      "diameter_bound_mm": 8.88424436917757e-11,
+      "fixture_sha256": "336de9d8756a464bb5815aa445ad43ae6a570f9272bda12af2bd74c190464260",
+      "geometry_sha256": "5da837541e4aec48da9300faba97ac06617eb665c3f7a5044c1c1a74f767677f",
+      "removing_moves": 60
+    },
+    "profile_peck_window_od_MM": {
+      "checkpoints": 61,
+      "diameter_bound_mm": 1.2670117678207372e-12,
+      "fixture_sha256": "c933d052b15dc16e5e41a7bfca17b624506b3da26bc3e82214cc576cdd83e192",
+      "geometry_sha256": "580ba84b7b5187ee68d96d86a33d4ae6641580f0e355fdc6f1da7a92d1b915bd",
+      "removing_moves": 60
+    },
+    "radial_break_IN": {
+      "checkpoints": 85,
+      "diameter_bound_mm": 9.505361881974614e-11,
+      "fixture_sha256": "2153cc09ce870c4f2b4d5972144ee938b5c01d31669387e24bb33f2ecc6dc27d",
+      "geometry_sha256": "80588bfb630c326d06b2c3ab960e0324bf518516b429f16e6630a57f201f518c",
+      "removing_moves": 84
+    },
+    "radial_break_MM": {
+      "checkpoints": 85,
+      "diameter_bound_mm": 2.2748467065386723e-13,
+      "fixture_sha256": "bb34835973a47a40011223423204df8fa08f6ea028058a102ed1cd2cd4243428",
+      "geometry_sha256": "e6d86b1ff463c06ba7daff835018cb909940d1837f9854afd19b4a05d44654f4",
+      "removing_moves": 84
+    },
+    "relief_id_IN": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 6.073550727196476e-11,
+      "fixture_sha256": "9aec1c376822ece55afe9a64a4610030254c36b10d4b78e78263ef5cb034afdd",
+      "geometry_sha256": "d5bf424caf3175b5e8f2bc270b9b4ee957e72b0600d7dbf606f45465961d443a",
+      "removing_moves": 14
+    },
+    "relief_id_MM": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 3.7841950439757235e-14,
+      "fixture_sha256": "dfb1206017bf0bf5fa183323fa69e83d938f3e820dfad2fc3bba3aa6fb505614",
+      "geometry_sha256": "8aade042a8e70dca58db72fad2aafaaa1e559a46c7452a281eaa28b1badb62fe",
+      "removing_moves": 14
+    },
+    "relief_od_IN": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 4.992582078924083e-11,
+      "fixture_sha256": "cacda3b2e13f0bb7f79c4181243b367ebf320cf6200a6f38b9dddde42e604816",
+      "geometry_sha256": "e7bd5301d451c74c2333a714efcc5280688d0166eed1d67d11c7889b24c1cb62",
+      "removing_moves": 14
+    },
+    "relief_od_MM": {
+      "checkpoints": 15,
+      "diameter_bound_mm": 3.352361845724378e-14,
+      "fixture_sha256": "d6134c65e05cb23aa3efb907fdab43442475b97d6172158c7248b8d31f30b63a",
+      "geometry_sha256": "f69064c1285aed73199404482644b481f43590290d44e8fbf1a8e66a01467f29",
+      "removing_moves": 14
+    },
+    "rest_face_id_count_IN": {
+      "checkpoints": 54,
+      "diameter_bound_mm": 5.642673342254991e-11,
+      "fixture_sha256": "3d0ceda6233ff498905a9e49ec7c026300ee953e549175c81319ec1c9e1dfa79",
+      "geometry_sha256": "21fdd39aeede15916ce27ca9f06b3aa0b14236316604f8db9a9e9710af47f7b1",
+      "removing_moves": 53
+    },
+    "rest_face_id_count_MM": {
+      "checkpoints": 54,
+      "diameter_bound_mm": 8.649358988837612e-14,
+      "fixture_sha256": "db748befa3e4d37418e3527856cb96359b479d29b64165a6ff9afc15ecb78a9e",
+      "geometry_sha256": "0cee4dc870a4c630ed42be4459fb64f17918acd63f819f3f275e24b4fdc03ad1",
+      "removing_moves": 53
+    },
+    "rest_face_id_doc_IN": {
+      "checkpoints": 95,
+      "diameter_bound_mm": 4.449879845388993e-11,
+      "fixture_sha256": "cb63c73928671af39fbe8928d246f9ce70037f3c1bc4c4298b6e9ab2f19ca65f",
+      "geometry_sha256": "2896b429ca20ef4f05dad48f023a7a35685b6b8212e532374b9c59c9dcd87188",
+      "removing_moves": 94
+    },
+    "rest_face_id_doc_MM": {
+      "checkpoints": 95,
+      "diameter_bound_mm": 8.922826943303779e-14,
+      "fixture_sha256": "99ae0bf95f8b04fbf50bb69d8e405a699e846afee0eb7ecec43f3d6cfe055b12",
+      "geometry_sha256": "9acbc9f43168a13bcd4c17fc788774de9258898e688b5668782081a9f3973be3",
+      "removing_moves": 94
+    },
+    "rest_face_od_count_IN": {
+      "checkpoints": 32,
+      "diameter_bound_mm": 3.016873396838388e-11,
+      "fixture_sha256": "9a54f8ad4af8eb2016b0722e17271ff8c264a01297793a7b0296396e1bf8a35b",
+      "geometry_sha256": "72ea008b3d8e3fb1330b708187954aabf7b6f97c97ceb212ff1cf34108553364",
+      "removing_moves": 31
+    },
+    "rest_face_od_count_MM": {
+      "checkpoints": 32,
+      "diameter_bound_mm": 4.606668251951275e-13,
+      "fixture_sha256": "09e0a5f2a577d014e5b9baa4349e1cd3c2ce37eda1cab447fbe3c4e639982d70",
+      "geometry_sha256": "3723196064389f9ad477e4cd7eb45bd441f135999a8d6d11baf623d7a023d788",
+      "removing_moves": 31
+    },
+    "rest_face_od_doc_IN": {
+      "checkpoints": 33,
+      "diameter_bound_mm": 3.016873396838388e-11,
+      "fixture_sha256": "e1da4d107f91fa8cc50de54326b354588b3c52388ff525f278e1cbbe4c5551c4",
+      "geometry_sha256": "767cd828b1f8cee332f0f64071691b07b0edcd7a6b64ff29a88533a260c5eb03",
+      "removing_moves": 32
+    },
+    "rest_face_od_doc_MM": {
+      "checkpoints": 33,
+      "diameter_bound_mm": 9.490055334258266e-14,
+      "fixture_sha256": "54f0a8f174f8bd18dd33e643611c492e739c586383fdad701e32bc2fc694586f",
+      "geometry_sha256": "fc08ddccb15ea35b62c8bf7f3af15f51851a58279d8240b248891a1346e84056",
+      "removing_moves": 32
+    },
+    "rest_recess_id_repeat_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 9.492071731140279e-11,
+      "fixture_sha256": "a425c54c8c21f708b9e18c4d1774c765e215bb17d5735eb1cb5737aedba1e34f",
+      "geometry_sha256": "dbe5147a590057fba745d317cee0ccaf1590fb366ee56eaf722d0128044a55f7",
+      "removing_moves": 40
+    },
+    "rest_recess_id_repeat_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.4903633882568101e-12,
+      "fixture_sha256": "bc293e1e4171181093aff7f6558cd6f45d53cd449f9f059c3e40e4a9938979a0",
+      "geometry_sha256": "51edf6de90d2783b6c868ef15c7913c1104302a832688acab25cbb4be9f4eac5",
+      "removing_moves": 40
+    },
+    "rest_recess_id_small_IN": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 9.492071731140279e-11,
+      "fixture_sha256": "3718b77709bd12ffc3f1b2d4280ba965868068b3f4ab5f0130f3956e420fac4e",
+      "geometry_sha256": "95e29721a931f008ebdc39407027db8e80dfca7432c9bd50e31b6c7c7f871fbe",
+      "removing_moves": 48
+    },
+    "rest_recess_id_small_MM": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 1.4903633882568101e-12,
+      "fixture_sha256": "1288fbc16e2c07afda16fc67fc71b2623737303f0c083d79961567ca9c84ba75",
+      "geometry_sha256": "56ba5604cb56062a6745e011791817f5595042c52fa80965c475ed957e9872d0",
+      "removing_moves": 48
+    },
+    "rest_recess_od_repeat_IN": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 9.786172597284375e-11,
+      "fixture_sha256": "3a109984ab2256dbc029fbd985365e95e486e3425494c2769eacdefc63211268",
+      "geometry_sha256": "3b6ee55685d063f452b0025f3b41518f81d907f600f8c30a99b5b320cc6df545",
+      "removing_moves": 40
+    },
+    "rest_recess_od_repeat_MM": {
+      "checkpoints": 41,
+      "diameter_bound_mm": 1.4176360703954296e-12,
+      "fixture_sha256": "cdd12047612af1280d0a4fc630a36d2e604e290d27883b3bd1cb207ff69bcffb",
+      "geometry_sha256": "24334695aa0a225c7b0867e834738efe99db296703e04d47cd0752cc1d9db253",
+      "removing_moves": 40
+    },
+    "rest_recess_od_small_IN": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 9.786172597284375e-11,
+      "fixture_sha256": "f7ace01322dbf4dc4ae2902055d72500faf499ab25a82421a689a24ed7e3c169",
+      "geometry_sha256": "dd4771949c2a3e64a4b0722404ea00723904c512696641922f766a98c52aa313",
+      "removing_moves": 48
+    },
+    "rest_recess_od_small_MM": {
+      "checkpoints": 49,
+      "diameter_bound_mm": 1.4176360703954296e-12,
+      "fixture_sha256": "5d92303563e88ddb6439c8bc15262e51add79e2f2f73e5bf24bec11e3d4b2fe1",
+      "geometry_sha256": "7e3e161313b674f6ff9e351e2afa9dad92dfe08b8349344a7ba8ac16feca8d2f",
+      "removing_moves": 48
+    },
+    "return_id_IN": {
+      "checkpoints": 37,
+      "diameter_bound_mm": 8.677299969857088e-11,
+      "fixture_sha256": "3a1ba8a394b27a6967e6e25aa2ede1e167b77f63b29b4583d83bcc9bd011a791",
+      "geometry_sha256": "e5a3d47a676c8ea08760ddc123b552f37f60e44f78599c2c4c63ea0881e3f820",
+      "removing_moves": 36
+    },
+    "return_id_MM": {
+      "checkpoints": 37,
+      "diameter_bound_mm": 2.5767299198153563e-12,
+      "fixture_sha256": "a7007cd994cd58aa6ba5018f5db809306177beaac4848cc006ee82b9f59c702d",
+      "geometry_sha256": "9e51ed9bf5bd5fedb7b357eb98b2089d9989dcbc37e9cd901495b814ee45c9c1",
+      "removing_moves": 36
+    },
+    "return_od_IN": {
+      "checkpoints": 37,
+      "diameter_bound_mm": 1.1219965800151394e-10,
+      "fixture_sha256": "3047acc5fdeb395b149cb6dd4281c985c9487b6a6a5fe54896b3e25f31495e17",
+      "geometry_sha256": "6f8c8998fa40acb072a86432bc7d2d4afbd87417308fb325d5db8b9f2250859a",
+      "removing_moves": 36
+    },
+    "return_od_MM": {
+      "checkpoints": 37,
+      "diameter_bound_mm": 3.019513131731388e-12,
+      "fixture_sha256": "e4f43addb5ee1c9706c82710a8339a4c73e2d0ad0ef5b4663143f0d234a2a5cd",
+      "geometry_sha256": "8875f7e71f60a509f5ac35ca2e19bda535e1acfb66872f8202ec51a9d5c29200",
+      "removing_moves": 36
+    },
+    "scope_early_IN": {
+      "checkpoints": 32,
+      "diameter_bound_mm": 3.4524150893346705e-11,
+      "fixture_sha256": "112c2d32edd61f6ecbb551242c47f8db5672f2aab62506e9eb33774de8c45a6b",
+      "geometry_sha256": "4c52d6a4ca7f9e47fb801c34061d1df9e5b5301e053e5eaa9451136613106dba",
+      "removing_moves": 31
+    },
+    "scope_early_MM": {
+      "checkpoints": 32,
+      "diameter_bound_mm": 9.379164112033324e-14,
+      "fixture_sha256": "6ca458a35d559cc3865ffe5daf5a56baab58bfb6d7851e096184fb1a05347c7c",
+      "geometry_sha256": "150325dfe0ef444923067508cf6133015adebf66f96009ca89e2a74f03b8070b",
+      "removing_moves": 31
+    },
+    "scope_gap_IN": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 4.337218431039935e-11,
+      "fixture_sha256": "d7f29518e51b7d6f477df2ff262b381eb6a16338696777d604d6bc8bb5571918",
+      "geometry_sha256": "2e8e7beb6c757f99fbcb133be804a6d71efa7ea65cad0218f21fad7a624c2bd0",
+      "removing_moves": 29
+    },
+    "scope_gap_MM": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 5.382203241430535e-14,
+      "fixture_sha256": "cb80e9fc7dd20ec1ad7e17586ac718821f5a001ac6bbd52687cb84dd6119b735",
+      "geometry_sha256": "e5a2ccd9634e0d4e758d3389d447932c05b35b530477c83ac1fb92b29bb3e442",
+      "removing_moves": 29
+    },
+    "scope_late_IN": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 4.337218431039935e-11,
+      "fixture_sha256": "805e4ef50e05d72695daac33df57d5d73f1dff0cd6229c06a2b34e0e9d54e93d",
+      "geometry_sha256": "d3f154dc4093ad9b2aa28bebfed11b261cfc5413a963d215fa8e237a6fb75b87",
+      "removing_moves": 29
+    },
+    "scope_late_MM": {
+      "checkpoints": 30,
+      "diameter_bound_mm": 5.750783137371631e-14,
+      "fixture_sha256": "6733d8d0e2b00b7322b42027ee6042bfb9c8b6102d22ed9533b8a62ee9a0cb74",
+      "geometry_sha256": "fd9c1505bba4b651713d37465dbedf7f04406776da40e75a0508424e959c9cff",
+      "removing_moves": 29
+    },
+    "shelf_face_IN": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 6.707004236939273e-11,
+      "fixture_sha256": "d42d0e5e83cbdca14655da00e61665ef9888295da8b21329c8781ac7538ca1a4",
+      "geometry_sha256": "3c149e26394503e817f1099d1dbd583e7720bc6d8db443ab7dd2b6181c548bcf",
+      "removing_moves": 34
+    },
+    "shelf_face_MM": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 6.519229600598919e-13,
+      "fixture_sha256": "5be8287904b3de238195895138cb65536b0c53eaeda4bb7fd0b6bf4218c3b64f",
+      "geometry_sha256": "c9553cab42d41115e41fa0a7900b92a00506d3e24199b378f0b33be76915b4dc",
+      "removing_moves": 34
+    },
+    "shelf_id_IN": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 8.998327487654282e-11,
+      "fixture_sha256": "4b15ea9b641009154e1dd8cbfdebf6129d937a9930a2c840ed6332bfa4523cc3",
+      "geometry_sha256": "8e02f75c16bcaa5785f03cdcaf44bd824d2dec6e55eb37438058d53436e693e7",
+      "removing_moves": 34
+    },
+    "shelf_id_MM": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 1.6905588040572182e-12,
+      "fixture_sha256": "e1d497c2b323eb81e054a986fe8f412cac3eb5c5fb477d6bd955c0cc8a7179b4",
+      "geometry_sha256": "b78b36606f9fd16a0d604292c15760e75d0a7c737e31a0f3b3dfb238b0261529",
+      "removing_moves": 34
+    },
+    "shelf_od_IN": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 1.1798208393633367e-10,
+      "fixture_sha256": "425a07bbddf5dd4befc6bf37884548527d64b56c2a78f0b5275ecf8a767487d5",
+      "geometry_sha256": "b473a42adc6e957456f4567979314f18cf3f5c43137970aab9f96514b8df76c4",
+      "removing_moves": 34
+    },
+    "shelf_od_MM": {
+      "checkpoints": 35,
+      "diameter_bound_mm": 3.4202020414141676e-12,
+      "fixture_sha256": "337a8fbdcb82dbd3e8ed47a72e0df1320904c820c6ea254993ea71e14cc3c147",
+      "geometry_sha256": "ba9df5294c404ff711e14bdf13cb25a000087dcd2cbb15686c07be865ce72e5d",
+      "removing_moves": 34
+    },
+    "shoulder_x_IN": {
+      "checkpoints": 17,
+      "diameter_bound_mm": 1.2798666149595925e-11,
+      "fixture_sha256": "37d5f2b9eaacfbc8f45207e82a6f8eb160909604d4db8597d8a16048aa71ea1f",
+      "geometry_sha256": "eb5d98d3dbaf7363e889efe92df1fdb992f6a8aa63524cf3d4e0a5befbef7b3c",
+      "removing_moves": 16
+    },
+    "shoulder_x_MM": {
+      "checkpoints": 17,
+      "diameter_bound_mm": 4.2896710823432537e-14,
+      "fixture_sha256": "95c534bdb5b4238e863bfbafbad8cec1ff7db0a8ee6d945bb14015f36f2b2e6c",
+      "geometry_sha256": "da9d01fe7f6b6acea93fbf6f8c125b7ef5027683ac08e382108c61de76bfbc4b",
+      "removing_moves": 16
+    },
+    "shoulder_x_early_IN": {
+      "checkpoints": 16,
+      "diameter_bound_mm": 1.4609241851511717e-11,
+      "fixture_sha256": "a93c472bf7d4c838b0445aff12bf93ad83286a44f5bc16cc2ef88c574e4004a2",
+      "geometry_sha256": "d1d541695cf45a13696a72ebd81c7fdd008507361ee3855acf7676ec0da8aee7",
+      "removing_moves": 15
+    },
+    "shoulder_x_early_MM": {
+      "checkpoints": 16,
+      "diameter_bound_mm": 2.967778339735104e-14,
+      "fixture_sha256": "329352782b11e11e2bb41ba77c996597d9f3e0a08b72b10c1a012548923aaf58",
+      "geometry_sha256": "08a8e9ef63825997ea7a9864be910eb4823af5f42d35652c219f1e154ab0526a",
+      "removing_moves": 15
+    },
+    "split_IN": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 1.4397516705021818e-11,
+      "fixture_sha256": "a77344025c30ec7f313f4c193232dffda3a6a569c0d1864f86c512a34c426c74",
+      "geometry_sha256": "b6a815003d915fc2433d1b584edc8bc9733f2af4ec681eeb04166a641ac21280",
+      "removing_moves": 9
+    },
+    "split_MM": {
+      "checkpoints": 10,
+      "diameter_bound_mm": 2.209089440707821e-14,
+      "fixture_sha256": "984fccbf83179a930fff5d7e42b781d73f6761ad53a7381889a504adb76a1572",
+      "geometry_sha256": "d0281746ff5400d737c296f8f87f79831dd660a792f91da9968123d5307aa850",
+      "removing_moves": 9
+    },
+    "station_pecks_IN": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 4.3215209188929293e-11,
+      "fixture_sha256": "226bb53c75ba12409ae6d8670bfe7005ab25dd27358c8f8ddcdd223cb98f8f9e",
+      "geometry_sha256": "62a81972327c6cca7ea0d69acf839cd8320b4e3a664ca312579409456675ba0e",
+      "removing_moves": 7
+    },
+    "station_pecks_MM": {
+      "checkpoints": 8,
+      "diameter_bound_mm": 1.0207104128178371e-14,
+      "fixture_sha256": "583ce1670636ee6f36bd505497cf4eb2f76737a0ee3dcd1b9cc63b69e327c600",
+      "geometry_sha256": "add03a23c88d5bf6fd4e4bdb0ce71173312e3c49a2fef7cc9396c41de927a8c4",
+      "removing_moves": 7
+    },
+    "station_steps_IN": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 8.450489020342763e-11,
+      "fixture_sha256": "2b9d0b654252ab90142c830c07afa2f248aa9ee948c6b0c344d72ed3db8483f5",
+      "geometry_sha256": "d8236b3e22960a393bfbb85b4caed0764f976bd7d4e5112e3f11906bc7e0efbe",
+      "removing_moves": 57
+    },
+    "station_steps_MM": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 2.2748467065386723e-13,
+      "fixture_sha256": "9afa7535502c5e1921a7405dd0dd49119f78aae55fe3b40921f964792948bb1d",
+      "geometry_sha256": "80d277d2263690a48ba764391c3f02f7b2cefbc0833a459cc0886477409cffc8",
+      "removing_moves": 57
+    },
+    "stepped_IN": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 8.450489020342763e-11,
+      "fixture_sha256": "2efd2fb0d2a889a253807417dad6be23da6741c1386e9b6838bf9aca86be970b",
+      "geometry_sha256": "6f580fb9ccc17b7a1a81b99f14e5249f658126909ca130bef31366a46c6faf89",
+      "removing_moves": 57
+    },
+    "stepped_MM": {
+      "checkpoints": 58,
+      "diameter_bound_mm": 2.2748467065386723e-13,
+      "fixture_sha256": "754b0e8fc9070dac58cdf3280fd9e8e1a21636c032048d30a00da1e3d0180a01",
+      "geometry_sha256": "d749e1c1697b20c1fb3630e065ca92b878ba6e72366edb478ae5808f9ba81a47",
+      "removing_moves": 57
+    },
+    "tangent_journal_IN": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 4.03848593976107e-11,
+      "fixture_sha256": "f4e12dd414e97ef02600116136b33ed5bcb8c085accb87f5aecd460a56f336e6",
+      "geometry_sha256": "24491f5833e6d4c1c62c7fe8f6eb4f96ce73197b9153e3c3fbb6cd9429ded24b",
+      "removing_moves": 11
+    },
+    "tangent_journal_MM": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 4.357421928689299e-14,
+      "fixture_sha256": "aa84075e55d221ec8579b3975198927a0227cc4cac1e02e95a5c45f4a583f5eb",
+      "geometry_sha256": "cd984c067497ba364587253c21c023102bd290087e347bfe72510de9830dc0b0",
+      "removing_moves": 11
+    },
+    "timing_adjacent_IN": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 1.9370486508862196e-11,
+      "fixture_sha256": "28fcff1300bce3570f8153a0446ad469dfc6981099fd9a8aff49303c5865d90a",
+      "geometry_sha256": "4c63166dfc65da025e22074b48c1ae36222bc2f2fd9bd1477f21eb4bc0cd910f",
+      "removing_moves": 11
+    },
+    "timing_adjacent_MM": {
+      "checkpoints": 12,
+      "diameter_bound_mm": 1.2887124106748703e-14,
+      "fixture_sha256": "a0d1f64a16c5483e6cdb0ecbb3c56949c2abfccd3e4788ea982925a7a7ca61fa",
+      "geometry_sha256": "c03bff4ea53b1a8672e7fd9edf51edbdec642a01cc564efdee42c8b90145a983",
+      "removing_moves": 11
+    },
+    "timing_inside_IN": {
+      "checkpoints": 34,
+      "diameter_bound_mm": 4.3355575373950956e-11,
+      "fixture_sha256": "e91b85c44e986cc739e60f25d176cdb34678afba5ba2862ee03423700eb48efe",
+      "geometry_sha256": "4c8e7b84a4e97ed3690bfffea4b0f097c4d1ff042f51fb7a559b9b38814cd873",
+      "removing_moves": 33
+    },
+    "timing_inside_MM": {
+      "checkpoints": 34,
+      "diameter_bound_mm": 3.2353850919132183e-13,
+      "fixture_sha256": "3f0f76beadc40e1a1c285b45f61461cf25d104af2624a878fa78e9119a04baaa",
+      "geometry_sha256": "791bbcb811fe84af474eea8963e50108afd2f50c077e6220dd21a11f78d7af9f",
+      "removing_moves": 33
+    },
+    "timing_outside_IN": {
+      "checkpoints": 14,
+      "diameter_bound_mm": 1.9204564357193704e-11,
+      "fixture_sha256": "f8b1173de18a5792a3c74bd5a88528e16408b96dde3cdf72500a154080e9f6be",
+      "geometry_sha256": "a3fe9ddb3db08a8a40b7187e158d673d3af75d33dd05e19b7567ccdfab92108c",
+      "removing_moves": 13
+    },
+    "timing_outside_MM": {
+      "checkpoints": 14,
+      "diameter_bound_mm": 3.2127222364791874e-13,
+      "fixture_sha256": "8be4a88bf4ddaba003676b1e5050e959deebcbb1119974b6e0030a746ba0e05d",
+      "geometry_sha256": "0f616c1fcea5d84cf1f31ce5881afe65e96fa068d19b1c17ce45134b5972e052",
+      "removing_moves": 13
+    },
+    "timing_separate_IN": {
+      "checkpoints": 11,
+      "diameter_bound_mm": 1.95120135070606e-11,
+      "fixture_sha256": "170863a239eb11f7303726bf97036fd0e740801cace768a761331aa432f26a9e",
+      "geometry_sha256": "904be22eedcc9b63d46d0d0f3f883a9469001d4458ee20e7ed4adc361ec82203",
+      "removing_moves": 10
+    },
+    "timing_separate_MM": {
+      "checkpoints": 11,
+      "diameter_bound_mm": 3.158854163467726e-14,
+      "fixture_sha256": "52a6dd62d5c08c5e38b62e50b610cdfaeca7b407e6f5a2d43fd039fdc05fc60c",
+      "geometry_sha256": "5046a36be0c4a1ba6c2d6f79e5a2d61f31137dd13ce0614203d455912b8c3ce5",
+      "removing_moves": 10
+    },
+    "timing_taper_IN": {
+      "checkpoints": 28,
+      "diameter_bound_mm": 1.2158108292916896e-10,
+      "fixture_sha256": "25061dcc078fef645f09281e174e9a10fd4f13cd9e16834cf78d54a0f2cc95a2",
+      "geometry_sha256": "436d0327d7809fddd5761d4337b490dff913b1839847f2e2f7fdd1f387155ba9",
+      "removing_moves": 27
+    },
+    "timing_taper_MM": {
+      "checkpoints": 28,
+      "diameter_bound_mm": 1.7557733626792082e-12,
+      "fixture_sha256": "fc1774184be2590cc93210e7b6ffc6880f43eaa889d23902c1b675e50e679b2f",
+      "geometry_sha256": "7a782950c1fb87898bb5368e0c754a0fb2446abebcfeff4f7e128b0334181b9c",
+      "removing_moves": 27
+    },
+    "undercut_face_IN": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 6.092144246565342e-11,
+      "fixture_sha256": "8d2eb861d2d88d5b4dec9bc1a226c5368ce7a991ccd451ef55dbdccfbcb58c66",
+      "geometry_sha256": "619f6b58916933a25d602fd34def8d6e55fd59ba534be26fef0f2880d1e21d56",
+      "removing_moves": 12
+    },
+    "undercut_face_MM": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 8.881784197001249e-15,
+      "fixture_sha256": "dc56de53c65294b8608c48a047f0328cd15695b7b5eca602e81315a56502093b",
+      "geometry_sha256": "b5bc1b03cf49662f8bfbd7f4a1c3d40f2d6507a2a7c13f30db599988c232cbbb",
+      "removing_moves": 12
+    },
+    "undercut_id_IN": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 4.512387840065401e-11,
+      "fixture_sha256": "4a390a447dcd38ddce4929a49c42e01a15866022a117bf1e25220c5f2761f9fb",
+      "geometry_sha256": "d983030474f71da1bbe0319d467dbffcd0acdc93dc5d4ff0840497240c484552",
+      "removing_moves": 12
+    },
+    "undercut_id_MM": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 2.3092638912203256e-14,
+      "fixture_sha256": "b4fda35d26697d6f763c48ccd337a208cccca9877524fc58952353656799c369",
+      "geometry_sha256": "3abc98f89f08e935f5544203194bdbe9858aa1c52d610124685694aca3fa1821",
+      "removing_moves": 12
+    },
+    "undercut_od_IN": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 3.937575999014473e-11,
+      "fixture_sha256": "baae54ccaabb630e2d0cbd6754298fff8fcba02fed2854e3f8bf61b1253c1732",
+      "geometry_sha256": "007381f0deb96edb7d221c171d01323a816e709b64b8f4f4de4dba5b616b8011",
+      "removing_moves": 12
+    },
+    "undercut_od_MM": {
+      "checkpoints": 13,
+      "diameter_bound_mm": 4.5496544594258436e-14,
+      "fixture_sha256": "da631fc060c54e259dd4469c2480cd7726d7e62d58450616e20a13a95bccd37a",
+      "geometry_sha256": "8a74452fb7e8af83cd51f59383a9c4a2da1bfa5282c9e32be4c60e923e0a90b9",
+      "removing_moves": 12
+    }
+  },
+  "host": {
+    "application": "0.1.0a1",
+    "arch": "AMD64",
+    "area_mm2": 1.5707963267948966,
+    "binding": "8.0.1.1.0",
+    "machine_qualification": "unverified",
+    "os_release": "11",
+    "proxy": "8.0.1.1.0",
+    "python": "3.13.18",
+    "source_sha256": "e999661df722267b8892851dbbcee469f2f179dbd951570d77070274ff9a8354",
+    "system": "Windows"
+  },
+  "interpreter": "LinuxCNC 2.9.10, networkless Debian 13 guest, synthetic zero offsets",
+  "source_sha256": "e999661df722267b8892851dbbcee469f2f179dbd951570d77070274ff9a8354"
+}

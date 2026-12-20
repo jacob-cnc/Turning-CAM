@@ -262,6 +262,11 @@ def counted_cleanup_fixtures():
 
 
 def fixtures():
+    for name, body, rows, _ in planned_fixtures():
+        yield name, body, rows
+
+
+def planned_fixtures():
     yield from counted_cleanup_fixtures()
     yield from peck_fixtures()
     yield from recess_rest_fixtures()
@@ -424,6 +429,7 @@ def fixture_rows(jobs):
                         decode(listing.text), result.stock.history, strict=True
                     )
                 ],
+                result,
             )
 
 
@@ -567,10 +573,13 @@ def test_native():
             compare(body, rows, proc.stdout)
 
 
-def compare_geometry(body, rows, trace):
+def interpreted_paths(body, rows, trace):
+    """Keep only real motion. The synthetic pose and G83 no-op set the next start."""
+    curves = []
     lines, _, expected = expectations(body, rows)
     cycles = {i for i, s in lines.items() if s.startswith("G83 ")}
-    moves = json.loads(next(x[6:] for x in trace.splitlines() if x.startswith("TRACE ")))
+    (payload,) = (x[6:] for x in trace.splitlines() if x.startswith("TRACE "))
+    moves = json.loads(payload)
     paths = iter(row[-1] for row in rows)
     start = None
     worst = 0.0
@@ -598,12 +607,64 @@ def compare_geometry(body, rows, trace):
                 else Curve(start, point)
             )
             error = deviation(next(paths), native)
+            curves.append(native)
         # The geometry callback retains full precision. Match the posted path gate.
         assert error <= 0.0001, (n, error)
         worst = max(worst, error)
         start = point
     assert next(paths, None) is None and not cycles
-    return worst
+    return worst, curves
+
+
+def compare_geometry(body, rows, trace):
+    return interpreted_paths(body, rows, trace)[0]
+
+
+def compare_stock(result, rows, curves):
+    """Replay interpreter geometry on fresh stock with the fixture's declared tools."""
+    from turning import kernel as k
+    from turning.accuracy import boundary_bound
+    from turning.center import CenterMount, Drill
+    from turning.domain import Kind
+    from turning.geometry import stock_face
+    from turning.stock import StockState
+    from turning.tooling import mount
+
+    assert not result.events, "Native stock fixtures require uninterrupted stock history"
+    selected = {r[1] for r in rows}
+    tools = {
+        t.number: CenterMount(Drill(t.width / 2, t.tip_angle, t.length))
+        if t.kind == Kind.DRILL
+        else mount(t)
+        for t in result.job.tools
+        if t.number in selected
+    }
+    shape = stock_face(result.job.stock)
+    peak = 0.0
+    checks = 0
+    cutting = 0
+    previous = None
+    for i, (record, row, path) in enumerate(
+        zip(result.stock.history, rows, curves, strict=True), 1
+    ):
+        line, number, _, _, _ = row
+        tool = tools[number]
+        cmd = record.command
+        assert not cmd.sync and cmd.tool == tool, (i, line, number)
+        observed = replace(cmd, tool=tool, path=path.translate(-tool.control))
+        state = StockState(shape).apply([observed])
+        shape = state.shape
+        contact = bool(k.faces(state.history[-1].removed))
+        assert contact == bool(k.faces(record.removed)), (i, line, "changed contact")
+        cutting += int(contact)
+        if previous is None or record.after is not previous[0] or shape is not previous[1]:
+            peak = max(peak, boundary_bound(record.after, shape))
+            checks += 1
+            previous = record.after, shape
+    assert checks and 2 * peak <= 0.001
+    for a, b in ((shape, result.stock.shape), (result.stock.shape, shape)):
+        assert not k.faces(k.subtract(a, b)), "Native path changed final stock"
+    return {"checkpoints": checks, "removing_moves": cutting, "diameter_bound_mm": 2 * peak}
 
 
 @pytest.mark.skipif(
@@ -611,7 +672,7 @@ def compare_geometry(body, rows, trace):
 )
 def test_native_geometry():
     probe = Path(__file__).with_name("native_geometry.py").resolve()
-    for name, body, rows in fixtures():
+    for name, body, rows, result in planned_fixtures():
         with tempfile.TemporaryDirectory() as root:
             (Path(root) / "probe.ngc").write_text(body)
             proc = subprocess.run(
@@ -624,7 +685,8 @@ def test_native_geometry():
                 text=True,
             )
             assert proc.returncode == 0, (name, proc.stdout[-500:])
-            compare_geometry(body, rows, proc.stdout)
+            _, curves = interpreted_paths(body, rows, proc.stdout)
+            compare_stock(result, rows, curves)
 
 
 def test_native_comparators_reject_drift_and_missing_motion():
@@ -658,6 +720,26 @@ def test_native_comparators_reject_drift_and_missing_motion():
                 compare_geometry(body, rows, "TRACE " + json.dumps(changed))
     with pytest.raises(ValueError):
         compare_geometry(body, rows, "TRACE " + json.dumps(moves[:1]))
+
+
+def test_native_stock_detects_short_cut_and_lost_contact():
+    from turning import kernel as k
+
+    _, _, rows, result = next(fixture_rows({"journal": journal()}))
+    paths = [r[-1] for r in rows]
+    observed = compare_stock(result, rows, paths)
+    assert observed["diameter_bound_mm"] < 1e-7
+    assert observed["checkpoints"] > 1
+    assert observed["removing_moves"] > 0
+    first = next(i for i, rec in enumerate(result.stock.history) if k.faces(rec.removed))
+    cut = paths[first]
+    # Bypass the path comparator to isolate the chronological stock check.
+    paths[first] = Curve(cut.a, cut.point(0.95))
+    with pytest.raises(k.GeometryError, match="boundaries"):
+        compare_stock(result, rows, paths)
+    paths[first] = Curve(cut.a, cut.point(0.01))
+    with pytest.raises(AssertionError, match="changed contact"):
+        compare_stock(result, rows, paths)
 
 
 def tap_probes():
