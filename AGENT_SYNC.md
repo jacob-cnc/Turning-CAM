@@ -19,7 +19,8 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Contact commit `1852950` matched all 60 installed templates. [Installer recovery](QUALIFICATION.md#failed-preparation-cleanup) records cleanup after a failed venv and a corrupt wheel. [PR CI](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50605236813) passed on the earlier post revision.
 - Installer commit `715cd5b`. [Kit inventory](QUALIFICATION.md#debian-dependency-inventory) records per-wheel hashes and declarations. Three bundle tests passed. No distribution approval. Repeat on the final artifact.
 - Inventory commit `b05f2b8`. [Stage limits](QUALIFICATION.md#stage-limits-and-drawing-checks) covers three additional empty differences. Wheel `deba6651` passed 18 contact and drawing checks, 16 scaled desktop checks and all 60 reference cases.
-- In progress: archived stock batches, larger planning suite, sustained regeneration, playback and clearer simulation-only comparisons. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
+- Stage commit `40f54aa`. [Comparison evidence](QUALIFICATION.md#comments-only-comparisons-and-history) covers six checkout checks and eight installed desktop cases. Review records add `review_only`. The controller contract now distinguishes matching simulation comments from a posted listing. No NGC changes.
+- In progress: archived stock batches, larger planning suite, saved-project replay, sustained regeneration and playback. Windows review can repeat the installed template comparison on a fresh LF checkout. Keep acceptance and machine qualification open.
 
 ## Completed work
 

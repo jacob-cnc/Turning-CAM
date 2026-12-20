@@ -3325,10 +3325,13 @@ def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
     w.close()
 
 
-def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path):
+@pytest.mark.parametrize("template", ["thread", "tap"])
+def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path, template):
+    from turning.examples import tapped_hole
+
     app, instance = desktop
-    w = app.Window(app.twin_start())
-    path = tmp_path / "thread.json"
+    w = app.Window(app.twin_start() if template == "thread" else tapped_hole())
+    path = tmp_path / f"{template}.json"
     ngc = path.with_suffix(".ngc")
     ngc.write_bytes(b"existing")
     w.plan()
@@ -3338,6 +3341,10 @@ def test_unposted_steps_never_replace_an_existing_program(desktop, tmp_path):
     assert all(s.startswith(("(", ";")) for s in w.editor.text.toPlainText().splitlines())
     w.write_project(path)
     assert path.exists() and ngc.read_bytes() == b"existing"
+    assert "NGC differs" in w.companion_status()
+    ngc.write_bytes(w.review.listing.text.encode())
+    assert "Simulation only" in w.companion_status()
+    assert not w.ngc_action.isEnabled()
     w.close()
 
 
@@ -3944,4 +3951,51 @@ def test_inspect_stock_contact_uses_diameter_and_project_units(desktop):
         assert "simplified bar" in text and "Check full holders" in text
         assert "Stock contact · " + location in text
         assert not w.export_action.isEnabled()
+    w.close()
+
+
+def test_unknown_stock_after_history_edits_cannot_reuse_export(desktop):
+    from turning.domain import Block, Family
+
+    app, instance = desktop
+    w = app.Window()
+    job = w.job
+    op = job.operations[0]
+    opaque = replace(
+        op,
+        id="opaque",
+        name="Unmodeled action",
+        family=Family.BLOCK,
+        rough=None,
+        finish=None,
+        block=Block("M100", job.units),
+    )
+
+    def plan():
+        w.plan()
+        worker = w.worker
+        assert worker.wait(30000)
+        instance.processEvents()
+        assert w.worker is None
+        return worker
+
+    def check_invalid():
+        assert w.review is None and w.result is None
+        assert not w.ngc_action.isEnabled() and not w.export_action.isEnabled()
+        assert not w.code.toPlainText() and not w.sheet.toPlainText()
+
+    assert not plan().error and w.ngc_action.isEnabled()
+    original = w.review.listing
+    w.revise(replace(job, operations=(opaque, op)))
+    check_invalid()
+    for attempt in range(2):
+        assert "Restore stock" in str(plan().error)
+        check_invalid()
+        w.undo()
+        check_invalid()
+        assert not plan().error and w.review.listing == original
+        assert w.ngc_action.isEnabled()
+        if not attempt:
+            w.redo()
+            check_invalid()
     w.close()

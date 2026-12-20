@@ -39,6 +39,10 @@ def run(wheel, unit, names):
             m.save(p / "m.json")
             save(p / "part.json", job)
             r = _review(generate(loads((p / "part.json").read_text(encoding="utf8"))))
+            # For unposted work this is a synthetic comments-only comparison
+            # file. The normal desktop save intentionally creates no NGC.
+            if r.listing.review_only:
+                assert all(line.startswith((";", "(")) for line in r.listing.text.splitlines())
             (p / "part.ngc").write_bytes(r.listing.text.encode())
             setup = i % 2 == 0
             (p / "review.txt").write_bytes(r.text(job, setup_only=setup).encode())
@@ -60,6 +64,8 @@ def run(wheel, unit, names):
                 review_main(list(map(str, args)))
             data = json.loads((p / "e.json").read_bytes())
             assert data["environment"]["wheel_sha256"] == digest
+            assert data["review_only"] is r.listing.review_only
+            counts["review_only"] += int(data["review_only"])
             assert data["replay"]["draft_sha256"] == data["file_sha256"]["ngc"]
             assert (
                 data["program_units"] == unit.value and data["ini_copy"]["linear_units"] == "inch"

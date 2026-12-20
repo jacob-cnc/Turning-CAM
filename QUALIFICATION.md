@@ -74,6 +74,12 @@ The previous wheel accepted 0.0000002 mm cuts past a flat limit during drilling 
 
 Sixteen installed offscreen cases passed at QT_SCALE_FACTOR=1.5. A division merge during a blocked geometry operation discarded the worker, kept exports disabled until regeneration and cleared the review again on undo. Other cases covered compact toolbar visibility, keyboard use, blank-to-journal entry, stale files, manual scope confirmation and playback focus. These timings and assertions cannot establish physical monitor readability.
 
+### Comments-only comparisons and history
+
+The prior CLI and desktop confirmed byte equality without identifying a matching simulation file in the comparison message. Three negative tests reproduced this for a custom block, thread and tap. Six focused checkout tests passed after labeling simulation matches and recording `review_only` separately from `setup_only`. This adds context to comparisons. No program words or automatic pauses changed.
+
+Debian 13 wheel `66d4eae2dc80faa38e12561a7bd7caeaea6426d1abd817d24a53bc8a2aa844d5`, source `68a39103a53995d5afa8e0c4c359feaa01f5439524c4344d256a8148bb230313`. Eight installed desktop cases passed. Both tap and thread saves preserved the older NGC, reported a mismatch and kept NGC export disabled even when a synthetic comments-only match was supplied manually. Inserting an opaque M100 ahead of the journal invalidated both exports. Undo and regeneration reproduced the original listing. Redo again refused planning until the stock, position and modes could be established. Other cases covered cross-file append conflicts, stale saves, inactive block units and saved reviews. The custom block was data only.
+
 ## Program output change · e532d956
 
 This release supersedes older instructions about an opening M2. New posted programs can initiate spindle and axis commands. One final M2 follows M5. The unit comment and setup reminder precede the modal line. ASSUME remains a comment, not a move. The post does not set the actual starting position or qualify a machine. Previously saved files are unchanged.

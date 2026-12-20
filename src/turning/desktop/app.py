@@ -950,7 +950,7 @@ class Window(QMainWindow):
             return f"No companion {path.name} was found."
         except (OSError, ValueError) as exc:
             return f"{path.name} · {exc}"
-        return f"{path.name} matches the generated draft byte for byte."
+        return self.review.match_message(f"{path.name} matches the generated draft byte for byte.")
 
     def check_review(self):
         if self.review is None:
@@ -1053,7 +1053,9 @@ class Window(QMainWindow):
             if self.review:
                 line = self.review.changed_line(content)
                 if line is None:
-                    comparison = "Text matches the current generated draft."
+                    comparison = self.review.match_message(
+                        "Text matches the current generated draft."
+                    )
                 else:
                     comparison = f"Different from the generated draft at G-code line {line}. Manual edits are allowed."
                 details += "\n\n" + comparison

@@ -449,6 +449,11 @@ class Review:
             return _first_difference(self.listing.text, actual)
         return None
 
+    def match_message(self, message):
+        if self.listing.review_only:
+            return f"Simulation only · No machining program posted. {message}"
+        return message
+
     def check_ngc(self, raw: bytes):
         """Compare the saved companion to replay, including the header and exact formatting."""
         if sha256(raw).hexdigest() == self.evidence.draft_sha256:
@@ -561,6 +566,7 @@ def _record(args, result, review, initial):
         "environment": probe(),
         "file_sha256": initial,
         "setup_only": args.setup_only,
+        "review_only": review.listing.review_only,
         "program_units": job.units.value,
         "ini_copy": asdict(limits),
         "version_source": "operator supplied" if limits.version != "unknown" else "unknown",
@@ -656,7 +662,7 @@ def main(argv=None):
             item = "Setup sheet" if args.setup_only else "Review"
             if args.check_ngc:
                 review.check_ngc(args.project.with_suffix(".ngc").read_bytes())
-                print("Companion NGC matches replay byte for byte.")
+                print(review.match_message("Companion NGC matches replay byte for byte."))
             if args.record:
                 _record(args, result, review, initial)
                 print("Recorded offline evidence. LinuxCNC version is operator reported.")

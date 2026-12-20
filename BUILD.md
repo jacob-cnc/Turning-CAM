@@ -444,6 +444,8 @@ On pushes that already trigger Offline gates, the marker `[template audit]` in t
 
 ## Saved project evidence
 
+The additive `review_only` boolean on `turning-offline-review-1` records whether the regenerated listing contains only review comments. The older `setup_only` flag describes the report format. Either format can describe simulated work. Treat a missing flag in historical evidence as unknown. A matching file conveys no execution permission. In `research/saved_reviews.py` the harness supplies a synthetic comments-only companion for these cases and checks the flag.
+
 For a project already generated with an imported INI, run the following from the installation that made the report. Supply a new record filename and the original self-contained INI copy. Keep records local because they include rates, tool numbers and file digests.
 
 ```text

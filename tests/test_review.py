@@ -314,6 +314,7 @@ def test_saved_target_evidence(tmp_path, capsys, monkeypatch):
             ("review", sheet),
         ]
     }
+    assert evidence["review_only"] is False
     assert evidence["file_sha256"]["ngc"] == evidence["replay"]["draft_sha256"]
     assert str(tmp_path) not in saved.decode()
     with pytest.raises(SystemExit):
@@ -349,7 +350,7 @@ def test_saved_target_evidence(tmp_path, capsys, monkeypatch):
     assert "changed during verification" in capsys.readouterr().err and not output.exists()
 
 
-def test_record_distinguishes_quick_moves_and_opaque_blocks(tmp_path):
+def test_record_distinguishes_quick_moves_and_opaque_blocks(tmp_path, capsys):
     import json
 
     from turning.domain import Motion, Point
@@ -398,6 +399,8 @@ def test_record_distinguishes_quick_moves_and_opaque_blocks(tmp_path):
     raw = record.read_bytes()
     assert b"confidential" not in raw
     data = json.loads(raw)
+    assert "Simulation only" in capsys.readouterr().out
+    assert data["review_only"] is True
     assert data["version_source"] == "unknown"
     assert data["file_sha256"]["catalog"] == sha256(snapshot.read_bytes()).hexdigest()
     moves, block = data["toolpaths"]
