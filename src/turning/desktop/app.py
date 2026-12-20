@@ -67,6 +67,7 @@ class Document:
     saved: Job | None = None
     path: Path | None = None
     digest: str | None = None
+    ngc_digest: str | None = None
 
     @classmethod
     def read(cls, path):
@@ -231,6 +232,10 @@ class Window(QMainWindow):
         run_button.setStyleSheet(
             "QToolButton {background:#17675e;border-color:#36958a;}"
             "QToolButton:hover {background:#237b71;}"
+        )
+        self.ngc_action = action("Save NGC", self.save_current)
+        self.ngc_action.setToolTip(
+            "Save project and generated review NGC together · M2 precedes motion. Use Edit for manual changes."
         )
         self.export_action = action("Save setup", self.export)
         export_button = toolbar.widgetForAction(self.export_action)
@@ -450,6 +455,7 @@ class Window(QMainWindow):
 
     def clear_review(self):
         self.inspection.reset()
+        self.ngc_action.setEnabled(False)
         self.export_action.setEnabled(False)
         self.timeline = Timeline((), ())
         self.times = self.timeline.ends
@@ -497,6 +503,7 @@ class Window(QMainWindow):
         self.tree.expandAll()
         if len(self.job.operations) > 4:
             self.tree.topLevelItem(2).setExpanded(False)
+        self.ngc_action.setEnabled(False)
         self.export_action.setEnabled(False)
         self.tabs.setCurrentIndex(0)
         self.redraw()
@@ -1010,24 +1017,79 @@ class Window(QMainWindow):
     def save_file(self):
         name, _ = QFileDialog.getSaveFileName(self, "Save project", "", "Turning-CAM (*.json)")
         if name:
-            self.write_project(Path(name))
+            path = Path(name)
+            self.write_project(path if path.suffix.lower() == ".json" else Path(name + ".json"))
 
     def write_project(self, path):
         try:
             path = path.absolute()
+            if path.suffix.lower() != ".json":
+                raise ValueError("Use Save as to choose a .json project file.")
             if self.machine and path.resolve() == self.machine[0].resolve():
                 raise ValueError("Choose a project file separate from the loaded machine defaults.")
             if self.snapshot and path.resolve() == self.snapshot[0].resolve():
                 raise ValueError("Choose a project file separate from the loaded tool snapshot.")
             expected = self.document.digest if path == self.document.path else None
             digest = save(path, self.job, expected=expected)
+            if path != self.document.path:
+                self.document.ngc_digest = None
             self.document.saved = self.job
             self.document.path = path
             self.document.digest = digest
             self.update_title()
-            self.statusBar().showMessage(f"Saved {path}", 5000)
+            self.save_companion(path)
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             QMessageBox.warning(self, "Save failed", str(exc))
+
+    def save_companion(self, project):
+        path = project.with_suffix(".ngc")
+        if not self.review or not self.result or self.result.job != self.job:
+            self.statusBar().showMessage(
+                f"Saved {project.name} only · NGC unchanged · Generate then Save NGC", 10000
+            )
+            return
+        try:
+            raw = self.review.listing.text.encode("utf8")
+            if sha256(raw).hexdigest() != self.review.evidence.draft_sha256:
+                raise ValueError("Draft changed since replay. Generate again.")
+            if path.is_symlink():
+                raise ValueError("Choose another project name. The NGC path is a link.")
+            current = path.read_bytes() if path.exists() else None
+            if current != raw:
+                if self.editor.file and self.editor.file.resolve() == path.resolve():
+                    raise ValueError(
+                        "This NGC is open in Edit. Close it there or use project Save as."
+                    )
+                if current is not None and sha256(current).hexdigest() != self.document.ngc_digest:
+                    buttons = QMessageBox.StandardButton
+                    if (
+                        QMessageBox.question(
+                            self,
+                            "Project saved · Replace existing NGC?",
+                            f"{path.name} may contain manual changes. Replace it with the generated review draft? Choose No to keep it.",
+                            buttons.Yes | buttons.No,
+                            buttons.No,
+                        )
+                        != buttons.Yes
+                    ):
+                        self.statusBar().showMessage(
+                            f"Saved {project.name} only · Kept existing {path.name}", 10000
+                        )
+                        return
+                out = QSaveFile(str(path))
+                if not out.open(QIODevice.OpenModeFlag.WriteOnly) or out.write(raw) != len(raw):
+                    raise OSError(out.errorString())
+                if path.is_symlink() or (path.read_bytes() if path.exists() else None) != current:
+                    out.cancelWriting()
+                    raise ValueError("NGC changed during save. Check the file and try again.")
+                if not out.commit():
+                    raise OSError(out.errorString())
+            self.document.ngc_digest = self.review.evidence.draft_sha256
+            self.statusBar().showMessage(
+                f"Saved {project.name} + {path.name} · Review only · M2 precedes motion", 10000
+            )
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Project saved · NGC not saved", str(exc))
 
     def open_help(self):
         item = self.tree.currentItem()
@@ -1076,6 +1138,7 @@ class Window(QMainWindow):
         self.prefix = w.prefix
         self.result = w.result
         self.inspection.snapshots(w.result, self.active_operation, w.stock_changes)
+        self.ngc_action.setEnabled(True)
         self.export_action.setEnabled(True)
         self.review = w.review
         self.code.setPlainText(self.review.listing.text)
@@ -1098,6 +1161,10 @@ class Window(QMainWindow):
             self.tabs.setTabText(self.tabs.indexOf(self.sheet), "Setup · Check chuck")
             review = f"Check chuck · T{approaches[0].tool} move {approaches[0].move} · See Setup"
         reuse = f"   ·   Reused {w.reused}/{len(self.job.operations)} toolpaths" if w.reused else ""
+        if any(step.engagement is None for step in w.result.strokes):
+            review = "Check engagement · See Setup   ·   " + review
+        elif any(step.engagement for step in w.result.strokes):
+            review = "Possible increased engagement · See Setup   ·   " + review
         count = sum(1 for _ in corrective_strokes(w.result))
         extra = (
             f"   ·   {count} extra roughing stroke{'s' if count != 1 else ''} · See Setup"

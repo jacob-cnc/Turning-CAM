@@ -179,21 +179,16 @@ def test_contour_correction_consent():
     j = recesses()
     op = replace(j.operations[0], strategy=Strategy.CONTOUR, doc=None, count=5)
     job = replace(j, operations=(op,))
-    with pytest.raises(Rejected, match="level 2") as blocked:
-        generate(job)
-    assert k.faces(blocked.value.witness)
-    assert blocked.value.diagnostic.stage == "recess/contour-2"
-    consent = replace(job, operations=(replace(op, allow_corrections=True),))
-    r = generate(loads(dumps(consent)))
-    main = {s.key.split("/")[1] for s in r.strokes if "/contour-" in s.key}
-    assert len(main) == 5
     from turning.report import corrective_strokes, setup
 
-    extra = [i for i, s in enumerate(r.strokes) if "/correction-" in s.key]
-    assert extra and list(corrective_strokes(r)) == extra
-    sheet = setup(r)
-    assert f"Requested roughing levels 5   ·   Extra corrective strokes {len(extra)}" in sheet
-    assert "Extra corrective cut" in sheet
+    for cleanup, legacy in ((False, False), (True, False), (True, True)):
+        job = replace(j, operations=(replace(op, cleanup=cleanup, allow_corrections=legacy),))
+        r = generate(loads(dumps(job)))
+        main = {s.key.split("/")[1] for s in r.strokes if "/contour-" in s.key}
+        assert len(main) == 5
+        assert not list(corrective_strokes(r))
+        assert any(s.engagement and "/contour-2" in s.key for s in r.strokes)
+        assert "Possible increased engagement" in setup(r)
     with pytest.raises(Rejected, match="Rough cleanup"):
         generate(
             replace(

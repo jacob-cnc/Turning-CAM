@@ -115,6 +115,8 @@ class Stroke:
     transfer: str = ""
     # Opening index and blade-center diameter extrema on first material removal.
     face_entry: tuple[int, float, float] | None = None
+    # Per connected section, Z min/max and radius min/max in mm for the whole level.
+    engagement: tuple[tuple[float, float, float, float], ...] | None = ()
 
 
 @dataclass(frozen=True)
@@ -154,7 +156,7 @@ def operation_ranges(result):
     return zip(result.job.operations, result.stroke_ranges, strict=True)
 
 
-def _band_trial(builder, kept, distance, trace):
+def _band_trial(builder, kept, distance, trace, *, counted=False):
     """Commit the whole stroke group or restore the prior stock and entry contract."""
     before = builder.state
     index = len(builder.strokes)
@@ -164,10 +166,25 @@ def _band_trial(builder, kept, distance, trace):
         trace()
         if before is builder.state:
             return None
-        removed = k.subtract(before.shape, builder.state.shape)
-        excess = k.subtract(removed, k.offset(kept, distance))
-        if k.faces(excess):
-            return excess
+        try:
+            removed = k.subtract(before.shape, builder.state.shape)
+            excess = k.subtract(removed, k.offset(kept, distance))
+            regions = k.faces(excess)
+            if not counted and regions:
+                return excess
+            if counted and regions:
+                from .remaining import bounds
+
+                builder.strokes[index] = replace(
+                    builder.strokes[index], engagement=tuple(bounds(f) for f in regions)
+                )
+        except Rejected:
+            raise
+        except (k.GeometryError, RuntimeError):
+            # Only the optional measurement is recoverable. trace() above is mandatory.
+            if not counted:
+                raise
+            builder.strokes[index] = replace(builder.strokes[index], engagement=None)
         accepted = True
         return None
     finally:
@@ -184,7 +201,9 @@ def contour_levels(builder, op, kept, leave, t, span, trace):
     spacing = op.doc or span / op.count
 
     def level(gap, key):
-        return _band_trial(builder, kept, leave + gap + spacing, lambda: trace(gap, key))
+        return _band_trial(
+            builder, kept, leave + gap + spacing, lambda: trace(gap, key), counted=bool(op.count)
+        )
 
     previous = span
     for i, d in enumerate(schedule(span, op, t), 1):
@@ -193,14 +212,9 @@ def contour_levels(builder, op, kept, leave, t, span, trace):
         for n in range(1, 5):
             if excess is None:
                 break
-            if not op.cleanup or (op.count and not op.allow_corrections):
-                message = (
-                    "Enable Rough cleanup"
-                    if not op.cleanup
-                    else "Select ‘Allow extra roughing cuts if needed’"
-                )
+            if not op.cleanup:
                 error = Rejected(
-                    f"Contour level {i} needs a corrective layer. {message} or plan separate rest work.",
+                    f"Contour level {i} needs a corrective layer. Enable Rough cleanup or plan separate rest work.",
                     excess,
                 )
                 error.describe(
@@ -228,15 +242,16 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
 
     def attempt(extra):
         key = "cleanup" if extra == leave else f"correction-{len(builder.strokes) - index}"
-        excess = _band_trial(builder, kept, extra + spacing, lambda: trace_at(extra)(key, True))
-        if excess is None:
-            return True
-        if op.count and not op.allow_corrections:
-            raise Rejected(
-                "Cleanup exceeds equal-pass band. Select ‘Allow extra roughing cuts if needed’ or plan separate rest work.",
-                excess,
+        return (
+            _band_trial(
+                builder,
+                kept,
+                extra + spacing,
+                lambda: trace_at(extra)(key, True),
+                counted=bool(op.count),
             )
-        return False
+            is None
+        )
 
     try:
         for n in range(5):

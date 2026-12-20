@@ -24,7 +24,7 @@ Generated numeric words drop trailing fractional zeros and normalize negative ze
 
 If a tool change fails, **Inspect** keeps stock snapshots from toolpaths completed before the failed route’s toolpath. A failed final park keeps every completed cutting snapshot. These are partial plans for diagnosis only. No draft or report is available until generation succeeds.
 
-Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
+Outside the Edit tab, use **Ctrl+S** to save the active project or **Ctrl+Shift+S** for a new file. New projects and templates start without a filename. After **Generate**, use **Save NGC** to save the JSON and the same-name review draft together. Project Save and Save as also write the paired file while a current generation exists. Without one, only JSON is saved and an older .ngc can be stale. An unfamiliar or changed NGC prompts before replacement. The generated file retains M2 before motion. Use **Edit → Save as** separately for manual changes. If the current file changes on disk, save a separate copy or reopen the edited file. **Cancel** stops generation at a calculation boundary.
 
 For spot drilling, drilling or reaming, open **Inspect** after generating. The gold line shows the tool point at its deepest position. Compare tip Z with full-diameter Z and check how many feeds removed stock under **Setup**.
 
@@ -56,7 +56,7 @@ In **Divisions**, connect V3 to V8 and V4 to V7. Leave the division IDs blank fo
 
 After an edit, press **F5** again. The status bar reports how many toolpaths were reused from the beginning of the last successful plan. Changing a tool or profile restarts planning at its first affected toolpath. Tool-change travel and the full generated program are checked again.
 
-In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. **Allow extra roughing cuts if needed** starts checked when switching to counted profile roughing with cleanup. Setup lists the requested main levels and separately counts additional corrective strokes. Turn it off to stop for review if a corrective layer is needed. Set spring passes on **Finish**.
+In **Rough**, select **DOC** to take full increments until the final remainder or **# of roughing passes** to distribute the depth evenly. The finish allowance is entered on diameter. Rough cleanup uses the roughing tool. Counted profile roughing uses N equally spaced main levels. Contour includes the rough profile in its last level. X and Z retain a separate optional cleanup trace. Excess outside a nominal contour or cleanup band is advisory. Setup lists affected sections by diameter and Z or reports an unavailable estimate. No extra corrective levels are inserted for a count, including older files with the legacy permission set. Fixed DOC retains bounded corrections. Protected stock, uncut strips, interference, motion and replay checks remain mandatory. Set spring passes on **Finish**.
 
 ![Roughing controls for the example journal](examples/rough.png)
 

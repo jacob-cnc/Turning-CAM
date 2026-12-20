@@ -275,6 +275,19 @@ def setup(r, evidence=None):
         rows.append(
             f"{step.key}    T{c.tool}    {c.rpm} RPM    {u.display(c.feed):g} {u.value}/rev"
         )
+        if step.engagement is None:
+            rows.append(
+                "    Engagement estimate unavailable · Review this level · Requested count retained"
+            )
+        for z0, z1, r0, r1 in step.engagement or ():
+
+            def d(value):
+                return 0.0 if abs(value) < 1e-10 else u.display(value)
+
+            rows.append(
+                f"    Possible increased engagement on this level · XØ {d(2 * r0):.8g} to {d(2 * r1):.8g}"
+                f"   Z {d(z0):.8g} to {d(z1):.8g} {u.value} · Requested count retained"
+            )
         if "/level-" in step.key and "/stroke-" in step.key:
             for rec in r.stock.history[step.first : step.stop]:
                 cmd = rec.command

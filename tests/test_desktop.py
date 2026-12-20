@@ -329,18 +329,13 @@ def test_corrective_layer_consent(desktop):
     e = app.Editor(w, recesses(), "operations", 0)
     f = e.form.controls
     f["strategy"].setCurrentText("contour")
-    assert f["allow_corrections"].isHidden()
+    assert "allow_corrections" not in f
     f["counted"].click()
     f["count"].setText("5")
-    assert e.build().operations[0].allow_corrections
-    f["allow_corrections"].click()
+    assert f["cleanup"].isHidden()
     assert not e.build().operations[0].allow_corrections
-    reopened = app.Editor(w, e.build(), "operations", 0)
-    assert not reopened.form.controls["allow_corrections"].isChecked()
-    f["allow_corrections"].click()
-    f["cleanup"].click()
-    assert f["allow_corrections"].isHidden()
-    assert not e.build().operations[0].allow_corrections
+    e.by_depth.click()
+    assert not f["cleanup"].isHidden()
 
 
 def test_snapshot_session_and_batch_recovery(desktop, tmp_path, monkeypatch):
@@ -3188,4 +3183,40 @@ def test_compare_saved_review_and_project(desktop, tmp_path, monkeypatch):
     count = len(messages)
     w.export()
     assert len(messages) == count + 1 and file.read_bytes() == before
+    w.close()
+
+
+def test_save_paired_review_ngc(desktop, tmp_path, monkeypatch):
+    app, instance = desktop
+    w = app.Window()
+    path = tmp_path / "my.project.json"
+    ngc = path.with_suffix(".ngc")
+    assert not w.ngc_action.isEnabled()
+    w.write_project(path)
+    assert not ngc.exists()
+    w.plan()
+    assert w.worker.wait(60000)
+    instance.processEvents()
+    assert w.ngc_action.isEnabled()
+    w.ngc_action.trigger()
+    draft = w.review.listing.text
+    assert ngc.read_bytes() == draft.encode() and draft.splitlines()[1] == "M2"
+    ngc.write_bytes(b"(manual)")
+    buttons = app.QMessageBox.StandardButton
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *_: buttons.No)
+    w.save_current()
+    assert ngc.read_bytes() == b"(manual)"
+    monkeypatch.setattr(app.QMessageBox, "question", lambda *_: buttons.Yes)
+    w.save_current()
+    assert ngc.read_bytes() == draft.encode()
+    copy = tmp_path / "second"
+    monkeypatch.setattr(app.QFileDialog, "getSaveFileName", lambda *_: (str(copy), ""))
+    w.save_file()
+    assert copy.with_suffix(".ngc").read_bytes() == draft.encode()
+    assert copy.with_suffix(".json").exists()
+    w.revise(replace(w.job, name="Changed"))
+    assert not w.ngc_action.isEnabled()
+    w.save_current()
+    assert copy.with_suffix(".ngc").read_bytes() == draft.encode()
+    assert "NGC unchanged" in w.statusBar().currentMessage()
     w.close()

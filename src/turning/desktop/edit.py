@@ -1088,15 +1088,6 @@ class Editor(QDialog):
             f.add("doc", self.by_depth, o.doc or 1.27)
             f.add("count", self.by_count, o.count or 1, int)
             f.add("cleanup", "Rough cleanup", o.cleanup)
-            saved_choice = o.family == Family.PROFILE and o.rough and o.count and o.cleanup
-            f.add(
-                "allow_corrections",
-                "Allow extra roughing cuts if needed",
-                o.allow_corrections if saved_choice else True,
-            )
-            tip = "Keep the requested levels evenly spaced. Allow extra cuts where leftover stock would make the next cut too deep. If off, generation stops for review."
-            f.controls["allow_corrections"].setToolTip(tip)
-            f.labelForField(f.controls["allow_corrections"]).setToolTip(tip)
             f.add("finish_passes", "Finish passes", o.finish_passes, int)
             f.add("spring", "Spring passes", o.spring, int)
             page("Toolpath", f)
@@ -1138,7 +1129,6 @@ class Editor(QDialog):
                 "count",
                 "leave_dia",
                 "cleanup",
-                "allow_corrections",
             ):
                 move_setting(setting, stages[0])
             for setting in ("finish_passes", "spring", "groove_finish"):
@@ -1521,11 +1511,10 @@ class Editor(QDialog):
                     "face": surface or active in (Family.GROOVE, Family.RELIEF),
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
-                    "cleanup": surface or show_cleanup,
-                    "allow_corrections": surface
-                    and counted
-                    and f.readers["cleanup"]()
-                    and stages[0].readers["active"](),
+                    "cleanup": (
+                        surface and not (counted and f.readers["strategy"]() == Strategy.CONTOUR)
+                    )
+                    or show_cleanup,
                     "doc": surface,
                     "count": surface,
                     "spacing": plunge,
@@ -1670,10 +1659,8 @@ class Editor(QDialog):
                     params = h.values()
                     params.pop("active")
                     d[key] = Cutting(**params)
-                if not (
-                    d["family"] == Family.PROFILE and d["rough"] and d["count"] and d["cleanup"]
-                ):
-                    d["allow_corrections"] = False
+                # Legacy documents may carry the old corrective layer permission.
+                d["allow_corrections"] = False
                 if d["family"] != Family.DRILL:
                     d["cycle83"] = False
                 d["thread"] = Thread(**th.values()) if d["family"] == Family.THREAD else None

@@ -259,6 +259,10 @@ unreachable sharp corners. In Save setup, select Setup sheet only as the file ty
 listing. Review any handwritten tool calls separately. The listing stops before any motion. No
 controller connection.</p>
 
+<p>Generate, then choose Save NGC to save the project JSON and same-name .ngc in one folder.
+Project Save and Save as also include the current generated draft. With no current generation,
+only JSON is saved and any existing NGC may be out of date. The NGC is for review with M2 before motion.
+Use Save as in Edit for your own changes.</p>
 <p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
 Select the exported .txt file. The check compares the current generated text, including any loaded
 tool snapshot. It reports outside changes to the project and snapshot separately. The Edit tab
@@ -341,8 +345,11 @@ does not add a finish edge.</p>
 <p><b>Contour roughing.</b> Select contour to follow successive offsets. An early level can have
 two separate cuts before the land joins the paths. Nose radii can leave corner stock beyond the
 next level’s normal depth. With fixed DOC and Rough cleanup enabled, the planner can insert
-bounded corrective cuts. Try five equal levels in the OD recess template. Inspect shows where
-the second level needs a correction. Allow extra roughing cuts if needed is on by default when switching to counted roughing with cleanup. The five main levels stay equally spaced. Turn it off to stop for review when an extra layer is needed. Review their X and Z bounds in Setup.</p>
+bounded corrective cuts. With # of roughing passes, contour, X and Z use evenly spaced levels.
+No corrective levels are added. Contour follows the rough profile on the final level.
+For X and Z, Rough cleanup requests a separate profile trace. Setup flags areas where removal
+extends beyond the nominal layer. This is a geometry advisory, not a measurement of cutting load.
+Try five counted levels in the OD recess template and review the X and Z limits in Setup.</p>
 
 <h2>Face groove · millimeters</h2>
 

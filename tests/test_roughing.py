@@ -216,3 +216,39 @@ def test_contour_after_facing_uses_live_front_and_skips_face_retrace(inside):
         assert all(not k.faces(h.removed) for h in history if not h.command.feed_motion)
         checked += 1
     assert checked
+
+
+@pytest.mark.parametrize("strategy", [Strategy.X, Strategy.Z])
+@pytest.mark.parametrize("unavailable", [False, True])
+def test_counted_cleanup_is_one_trace(strategy, unavailable, monkeypatch):
+    from types import SimpleNamespace
+
+    from turning.planner import Stroke, cleanup
+    from turning.stock import StockState
+
+    job = journal()
+    op = replace(job.operations[0], strategy=strategy, doc=None, count=2)
+    kept = k.box(0, 0, 1, 1)
+    b = SimpleNamespace(state=StockState(k.box(0, 0, 4, 1)), strokes=[], barrier=False, pose=None)
+
+    def trace_at(extra):
+        def trace(key, optional):
+            assert extra == 0 and key == "cleanup" and optional
+            b.strokes.append(Stroke(key, op.rough, 0, 1))
+            b.state = StockState(kept)
+
+        return trace
+
+    if unavailable:
+
+        def fail(*args):
+            raise k.GeometryError("Cannot measure")
+
+        monkeypatch.setattr(k, "offset", fail)
+    cleanup(b, op, kept, 0, 1, trace_at)
+    assert len(b.strokes) == 1
+    if unavailable:
+        assert b.strokes[0].engagement is None
+    else:
+        assert b.strokes[0].engagement[0] == pytest.approx((2, 4, 0, 1))
+    assert b.state.shape is kept
