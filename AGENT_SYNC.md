@@ -25,6 +25,7 @@ Linux Turning-CAM agent · active from 2026-12-20 · base `build/core` at `1cb66
 - Playback commit `c945aa8`. [Directory and file checks](QUALIFICATION.md#directory-aliases-and-special-files) cover two reproduced Linux overwrite paths. Installed wheel `db9c4ed8` passed 71 checks and all 40 selected desktop cases on repeat. Directory aliases now preserve the project digest check. FIFOs are refused.
 - File protection commit `bffd455`. [Bushing and corner controls](QUALIFICATION.md#bushing-and-corner-controls) record 50 matched edit pairs, 72 reviewed roughing outcomes, 21 bushing cases with 12 drawing stations and two independent fixed-depth corner bounds. Memory growth slowed to 32 KiB in the last ten pairs.
 - Owner narrowed the active goal to a separate Debian bench build within two hours. Linux agent owns packaging, focused portability checks, sample projects and tool catalog on this branch. Defer further archive runs and full qualification. Preserve preview and rollback.
+- Bench milestone delivered on PR #2. Evidence commit `0c38a4a`, [12 projects and 22 tools](examples/bench/README.md) at `e766ea4`. [Installed checks](QUALIFICATION.md#debian-bench-build) passed on X11 including foreign Qt paths, 125% scaling and BOM/CRLF project saves. Windows review can open the pack and compare the same profiles. The exploratory archive batching edit is local only. Leave full qualification open pending a separate goal.
 
 ## Completed work
 

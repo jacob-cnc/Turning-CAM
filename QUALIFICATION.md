@@ -2,6 +2,16 @@
 
 Use **Review** in TRACKER.csv to mean there is repeatable evidence for a subset of a phase. Only owner review and the remaining evidence can close a phase. No feature currently has machine qualification.
 
+## Debian bench build
+
+On 2026-12-20 the owner narrowed this milestone to offline bench use. Application commit `bffd455`, wheel SHA-256 `db9c4ed803e7b09ff06c9594d27a818358ffa4dcc231fe6fce53b2d2fed597e7`, kit SHA-256 `776744cd5c69d8cc4d73228cf578f9bf69c9d8ff6e5336cc7df26742befbdc00`. The [bench pack](examples/bench/README.md) is a separate set of editable files at `e766ea4`.
+
+- Verified the ZIP checksum, extracted it and ran the supplied installer under a separate home on Debian 13 x86-64. Python 3.13.5, PySide6 Essentials, Qt and Shiboken 6.12.1, OCP noVTK and proxy 8.0.1.1.0. The normal preview target stayed unchanged.
+- The separate shortcut passed desktop-file-validate. Both installation and the bench launcher with `--check-display` passed with foreign Qt, Python and library paths. XCB loaded private plugins. PyQt6, hal and linuxcnc were undiscoverable in isolated Python. The Open CASCADE area check returned 1.5707963267948966 mm². Journal replay checked 33 moves, two arcs and frames 1, 14 and 33.
+- For each new JSON project, round-trip with storage, generate, draft and replay using the installed wheel. All 12 passed across 586 moves with no replay limitation or measured stock area difference. This compares the draft with its plan. It does not certify drawing accuracy.
+- At 125% X11 scaling, the window displayed all 12 temporary projects in a Unicode path with spaces. BOM and CRLF inputs saved to canonical project bytes and retained mode 0640. The catalog loaded in the window. Additive transfer accepted all 22 entries, allowed a remap and refused an occupied number.
+- Follow up on a distinct install name and icon option, opening external templates as untitled copies, and playback latency under load. The earlier 0.0002551 mm observation concerned display sampling. No geometry or post changes for this milestone. Full qualification and the interrupted archive comparison remain open.
+
 ## Linux RC audit
 
 2026-12-20 · [Gate review](OFFLINE_RC.md) and [manual-change contract](CONTROLLER_INTERFACE.md). The [merge build](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50602937422) passed. The development base at `1cb669d` contains the same application source.
