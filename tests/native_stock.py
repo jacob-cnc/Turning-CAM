@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+import test_native
 from test_native import compare_stock, interpreted_paths, planned_fixtures
 
 EVIDENCE = Path(__file__).resolve().parents[1] / "evidence"
@@ -49,13 +50,32 @@ def check_case(name, body, rows, result, inputs, callbacks, cases):
     )
 
 
-def test_all_native_stock():
+BATCHES = 8
+
+
+@pytest.mark.parametrize("batch", range(BATCHES))
+def test_all_native_stock(batch, monkeypatch):
+    """Allow interrupted runs to resume by test ID, with both units in each job."""
     inputs, callbacks, cases = read_callbacks()
+    jobs = sorted({name.rsplit("_", 1)[0] for name in inputs})
+    selected = set(jobs[batch::BATCHES])
+    expected = {name for name in inputs if name.rsplit("_", 1)[0] in selected}
+    discovered = set()
+    fixture_rows = test_native.fixture_rows
+
+    def selected_rows(group):
+        # Filter before expensive planning. Still require a complete, unique
+        # fixture inventory so new or missing jobs cannot silently disappear.
+        assert discovered.isdisjoint(group)
+        discovered.update(group)
+        yield from fixture_rows({name: job for name, job in group.items() if name in selected})
+
+    monkeypatch.setattr(test_native, "fixture_rows", selected_rows)
     verified = set()
     for name, body, rows, result in planned_fixtures():
         assert name not in verified, name
         check_case(name, body, rows, result, inputs, callbacks, cases)
         verified.add(name)
-        if len(verified) % 10 == 0:
-            print(f"Compared {len(verified)} native stock fixtures", flush=True)
-    assert verified and verified == inputs.keys()
+    assert discovered == set(jobs)
+    assert verified and verified == expected
+    print(f"Batch {batch} compared {len(verified)} native stock fixtures", flush=True)
