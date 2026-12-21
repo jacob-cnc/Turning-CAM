@@ -35,3 +35,23 @@ Codex merged [PR #1](https://github.com/jacob-cnc/Turning-CAM/pull/1) into `buil
 - Code commit `feb2a02` protects project saves and report exports against symbolic links and preserves existing POSIX access bits on project replacement. Ownership, ACLs and extended attributes remain outside scope.
 - [PR CI on 4168493](https://github.com/jacob-cnc/Turning-CAM/actions/runs/50602214360) passed all three jobs. Debian 12 and Debian 13 each passed 835 tests and skipped 4. The headless job passed 707 and skipped 132.
 - All 15 focused tests and Ruff checks passed locally. The installed preview passed the Qt dialog and permission checks before the final temporary-file cleanup. No machine testing was performed.
+
+## linux/preview-control-point
+
+Linux desktop session on build/core e97f589. Draw programmed control-point paths and marker in desktop/scene.py. Update guide, Paths tooltip and desktop tests. No planner or post changes.
+
+Display commit 0261145a, guide follow-up 311107c2. All 144 desktop tests passed, including control-point arc and stock checks. Ruff, installed wheel, XCB probe and 45-move offline playback passed. No full kernel suite or physical qualification. Local branch only. Next step is operator review of the programmed path overlay.
+
+Follow-up on linux/preview-control-point. Linux desktop session separates the simulated surface from the optional control path in scene.py, app.py, guide.py and desktop tests.
+
+a905324d · Default to surface view, with X/Z path available on demand. All 144 desktop tests, Ruff, installed wheel, XCB probe and offline playback passed. Checked all 45 movements at start, midpoint and end. Draft hash and sampled stock boundary unchanged. Local desktop shortcuts updated. No PR or machine checks. Next step is operator review.
+
+Linux desktop follow-up on linux/preview-control-point. Add per-pass edge tracing and path choices in desktop scene, toolbar, help and tests.
+
+98eb6814 · Per-pass surface trace and four path modes. 145 desktop tests passed, Ruff and installed wheel and XCB checks passed. Installed build replayed 45 movements in all four modes with identical posted bytes. Blue traces are simulated changes to stock, not measured contact. No machine test. Local branch. Next step is operator review.
+
+## linux/coordinate-scales
+
+Linux desktop session continuing from 8998a8e. Add grid dimensions in desktop/scene.py and tool columns in desktop/app.py with desktop tests. Local review only.
+
+d3870510 · Coordinate scales and separate tool number column. 146 desktop tests and Ruff passed. Offline GCH playback checked across 45 moves. Desktop and Applications shortcuts updated. Local branch, no PR. Next action is operator review.

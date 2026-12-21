@@ -257,7 +257,7 @@ missing edge or unproven exit stops generation.</p>
 <p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag with the left or middle button to pan at any zoom. Roll to zoom. The blue dash-dot line is spindle center (X0). Purple dashes mark Z0. Grid hides only minor lines. F fits the job. F11 hides the tree. The gold silhouette is the insert.
 Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal
 motion time. Est. shows elapsed and total motion time in hours, minutes and seconds.
-Playback speed changes viewing speed only. Paths starts on. Play hides the project column
+Playback speed changes viewing speed only. The cyan outline follows the simulated stock. Cutting edge traces each pass in dashed blue. Pink dashes show rapid travel. Play hides the project column
 until pause or completion. F11 controls focus manually. Turn on G-code beside Play to follow
 the highlighted line. Prev line and Next line pause at motion endpoints, skipping setup
 and comment lines. Several movements can share a G83 block and step together. Rapids use the imported INI path speed or 1500 mm/min (about 59 in/min) if missing.
@@ -266,7 +266,7 @@ If programmed motion exceeds an imported speed limit, hover over Setup for the a
 moves. Check sync highlights the largest relative synchronized overrun. These are estimates
 from commanded motion. Actual tracking and acceleration remain unverified.
 Acceleration, manual changes, waits and freeform blocks are excluded. Choose a speed multiplier
-or pause to inspect kernel stock. Cyan paths trace the anchor. Setup reports blank and pilot
+or pause to inspect kernel stock. Air feeds leave no cutting-edge trace. Nose center follows the mount anchor (tip for drills). Off hides paths. Setup reports blank and pilot
 dimensions, tools in first-use order, toolpaths and remaining material, including any
 unreachable sharp corners. In Save setup, select Setup sheet only as the file type to omit the draft
 listing. Review any handwritten tool calls separately. Generated programs can command motion. No
@@ -334,7 +334,9 @@ floor.</p>
 
 <p><b>Boring.</b> Through uses T2 to Ø12 and Counterbore opens the front to Ø18. Reorder ahead
 of Pilot to see an access failure. X roughing starts inside the pilot, Z roughing starts at the
-front. Select Paths to see anchor travel.</p>
+front. Select Programmed X/Z to see programmed travel. The white ring follows the tool control
+point used by the readout. On slopes and blends, the rounded nose contacts the work away
+from this point. The stock outline shows the resulting surface.</p>
 
 <h3>Grooves and parting</h3>
 

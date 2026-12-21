@@ -20,6 +20,7 @@ from ..engagement import edge_ribbons, linear_hull
 from ..geometry import incoming, resolve, stock_face
 from ..tooling import dot
 from .corners import authored
+from .edge_trace import PassTrace
 
 ACTIVE = "#23696c"
 INACTIVE = "#192e3c"
@@ -46,6 +47,46 @@ def edge_captions(profile, units):
             size = f"{units.display(spec.size):.8g}"
             names[key] = (f"{short[i]} · {code} {size}", f"{kind} at {v.id} · {size} {units.value}")
     return draft, names
+
+
+def grid_step(scale, factor):
+    """Choose a 1/2/5 interval in display units at the current pixels per mm."""
+    minimum = 74 / (scale * factor)
+    base = 10 ** floor(log10(minimum))
+    return next(base * n for n in (1, 2, 5, 10) if base * n >= minimum)
+
+
+def tick_text(index, step, diameter):
+    value = index * step * (2 if diameter else 1)
+    return ("XØ " if diameter else "Z ") + f"{value:.12g}"
+
+
+def draw_ticks(painter, bounds, origin, pitch, step, occupied):
+    """Label grid intersections at the viewport edges in screen pixels."""
+    painter.save()
+    painter.resetTransform()
+    font = painter.font()
+    font.setPixelSize(12)
+    painter.setFont(font)
+    metrics = painter.fontMetrics()
+    painter.setPen(QColor("#9db8c8"))
+    w, h = bounds.width(), bounds.height()
+    height = metrics.height() + 2
+    for diameter, zero, span in ((False, origin.x(), w), (True, origin.y(), h)):
+        for i in range(ceil(-zero / pitch), ceil((span - zero) / pitch)):
+            pos = zero + i * pitch
+            text = tick_text(i, step, diameter)
+            width = metrics.horizontalAdvance(text) + 8
+            if diameter:
+                box = QRectF(w - width - 2, pos - height / 2, width, height)
+            else:
+                box = QRectF(pos - width / 2, h - height - 2, width, height)
+            if not bounds.contains(box) or any(box.intersects(tag) for tag in occupied):
+                continue
+            painter.fillRect(box, QColor("#db0b151f"))
+            painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+            occupied.append(box)
+    painter.restore()
 
 
 def xy(z):
@@ -125,11 +166,13 @@ class StockItem(QGraphicsPathItem):
     def __init__(self):
         super().__init__()
         self.cut = QPainterPath()
-        pen = QPen(QColor("#a2b4c6"))
+        pen = QPen(QColor("#70e4ef"))
+        pen.setWidthF(1.75)
         pen.setCosmetic(True)
         self.setPen(pen)
         self.setBrush(QBrush(QColor("#334758")))
         self.setZValue(-2)
+        self.setToolTip("Simulated stock · current surface")
 
     def display(self, stock, cut):
         self.cut = cut
@@ -155,6 +198,7 @@ class Preview(QGraphicsView):
     def __init__(self):
         super().__init__()
         self.setScene(QGraphicsScene(self))
+        self.setViewportUpdateMode(self.ViewportUpdateMode.FullViewportUpdate)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -168,9 +212,12 @@ class Preview(QGraphicsView):
         self.auto = True
         self.mounted = None
         self.tool_items = []
+        self.control_marker = None
         self.stock_item = None
         self.record = None
-        self.show_paths = False
+        self.path_mode = "Cutting edge"
+        self.edge_item = None
+        self.edge_history = None
         self.highlight = None
         self.bounds = QRectF()
         self.points = {}
@@ -183,10 +230,7 @@ class Preview(QGraphicsView):
         self.scale(f, f)
 
     def grid_step(self):
-        # Screen spacing stays readable as the user pans and zooms.
-        size = self.units.display(58 / max(1e-10, self.transform().m11()))
-        base = 10 ** floor(log10(size))
-        return next(base * n for n in (1, 2, 5, 10) if base * n >= size)
+        return grid_step(max(1e-10, self.transform().m11()), self.units.mm(1))
 
     def pan_to(self, point):
         delta = point - self.pan_origin
@@ -265,7 +309,8 @@ class Preview(QGraphicsView):
 
     def drawForeground(self, painter, rect):
         if self.grid and self.units:
-            step = self.units.mm(self.grid_step())
+            interval = self.grid_step()
+            step = self.units.mm(interval)
             painter.save()
             for vertical, lo, hi in (
                 (True, rect.left(), rect.right()),
@@ -285,6 +330,39 @@ class Preview(QGraphicsView):
                         painter.drawLine(QPointF(rect.left(), v), QPointF(rect.right(), v))
             painter.restore()
         tags = self.draw_axes(painter) if self.units else []
+        if self.stock_item is not None and self.stock_item.isVisible() and not self.names:
+            painter.save()
+            painter.resetTransform()
+            x = 12
+            entries = [("Stock", "#70e4ef", Qt.PenStyle.SolidLine)]
+            if self.path_mode != "Off":
+                entries.extend(
+                    [
+                        (self.path_mode, "#52a2ff", Qt.PenStyle.DashLine),
+                        ("Rapid", "#ff7896", Qt.PenStyle.DashLine),
+                    ]
+                )
+            for label, color, style in entries:
+                width = 40 + painter.fontMetrics().horizontalAdvance(label)
+                if x + width > self.viewport().width():
+                    break
+                painter.fillRect(x, 10, width, 24, QColor("#ed0b151f"))
+                painter.setPen(QPen(QColor(color), 1.75, style))
+                painter.drawLine(x + 5, 22, x + 25, 22)
+                painter.setPen(QColor("#dbe8f4"))
+                painter.drawText(x + 31, 27, label)
+                x += width
+            painter.restore()
+        if self.grid and self.units:
+            transform = self.viewportTransform()
+            draw_ticks(
+                painter,
+                QRectF(self.viewport().rect()),
+                transform.map(QPointF()),
+                step * transform.m11(),
+                interval,
+                tags,
+            )
         if self.highlight in self.points:
             painter.save()
             painter.resetTransform()
@@ -425,14 +503,32 @@ class Preview(QGraphicsView):
         self.labels = {}
         self.mounted = None
         self.tool_items = []
+        self.control_marker = None
         self.stock_item = None
         self.record = None
         stock = stock_face(j.stock)
         self.solid(stock, "#6a8096", "#233443" if result is None else "#101b26", -4)
-        if result and self.show_paths:
+        self.edge_item = None
+        self.edge_history = None
+        if result and self.path_mode != "Off":
+            if self.path_mode == "Cutting edge":
+                self.edge_history = PassTrace(result.stock.history)
+                self.edge_item = self.draw(QPainterPath(), "#52a2ff", 2.3, z=1, boundary=True)
+                self.edge_item.setToolTip("Surface generated by each feed pass")
             for rec in result.stock.history:
                 c = rec.command
-                self.draw(path([c.path]), "#738798" if c.allowed is None else "#5fb7cf", 1, z=1)
+                feed = c.feed_motion
+                if feed and self.path_mode == "Cutting edge":
+                    continue
+                center = self.path_mode == "Nose center"
+                travel = c.path if center else c.path.translate(c.tool.control)
+                item = self.draw(
+                    path([travel]), "#52a2ff" if feed else "#ff7896", 1.5, z=1, boundary=True
+                )
+                item.setToolTip(
+                    ("Mount anchor" if center else "Programmed X/Z")
+                    + (" · feed" if feed else " · rapid")
+                )
         if result:
             from ..threading import contour
 
@@ -476,6 +572,10 @@ class Preview(QGraphicsView):
                     z=2,
                     boundary=v.role == Role.BOUNDARY,
                 )
+                if result and not labels:
+                    # Keep the design visible ahead of the cut without masking the stock edge.
+                    edge_item.setZValue(-3)
+                    edge_item.setOpacity(0.55)
                 if v.id in finish:
                     title = (
                         "Requested finish" if operation.finish_edges else "Profile in finish region"
@@ -499,8 +599,12 @@ class Preview(QGraphicsView):
             self.frame(result, 0, 0)
 
     def hide_frame(self):
+        if self.edge_item is not None:
+            self.edge_item.hide()
         if self.stock_item is not None:
             self.stock_item.hide()
+        if self.control_marker is not None:
+            self.control_marker.hide()
         for item in self.tool_items:
             item.hide()
         self.record = None
@@ -518,6 +622,21 @@ class Preview(QGraphicsView):
             self.mounted = m
         for item in self.tool_items:
             item.setPos(xy(pos))
+        if self.path_mode in ("Programmed X/Z", "Nose center"):
+            if self.control_marker is None:
+                pen = QPen(QColor("#f4fbff"))
+                pen.setWidthF(1.5)
+                marker = self.scene().addEllipse(-5, -5, 10, 10, pen)
+                marker.setFlag(marker.GraphicsItemFlag.ItemIgnoresTransformations)
+                marker.setZValue(5)
+                marker.setToolTip("Programmed X/Z · tool control point")
+                self.control_marker = marker
+            center = self.path_mode == "Nose center"
+            self.control_marker.setToolTip("Mount anchor" if center else "Programmed X/Z")
+            self.control_marker.setPos(xy(pos if center else pos + m.control))
+            self.control_marker.show()
+        elif self.control_marker is not None:
+            self.control_marker.hide()
         if self.stock_item is None:
             self.stock_item = StockItem()
             self.scene().addItem(self.stock_item)
@@ -526,7 +645,12 @@ class Preview(QGraphicsView):
             self.before = section(rec.before)
             self.cutting = bool(k.faces(rec.removed))
         cut = QPainterPath()
-        if fraction == 1:
+        if self.edge_item is not None:
+            shape = rec.frame(fraction)
+            stock = section(shape)
+            self.edge_item.setPath(self.edge_history.frame(index, shape))
+            self.edge_item.show()
+        elif fraction == 1:
             stock = section(rec.after)
         elif not self.cutting or fraction * rec.command.path.length <= k.EPS:
             stock = self.before

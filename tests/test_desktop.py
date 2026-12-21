@@ -602,6 +602,7 @@ def test_clock_and_kernel_pause(desktop, monkeypatch):
         calls.append(t)
         return original(self, t)
 
+    w.paths.setCurrentText("Programmed X/Z")
     monkeypatch.setattr(Record, "frame", exact)
     now = [10.0]
     monkeypatch.setattr(app, "monotonic", lambda: now[0])
@@ -3107,7 +3108,9 @@ def test_step_lines_and_playback_focus(desktop):
     w.plan()
     assert w.worker.wait(30000)
     instance.processEvents()
-    assert w.paths.isChecked() and w.preview.show_paths
+    assert w.preview.path_mode == "Cutting edge"
+    w.paths.setCurrentText("Programmed X/Z")
+    assert w.preview.path_mode == "Programmed X/Z"
     assert w.clock.text() == f"Est. 00:00:00 / {clock_text(w.times[-1])}"
     assert "Toolpath 1" in w.readout.toolTip()
     original = w.centralWidget().sizes()
@@ -3119,8 +3122,8 @@ def test_step_lines_and_playback_focus(desktop):
         assert w.code.textCursor().blockNumber() == lines[i] - 1
     w.prev_line.click()
     assert w.current_motion == (1, 1.0)
-    w.paths.trigger()
-    assert w.current_motion == (1, 1.0) and not w.preview.show_paths
+    w.paths.setCurrentText("Off")
+    assert w.current_motion == (1, 1.0) and w.preview.path_mode == "Off"
     w.play.click()
     assert w.navigator.isHidden() and w.focus.isChecked()
     w.next_line.click()
@@ -3239,6 +3242,9 @@ def test_project_rows_share_header_margin(desktop):
         root = tree.topLevelItem(i)
         entry = root.child(0)
         rect = tree.visualItemRect(root)
+        # Spanned group rows include the disclosure gutter in visualItemRect.
+        if root.isFirstColumnSpanned():
+            rect.setLeft(rect.left() + tree.indentation())
         gutter = QPoint(rect.left() // 2, rect.center().y())
         QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=gutter)
         assert not root.isExpanded()
@@ -4203,4 +4209,80 @@ def test_ngc_as_and_project_folders(desktop, tmp_path, monkeypatch, folder):
     monkeypatch.setattr(app.QMessageBox, "question", lambda *_: app.QMessageBox.StandardButton.No)
     w.ngc_as_action.trigger()
     assert output.read_bytes() == b"(edited)"
+    w.close()
+
+
+def test_programmed_paths_and_marker_follow_posted_datum(desktop):
+    from turning.desktop.scene import Preview, path, section, xy
+    from turning.examples import journal
+
+    job = journal()
+    result = generate(job)
+    view = Preview()
+    view.path_mode = "Programmed X/Z"
+    view.show_job(job, 0, result=result)
+    history = result.stock.history
+    from PySide6.QtCore import Qt
+
+    items = [item for item in view.scene().items() if item.zValue() == 1]
+    assert all(item.pen().style() == Qt.PenStyle.DashLine for item in items)
+    assert view.stock_item.pen().color().name() == "#70e4ef"
+    paths = [item.path() for item in items]
+    for i, rec in enumerate(history):
+        cmd = rec.command
+        assert path([cmd.path.translate(cmd.tool.control)]) in paths
+        if cmd.path.center is not None and cmd.tool.control:
+            view.frame(result, i, 0.5)
+            anchor = cmd.path.point(0.5)
+            assert view.control_marker.pos() == xy(anchor + cmd.tool.control)
+            assert view.tool_items[0].pos() == xy(anchor)
+            assert view.stock_item.path() == section(rec.frame(0.5))
+            break
+    else:
+        pytest.fail("Expected a compensated arc")
+    view.hide_frame()
+    assert not view.control_marker.isVisible()
+    view.path_mode = "Off"
+    view.show_job(job, 0, result=result)
+    assert view.control_marker is None
+
+
+def test_cut_trace_preserves_pass_boundaries_and_rewinds(desktop):
+    from turning import kernel as k
+    from turning.desktop.edge_trace import PassTrace, generated_edges
+    from turning.examples import journal
+
+    blank = k.box(-10, 3, 0, 10)
+    cut = k.subtract(blank, k.box(-4, 2, 1, 5))
+    edges = list(generated_edges(blank, cut))
+    assert sum(edge.length for edge in edges) == pytest.approx(6)
+    assert sum(e.length for e in generated_edges(cut, k.box(-10, 5, 0, 10))) == pytest.approx(6)
+    assert not list(generated_edges(blank, k.box(-10, 3, 0, 10)))
+    history = generate(journal()).stock.history
+    trace = PassTrace(history)
+    final = trace.frame(len(history) - 1, history[-1].after)
+    assert not final.isEmpty()
+    assert trace.frame(0, history[0].before).isEmpty()
+    assert trace.frame(len(history) - 1, history[-1].after) == final
+
+
+def test_grid_ticks_and_separate_tool_titles(desktop):
+    from turning.desktop.scene import grid_step, tick_text
+
+    app, instance = desktop
+    w = app.Window(app.journal())
+    w.show()
+    instance.processEvents()
+    item = w.tree.topLevelItem(1).child(0)
+    tool = w.job.tools[0]
+    assert item.text(0) == f"T{tool.number:02}"
+    assert item.text(1) == tool.name
+    assert item.font(1).pointSizeF() == pytest.approx(w.tree.font().pointSizeF() * 0.8)
+    assert w.tree.topLevelItem(0).child(0).isFirstColumnSpanned()
+    assert tick_text(-3, 0.1, False) == "Z -0.3"
+    assert tick_text(3, 0.1, True) == "XØ 0.6"
+    for factor in (1.0, 25.4):
+        step = grid_step(20, factor)
+        assert step > grid_step(200, factor)
+        assert 74 <= step * 20 * factor < 186
     w.close()

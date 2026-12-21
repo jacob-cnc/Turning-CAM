@@ -131,7 +131,7 @@ class ProjectRow(QStyledItemDelegate):
     """Use one disclosure gutter for both group headings and their entries."""
 
     def paint(self, painter, option, index):
-        if index.parent().isValid():
+        if index.column() == 0 and index.parent().isValid():
             option = QStyleOptionViewItem(option)
             option.rect = option.rect.adjusted(-self.parent().indentation(), 0, 0, 0)
         super().paint(painter, option, index)
@@ -259,8 +259,15 @@ class Window(QMainWindow):
         self.focus = action("Focus", self.manual_focus, "F11", True)
         self.focus.setToolTip("Hide or restore the project column (F11)")
         self.fit_action = action("Fit", lambda: self.preview.fit(), "F")
-        self.paths = action("Paths", self.redraw, None, True)
-        self.paths.setChecked(True)
+        self.paths = QComboBox()
+        self.paths.addItems(["Cutting edge", "Nose center", "Programmed X/Z", "Off"])
+        self.paths.setAccessibleName("Toolpath display")
+        self.paths.setToolTip(
+            "Blue feeds · pink rapids. Cutting edge shows surfaces left by each pass. "
+            "Nose center follows the mount anchor. Programmed X/Z matches the readout."
+        )
+        self.paths.currentIndexChanged.connect(self.redraw)
+        toolbar.addWidget(self.paths)
         toolbar.addSeparator()
         action("Append", self.append)
         split = QSplitter()
@@ -268,7 +275,10 @@ class Window(QMainWindow):
         split.setHandleWidth(9)
         self.setCentralWidget(split)
         self.tree = QTreeWidget()
+        self.tree.setColumnCount(2)
         self.tree.setHeaderHidden(True)
+        self.tree.ensurePolished()
+        self.tree.setColumnWidth(0, 84)
         self.tree.setIndentation(20)
         self.tree.setItemDelegate(ProjectRow(self.tree))
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -501,18 +511,26 @@ class Window(QMainWindow):
             ("operations", "Toolpaths"),
         ]:
             root = QTreeWidgetItem(self.tree, [title])
+            root.setFirstColumnSpanned(True)
             if key == "stock" and self.job.chuck_z is not None:
                 root.setText(
                     0, f"Stock   ·   Chuck Z{self.job.units.display(self.job.chuck_z):.8g}"
                 )
             entries = [self.job.stock] if key == "stock" else getattr(self.job, key)
             for i, obj in enumerate(entries):
-                name = (
-                    f"Ø {self.job.units.display(obj.diameter):g}"
-                    if key == "stock"
-                    else (f"T{obj.number}   " if key == "tools" else "") + obj.name
-                )
-                child = QTreeWidgetItem(root, [name])
+                if key == "tools":
+                    child = QTreeWidgetItem(root, [f"T{obj.number:02}", obj.name])
+                    font = self.tree.font()
+                    font.setPointSizeF(font.pointSizeF() * 0.8)
+                    child.setFont(1, font)
+                else:
+                    name = (
+                        f"Ø {self.job.units.display(obj.diameter):g}"
+                        if key == "stock"
+                        else obj.name
+                    )
+                    child = QTreeWidgetItem(root, [name])
+                    child.setFirstColumnSpanned(True)
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
         self.mark_drafts()
         defaults.update(self)
@@ -534,7 +552,7 @@ class Window(QMainWindow):
         self.statusBar().showMessage(message)
 
     def redraw(self):
-        self.preview.show_paths = self.paths.isChecked()
+        self.preview.path_mode = self.paths.currentText()
         self.preview.show_job(
             self.job, self.index, self.ids.isChecked(), self.result, self.active_operation
         )
@@ -729,10 +747,10 @@ class Window(QMainWindow):
         for i, t in enumerate(self.job.tools):
             item = root.child(i)
             reason = notes.get(t.number)
-            item.setText(
-                0, f"T{t.number}   {t.name}" if not reason else f"! T{t.number}   {t.name}"
-            )
+            item.setText(0, ("! " if reason else "") + f"T{t.number:02}")
+            item.setText(1, t.name)
             item.setToolTip(0, reason or "")
+            item.setToolTip(1, reason or t.name)
         if self.result is not None:
             self.sheet.setPlainText(with_catalog(self.job, self.review.sheet, self.snapshot))
 
