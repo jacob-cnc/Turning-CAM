@@ -19,6 +19,7 @@ def headings(result):
             profile = next(p for p in result.job.profiles if p.id == op.profile)
             last_zone = tuple(resolve(profile).zones).index(op.rough_zone_order[-1]) + 1
         regions = {}
+        stepped = any(s.key.startswith(op.id + "/z-") for s in result.strokes[first:stop])
         for s in result.strokes[first:stop]:
             stage = stage_name(s, op)
             if op.family == Family.PROFILE and op.rough and not s.transfer:
@@ -28,12 +29,15 @@ def headings(result):
                         stage = f"Zone {component[5:]} - {stage}"
                     else:
                         number_in_order = regions.setdefault(component, len(regions) + 1)
+                        if stepped:
+                            stage = stage.replace("Recess roughing", "Rough pass").removesuffix(" stroke 1")
                         stage = f"Front to back - Auto region {number_in_order} - {stage}"
                 elif component.startswith(("rough-", "exit-", "z-", "level-", "x-", "contour-")):
                     if op.rough_zone_order:
                         stage = f"Zone {last_zone} and remaining stock - {stage}"
                     elif regions:
-                        stage = f"Front to back - Remaining stock - {stage}"
+                        label = f"Auto region {len(regions)+1}" if stepped else "Remaining stock"
+                        stage = f"Front to back - {label} - {stage}"
                     elif op.strategy.value == "Z" and not op.internal:
                         order = "Front to back" if op.front_to_back else "By depth"
                         stage = f"{order} - {stage}"

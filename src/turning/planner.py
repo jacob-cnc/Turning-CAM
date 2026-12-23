@@ -421,7 +421,7 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
         raise
 
 
-def zone_passes(builder, op, region, grid=()):
+def zone_passes(builder, op, region, grid=(), *, rising=False):
     """Open one zone at a time. The normal last stage blends the shared edges."""
     if not op.rough_zone_order:
         return
@@ -441,7 +441,7 @@ def zone_passes(builder, op, region, grid=()):
         if not k.faces(k.common(builder.state.shape, region.zones[key])):
             continue
         try:
-            recess_plan(builder, part, region, area, partial=True, grid=grid)
+            recess_plan(builder, part, region, area, partial=True, grid=grid, rising=rising)
         except Rejected as exc:
             reason = f"Zone {number} cannot be roughed in position {i}. {exc}"
             exc.describe(reason=reason)

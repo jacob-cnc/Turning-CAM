@@ -97,7 +97,7 @@ def radial_grid(eligible, op, t, rear, front, extra, edges=()):
     return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
 
 
-def plan(builder, op, region, zone, *, partial=False, grid=()):
+def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
     p = region.profile
     owners = region.contour_owners()
     selected = region.zones if op.zones is None else op.zones
@@ -261,6 +261,8 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
                     # Clip the common grid to this stage. Keep the local floor
                     # and subdivide any gap larger than the allowed radial DOC.
                     top = outer + t.nose
+                    if rising and len(selected) > 1 and min(v.imag for v in extrema(allowed)) + t.nose <= grid[-1] + k.EPS:
+                        span = max(span, top - grid[-1])
                     if min(v.imag for v in extrema(target)) <= k.EPS and grid[-1] < top-span:
                         # Use the compensated nose blend level at the face.
                         span = top - grid[-1]
@@ -294,7 +296,9 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
                         for j, (a, b) in enumerate(intervals, 1):
                             if partial and len(selected) > 1:
                                 lo, hi, _ = limits(region.zones[selected[-1]], sign)
-                                if b >= hi - k.EPS or a <= lo + k.EPS:
+                                # At a taper toe the contact reaches beyond the nose center.
+                                reach = t.nose if rising else 0
+                                if b >= hi + reach - k.EPS or a <= lo + k.EPS:
                                     continue
                             yield a, b, r, f"level-{i}/stroke-{j}"
 

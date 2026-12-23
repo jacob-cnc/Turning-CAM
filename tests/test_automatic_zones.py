@@ -94,3 +94,24 @@ def test_manual_order_precedes_automatic(monkeypatch):
         numbers.index(k) + 1 for k in (front, outer, rear)
     ]
     assert replay(result, draft(result)).sync_segments == 0
+
+
+def test_taper_land_boundaries_and_links():
+    folder = Path(__file__).resolve().parents[1] / "examples/bench/Templates"
+    job = loads((folder / "taper-arbor.json").read_text(encoding="utf-8"))
+    op = replace(job.operations[0], front_to_back=True)
+    job = replace(job, operations=(op,))
+    virtual, planned = partition(job.profiles[0], op, job.stock.diameter / 2)
+    zones = resolve(virtual).zones
+    assert [limits(zones[key], 1)[0] for key in planned.rough_zone_order] == [-6, -26, -34]
+    result = generate(job)
+    code = draft(result)
+    replay(result, code)
+    rough = code.text.split("Cleanup pass")[0]
+    assert [rough.count(f"Auto region {i} ") for i in (1, 2, 3)] == [9, 9, 3]
+    assert rough.count("Diagonal retract") == 21
+    assert "Feed along X" not in rough
+    assert "Z1.87" not in rough.split("Feed along Z)", 1)[1].split("Auto region 3")[0]
+    assert "Z-25.238" in rough.split("Auto region 3")[1]
+    assert all(v.command.feed_motion or v.before is v.after
+               for v in result.stock.history)

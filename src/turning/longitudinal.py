@@ -279,7 +279,7 @@ def link_bore_passes(builder, first):
     strokes[first:] = rebuilt
 
 
-def plan(builder, op, p):
+def plan(builder, op, p, *, rising=False):
     from .planner import cleanup, contour_levels, crossings, feature_stations, schedule, straight_z_levels
 
     side = -1 if op.internal else 1
@@ -690,7 +690,15 @@ def plan(builder, op, p):
                 face_pass(wall_front + builder.tools[op.finish.tool].nose + left, label)
     if op.rough:
         from .planner import zone_passes
-        zone_passes(builder, op, region)
+        grid = ()
+        if rising and op.doc:
+            # Use the same balanced last pair on both sides of a taper.
+            tool = builder.tools[op.rough.tool]
+            top = rim + tool.nose
+            span = rim - min(v.point.r for v in p.vertices if v.role == Role.CONTOUR) - leave
+            if span > k.EPS:
+                grid = tuple(top-d for d in straight_z_levels(span, op, tool))
+        zone_passes(builder, op, region, grid, rising=rising)
         rough()
     if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
         for index, left in finish_levels(op):
