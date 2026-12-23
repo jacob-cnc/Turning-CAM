@@ -80,3 +80,6 @@ Local code 5f98e8b, build ec387a69. Automatic shoulder ownership in recess.py, c
 
 ### linux/rough-envelope — Linux offline desktop
 Local code a82e60f. Installed build 9ca6f9de. Planner, recess and profile links share roughing permissions across selected zones, with regression coverage in test_automatic_zones. Six targeted cases passed across runs, including shoulder overlap, excluded region, finish allowance and finished geometry rejection, manual priority, taper and fallback checks. Offline generation and replay passed on automatic and manual M8, taper arbor and stepped shaft. One fewer longitudinal pass each. Four launcher checks passed. No full suite or machine testing. Next step is operator review of the shaft recording and M8 exits.
+
+### linux/longitudinal-exits — Linux offline desktop
+Local code edcfbc0, offline build 3c066897. Shared longitudinal diagonal evaluation in profile_links, regression in test_automatic_zones. Automatic M8 and manual priority cases passed. Reproduced a baseline Z peck timing failure, unified link handling and reran all eight rough peck cases successfully. Installed offline replay passed on M8 (11 diagonal exits and 34 sync segments), taper arbor and stepped shaft (both listings unchanged). Four launcher checks passed. No full suite or hardware run. Next step is operator review of the M8 playback.
