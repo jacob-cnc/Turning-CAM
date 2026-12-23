@@ -18,15 +18,22 @@ def headings(result):
             from .geometry import resolve
             profile = next(p for p in result.job.profiles if p.id == op.profile)
             last_zone = tuple(resolve(profile).zones).index(op.rough_zone_order[-1]) + 1
+        regions = {}
         for s in result.strokes[first:stop]:
             stage = stage_name(s, op)
             if op.family == Family.PROFILE and op.rough and not s.transfer:
                 component = s.key.removeprefix(op.id + "/").split("/")[0]
                 if component.startswith("zone-"):
-                    stage = f"Zone {component[5:]} - {stage}"
+                    if op.rough_zone_order:
+                        stage = f"Zone {component[5:]} - {stage}"
+                    else:
+                        number_in_order = regions.setdefault(component, len(regions) + 1)
+                        stage = f"Front to back - Auto region {number_in_order} - {stage}"
                 elif component.startswith(("rough-", "exit-", "z-", "level-", "x-", "contour-")):
                     if op.rough_zone_order:
                         stage = f"Zone {last_zone} and remaining stock - {stage}"
+                    elif regions:
+                        stage = f"Front to back - Remaining stock - {stage}"
                     elif op.strategy.value == "Z" and not op.internal:
                         order = "Front to back" if op.front_to_back else "By depth"
                         stage = f"{order} - {stage}"

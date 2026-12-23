@@ -140,8 +140,11 @@ up or down. The list shows the zone number and axial range. Enabled facing runs 
 The cutter may use previously opened zones for access. The last stage clears remaining
 material across shared boundaries. Cleanup and finish retain the selected scope. If a
 zone is blocked, move the zone above it earlier or review the cutter and divisions.</p>
-<p>OD Z roughing defaults to Front to back on new operations. Continuous passes stay
-intact. The forward journal is roughed before separate cuts in the relief. By depth
+<p>OD Z roughing defaults to Front to back on new operations. For full profiles, temporary regions
+separate the front journal, stock above a recess, the recess and the rear shoulder.
+These regions do not change saved divisions. Custom roughing order takes priority.
+Restricted selections and profiles without a usable automatic split retain their existing scope.
+By depth
 across profile keeps the original order for existing projects.</p>
 <p>With Z roughing and cleanup, <b>Shorten empty cleanup exit</b> can stop a final empty axial feed after a short runout. It requires a checked diagonal retract and a clear route back. Cutting moves, chip pauses and finish passes stay intact. Leave it off to trace the full length.</p>
 <p>Hover over the playback position or time slider to see the toolpath, pass, feed or rapid, and nominal move duration.</p>

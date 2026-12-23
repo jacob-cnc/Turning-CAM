@@ -114,7 +114,7 @@ def recess_passes(obstacle, cuts, safe, cushion, stroke):
                 raise exc
 
 
-def pocket_depths(span, op, tool, path, top, sign):
+def pocket_depths(span, op, tool, path, top, sign, *, balance=False):
     depths = straight_z_levels(span, op, tool)
     # A DOC grid may pass just inside the compensated journal. In that case
     # the approach stops on the nose chamfer and only cleanup reaches the land.
@@ -154,7 +154,13 @@ def pocket_depths(span, op, tool, path, top, sign):
     for target in sorted(lands | floors | {span}):
         if target - start <= k.EPS:
             continue
-        result.extend(start + d for d in schedule(target - start, op, tool))
+        steps = schedule(target - start, op, tool)
+        if balance and target in lands and len(steps) >= 2 and steps[-1] - steps[-2] < op.doc / 2:
+            # Avoid a skim immediately above a journal when it lies just
+            # beyond a DOC multiple. Keep earlier passes and the exact land.
+            prior = steps[-3] if len(steps) > 2 else 0
+            steps = (*steps[:-2], (prior + steps[-1]) / 2, steps[-1])
+        result.extend(start + d for d in steps)
         result[-1] = target
         start = target
     return result
@@ -487,7 +493,7 @@ class Builder:
             FaceSchedule(op.id, front, target, len(depths), len(self.strokes) - first)
         )
 
-    def outside(self, op: Operation, p):
+    def outside(self, op: Operation, p, *, automatic=False):
         region = resolve(p)
         zone = region.select(op.zones)
         kept = k.subtract(self.blank, zone)
@@ -641,7 +647,7 @@ class Builder:
                     # Share compensated land and pocket levels across divisions.
                     top = R + t.nose
                     grid = tuple(top - d for d in pocket_depths(
-                        top - floor, op, t, path, top, 1))
+                        top - floor, op, t, path, top, 1, balance=automatic))
                 zone_passes(self, op, region, grid)
                 # Rebase once after facing and any early finish. An earlier
                 # operation may have reduced the OD or left only a short band.
@@ -705,7 +711,7 @@ class Builder:
                 deferred = []
                 previous = rim + t.nose
                 depths = (straight_z_levels(span, op, t) if obstacle is None else
-                          pocket_depths(span, op, t, path, previous, 1))
+                          pocket_depths(span, op, t, path, previous, 1, balance=automatic))
                 for i, d in enumerate(depths):
                     r = rim + t.nose - d
                     hits = [z for c in path for z in crossings(c, r)] or (
@@ -847,11 +853,21 @@ def _plan(job, progress, previous, retain):
         entry = b.state
         event_count = len(b.events)
         try:
-            _operation(b, op, profiles)
+            trial = None
+            if (op.family == Family.PROFILE and op.rough and not op.internal
+                    and op.strategy == Strategy.Z and op.front_to_back and not op.rough_zone_order):
+                from .automatic import try_zones
+
+                trial = try_zones(b, op, profiles[op.profile])
+            if trial is None:
+                _operation(b, op, profiles)
+                planned = op
+            else:
+                b, planned = trial
             if op.family == Family.PROFILE:
                 from .profile_links import refine
 
-                refine(b, op, first)
+                refine(b, planned, first)
         except Rejected as error:
             error.describe(operation=op.id)
             if error.diagnostic.stock is None:
