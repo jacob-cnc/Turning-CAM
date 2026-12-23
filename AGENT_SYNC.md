@@ -67,3 +67,7 @@ Linux offline checkpoint, December 22 · [PR #4](https://github.com/jacob-cnc/Tu
 ## linux/automatic-od-zones
 
 Linux offline desktop · local branch based on main 7fa3ddc. Code 9d6125d, installed build 25f9b097. Temporary OD roughing regions, local journal spacing, headings and editor help. Manual ordering and restricted permissions retain priority. Six focused regression cases passed across two pytest runs, including M4, M8 and M12 offline replay, two recesses, rollback and a manual override. M8 matched the saved benchmark except for heading text. No hardware operation or full suite run. Next step is operator review of the local build.
+
+### linux/roughing-doc-balance — Linux offline desktop
+Local code 8b134e7, offline build a62ed941. Internal half-DOC tail balancing in planner, automatic, recess and longitudinal modules with tests/test_preferred_doc.py.
+Focused pytest run interrupted after 31 passes. Manual priority, small-step and three peck cases passed separately. Installed M4/M8/M12 generation and replay passed, four launcher checks passed. M4 and M8 unchanged, M12 redistributed two pairs. No full suite or hardware test. Next step is operator review of offline M12.
