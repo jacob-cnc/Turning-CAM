@@ -55,3 +55,11 @@ Linux desktop follow-up on linux/preview-control-point. Add per-pass edge tracin
 Linux desktop session continuing from 8998a8e. Add grid dimensions in desktop/scene.py and tool columns in desktop/app.py with desktop tests. Local review only.
 
 d3870510 · Coordinate scales and separate tool number column. 146 desktop tests and Ruff passed. Offline GCH playback checked across 45 moves. Desktop and Applications shortcuts updated. Local branch, no PR. Next action is operator review.
+
+## linux/review-78f2908b
+
+Linux offline checkpoint, December 22 · [PR #4](https://github.com/jacob-cnc/Turning-CAM/pull/4) · source commit 6aaf365, installed fingerprint 78f2908b. Scope covers the offline package, external thread examples and native stock batching test. Jacob requested main as the merge target. No machine tests.
+
+- All 14 external thread projects loaded. Copy the External threads directory from examples/bench/Templates into the bench Templates folder for menu discovery. The M8 four-zone job passed generation and offline replay with 34 synchronized segments.
+- Focused pytest run on test_playback.py, test_roughing.py and test_recess.py passed 68 checks and failed seven. Four assertions expected older cleanup text, two expected depth-first pocket ordering and one expected a reverse taper to be rejected. A separate reverse taper replay returned zero stock area difference. Review these differences before qualification. Native batching and full platform qualification remain unverified.
+- Preserve this checkpoint before further tuning. No active editing claim after merge.
