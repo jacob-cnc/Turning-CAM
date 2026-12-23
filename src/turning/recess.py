@@ -6,12 +6,12 @@ from math import ceil
 
 from . import kernel as k
 from .domain import Kind, Strategy
-from .engagement import forbidden, sweep
+from .engagement import forbidden
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .peck import rough_pecks
 from .planner import ordered_intervals, cleanup, contour_levels, crossings, feature_stations, schedule, straight_z_levels
-from .stock import Command, Rejected
+from .stock import Command, Rejected, StockState
 from .tooling import mount
 
 
@@ -97,7 +97,8 @@ def radial_grid(eligible, op, t, rear, front, extra, edges=()):
     return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
 
 
-def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
+def plan(builder, op, region, zone, *, permission=None, grid=(), rising=False):
+    partial = permission is not None
     p = region.profile
     owners = region.contour_owners()
     selected = region.zones if op.zones is None else op.zones
@@ -130,7 +131,8 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
         zsafe = stock.front + m.insert.support(-1) + cl.axial
         rsafe = sign * (rim + t.nose + (cl.approach if op.internal else cl.radial))
         home = complex(zsafe, 0 if op.internal else rsafe)
-        allowed = k.subtract(zone, k.offset(kept, leave))
+        allowed = permission if partial else k.subtract(zone, k.offset(kept, leave))
+        owned = k.common(zone, allowed) if partial else allowed
         extra = t.nose + leave
 
         def trace(key, optional, *, intermediate=False, outer=None):
@@ -170,7 +172,7 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                 except (k.GeometryError, RuntimeError):
                     # The optional shortcut must not replace the normal access test.
                     exclusion = None
-            eligible = builder.rough_remaining(op, allowed, t, exclusion)
+            eligible = builder.rough_remaining(op, owned, t, exclusion)
             if eligible is None:
                 return
             # Earlier zones are available for approach and withdrawal, but
@@ -205,6 +207,10 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
             if op.internal:
                 hard = k.union((hard, k.mirrored(material)))
             obstacle = forbidden(hard, m)
+            # A shared edge permits nose overlap, not a plunge through a
+            # buried zone. Check access above each scheduled depth against
+            # live material in later zones, without granting it a cutting move.
+            later = k.subtract(allowed, zone) if partial and op.strategy == Strategy.Z else None
 
             def stroke(key, points):
                 cmds = []
@@ -261,7 +267,7 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                     # Clip the common grid to this stage. Keep the local floor
                     # and subdivide any gap larger than the allowed radial DOC.
                     top = outer + t.nose
-                    if rising and len(selected) > 1 and min(v.imag for v in extrema(allowed)) + t.nose <= grid[-1] + k.EPS:
+                    if rising and len(selected) > 1 and min(v.imag for v in extrema(owned)) + t.nose <= grid[-1] + k.EPS:
                         span = max(span, top - grid[-1])
                     if min(v.imag for v in extrema(target)) <= k.EPS and grid[-1] < top-span:
                         # Use the compensated nose blend level at the face.
@@ -287,19 +293,12 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                         depths.extend(last + d for d in steps)
                         last = stop
 
-                # A shared shoulder belongs to the stage that first releases
-                # its allowance. This mask only filters existing grid strokes.
-                # The obstacle, permitted cut and stock checks stay unchanged.
-                released = None
+                # Bound the axial stroke by the nominal division at the
+                # cutting radius. Only the true obstacle constrains the
+                # insert and holder. The nose can straddle a shared edge.
                 staged = partial and len(selected) > 1
                 if staged:
                     lo, hi, _ = limits(region.zones[selected[-1]], sign)
-                    # The contact at a taper toe can extend past the center.
-                    front_limit = hi + (t.nose if rising else 0) - k.EPS
-                if staged and rising and leave > k.EPS:
-                    previous = region.select(selected[:-1])
-                    reserved = k.offset(k.subtract(blank, previous), leave)
-                    released = k.common(allowed, k.common(previous, reserved))
 
                 def candidates():
                     for i, d in enumerate(depths, 1):
@@ -307,21 +306,26 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                         intervals = free_intervals(obstacle, r, rear, front)
                         if not intervals:
                             raise Rejected(f"No anchor interval at recess level {i}")
+                        if partial:
+                            guides = free_intervals(kept, r - sign*t.nose, rear, front)
+                            intervals = [(min(a, x), max(b, y)) for a, b in intervals
+                                         for x, y in guides if min(a, x) > max(b, y) + k.EPS]
                         for j, (a, b) in enumerate(intervals, 1):
-                            if staged and (a <= lo + k.EPS or (b >= front_limit and released is None)):
+                            if staged and (a <= lo + k.EPS or b >= hi + t.nose - k.EPS):
                                 continue
                             yield a, b, r, f"level-{i}/stroke-{j}"
 
                 for a, b, r, key in ordered_intervals(candidates(), op):
-                    if released is not None and b >= front_limit:
-                        # Check live stock after the preceding levels. A nose
-                        # center outside the new zone can still cut this strip.
-                        path = k.Curve(complex(a, r), complex(b, r))
-                        hit = k.common(builder.state.shape, sweep(m.insert, path))
-                        if not k.faces(k.common(hit, released)):
-                            continue
                     approach = complex(a, rsafe)
                     start = complex(a, r)
+                    if later is not None:
+                        step = op.doc or span / op.count
+                        above = start + sign * step * 1j
+                        if sign * (rsafe - above.imag) > k.EPS:
+                            stock = k.common(builder.state.shape, later)
+                            if k.faces(stock):
+                                check = Command(k.Curve(approach, above), m, None, "approach")
+                                StockState(stock).apply([check])
                     cut = [(approach, "position"), (start, "entry"), (complex(b, r), "cut")]
                     try:
                         stroke(key, [*cut, (complex(b, rsafe), "withdraw")])

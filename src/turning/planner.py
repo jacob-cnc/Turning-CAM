@@ -427,8 +427,11 @@ def zone_passes(builder, op, region, grid=(), *, rising=False):
         return
     from .recess import plan as recess_plan
     order = op.rough_zone_order
-    # Use the actual swept insert against all material still reserved for
-    # later stages. A cleared zone remains available for the next approach.
+    # Only selected geometry grants permission. The ordered prefix owns
+    # the current strokes, without adding finish stock at internal divisions.
+    envelope = region.select(op.zones)
+    protected = k.subtract(builder.blank, envelope)
+    permission = k.subtract(envelope, k.offset(protected, op.leave_dia / 2))
     for i, key in enumerate(order[:-1], 1):
         checkpoint()
         number = tuple(region.zones).index(key) + 1
@@ -441,7 +444,7 @@ def zone_passes(builder, op, region, grid=(), *, rising=False):
         if not k.faces(k.common(builder.state.shape, region.zones[key])):
             continue
         try:
-            recess_plan(builder, part, region, area, partial=True, grid=grid, rising=rising)
+            recess_plan(builder, part, region, area, permission=permission, grid=grid, rising=rising)
         except Rejected as exc:
             reason = f"Zone {number} cannot be roughed in position {i}. {exc}"
             exc.describe(reason=reason)
@@ -453,8 +456,7 @@ def zone_passes(builder, op, region, grid=(), *, rising=False):
             builder.strokes[n] = replace(stroke, key=f"{op.id}/zone-{number}/{tail}")
         if len(builder.strokes) == start:
             remaining = k.common(builder.state.shape, region.zones[key])
-            if k.faces(k.common(remaining, k.subtract(area, k.offset(
-                    k.subtract(builder.blank, area), op.leave_dia / 2)))):
+            if k.faces(k.common(remaining, permission)):
                 raise Rejected(f"No accessible rough cut in Zone {number}. Review the order or cutter.")
 
 

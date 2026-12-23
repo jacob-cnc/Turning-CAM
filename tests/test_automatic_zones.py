@@ -37,10 +37,10 @@ def test_thread_roughing(size):
     ]
     if size == 8:
         assert [float(x[1:]) for x, z in zcuts] == pytest.approx(
-            [9, 8.026, 7.026, 6.420968, 6.139791, 9, 8.16, 8.026, 7.026, 6.420968, 9, 8.026]
+            [9, 8.026, 7.026, 6.420968, 6.139791, 9, 8.16, 8.026, 7.026, 6.420968, 9]
         )
-        assert zcuts[0][1].startswith("Z-8.11748")
-        assert zcuts[-2][1] == "Z-13.92"
+        assert zcuts[0][1].startswith("Z-8.59748")
+        assert zcuts[-1][1] == "Z-13.92"
     if size == 12:
         assert [float(x[1:]) for x, z in zcuts[:3]] == pytest.approx([13, 12.49675, 11.9935])
 
@@ -108,16 +108,16 @@ def test_taper_land_boundaries_and_links():
     code = draft(result)
     replay(result, code)
     rough = code.text.split("Cleanup pass")[0]
-    assert [rough.count(f"Auto region {i} ") for i in (1, 2, 3)] == [9, 9, 3]
-    assert rough.count("Diagonal retract") == 21
+    assert [rough.count(f"Auto region {i} ") for i in (1, 2, 3)] == [9, 8, 3]
+    assert rough.count("Diagonal retract") == 20
     assert "Feed along X" not in rough
     assert "Z1.87" not in rough.split("Feed along Z)", 1)[1].split("Auto region 3")[0]
-    assert "Z-25.238" in rough.split("Auto region 3")[1]
+    assert "Z-25.765" in rough.split("Auto region 3")[1]
     assert all(v.command.feed_motion or v.before is v.after
                for v in result.stock.history)
 
 
-def test_stepped_shaft_owns_only_released_shoulder_stock():
+def test_stepped_shaft_crosses_divisions_but_protects_finish_stock():
     from turning import kernel as k
     from turning.geometry import stock_face
     from turning.stock import StockState
@@ -132,26 +132,54 @@ def test_stepped_shaft_owns_only_released_shoulder_stock():
     region = resolve(virtual)
     blank = stock_face(job.stock)
     history = result.stock.history
-    middle = next(i for i, s in enumerate(result.strokes) if "/level-7/" in s.key and i > 9)
-    assert middle == 16
-    assert result.strokes[middle+1].key.endswith("/z-1")
-    assert result.strokes[middle+4].key.endswith("/cleanup")
-    for n, strokes in enumerate((result.strokes[:10], result.strokes[10:17], result.strokes[17:20]), 1):
+    grant = k.subtract(region.section, k.offset(k.subtract(blank, region.section), op.leave_dia / 2))
+    assert result.strokes[16].key.endswith("/z-1")
+    assert result.strokes[19].key.endswith("/cleanup")
+    for n, strokes in enumerate((result.strokes[:10], result.strokes[10:16], result.strokes[16:19]), 1):
         opened = region.select(planned.rough_zone_order[:n])
-        protected = k.offset(k.subtract(blank, opened), op.leave_dia / 2)
-        grant = k.subtract(opened, protected)
+        overlap = False
         for stroke in strokes:
             for record in history[stroke.first:stroke.stop]:
                 if k.faces(record.removed):
                     assert not k.faces(k.subtract(record.removed, grant))
+                    overlap |= bool(k.faces(k.subtract(record.removed, opened)))
                 if record.command.allowed is not None:
                     assert not k.faces(k.subtract(record.command.allowed, grant))
-    residual = result.strokes[middle]
-    contact = next(v for v in history[residual.first:residual.stop] if v.command.label == "cut")
-    assert k.area(contact.removed) == pytest.approx(0.020048, abs=1e-6)
-    assert limits(contact.removed, 1)[0] >= -10 - k.EPS
-    # Deliberately extend this same cut into the protected shoulder.
+        assert overlap == (n < 3)
+    # The former standalone shoulder cut is absorbed by front pass seven.
+    stroke = result.strokes[6]
+    contact = next(v for v in history[stroke.first:stroke.stop] if v.command.label == "cut")
     cmd = contact.command
-    overrun = replace(cmd, path=k.Curve(cmd.path.a, complex(-11, cmd.path.b.imag)))
-    with pytest.raises(Rejected):
-        StockState(contact.before).apply([overrun])
+    assert cmd.path.b.real == pytest.approx(-9.51242539)
+    # Drive into finish allowance alone, then into finished part material.
+    for end in (-9.58, -11):
+        overrun = replace(cmd, path=k.Curve(cmd.path.a, complex(end, cmd.path.b.imag)))
+        with pytest.raises(Rejected, match="Outside stage permission"):
+            StockState(contact.before).apply([overrun])
+
+
+def test_excluded_zone_is_never_granted():
+    from turning import kernel as k
+    from turning.planner import zone_passes
+
+    j = template(8)
+    profile, op = partition(j.profiles[0], j.operations[0], 5)
+    region = resolve(profile)
+    chosen = op.rough_zone_order[:2]
+    op = replace(op, zones=chosen, rough_zone_order=chosen)
+    builder = Builder(j)
+    zone_passes(builder, op, region)
+    excluded = k.subtract(region.section, region.select(chosen))
+    assert builder.strokes and k.faces(excluded)
+    for move in builder.state.history:
+        if move.command.allowed is not None:
+            assert not k.faces(k.common(move.command.allowed, excluded))
+    # The same X depth is roughable on the rear land in the full job, but
+    # a request to continue through it with this selection must be refused.
+    from turning.stock import StockState
+
+    move = next(v for v in builder.state.history if v.command.label == "cut")
+    cmd = move.command
+    extended = replace(cmd, path=k.Curve(cmd.path.a, complex(-13, cmd.path.b.imag)))
+    with pytest.raises(Rejected, match="Outside stage permission"):
+        StockState(move.before).apply([extended])

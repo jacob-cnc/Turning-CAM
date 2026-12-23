@@ -519,7 +519,7 @@ def _corner_exits(builder, op, first):
             link = commands[j]
             # A shoulder exit can now precede a transfer to the next zone.
             # Keep its original radial clearance for the entire rearward link.
-            rearward = (link.label == "link" and j == s.stop and link.path.b.real < a.real
+            rearward = (link.label == "link" and j == s.stop and link.path.b.real < a.real + gap - k.EPS
                         and s.key.startswith(op.id + "/zone-"))
             if (link.label not in ("link", "return") or link.feed_motion
                     or link.path.a.imag != link.path.b.imag
