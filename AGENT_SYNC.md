@@ -64,7 +64,11 @@ Linux offline checkpoint, December 22 · [PR #4](https://github.com/jacob-cnc/Tu
 - Focused pytest run on test_playback.py, test_roughing.py and test_recess.py passed 68 checks and failed seven. Four assertions expected older cleanup text, two expected depth-first pocket ordering and one expected a reverse taper to be rejected. A separate reverse taper replay returned zero stock area difference. Review these differences before qualification. Native batching and full platform qualification remain unverified.
 - Preserve this checkpoint before further tuning. No active editing claim after merge.
 
-## linux/automatic-od-zones
+## December 22–23 roughing handoff
+
+[PR #5](https://github.com/jacob-cnc/Turning-CAM/pull/5) consolidates the six local checkpoints below. Their editing claims are retired with this handoff. Code through edcfbc0 matches offline build 3c066897. See [toolpath decisions](TOOLPATH_DECISIONS.md) at d2bb9a0 for current expectations and the deferred chamfer proposal. The older next steps and pass counts below are historical. The final local DOC rerun passed all 25 tests. GitHub Actions was pending at handoff. No hardware qualification. Next step is review of CI results and operator feedback.
+
+### linux/automatic-od-zones
 
 Linux offline desktop · local branch based on main 7fa3ddc. Code 9d6125d, installed build 25f9b097. Temporary OD roughing regions, local journal spacing, headings and editor help. Manual ordering and restricted permissions retain priority. Six focused regression cases passed across two pytest runs, including M4, M8 and M12 offline replay, two recesses, rollback and a manual override. M8 matched the saved benchmark except for heading text. No hardware operation or full suite run. Next step is operator review of the local build.
 
