@@ -108,7 +108,7 @@ def try_zones(builder, op, profile):
         for name in ("strokes", "face_schedules", "rough_skips", "residuals", "events"):
             setattr(trial, name, list(getattr(builder, name)))
         if planned.face:
-            trial.outside(planned, virtual, automatic=True)
+            trial.outside(planned, virtual)
         else:
             plan(trial, planned, virtual)
         return trial, planned

@@ -3,7 +3,7 @@
 import itertools
 from cmath import phase
 from dataclasses import dataclass, replace
-from math import ceil, pi, sqrt
+from math import ceil, pi, sqrt, ulp
 
 from . import kernel as k
 from ._prefix import Boundary, Prefix, keys
@@ -33,7 +33,36 @@ def levels(span, doc=None, count=None):
     return tuple(step * i for i in range(1, n)) + (span,)
 
 
-def schedule(span, op, t):
+_MIN_PREFERRED_DOC = 0.5
+
+
+def _balance_tail(depths, doc, fixed=()):
+    """Share a short final step with its predecessor within one roughing interval."""
+    if not doc or len(depths) < 2:
+        return depths
+    middle, end = depths[-2:]
+    # Subtraction at exact half DOC may round down by a few ulps.
+    if end - middle >= _MIN_PREFERRED_DOC * doc - 4 * ulp(end):
+        return depths
+    start = depths[-3] if len(depths) > 2 else 0.0
+    # A floor can leave two small fragments with less than a full DOC
+    # between them. Do not shift such a required local grid.
+    if end - start < doc - 4 * ulp(end):
+        return depths
+    candidate = (start + end) / 2
+    if any(abs(middle - station) <= k.EPS for station in fixed):
+        return depths
+    return (*depths[:-2], candidate, end)
+
+
+def feature_stations(path, origin, direction):
+    """Project compensated vertices and arc extrema onto the infeed axis."""
+    for edge in path:
+        for point in k.curve_extrema(edge):
+            yield origin - (point * direction.conjugate()).real
+
+
+def schedule(span, op, t, *, fixed=(), floors=()):
     depths = levels(span, op.doc, op.count)
     if depths and t.kind in (Kind.BUTTON, Kind.ID_BUTTON) and depths[0] > 2 * t.nose + k.EPS:
         action = (
@@ -42,12 +71,32 @@ def schedule(span, op, t):
             else "reduce physical DOC"
         )
         raise Rejected(f"Button spacing leaves uncut strips. Please {action}.")
-    return depths
+    if not floors or not op.doc:
+        return _balance_tail(depths, op.doc, fixed)
+    # A by-depth or ID grid can be interrupted by a required pocket floor.
+    # Insert those levels before redistributing, keeping the existing grid
+    # on both sides and never borrowing a pass from the preceding interval.
+    fixed = tuple(fixed)
+    result = []
+    index = 0
+    for stop in sorted(floors) + [span]:
+        first = index
+        while index < len(depths) and depths[index] < stop - k.EPS:
+            index += 1
+        interior = depths[first:index]
+        if index < len(depths) and abs(depths[index] - stop) <= k.EPS:
+            index += 1
+        if interior:
+            base = result[-1] if result else 0.0
+            result.extend(_balance_tail((base, *interior, stop), op.doc, fixed)[1:])
+        else:
+            result.append(stop)
+    return tuple(result)
 
 
-def straight_z_levels(span, op, tool):
+def straight_z_levels(span, op, tool, *, fixed=()):
     """Keep the N-level spacing. For counted Z the profile trace owns level N."""
-    levels = schedule(span, op, tool)
+    levels = schedule(span, op, tool, fixed=fixed)
     return levels[:-1] if op.count and op.cleanup else levels
 
 
@@ -114,8 +163,8 @@ def recess_passes(obstacle, cuts, safe, cushion, stroke):
                 raise exc
 
 
-def pocket_depths(span, op, tool, path, top, sign, *, balance=False):
-    depths = straight_z_levels(span, op, tool)
+def pocket_depths(span, op, tool, path, top, sign):
+    stations = tuple(feature_stations(path, top, sign * 1j))
     # A DOC grid may pass just inside the compensated journal. In that case
     # the approach stops on the nose chamfer and only cleanup reaches the land.
     lands, floors = set(), set()
@@ -132,6 +181,7 @@ def pocket_depths(span, op, tool, path, top, sign, *, balance=False):
                 and path[i + 1].tangent(.5).imag < -k.EPS):
             lands.add(depth)
     if op.count:
+        depths = straight_z_levels(span, op, tool)
         # Preserve the requested count and leave the last level for cleanup.
         for d in sorted(lands):
             n = round(d * op.count / span)
@@ -146,7 +196,7 @@ def pocket_depths(span, op, tool, path, top, sign, *, balance=False):
             depths = (*depths[:n-1], d, *depths[n:])
         return depths
     if not lands:
-        return sorted((*depths, *(d for d in floors if all(abs(d-x) > k.EPS for x in depths))))
+        return schedule(span, op, tool, fixed=stations, floors=floors)
     # Restart the DOC grid at each required diameter to avoid thin duplicate
     # passes. Free intervals and the swept cutter still determine actual reach.
     result = []
@@ -154,12 +204,7 @@ def pocket_depths(span, op, tool, path, top, sign, *, balance=False):
     for target in sorted(lands | floors | {span}):
         if target - start <= k.EPS:
             continue
-        steps = schedule(target - start, op, tool)
-        if balance and target in lands and len(steps) >= 2 and steps[-1] - steps[-2] < op.doc / 2:
-            # Avoid a skim immediately above a journal when it lies just
-            # beyond a DOC multiple. Keep earlier passes and the exact land.
-            prior = steps[-3] if len(steps) > 2 else 0
-            steps = (*steps[:-2], (prior + steps[-1]) / 2, steps[-1])
+        steps = schedule(target - start, op, tool, fixed=(d - start for d in stations))
         result.extend(start + d for d in steps)
         result[-1] = target
         start = target
@@ -493,7 +538,7 @@ class Builder:
             FaceSchedule(op.id, front, target, len(depths), len(self.strokes) - first)
         )
 
-    def outside(self, op: Operation, p, *, automatic=False):
+    def outside(self, op: Operation, p):
         region = resolve(p)
         zone = region.select(op.zones)
         kept = k.subtract(self.blank, zone)
@@ -647,7 +692,7 @@ class Builder:
                     # Share compensated land and pocket levels across divisions.
                     top = R + t.nose
                     grid = tuple(top - d for d in pocket_depths(
-                        top - floor, op, t, path, top, 1, balance=automatic))
+                        top - floor, op, t, path, top, 1))
                 zone_passes(self, op, region, grid)
                 # Rebase once after facing and any early finish. An earlier
                 # operation may have reduced the OD or left only a short band.
@@ -666,7 +711,8 @@ class Builder:
                 if op.strategy == Strategy.X:
                     rotated = [c.quarter_turn() for c in path]
                     axial = max(0, current_front - rear - leave)
-                    for i, d in enumerate(schedule(axial, op, t)):
+                    fixed = feature_stations(path, current_front + t.nose, 1)
+                    for i, d in enumerate(schedule(axial, op, t, fixed=fixed)):
                         z = current_front + t.nose - d
                         hits = [-x for c in rotated for x in crossings(c, z)]
                         r = max(hits, default=floor)
@@ -710,8 +756,9 @@ class Builder:
                     obstacle = forbidden(k.subtract(self.state.shape, mask), m)
                 deferred = []
                 previous = rim + t.nose
-                depths = (straight_z_levels(span, op, t) if obstacle is None else
-                          pocket_depths(span, op, t, path, previous, 1, balance=automatic))
+                fixed = feature_stations(path, previous, 1j)
+                depths = (straight_z_levels(span, op, t, fixed=fixed) if obstacle is None else
+                          pocket_depths(span, op, t, path, previous, 1))
                 for i, d in enumerate(depths):
                     r = rim + t.nose - d
                     hits = [z for c in path for z in crossings(c, r)] or (

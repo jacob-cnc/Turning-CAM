@@ -10,7 +10,7 @@ from .engagement import forbidden
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .peck import rough_pecks
-from .planner import ordered_intervals, cleanup, contour_levels, crossings, schedule, straight_z_levels
+from .planner import ordered_intervals, cleanup, contour_levels, crossings, feature_stations, schedule, straight_z_levels
 from .stock import Command, Rejected
 from .tooling import mount
 
@@ -72,7 +72,7 @@ def radial_stop(obstacle, rotated, z, clear, limit, sign):
     return sign * limit
 
 
-def radial_grid(eligible, op, t, rear, front, extra):
+def radial_grid(eligible, op, t, rear, front, extra, edges=()):
     """Anchor the opening plunge and advance toward the back wall."""
     lo, hi, _ = limits(eligible, 1)
     start = min(front - extra, hi + t.nose)
@@ -93,7 +93,7 @@ def radial_grid(eligible, op, t, rear, front, extra):
                 f"Button spacing leaves uncut strips. Increase X pass count to at least {minimum} including the opening plunge."
             )
     grid = replace(op, count=op.count - 1) if op.count else op
-    offsets = schedule(span, grid, t)
+    offsets = schedule(span, grid, t, fixed=feature_stations(edges, start, 1))
     return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
 
 
@@ -225,6 +225,7 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
             if op.strategy == Strategy.X:
                 # Protected material and the clearance datum stay fixed for
                 # this stage. StockState checks each sweep against live stock.
+                edges = tuple(k.boundary(obstacle))
                 if op.doc and len(k.faces(zone)) > 1:
                     spacing = op.doc
                     stations = []
@@ -232,11 +233,11 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
                         remaining = k.common(eligible, pocket)
                         if k.faces(remaining):
                             lo, hi, _ = limits(pocket, sign)
-                            stations.extend(radial_grid(remaining, op, t, lo, hi, extra)[0])
+                            stations.extend(radial_grid(remaining, op, t, lo, hi, extra, edges)[0])
                     stations.sort(reverse=True)
                 else:
-                    stations, spacing = radial_grid(eligible, op, t, rear, front, extra)
-                rotated = tuple(c.quarter_turn() for c in k.boundary(obstacle))
+                    stations, spacing = radial_grid(eligible, op, t, rear, front, extra, edges)
+                rotated = tuple(c.quarter_turn() for c in edges)
                 before = builder.state
                 for i, z in enumerate(stations, 1):
                     r = radial_stop(obstacle, rotated, z, rsafe, floor + t.nose, sign)
@@ -252,8 +253,11 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
                         "No accessible X plunge reaches stock. Check insert, bar and pilot."
                     )
             else:
-                depths = straight_z_levels(span, op, t)
-                if grid:
+                fixed = feature_stations(k.boundary(obstacle), outer + t.nose, sign * 1j)
+                if not grid:
+                    depths = straight_z_levels(span, op, t, fixed=fixed)
+                else:
+                    fixed = tuple(fixed)
                     # Clip the common grid to this stage. Keep the local floor
                     # and subdivide any gap larger than the allowed radial DOC.
                     top = outer + t.nose
@@ -277,7 +281,8 @@ def plan(builder, op, region, zone, *, partial=False, grid=()):
                     depths = []
                     last = 0
                     for stop in stops + [span]:
-                        depths.extend(last + d for d in schedule(stop-last, op, t))
+                        steps = schedule(stop-last, op, t, fixed=(x-last for x in fixed))
+                        depths.extend(last + d for d in steps)
                         last = stop
 
                 def candidates():
