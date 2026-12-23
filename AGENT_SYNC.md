@@ -74,3 +74,6 @@ Focused pytest run interrupted after 31 passes. Manual priority, small-step and 
 
 ### linux/feature-links — Linux offline desktop
 Local code 6386add, offline build 54e0858b. Automatic rising OD boundaries, shared grid and local links in automatic, planner, longitudinal, recess, profile_links and operator_notes. Taper regression and bore link rejection test. 38 focused cases passed across runs including the corrected fallback comparison (original failed also on baseline due to independent preload). M8 automatic and manual replay unchanged, taper replay and playback checked, four launcher paths verified. No hardware or full suite run. Next step is offline review of the three-stage arbor.
+
+### linux/shoulder-ownership — Linux offline desktop
+Local code 5f98e8b, build ec387a69. Automatic shoulder ownership in recess.py, checked rearward links in profile_links.py and regression in test_automatic_zones.py. Offline replay passed on M8 and taper arbor (identical listings) and stepped shaft (10/7/3). Three targeted tests passed including per-stage permissions and deliberate overrun rejection. Four launchers verified. No hardware or full suite run. Next step is operator review of playback.
