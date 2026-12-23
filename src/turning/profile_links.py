@@ -433,7 +433,7 @@ def refine(builder, op, first):
     history = builder.state.history
     records = list(history[: strokes[0].first])
     changed = []
-    local = not op.internal and op.strategy == Strategy.Z and not op.rough_peck
+    local = not op.internal and op.strategy == Strategy.Z
     axial = ("rough", "level", "z")
     for s in strokes:
         part = history[s.first : s.stop]
@@ -486,53 +486,67 @@ def refine(builder, op, first):
         records.extend(part)
     builder.state = replace(builder.state, history=tuple(records))
     builder.strokes[first:] = changed
-    if local and op.cleanup and (not op.rough_zone_order or any(_family(s.key, op) == "z" for s in changed)):
+    if op.rough and op.strategy == Strategy.Z:
         _corner_exits(builder, op, first)
 
 
 def _corner_exits(builder, op, first):
-    """Try feed exits within the original withdrawal permission. Commit only through identical cleanup stock."""
+    """Try axial feed exits within the original withdrawal permission.
+
+    Replay through cleanup, or require identical stock at the end of
+    roughing when no cleanup stroke exists. Never rely on finishing.
+    """
+    side = -1 if op.internal else 1
+    families = ("level", "z", "rough")
     gap = builder.clearance.cushion
     strokes = builder.strokes[first:]
-    stop = next((i for i, s in enumerate(strokes) if s.key == op.id + "/cleanup"), None)
-    if not stop or gap <= k.EPS:
+    # A restricted cleanup can consist of several cleanup/span-N strokes.
+    stop = max((i for i, s in enumerate(strokes)
+                if _family(s.key, op) in families
+                or s.key.removeprefix(op.id + "/").partition("/")[0] == "cleanup"), default=-1)
+    if stop < 0 or gap <= k.EPS:
         return
     history = builder.state.history
     commands = [v.command for v in history]
     edits = {}
-    for s in strokes[:stop]:
-        if _family(s.key, op) not in ("level", "z", "rough"):
+    for s in strokes[:stop+1]:
+        if _family(s.key, op) not in families:
             continue
         for i in range(s.first + 1, s.stop):
             cmd = commands[i]
             prev = commands[i-1]
-            if (cmd.label != "withdraw" or not cmd.feed_motion or prev.label != "cut"
+            if (cmd.label not in ("withdraw", "cut") or cmd.allowed is None or cmd.dwell
+                    or cmd.path.center or cmd.path.a.real != cmd.path.b.real
+                    or side * (cmd.path.b.imag - cmd.path.a.imag) <= k.EPS or prev.label != "cut"
                     or prev.path.center or prev.path.a.imag != prev.path.b.imag
                     or prev.path.a.real <= prev.path.b.real):
                 continue
             a = cmd.path.a
-            j = i
-            while j < s.stop and commands[j].label in ("withdraw", "diagonal retract"):
+            j = i + 1
+            while (j < s.stop and commands[j].label in ("withdraw", "diagonal retract")
+                   and (commands[j].label == "diagonal retract"
+                        or commands[j].path.a.real == commands[j].path.b.real)):
                 j += 1
-            if j+1 >= len(commands):
+            if j >= strokes[stop].stop:
                 continue
             link = commands[j]
             # A shoulder exit can now precede a transfer to the next zone.
             # Keep its original radial clearance for the entire rearward link.
-            rearward = (link.label == "link" and j == s.stop and link.path.b.real < a.real + gap - k.EPS
-                        and s.key.startswith(op.id + "/zone-"))
-            if (link.label not in ("link", "return") or link.feed_motion
+            rearward = (link.label == "link" and j == s.stop
+                        and link.path.b.real < a.real + gap - k.EPS)
+            if (link.label not in ("link", "return", "withdraw") or link.feed_motion or link.tool != cmd.tool
                     or link.path.a.imag != link.path.b.imag
                     or (not rearward and link.path.b.real <= a.real + gap)
-                    or link.path.a.imag < a.imag + gap - k.EPS):
+                    or side * (link.path.a.imag - a.imag) < gap - k.EPS):
                 continue
-            off = a + complex(gap, gap)
+            off = a + complex(gap, side * gap)
             near = complex(off.real, link.path.a.imag)
             far = link.path.b
-            entry = commands[j+1]
+            entry = commands[j+1] if j+1 < strokes[stop].stop else None
             # Verify an air corridor one cushion below the proposed rapid,
             # including any extension beyond the start of the previous cut.
-            if (not rearward and far.imag > off.imag + k.EPS
+            if (entry is not None and not op.internal and not rearward
+                    and far.imag > off.imag + k.EPS
                     and entry.label in ("entry", "local entry", "position", "approach")
                     and entry.path.a == far and entry.path.b.real == far.real
                     and entry.path.b.imag < off.imag - k.EPS and entry.tool == cmd.tool):

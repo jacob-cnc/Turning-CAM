@@ -41,6 +41,11 @@ def test_thread_roughing(size):
         )
         assert zcuts[0][1].startswith("Z-8.59748")
         assert zcuts[-1][1] == "Z-13.92"
+        rough = listing.text.split("Cleanup pass")[0]
+        assert rough.count("Diagonal retract at feed") == len(zcuts)
+        for start, end in (("7.026", "7.534"), ("6.420968245269", "6.928968245269")):
+            assert (f"G1 X{start} Z-11.92 (Feed along Z)\n"
+                    f"G1 X{end} Z-11.666 (Diagonal retract at feed)") in rough
     if size == 12:
         assert [float(x[1:]) for x, z in zcuts[:3]] == pytest.approx([13, 12.49675, 11.9935])
 
