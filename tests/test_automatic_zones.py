@@ -115,3 +115,43 @@ def test_taper_land_boundaries_and_links():
     assert "Z-25.238" in rough.split("Auto region 3")[1]
     assert all(v.command.feed_motion or v.before is v.after
                for v in result.stock.history)
+
+
+def test_stepped_shaft_owns_only_released_shoulder_stock():
+    from turning import kernel as k
+    from turning.geometry import stock_face
+    from turning.stock import StockState
+
+    folder = Path(__file__).resolve().parents[1] / "examples/bench/Templates"
+    job = loads((folder / "three-step-shaft.json").read_text(encoding="utf-8"))
+    op = replace(job.operations[0], front_to_back=True)
+    job = replace(job, operations=(op,))
+    result = generate(job)
+    replay(result, draft(result))
+    virtual, planned = partition(job.profiles[0], op, job.stock.diameter / 2)
+    region = resolve(virtual)
+    blank = stock_face(job.stock)
+    history = result.stock.history
+    middle = next(i for i, s in enumerate(result.strokes) if "/level-7/" in s.key and i > 9)
+    assert middle == 16
+    assert result.strokes[middle+1].key.endswith("/z-1")
+    assert result.strokes[middle+4].key.endswith("/cleanup")
+    for n, strokes in enumerate((result.strokes[:10], result.strokes[10:17], result.strokes[17:20]), 1):
+        opened = region.select(planned.rough_zone_order[:n])
+        protected = k.offset(k.subtract(blank, opened), op.leave_dia / 2)
+        grant = k.subtract(opened, protected)
+        for stroke in strokes:
+            for record in history[stroke.first:stroke.stop]:
+                if k.faces(record.removed):
+                    assert not k.faces(k.subtract(record.removed, grant))
+                if record.command.allowed is not None:
+                    assert not k.faces(k.subtract(record.command.allowed, grant))
+    residual = result.strokes[middle]
+    contact = next(v for v in history[residual.first:residual.stop] if v.command.label == "cut")
+    assert k.area(contact.removed) == pytest.approx(0.020048, abs=1e-6)
+    assert limits(contact.removed, 1)[0] >= -10 - k.EPS
+    # Deliberately extend this same cut into the protected shoulder.
+    cmd = contact.command
+    overrun = replace(cmd, path=k.Curve(cmd.path.a, complex(-11, cmd.path.b.imag)))
+    with pytest.raises(Rejected):
+        StockState(contact.before).apply([overrun])

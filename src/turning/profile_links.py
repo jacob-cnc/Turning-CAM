@@ -517,8 +517,13 @@ def _corner_exits(builder, op, first):
             if j+1 >= len(commands):
                 continue
             link = commands[j]
+            # A shoulder exit can now precede a transfer to the next zone.
+            # Keep its original radial clearance for the entire rearward link.
+            rearward = (link.label == "link" and j == s.stop and link.path.b.real < a.real
+                        and s.key.startswith(op.id + "/zone-"))
             if (link.label not in ("link", "return") or link.feed_motion
-                    or link.path.a.imag != link.path.b.imag or link.path.b.real <= a.real + gap
+                    or link.path.a.imag != link.path.b.imag
+                    or (not rearward and link.path.b.real <= a.real + gap)
                     or link.path.a.imag < a.imag + gap - k.EPS):
                 continue
             off = a + complex(gap, gap)
@@ -527,7 +532,7 @@ def _corner_exits(builder, op, first):
             entry = commands[j+1]
             # Verify an air corridor one cushion below the proposed rapid,
             # including any extension beyond the start of the previous cut.
-            if (far.imag > off.imag + k.EPS
+            if (not rearward and far.imag > off.imag + k.EPS
                     and entry.label in ("entry", "local entry", "position", "approach")
                     and entry.path.a == far and entry.path.b.real == far.real
                     and entry.path.b.imag < off.imag - k.EPS and entry.tool == cmd.tool):

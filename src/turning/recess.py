@@ -6,7 +6,7 @@ from math import ceil
 
 from . import kernel as k
 from .domain import Kind, Strategy
-from .engagement import forbidden
+from .engagement import forbidden, sweep
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .peck import rough_pecks
@@ -287,6 +287,20 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                         depths.extend(last + d for d in steps)
                         last = stop
 
+                # A shared shoulder belongs to the stage that first releases
+                # its allowance. This mask only filters existing grid strokes.
+                # The obstacle, permitted cut and stock checks stay unchanged.
+                released = None
+                staged = partial and len(selected) > 1
+                if staged:
+                    lo, hi, _ = limits(region.zones[selected[-1]], sign)
+                    # The contact at a taper toe can extend past the center.
+                    front_limit = hi + (t.nose if rising else 0) - k.EPS
+                if staged and rising and leave > k.EPS:
+                    previous = region.select(selected[:-1])
+                    reserved = k.offset(k.subtract(blank, previous), leave)
+                    released = k.common(allowed, k.common(previous, reserved))
+
                 def candidates():
                     for i, d in enumerate(depths, 1):
                         r = sign * (outer + t.nose - d)
@@ -294,15 +308,18 @@ def plan(builder, op, region, zone, *, partial=False, grid=(), rising=False):
                         if not intervals:
                             raise Rejected(f"No anchor interval at recess level {i}")
                         for j, (a, b) in enumerate(intervals, 1):
-                            if partial and len(selected) > 1:
-                                lo, hi, _ = limits(region.zones[selected[-1]], sign)
-                                # At a taper toe the contact reaches beyond the nose center.
-                                reach = t.nose if rising else 0
-                                if b >= hi + reach - k.EPS or a <= lo + k.EPS:
-                                    continue
+                            if staged and (a <= lo + k.EPS or (b >= front_limit and released is None)):
+                                continue
                             yield a, b, r, f"level-{i}/stroke-{j}"
 
                 for a, b, r, key in ordered_intervals(candidates(), op):
+                    if released is not None and b >= front_limit:
+                        # Check live stock after the preceding levels. A nose
+                        # center outside the new zone can still cut this strip.
+                        path = k.Curve(complex(a, r), complex(b, r))
+                        hit = k.common(builder.state.shape, sweep(m.insert, path))
+                        if not k.faces(k.common(hit, released)):
+                            continue
                     approach = complex(a, rsafe)
                     start = complex(a, r)
                     cut = [(approach, "position"), (start, "entry"), (complex(b, r), "cut")]
