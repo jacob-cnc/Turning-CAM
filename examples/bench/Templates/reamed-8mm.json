@@ -1,0 +1,347 @@
+{
+  "change_position": null,
+  "changes": [],
+  "chuck_z": null,
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Reamed hole 8 mm",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "spot",
+      "finish": null,
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "spot1",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Spot",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Spot",
+      "rough": {
+        "feed": 0.06,
+        "rpm": 500,
+        "tool": 1
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "drill",
+      "finish": null,
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "pilot2",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Drill pilot",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 5.0,
+      "plunges": 0,
+      "profile": "Drill",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 500,
+        "tool": 2
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "ream",
+      "finish": {
+        "feed": 0.1,
+        "rpm": 250,
+        "tool": 3
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "ream3",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Ream",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Ream",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "park": null,
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "Spot",
+      "name": "Spot",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Spot0",
+          "point": {
+            "r": 0.0,
+            "z": -1.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Spot1",
+          "point": {
+            "r": 1.5,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Spot2",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Drill",
+      "name": "Drill",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Drill.0",
+          "point": {
+            "r": 0.0,
+            "z": -20.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Drill.1",
+          "point": {
+            "r": 3.9,
+            "z": -17.656643585792516
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Drill.2",
+          "point": {
+            "r": 3.9,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Drill.3",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Ream",
+      "name": "Ream",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Ream.0",
+          "point": {
+            "r": 0.0,
+            "z": -14.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Ream.1",
+          "point": {
+            "r": 4.0,
+            "z": -14.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Ream.2",
+          "point": {
+            "r": 4.0,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Ream.3",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 24.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -35.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "drill",
+      "lateral": false,
+      "length": 15.0,
+      "mount": 0.0,
+      "name": "90 degree spot",
+      "nose": 0.0,
+      "number": 1,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 0,
+      "secondary": 0.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 90.0,
+      "width": 6.0
+    },
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "drill",
+      "lateral": false,
+      "length": 30.0,
+      "mount": 0.0,
+      "name": "Pilot 7.8",
+      "nose": 0.0,
+      "number": 2,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 0,
+      "secondary": 0.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 7.8
+    },
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "drill",
+      "lateral": false,
+      "length": 25.0,
+      "mount": 0.0,
+      "name": "Reamer 8",
+      "nose": 0.0,
+      "number": 3,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 0,
+      "secondary": 0.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 180.0,
+      "width": 8.0
+    }
+  ],
+  "units": "mm"
+}

@@ -1,0 +1,62 @@
+name: Offline gates
+on:
+  push:
+    paths: ["src/**", "tests/**", "examples/**", "pyproject.toml", ".github/workflows/offline.yml"]
+  pull_request:
+concurrency:
+  group: offline-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["3.13-trixie"]
+    container: python:${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Qt runtime dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 libatomic1 fonts-dejavu-core libx11-6 libx11-xcb1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-randr0 libxcb-shape0
+      - name: Build and verify installed wheel
+        run: |
+          python -m venv .venv-ci
+          . .venv-ci/bin/activate
+          python -m pip wheel --no-deps . -w dist
+          set -- dist/*.whl
+          test "$#" -eq 1
+          python -m pip install "$1[desktop,dev]"
+          python -m pip check
+          python -I -m turning.environment --wheel "$1" --desktop
+      - run: .venv-ci/bin/python -I -m pytest -q
+      - run: .venv-ci/bin/ruff check src tests
+      - run: .venv-ci/bin/ruff format --check src tests
+      - name: Compare installed templates in both units
+        if: matrix.image == '3.13-trixie' && github.event_name == 'push' && contains(github.event.head_commit.message, '[template audit]')
+        run: |
+          .venv-ci/bin/python -I -m turning.environment --desktop --wheel dist/*.whl \
+            --compare-templates evidence/template-boundaries.json --record template-check.json
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build and verify installed wheel
+        run: |
+          python -m venv .venv-ci
+          . .venv-ci/bin/activate
+          python -m pip wheel --no-deps . -w dist
+          set -- dist/*.whl
+          test "$#" -eq 1
+          python -m pip install "$1[dev]"
+          python -m pip check
+          python -I -m turning.environment --wheel "$1"
+      - run: .venv-ci/bin/python -I -m pytest -q

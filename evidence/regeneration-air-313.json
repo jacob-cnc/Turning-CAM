@@ -1,0 +1,98 @@
+{
+  "environment": {
+    "application": "0.1.0a1",
+    "source_sha256": "3bbbda41ea4ea24f24ffa9d567fce78064d4a49ccb15c5819848ae5f1bc17525",
+    "system": "Windows",
+    "os_release": "11",
+    "python": "3.13.18",
+    "arch": "AMD64",
+    "binding": "8.0.1.1.0",
+    "proxy": "8.0.1.1.0",
+    "area_mm2": 1.5707963267948966,
+    "machine_qualification": "unverified"
+  },
+  "qt": "6.12.1",
+  "platform": "offscreen",
+  "center": {
+    "initial_ms": 259.36,
+    "operations": 3,
+    "moves": 21,
+    "max_boundary_mm": 0.0,
+    "samples": 20,
+    "fresh": {
+      "elapsed_ms": {
+        "median": 234.26,
+        "max": 244.66,
+        "p95": 244.36
+      },
+      "publish_ms": {
+        "median": 8.31,
+        "max": 9.76,
+        "p95": 9.51
+      },
+      "longest_ui_gap_ms": {
+        "median": 44.5,
+        "max": 122.51,
+        "p95": 57.94
+      }
+    },
+    "resumed": {
+      "elapsed_ms": {
+        "median": 159.95,
+        "max": 171.7,
+        "p95": 163.67
+      },
+      "publish_ms": {
+        "median": 8.28,
+        "max": 8.98,
+        "p95": 8.95
+      },
+      "longest_ui_gap_ms": {
+        "median": 43.07,
+        "max": 92.1,
+        "p95": 70.32
+      }
+    }
+  },
+  "bushing": {
+    "initial_ms": 4336.66,
+    "operations": 11,
+    "moves": 206,
+    "max_boundary_mm": 2.1316282072803006e-14,
+    "samples": 20,
+    "fresh": {
+      "elapsed_ms": {
+        "median": 4265.67,
+        "max": 4554.99,
+        "p95": 4526.96
+      },
+      "publish_ms": {
+        "median": 26.81,
+        "max": 28.75,
+        "p95": 28.3
+      },
+      "longest_ui_gap_ms": {
+        "median": 50.55,
+        "max": 171.27,
+        "p95": 66.66
+      }
+    },
+    "resumed": {
+      "elapsed_ms": {
+        "median": 2213.7,
+        "max": 2470.11,
+        "p95": 2350.76
+      },
+      "publish_ms": {
+        "median": 26.96,
+        "max": 30.79,
+        "p95": 29.93
+      },
+      "longest_ui_gap_ms": {
+        "median": 54.56,
+        "max": 102.93,
+        "p95": 96.93
+      }
+    }
+  }
+}

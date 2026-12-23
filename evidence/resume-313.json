@@ -1,0 +1,56 @@
+{
+  "build": {
+    "application": "0.1.0a1",
+    "source_sha256": "599dfde3a1bd35889cd2f12f371031dd6fdbc6f12f684a693022d27d125e2552",
+    "system": "Windows",
+    "os_release": "11",
+    "python": "3.13.18",
+    "arch": "AMD64",
+    "binding": "8.0.1.1.0",
+    "proxy": "8.0.1.1.0",
+    "area_mm2": 1.5707963267948966,
+    "machine_qualification": "unverified"
+  },
+  "initial": {
+    "reused": 0,
+    "plan_s": 2.8897,
+    "review_s": 2.449,
+    "total_s": 5.3387
+  },
+  "fresh": {
+    "reused": 0,
+    "plan_s": 2.6655,
+    "review_s": 2.665,
+    "total_s": 5.3305
+  },
+  "resumed": {
+    "reused": 10,
+    "plan_s": 0.1649,
+    "review_s": 2.4064,
+    "total_s": 2.5713
+  },
+  "edit_rpm": [
+    650,
+    660
+  ],
+  "operations": 11,
+  "review": {
+    "movement_count": 215,
+    "max_path_bound_mm": 1.0615952561465754e-14,
+    "max_shape_tolerance_mm": 1.0000006217248937e-07,
+    "difference_mm2": 0.0,
+    "limitation": "",
+    "sync_segments": 0,
+    "max_registration_error_mm": 0.0,
+    "tap_cycles": 0,
+    "boundary_checks": 58,
+    "max_boundary_bound_mm": 1.1374233532693361e-13,
+    "project_sha256": "b86b6b522e48fd50c32e3f7c12353eb930a9aefa38f53348cc3c7df2dfb4246c",
+    "draft_sha256": "6aab0abc2a59cf6a245a443ebe55a2669f229558bae2ef4df4c7f9b0f6adbc87",
+    "assumed_starts": 6,
+    "peck_cycles": 0,
+    "max_thread_depth_error_mm": 0.0
+  },
+  "max_section_bound_mm": 2.1316282072803006e-14,
+  "compared_nonempty_sections": 487
+}

@@ -1,0 +1,62 @@
+{
+  "profile_peck_X_IN": {
+    "arcs": 2,
+    "canonical_moves": 100,
+    "chip_pauses": 26,
+    "fixture_sha256": "a8f526da14d7f5f36154422160e5269d48cd2e8378282481e638a700d906167e",
+    "max_path_bound_mm": 7.726381605003527e-12,
+    "moves": 99,
+    "pause_seconds": 6.5,
+    "trace_sha256": "e8b67f9d77582c7f96ccd2e16840673914f835c5bf51161cf39caebc30d0a17f"
+  },
+  "profile_peck_X_MM": {
+    "arcs": 2,
+    "canonical_moves": 100,
+    "chip_pauses": 26,
+    "fixture_sha256": "bc785019755483a1818a959131535a692b43a6f60f82a61a12ee49cc2248c671",
+    "max_path_bound_mm": 1.831026719408895e-15,
+    "moves": 99,
+    "pause_seconds": 6.5,
+    "trace_sha256": "8d9baa02c1427a7fa29be5b935200d3ff49432eb4998d3f74c618608aab9bb67"
+  },
+  "profile_peck_Z_IN": {
+    "arcs": 2,
+    "canonical_moves": 66,
+    "chip_pauses": 32,
+    "fixture_sha256": "2d97382742ead47f77c42323a4138fe4a34e8781ef4099bcf2b9df1dee91969f",
+    "max_path_bound_mm": 1.1999956592180797e-11,
+    "moves": 65,
+    "pause_seconds": 8.0,
+    "trace_sha256": "f4a7bcb85b091859829d68d6ca26d46662311b7278513e3944d133651a209a60"
+  },
+  "profile_peck_Z_MM": {
+    "arcs": 2,
+    "canonical_moves": 66,
+    "chip_pauses": 32,
+    "fixture_sha256": "de6e338131f57a7f79a8924f85daab36d168d7c0df791438a2b67284cb8dbb3e",
+    "max_path_bound_mm": 1.831026719408895e-15,
+    "moves": 65,
+    "pause_seconds": 8.0,
+    "trace_sha256": "4594172efe8fa2bc8e9f92f2cee423ad06de969478ecc9addf3c04dff568f9b7"
+  },
+  "profile_peck_contour_IN": {
+    "arcs": 11,
+    "canonical_moves": 88,
+    "chip_pauses": 47,
+    "fixture_sha256": "f6eeca54ba09988f97d248d218c4bfe97bc6e4c3c18888667ab056c3d4318807",
+    "max_path_bound_mm": 5.991332781422484e-11,
+    "moves": 87,
+    "pause_seconds": 11.75,
+    "trace_sha256": "4f51d734cdeeb4f84764c21c4de83236086c678378ddccf6967e3b892cddc14f"
+  },
+  "profile_peck_contour_MM": {
+    "arcs": 11,
+    "canonical_moves": 88,
+    "chip_pauses": 47,
+    "fixture_sha256": "5b186b6bb049fd1d9bb6231c1884b0d105f78a454fc2434522e44706bc6ad45a",
+    "max_path_bound_mm": 1.6722561353974242e-12,
+    "moves": 87,
+    "pause_seconds": 11.75,
+    "trace_sha256": "ace9a88dc361f16978ee6431980df18da6e0fb6df29aaf23ac348dc1cc5a2f5b"
+  }
+}

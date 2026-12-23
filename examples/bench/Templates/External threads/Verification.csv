@@ -1,0 +1,15 @@
+Thread,OD RPM,Rough in/rev,Finish in/rev,Diametric DOC mm,Roughing order,Cutting passes,Spring passes,Thread RPM,G33 moves,Offline interpreter,Template
+#10-32 UNF-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,#10-32 UNF-3A.json
+#4-40 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,#4-40 UNC-3A.json
+#6-32 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,#6-32 UNC-3A.json
+#8-32 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,#8-32 UNC-3A.json
+1/2-13 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,1_2-13 UNC-3A.json
+1/4-20 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,1_4-20 UNC-3A.json
+3/8-16 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,3_8-16 UNC-3A.json
+5/16-18 UNC-3A,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,5_16-18 UNC-3A.json
+M10 x 1.5 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M10 x 1.5 - 6g.json
+M12 x 1.75 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M12 x 1.75 - 6g.json
+M4 x 0.7 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M4 x 0.7 - 6g.json
+M5 x 0.8 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M5 x 0.8 - 6g.json
+M6 x 1 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M6 x 1 - 6g.json
+M8 x 1.25 - 6g,1300,0.006,0.004,1.0,Front to back,16,1,210,34,Pass,M8 x 1.25 - 6g.json

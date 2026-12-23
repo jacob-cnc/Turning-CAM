@@ -1,0 +1,1082 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Stepped bushing",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": true,
+      "family": "profile",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Face",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Face",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Face",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 1
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.06,
+        "rpm": 700,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Outside",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Outside",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Outside",
+      "rough": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 1
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "drill",
+      "finish": null,
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Pilot",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Pilot",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 5.0,
+      "plunges": 0,
+      "profile": "Pilot",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 4
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.06,
+        "rpm": 700,
+        "tool": 2
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Through",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Through",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Through",
+      "rough": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 2
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.06,
+        "rpm": 700,
+        "tool": 2
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Counterbore",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Counterbore",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Counterbore",
+      "rough": {
+        "feed": 0.1,
+        "rpm": 500,
+        "tool": 2
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.OD lip",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "OD lip",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "OD lip",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "profile",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 1
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.ID lip",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "ID lip",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "ID lip",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "groove",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 5
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.ID groove",
+      "internal": true,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "ID groove",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "ID groove",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "groove",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 3
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.OD groove",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "OD groove",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "OD groove",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "relief",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 3
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Relief",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Relief",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Relief",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.6,
+      "early_face": false,
+      "face": false,
+      "family": "part",
+      "finish": {
+        "feed": 0.08,
+        "rpm": 650,
+        "tool": 3
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "op.Kerf",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Kerf",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Kerf",
+      "rough": null,
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "Face",
+      "name": "Face",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Face.0",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Face.1",
+          "point": {
+            "r": 20.0,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Face.2",
+          "point": {
+            "r": 20.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Face.3",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Outside",
+      "name": "Outside",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.0",
+          "point": {
+            "r": 20.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.1",
+          "point": {
+            "r": 16.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.2",
+          "point": {
+            "r": 16.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.3",
+          "point": {
+            "r": 16.0,
+            "z": -18.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.4",
+          "point": {
+            "r": 18.0,
+            "z": -18.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.5",
+          "point": {
+            "r": 18.0,
+            "z": -35.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Outside.6",
+          "point": {
+            "r": 20.0,
+            "z": -35.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Pilot",
+      "name": "Pilot",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Pilot.0",
+          "point": {
+            "r": 0.0,
+            "z": -42.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Pilot.1",
+          "point": {
+            "r": 5.0,
+            "z": -39.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Pilot.2",
+          "point": {
+            "r": 5.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Pilot.3",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Through",
+      "name": "Through",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.0",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.1",
+          "point": {
+            "r": 6.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.2",
+          "point": {
+            "r": 6.0,
+            "z": -37.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Through.3",
+          "point": {
+            "r": 0.0,
+            "z": -37.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Counterbore",
+      "name": "Counterbore",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Counterbore.0",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Counterbore.1",
+          "point": {
+            "r": 9.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Counterbore.2",
+          "point": {
+            "r": 9.0,
+            "z": -12.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Counterbore.3",
+          "point": {
+            "r": 6.0,
+            "z": -12.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Counterbore.4",
+          "point": {
+            "r": 0.0,
+            "z": -12.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "OD lip",
+      "name": "OD lip",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD lip.0",
+          "point": {
+            "r": 15.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": {
+            "r": 15.0,
+            "z": -1.0
+          },
+          "clockwise": false,
+          "id": "OD lip.1",
+          "point": {
+            "r": 16.0,
+            "z": -1.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD lip.2",
+          "point": {
+            "r": 16.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "ID lip",
+      "name": "ID lip",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID lip.0",
+          "point": {
+            "r": 10.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": {
+            "r": 10.0,
+            "z": -1.0
+          },
+          "clockwise": true,
+          "id": "ID lip.1",
+          "point": {
+            "r": 9.0,
+            "z": -1.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID lip.2",
+          "point": {
+            "r": 9.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "ID groove",
+      "name": "ID groove",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID groove.0",
+          "point": {
+            "r": 0.0,
+            "z": -9.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID groove.1",
+          "point": {
+            "r": 0.0,
+            "z": -6.5
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID groove.2",
+          "point": {
+            "r": 10.25,
+            "z": -6.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "ID groove.3",
+          "point": {
+            "r": 10.25,
+            "z": -9.5
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "OD groove",
+      "name": "OD groove",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD groove.0",
+          "point": {
+            "r": 15.5,
+            "z": -26.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD groove.1",
+          "point": {
+            "r": 15.5,
+            "z": -23.5
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD groove.2",
+          "point": {
+            "r": 20.0,
+            "z": -23.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD groove.3",
+          "point": {
+            "r": 20.0,
+            "z": -26.5
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Relief",
+      "name": "Relief",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Relief.0",
+          "point": {
+            "r": 14.8,
+            "z": -16.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Relief.1",
+          "point": {
+            "r": 14.8,
+            "z": -13.5
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Relief.2",
+          "point": {
+            "r": 20.0,
+            "z": -13.5
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Relief.3",
+          "point": {
+            "r": 20.0,
+            "z": -16.5
+          },
+          "role": "boundary"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Kerf",
+      "name": "Kerf",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Kerf.0",
+          "point": {
+            "r": 5.2,
+            "z": -35.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Kerf.1",
+          "point": {
+            "r": 5.2,
+            "z": -32.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Kerf.2",
+          "point": {
+            "r": 20.0,
+            "z": -32.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Kerf.3",
+          "point": {
+            "r": 20.0,
+            "z": -35.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 40.0,
+    "front": 0.6,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -46.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "button",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 0.0,
+      "name": "Button",
+      "nose": 0.4,
+      "number": 1,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 2,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    },
+    {
+      "bar_diameter": 8.0,
+      "ic": 6.35,
+      "included": 55.0,
+      "kind": "bore",
+      "lateral": false,
+      "length": 40.0,
+      "mount": 4.0,
+      "name": "Bore",
+      "nose": 0.4,
+      "number": 2,
+      "primary": 3.0,
+      "projection": 1.0,
+      "q": 3,
+      "secondary": 3.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    },
+    {
+      "bar_diameter": 0.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "blade",
+      "lateral": false,
+      "length": 16.0,
+      "mount": 0.0,
+      "name": "Blade",
+      "nose": 0.2,
+      "number": 3,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 3.0
+    },
+    {
+      "bar_diameter": 0.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "drill",
+      "lateral": false,
+      "length": 50.0,
+      "mount": 0.0,
+      "name": "Pilot",
+      "nose": 0.0,
+      "number": 4,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 9,
+      "secondary": 0.0,
+      "tip_angle": 118.07248693585296,
+      "width": 10.0
+    },
+    {
+      "bar_diameter": 2.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "id_blade",
+      "lateral": false,
+      "length": 6.0,
+      "mount": 0.0,
+      "name": "Inside blade",
+      "nose": 0.2,
+      "number": 5,
+      "primary": 0.0,
+      "projection": 6.45,
+      "q": 8,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 3.0
+    }
+  ],
+  "units": "mm"
+}

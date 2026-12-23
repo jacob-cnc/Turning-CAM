@@ -1,0 +1,144 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Twin start review",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "thread",
+      "finish": {
+        "feed": 3.175,
+        "rpm": 200,
+        "tool": 6
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "thread",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Two start",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "window",
+      "rough": null,
+      "spring": 1,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": {
+        "angle": 60.0,
+        "depth": 0.9,
+        "diameter": 20.0,
+        "entry": 6.35,
+        "equal_depth": false,
+        "form": "inch",
+        "left": false,
+        "passes": 6,
+        "pitch": 1.5875,
+        "pitch_diameter": 19.1,
+        "runout": 3.175,
+        "starts": 2,
+        "taper": 0.0,
+        "z_end": -25.4,
+        "z_start": 0.0
+      },
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "window",
+      "name": "Thread window",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "tw0",
+          "point": {
+            "r": 10.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "tw1",
+          "point": {
+            "r": 10.0,
+            "z": -29.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "tw2",
+          "point": {
+            "r": 9.0,
+            "z": -29.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "tw3",
+          "point": {
+            "r": 9.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 20.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -40.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "ic": 6.35,
+      "included": 60.0,
+      "kind": "turn",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 60.0,
+      "name": "60 degree",
+      "nose": 0.1,
+      "number": 6,
+      "primary": 4.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 4.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "in"
+}

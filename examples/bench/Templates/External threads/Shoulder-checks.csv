@@ -1,0 +1,43 @@
+Thread,Shoulder to tip mm,Clearance mm,Program Z mm,Tip Z mm,RPM,Pullout X mm/s,X limit mm/s,Pullout path mm/s,Path limit mm/s,Check
+#10-32 UNF-3A,1,0.254,-12.446,-11.446,210,3.77856,45.72,4.68993,12.7,Within nominal width and velocity limits
+#10-32 UNF-3A,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#10-32 UNF-3A,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#4-40 UNC-3A,1,0.254,-12.446,-11.446,210,3.08264,45.72,3.80028,12.7,Within nominal width and velocity limits
+#4-40 UNC-3A,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#4-40 UNC-3A,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#6-32 UNC-3A,1,0.254,-12.446,-11.446,210,3.77955,45.72,4.69073,12.7,Within nominal width and velocity limits
+#6-32 UNC-3A,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#6-32 UNC-3A,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#8-32 UNC-3A,1,0.254,-12.446,-11.446,210,3.77905,45.72,4.69033,12.7,Within nominal width and velocity limits
+#8-32 UNC-3A,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+#8-32 UNC-3A,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+1/2-13 UNC-3A,1,0.254,-12.446,-11.446,210,5.59924,45.72,8.83833,12.7,Within nominal width and velocity limits
+1/2-13 UNC-3A,2,0.254,-12.446,-10.446,210,8.43122,45.72,10.85588,12.7,Within nominal width and velocity limits
+1/2-13 UNC-3A,2.5,0.254,-12.446,-9.946,210,11.28511,45.72,13.19539,12.7,Exceeds velocity limit
+1/4-20 UNC-3A,1,0.254,-12.446,-11.446,210,5.75333,45.72,7.27041,12.7,Within nominal width and velocity limits
+1/4-20 UNC-3A,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+1/4-20 UNC-3A,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+3/8-16 UNC-3A,1,0.254,-12.446,-11.446,210,4.46871,45.72,7.13031,12.7,Within nominal width and velocity limits
+3/8-16 UNC-3A,2,0.254,-12.446,-10.446,210,7.01309,45.72,8.94736,12.7,Within nominal width and velocity limits
+3/8-16 UNC-3A,2.5,0.254,-12.446,-9.946,210,9.80425,45.72,11.26921,12.7,Within nominal width and velocity limits
+5/16-18 UNC-3A,1,0.254,-12.446,-11.446,210,3.93321,45.72,6.3137,12.7,Within nominal width and velocity limits
+5/16-18 UNC-3A,2,0.254,-12.446,-10.446,210,6.31772,45.72,8.01912,12.7,Within nominal width and velocity limits
+5/16-18 UNC-3A,2.5,0.254,-12.446,-9.946,210,9.06579,45.72,10.32382,12.7,Within nominal width and velocity limits
+M10 x 1.5 - 6g,1,0.254,-11.746,-10.746,210,4.22761,45.72,6.74056,12.7,Within nominal width and velocity limits
+M10 x 1.5 - 6g,2,0.254,-11.746,-9.746,210,6.71295,45.72,8.5221,12.7,Within nominal width and velocity limits
+M10 x 1.5 - 6g,2.5,0.254,-11.746,-9.246,210,9.50763,45.72,10.86083,12.7,Within nominal width and velocity limits
+M12 x 1.75 - 6g,1,0.254,-11.746,-10.746,210,4.99606,45.72,7.90419,12.7,Within nominal width and velocity limits
+M12 x 1.75 - 6g,2,0.254,-11.746,-9.746,210,7.69113,45.72,9.83205,12.7,Within nominal width and velocity limits
+M12 x 1.75 - 6g,2.5,0.254,-11.746,-9.246,210,10.53176,45.72,12.18333,12.7,Within nominal width and velocity limits
+M4 x 0.7 - 6g,1,0.254,-11.746,-10.746,210,3.40328,45.72,4.19343,12.7,Within nominal width and velocity limits
+M4 x 0.7 - 6g,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M4 x 0.7 - 6g,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M5 x 0.8 - 6g,1,0.254,-11.746,-10.746,210,3.83764,45.72,4.75052,12.7,Within nominal width and velocity limits
+M5 x 0.8 - 6g,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M5 x 0.8 - 6g,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M6 x 1 - 6g,1,0.254,-11.746,-10.746,210,4.68499,45.72,5.848,12.7,Within nominal width and velocity limits
+M6 x 1 - 6g,2,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M6 x 1 - 6g,2.5,0.254,,,210,,45.72,,12.7,Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.
+M8 x 1.25 - 6g,1,0.254,-11.746,-10.746,210,3.47202,45.72,5.5853,12.7,Within nominal width and velocity limits
+M8 x 1.25 - 6g,2,0.254,-11.746,-9.746,210,5.71419,45.72,7.1967,12.7,Within nominal width and velocity limits
+M8 x 1.25 - 6g,2.5,0.254,-11.746,-9.246,210,8.43908,45.72,9.50572,12.7,Within nominal width and velocity limits

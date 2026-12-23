@@ -1,0 +1,122 @@
+{
+  "platform": "offscreen",
+  "qt": "6.12.1",
+  "samples": {
+    "face_profile_groove": {
+      "comparison": {
+        "cut_midpoints": 28,
+        "different_samples": 26,
+        "max_per_cut": 12
+      },
+      "max_ms": 5.5887000053189695,
+      "median_ms": 3.9594500267412513,
+      "moves": 82,
+      "nominal_seconds": 121.53680871732965,
+      "over_24_ms": 0,
+      "p95_ms": 4.967400047462434,
+      "samples": 240
+    },
+    "id_profile_groove": {
+      "comparison": {
+        "cut_midpoints": 28,
+        "different_samples": 22,
+        "max_per_cut": 18
+      },
+      "max_ms": 15.348799992352724,
+      "median_ms": 3.971900005126372,
+      "moves": 82,
+      "nominal_seconds": 124.63360871732961,
+      "over_24_ms": 0,
+      "p95_ms": 5.61240001115948,
+      "samples": 240
+    },
+    "journal": {
+      "comparison": {
+        "cut_midpoints": 11,
+        "different_samples": 2,
+        "max_per_cut": 1
+      },
+      "max_ms": 14.85009997850284,
+      "median_ms": 4.386150016216561,
+      "moves": 33,
+      "nominal_seconds": 78.91737815591063,
+      "over_24_ms": 0,
+      "p95_ms": 5.492500029504299,
+      "samples": 240
+    },
+    "od_profile_groove": {
+      "comparison": {
+        "cut_midpoints": 28,
+        "different_samples": 16,
+        "max_per_cut": 7
+      },
+      "max_ms": 6.229499995242804,
+      "median_ms": 4.313849989557639,
+      "moves": 82,
+      "nominal_seconds": 122.09680871732965,
+      "over_24_ms": 0,
+      "p95_ms": 5.745100032072514,
+      "samples": 240
+    },
+    "stepped": {
+      "comparison": {
+        "cut_midpoints": 57,
+        "different_samples": 5,
+        "max_per_cut": 3
+      },
+      "max_ms": 8.880299981683493,
+      "median_ms": 5.1029500318691134,
+      "moves": 191,
+      "nominal_seconds": 832.4926534558425,
+      "over_24_ms": 0,
+      "p95_ms": 6.652399955783039,
+      "samples": 240
+    },
+    "twin_start": {
+      "comparison": {
+        "cut_midpoints": 0,
+        "different_samples": 0,
+        "max_per_cut": 0
+      },
+      "max_ms": 8.512600034009665,
+      "median_ms": 4.458899988094345,
+      "moves": 56,
+      "nominal_seconds": 66.85958924526786,
+      "over_24_ms": 0,
+      "p95_ms": 5.2358999964781106,
+      "samples": 240
+    }
+  },
+  "wheel_sha256": "105b03449d62703eae7ed7e1f7d774f2897aeaaa3e0ec5f07e6119cae178fa50",
+  "windows_check": {
+    "application": "0.1.0a1",
+    "arch": "AMD64",
+    "area_mm2": 1.5707963267948966,
+    "binding": "8.0.1.1.0",
+    "desktop": {
+      "arcs": 2,
+      "draft_sha256": "467af47956d4763ece8783a5e95ec258935d7ed20e8cc00a532fedb3de21c844",
+      "frames": [
+        "1/33",
+        "14/33",
+        "33/33"
+      ],
+      "replay": {
+        "difference_mm2": 0.0,
+        "limitation": "",
+        "max_path_bound_mm": 7.726381605003527e-12,
+        "max_registration_error_mm": 0.0,
+        "max_shape_tolerance_mm": 1.0000320010701999e-07,
+        "movement_count": 33,
+        "sync_segments": 0
+      }
+    },
+    "machine_qualification": "unverified",
+    "platform": "offscreen",
+    "pyside": "6.12.1",
+    "python": "3.11.9",
+    "qt": "6.12.1",
+    "shiboken": "6.12.1",
+    "system": "Windows"
+  }
+}

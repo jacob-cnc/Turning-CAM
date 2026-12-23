@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+# Keep DISPLAY, XAUTHORITY, desktop bus, input and scaling settings.
+unset PYTHONHOME PYTHONPATH VIRTUAL_ENV LD_LIBRARY_PATH LD_PRELOAD
+unset QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM QT_API
+unset QML_IMPORT_PATH QML2_IMPORT_PATH QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+export PATH=/usr/bin:/bin
+export QT_QPA_PLATFORM=xcb
+base=$(dirname "$(readlink -f "$0")")
+if [ "${1-}" = "--check-display" ]; then
+    exec "$base/bin/python" -I -m turning.environment --desktop --display
+fi
+exec "$base/bin/python" -I -m turning.desktop.app "$@"

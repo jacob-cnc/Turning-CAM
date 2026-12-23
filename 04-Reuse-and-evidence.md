@@ -50,3 +50,40 @@ The CSV and report names below correspond to the existing local study folders. T
 - [Translational configuration space](https://lavalle.pl/planning/node161.html), [OCCT planar offset](https://dev.opencascade.org/doc/refman/html/class_b_rep_offset_a_p_i___make_offset.html) and [splitter](https://dev.opencascade.org/doc/refman/html/class_b_rep_algo_a_p_i___splitter.html). Use API documentation matching the installed binding and kernel.
 - [LinuxCNC 2.9 G-code reference](https://linuxcnc.org/docs/2.9/html/gcode/g-code.html), [lathe tool conventions](https://linuxcnc.org/docs/2.9/html/lathe/lathe-user.html) and [TRAK RLX cycle reference](https://www.bu.edu/epic/files/2025/03/TRAK_TRL_1630RX_Operation_manual.pdf#page=77). Verify exact machine build, options, configuration, remaps and observed execution independently.
 - For thread presets, establish permitted source editions and applicability for ASME B1.1, B1.5, B1.20.1 and relevant ISO metric and trapezoidal standards before claiming conformance. Keep the source edition and verification case with each dataset.
+
+
+## Ideal thread section references
+
+[Thread form calculations](src/turning/thread_form.py) use axial pitch P, included angle A and axial crest and root widths C and R. At the pitch line the ideal space and tooth each span P/2. By similar triangles the radial depth is (P − C − R) / (2 tan(A/2)). Crest to pitch diameter difference in magnitude is (P/2 − C) / tan(A/2). The ID sign is opposite the OD sign. No table of sizes, limits, gauge planes, thread classes or proprietary code is included.
+
+|Form|Starting geometry|Reference for proportions|
+|---|---|---|
+|Metric|60°. OD flats P/8 and P/4. Swap for ID.|[ISO 68-1:2023 sample, basic profile](https://cdn.standards.iteh.ai/samples/85107/2562fb7b223244f5a95c287e78f257a6/ISO-68-1-2023.pdf#page=6)|
+|Inch|Same ideal 60° proportions. Depth 5H/8 where H = √3 P/2.|[NBS Circular 479, Unified basic dimensions](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular479.pdf#page=30)|
+|ACME|29° and basic depth P/2. Equal flats derived from this depth.|[NBS Handbook 28 supplement, Part III](https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28supp1957pt3.pdf#page=9)|
+|Metric trapezoid|30° and basic depth P/2, before clearance.|[ISO 2901 sample, basic profile](https://cdn.standards.iteh.ai/samples/68337/cd6b31e0d23947619074442c0eab17d9/ISO-2901-2016.pdf#page=7)|
+|NPT|60°, depth 0.8P and 1 in 16 diameter taper magnitude. The preview removes taper for the ideal symmetric section.|[NBS Handbook 28 supplement, Part II](https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook28supp1957pt2.pdf#page=13)|
+|Custom|Operator supplies angle and flats or the equivalent dimensions.|Direct construction from the entered geometry.|
+
+These references establish calculation inputs only. They do not establish current standards compliance. In particular, the ideal flat root can differ from the design profile, tool radius, full-profile insert or required clearance. The operator must confirm the applicable drawing and fit. A signed taper transfers a supplied pitch diameter at reference Z to the usable start by adding (reference Z − start Z) × taper. The application never derives that datum from a nominal pipe designation.
+
+## Insert reference data
+
+The new [lookup](src/turning/designations.py) uses independently checked Sandvik Coromant product facts. No source code, grade recommendations, drawings or mounting assumptions were imported. The model uses only the published inscribed circle, rhombus angle and corner radius. A base designation offers an example from this list. Different variants and actual edge preparation require operator confirmation.
+
+|Product record|ANSI base|Material ID|
+|---|---|---|
+|[CNMG 12 04 08-MF 2220](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+08-MF++++2220&m=7231325)|CNMG 432|7231325|
+|[DCMT 11 T3 04-UM 235](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT11T304-UM235)|DCMT 3(2.5)1|5730991|
+|[CNMG 12 04 04-MF 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CNMG+12+04+04-MF++++2015&m=5724363)|CNMG 431|5724363|
+|[CCGT 06 02 02-UM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=CCGT060202-UM1125)|CCGT 2(1.5)0|5724377|
+|[CCGT 06 02 04-UM 1515](https://www.sandvik.coromant.com/da-dk/product-details?c=CCGT+06+02+04-UM++++1515)|CCGT 2(1.5)1|5724105|
+|[CCGT 09 T3 02-UM 1125](https://www.monotaro.com/p/3934/8707/)|CCGT 3(2.5)0|5723008|
+|[CCGT 09 T3 04-UM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=CCGT+09+T3+04-UM+1125)|CCGT 3(2.5)1|5722986|
+|[CCGT 09 T3 08-UM 1515](https://www.monotaro.com/p/6065/7213/)|CCGT 3(2.5)2|5724879|
+|[CCMT 09 T3 08-MR 2015](https://www.sandvik.coromant.com/en-gb/product-details?c=CCMT+09+T3+08-MR++++2015)|CCMT 3(2.5)2|5723610|
+|[DCMT 11 T3 08-PF 4425](https://www.sandvik.coromant.com/en-gb/product-details?c=DCMT+11+T3+08-PF++++4425&m=7860795)|DCMT 3(2.5)2|7860795|
+|[DNMG 15 06 04-SMC 1115](https://www.sandvik.coromant.com/en-gb/product-details?c=DNMG150604-SMC1115)|DNMG 441|6198223|
+|[DNMG 15 06 08-MM 1125](https://www.sandvik.coromant.com/en-gb/product-details?c=dnmg+15+06+08-mm++++1125&tab=Insert)|DNMG 442|5731710|
+|[VNMG 16 04 04-LC 1525](https://www.sandvik.coromant.com/en-gb/product-details?c=VNMG160404-LC1525)|VNMG 331|5755968|
+|[VNMG 16 04 08-MM 2025](https://www.sandvik.coromant.com/en-gb/product-details?c=VNMG160408-MM2025)|VNMG 332|5756094|

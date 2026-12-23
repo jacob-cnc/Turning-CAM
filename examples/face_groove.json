@@ -1,0 +1,132 @@
+{
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "name": "Face groove",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": true,
+      "family": "groove",
+      "finish": {
+        "feed": 0.04,
+        "rpm": 600,
+        "tool": 7
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "grooving": "progressive",
+      "id": "ring",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "Face groove",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 2.0,
+      "plunges": 0,
+      "profile": "groove",
+      "rough": {
+        "feed": 0.08,
+        "rpm": 450,
+        "tool": 7
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "thread": null,
+      "zones": null
+    }
+  ],
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "groove",
+      "name": "Annular recess",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg0",
+          "point": {
+            "r": 6.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg1",
+          "point": {
+            "r": 6.0,
+            "z": -4.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg2",
+          "point": {
+            "r": 11.0,
+            "z": -4.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "fg3",
+          "point": {
+            "r": 11.0,
+            "z": 0.0
+          },
+          "role": "contour"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 30.0,
+    "front": 0.0,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -20.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "ic": 0.0,
+      "included": 0.0,
+      "kind": "face_blade",
+      "lateral": true,
+      "length": 12.0,
+      "mount": 0.0,
+      "name": "Face blade",
+      "nose": 0.2,
+      "number": 7,
+      "primary": 0.0,
+      "projection": 0.0,
+      "q": 7,
+      "secondary": 0.0,
+      "tip_angle": 118.0,
+      "width": 2.0
+    }
+  ],
+  "units": "mm"
+}
