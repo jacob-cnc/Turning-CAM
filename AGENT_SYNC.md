@@ -77,3 +77,6 @@ Local code 6386add, offline build 54e0858b. Automatic rising OD boundaries, shar
 
 ### linux/shoulder-ownership — Linux offline desktop
 Local code 5f98e8b, build ec387a69. Automatic shoulder ownership in recess.py, checked rearward links in profile_links.py and regression in test_automatic_zones.py. Offline replay passed on M8 and taper arbor (identical listings) and stepped shaft (10/7/3). Three targeted tests passed including per-stage permissions and deliberate overrun rejection. Four launchers verified. No hardware or full suite run. Next step is operator review of playback.
+
+### linux/rough-envelope — Linux offline desktop
+Local code a82e60f. Installed build 9ca6f9de. Planner, recess and profile links share roughing permissions across selected zones, with regression coverage in test_automatic_zones. Six targeted cases passed across runs, including shoulder overlap, excluded region, finish allowance and finished geometry rejection, manual priority, taper and fallback checks. Offline generation and replay passed on automatic and manual M8, taper arbor and stepped shaft. One fewer longitudinal pass each. Four launcher checks passed. No full suite or machine testing. Next step is operator review of the shaft recording and M8 exits.
