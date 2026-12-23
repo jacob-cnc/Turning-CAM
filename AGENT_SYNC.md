@@ -71,3 +71,6 @@ Linux offline desktop · local branch based on main 7fa3ddc. Code 9d6125d, insta
 ### linux/roughing-doc-balance — Linux offline desktop
 Local code 8b134e7, offline build a62ed941. Internal half-DOC tail balancing in planner, automatic, recess and longitudinal modules with tests/test_preferred_doc.py.
 Focused pytest run interrupted after 31 passes. Manual priority, small-step and three peck cases passed separately. Installed M4/M8/M12 generation and replay passed, four launcher checks passed. M4 and M8 unchanged, M12 redistributed two pairs. No full suite or hardware test. Next step is operator review of offline M12.
+
+### linux/feature-links — Linux offline desktop
+Local code 6386add, offline build 54e0858b. Automatic rising OD boundaries, shared grid and local links in automatic, planner, longitudinal, recess, profile_links and operator_notes. Taper regression and bore link rejection test. 38 focused cases passed across runs including the corrected fallback comparison (original failed also on baseline due to independent preload). M8 automatic and manual replay unchanged, taper replay and playback checked, four launcher paths verified. No hardware or full suite run. Next step is offline review of the three-stage arbor.
