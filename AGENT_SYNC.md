@@ -63,3 +63,7 @@ Linux offline checkpoint, December 22 · [PR #4](https://github.com/jacob-cnc/Tu
 - All 14 external thread projects loaded. Copy the External threads directory from examples/bench/Templates into the bench Templates folder for menu discovery. The M8 four-zone job passed generation and offline replay with 34 synchronized segments.
 - Focused pytest run on test_playback.py, test_roughing.py and test_recess.py passed 68 checks and failed seven. Four assertions expected older cleanup text, two expected depth-first pocket ordering and one expected a reverse taper to be rejected. A separate reverse taper replay returned zero stock area difference. Review these differences before qualification. Native batching and full platform qualification remain unverified.
 - Preserve this checkpoint before further tuning. No active editing claim after merge.
+
+## linux/automatic-od-zones
+
+Linux offline desktop · local branch based on main 7fa3ddc. Code 9d6125d, installed build 25f9b097. Temporary OD roughing regions, local journal spacing, headings and editor help. Manual ordering and restricted permissions retain priority. Six focused regression cases passed across two pytest runs, including M4, M8 and M12 offline replay, two recesses, rollback and a manual override. M8 matched the saved benchmark except for heading text. No hardware operation or full suite run. Next step is operator review of the local build.
