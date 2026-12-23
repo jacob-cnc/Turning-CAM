@@ -95,30 +95,99 @@ class Worker(QThread):
         self.previous = previous
         self.error = None
         self.diagnostic = None
+        self.over_speed = ()
+        self.zone_failure = None
+        self.proposal = None
         self.discard = False
 
     def cancel(self):
         self.discard = True
         self.requestInterruption()
 
+    def check_job(self, job, *, trial=False):
+        from ..replay import replay
+        from ..rates import pullout_limits
+
+        result, prefix, reused = generate_cached(
+            job, self.previous, progress=None if trial else self.planning
+        )
+        checkpoint()
+        limits = tuple(pullout_limits(result))
+        if limits:
+            if not trial:
+                self.over_speed = limits
+            return False
+        self.progress.emit("Checking alternative listing…" if trial else "Preparing draft listing…")
+        code = draft(result)
+        checkpoint()
+        evidence = replay(result, code, progress=self.replaying)
+        checkpoint()
+        self.progress.emit("Preparing setup and stock review…")
+        review = Review(result, code, evidence)
+        self.prefix, self.reused = prefix, reused
+        self.result, self.review = result, review
+        return True
+
+    def suggest_order(self, error):
+        from itertools import permutations
+        from ..longitudinal import limits
+
+        ops = self.job.operations
+        index = next((i for i, op in enumerate(ops)
+                      if op.id == error.diagnostic.operation and op.rough_zone_order), None)
+        if index is None:
+            return False
+        op = ops[index]
+        self.zone_failure = op.name
+        region = resolve(next(p for p in self.job.profiles if p.id == op.profile))
+        keys = tuple(region.zones)
+        selected = keys if op.zones is None else op.zones
+        order = op.rough_zone_order
+        if set(order) != set(selected) or len(order) != len(selected):
+            return False
+        def label(seq):
+            return " → ".join(str(keys.index(key) + 1) for key in seq)
+
+        def alternatives():
+            # Try small edits, then the geometry-based order and its reverse.
+            for i in range(min(len(order)-1, 4)):
+                yield order[:i] + (order[i+1], order[i]) + order[i+2:]
+            forward = tuple(sorted(order, key=lambda key: -limits(region.zones[key], 1)[1]))
+            yield forward
+            yield forward[::-1]
+            if len(order) <= 3:
+                yield from permutations(order)
+            yield ()  # Standard planner, with the same zone selection.
+
+        seen = {order}
+        for candidate in alternatives():
+            checkpoint()
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            name = label(candidate) if candidate else "Automatic roughing order"
+            self.progress.emit(f"Checking {op.name} · {name}")
+            proposed = replace(self.job, operations=ops[:index] + (
+                replace(op, rough_zone_order=candidate),) + ops[index+1:])
+            try:
+                if self.check_job(proposed, trial=True):
+                    self.proposal = (proposed, label(order), name, str(error))
+                    return True
+            except CancelledError:
+                raise
+            except (ValueError, RuntimeError, ArithmeticError):
+                continue
+        return False
+
     def run(self):
         try:
-            from ..replay import replay
-
             with cancellable(lambda: self.discard or self.isInterruptionRequested()):
-                result, prefix, reused = generate_cached(
-                    self.job, self.previous, progress=self.planning
-                )
-                checkpoint()
-                self.progress.emit("Preparing draft listing…")
-                code = draft(result)
-                checkpoint()
-                evidence = replay(result, code, progress=self.replaying)
-                checkpoint()
-                self.progress.emit("Preparing setup and stock review…")
-                review = Review(result, code, evidence)
-            self.prefix, self.reused = prefix, reused
-            self.result, self.review = result, review
+                try:
+                    self.check_job(self.job)
+                except Rejected as error:
+                    if not self.suggest_order(error):
+                        raise
+                    self.diagnostic = error.diagnostic
         except CancelledError:
             self.discard = True
         except Exception as e:  # noqa: BLE001 - report native kernel errors to UI thread
@@ -131,7 +200,8 @@ class ProjectRow(QStyledItemDelegate):
     """Use one disclosure gutter for both group headings and their entries."""
 
     def paint(self, painter, option, index):
-        if index.column() == 0 and index.parent().isValid():
+        if (index.column() == 0 and index.parent().isValid()
+                and index.data(Qt.ItemDataRole.CheckStateRole) is None):
             option = QStyleOptionViewItem(option)
             option.rect = option.rect.adjusted(-self.parent().indentation(), 0, 0, 0)
         super().paint(painter, option, index)
@@ -234,7 +304,7 @@ class Window(QMainWindow):
             "QToolButton {background:#17675e;border-color:#36958a;}"
             "QToolButton:hover {background:#237b71;}"
         )
-        self.ngc_action = action("Save NGC", self.save_current)
+        self.ngc_action = action("Save NGC", self.export_current)
         self.ngc_action.setToolTip(
             "Save project and generated NGC together. Use Edit for manual changes."
         )
@@ -254,13 +324,13 @@ class Window(QMainWindow):
         )
         toolbar.addSeparator()
         self.ids = action("Vertex IDs", self.redraw, None, True)
-        self.auto_focus = False
         self.navigator_width = 265
         self.focus = action("Focus", self.manual_focus, "F11", True)
-        self.focus.setToolTip("Hide or restore the project column (F11)")
+        self.focus.setToolTip("Shrink or restore the project column (F11)")
         self.fit_action = action("Fit", lambda: self.preview.fit(), "F")
         self.paths = QComboBox()
         self.paths.addItems(["Cutting edge", "Nose center", "Programmed X/Z", "Off"])
+        self.paths.setCurrentText("Nose center")
         self.paths.setAccessibleName("Toolpath display")
         self.paths.setToolTip(
             "Blue feeds · pink rapids. Cutting edge shows surfaces left by each pass. "
@@ -286,6 +356,7 @@ class Window(QMainWindow):
         self.tree.setMinimumWidth(12)
         self.tree.itemActivated.connect(self.edit)
         self.tree.currentItemChanged.connect(self.select)
+        self.tree.itemChanged.connect(self.path_checked)
         self.navigator = ProjectColumn()
         nav = QVBoxLayout(self.navigator)
         nav.setContentsMargins(0, 0, 0, 0)
@@ -316,8 +387,7 @@ class Window(QMainWindow):
         split.handle(1).setStyleSheet(
             "QSplitterHandle {background:#344b61;} QSplitterHandle:hover {background:#63dbc0;}"
         )
-        # The handle reappears after the show event. Charge its width to
-        # the workspace so repeated focus changes cannot shrink the tree.
+        split.splitterMoved.connect(self.navigator_moved)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
         split.setSizes([self.navigator_width, 915])
@@ -480,6 +550,7 @@ class Window(QMainWindow):
         self.move_starts = ()
         self.move_headings = ()
         self.result = None
+        self.path_checks(False)
         self.review = None
         self.stop_clock()
         self.step_end = None
@@ -529,6 +600,11 @@ class Window(QMainWindow):
                         if key == "stock"
                         else obj.name
                     )
+                    if key == "operations" and obj.family == Family.PROFILE and obj.rough:
+                        if obj.rough_zone_order:
+                            name += " · Custom zone order"
+                        elif not obj.internal and obj.strategy.value == "Z":
+                            name += " · Front to back" if obj.front_to_back else " · By depth"
                     child = QTreeWidgetItem(root, [name])
                     child.setFirstColumnSpanned(True)
                 child.setData(0, Qt.ItemDataRole.UserRole, (key, i))
@@ -551,10 +627,43 @@ class Window(QMainWindow):
             )
         self.statusBar().showMessage(message)
 
+    def path_checks(self, generated):
+        root = self.tree.topLevelItem(3)
+        self.preview.hidden_paths = set()
+        if root is None:
+            return
+        with QSignalBlocker(self.tree):
+            for i in range(root.childCount()):
+                row = root.child(i)
+                row.setData(0, Qt.ItemDataRole.CheckStateRole,
+                            Qt.CheckState.Checked if generated else None)
+                row.setToolTip(0, "Show or hide this path. Playback and output include all operations."
+                               if generated else "")
+
+    def path_checked(self, item, column):
+        if column or not self.result or item.parent() is not self.tree.topLevelItem(3):
+            return
+        root = item.parent()
+        hidden = {i for i in range(root.childCount())
+                  if root.child(i).checkState(0) == Qt.CheckState.Unchecked}
+        if hidden != self.preview.hidden_paths:
+            self.preview.hidden_paths = hidden
+            self.redraw()
+
     def redraw(self):
         self.preview.path_mode = self.paths.currentText()
+        # The thread permission envelope is not the turned part outline.
+        # Selecting a path checkbox must not replace the design with that box.
+        if self.result and self.active_operation and self.active_operation.family == Family.THREAD:
+            ops = self.job.operations
+            thread = self.active_operation
+            turning = next((op for op in reversed(ops[:ops.index(thread)])
+                            if op.family == Family.PROFILE and op.internal == thread.internal), None)
+            if turning:
+                self.index = next(i for i, p in enumerate(self.job.profiles) if p.id == turning.profile)
         self.preview.show_job(
-            self.job, self.index, self.ids.isChecked(), self.result, self.active_operation
+            self.job, self.index, self.ids.isChecked(), self.result,
+            None if self.result else self.active_operation
         )
         if self.result:
             self.seek(self.cursor, endpoint=self.step_end)
@@ -1009,7 +1118,16 @@ class Window(QMainWindow):
 
     @staticmethod
     def template_choices():
-        return {name: fn for name, fn in template_choices().items() if name != "Blind tapped hole"}
+        from ..storage import loads
+        choices = {name: fn for name, fn in template_choices().items() if name != "Blind tapped hole"}
+        directory = Path.home() / "Turning-CAM-Bench/Templates/External threads"
+        for filename in ['#4-40 UNC-3A.json', '#6-32 UNC-3A.json', '#8-32 UNC-3A.json', '#10-32 UNF-3A.json', '1_4-20 UNC-3A.json', '5_16-18 UNC-3A.json', '3_8-16 UNC-3A.json', '1_2-13 UNC-3A.json', 'M4 x 0.7 - 6g.json', 'M5 x 0.8 - 6g.json', 'M6 x 1 - 6g.json', 'M8 x 1.25 - 6g.json', 'M10 x 1.5 - 6g.json', 'M12 x 1.75 - 6g.json']:
+            try:
+                job = loads((directory / filename).read_text(encoding="utf-8"))
+            except (OSError, ValueError, TypeError, RuntimeError, KeyError):
+                continue
+            choices["External thread · " + job.name] = lambda j=job: j
+        return choices
 
     def templates(self):
         job = templates.choose(self, self.template_choices())
@@ -1230,6 +1348,12 @@ class Window(QMainWindow):
             path = Path(name + ".ngc")
         self.write_ngc(path)
 
+    def export_current(self):
+        if self.review and self.review.evidence.sync_segments:
+            self.save_ngc_as()
+        else:
+            self.save_current()
+
     def save_current(self):
         if not self.document.path:
             self.save_file()
@@ -1273,6 +1397,10 @@ class Window(QMainWindow):
                 f"Saved {project.name} only · NGC unchanged · Generate then Save NGC", 10000
             )
             return
+        if self.review.evidence.sync_segments and not self.review.listing.review_only:
+            self.statusBar().showMessage(
+                "Project saved · use Save NGC As for G33 threading · companion unchanged", 10000)
+            return
         if self.review.listing.review_only:
             self.statusBar().showMessage(
                 f"Saved {project.name} only · Unposted steps · Existing NGC unchanged", 10000
@@ -1281,6 +1409,22 @@ class Window(QMainWindow):
         self.write_ngc(self.companion_path(project), project)
 
     def write_ngc(self, path, project=None):
+        if self.review.listing.review_only:
+            return
+        if self.review.evidence.sync_segments:
+            if project:
+                return
+            review = self.review
+            tools = ", ".join(f"T{t.number} {t.name}" for t in self.job.tools)
+            if QMessageBox.question(self, "Export LinuxCNC G33",
+                    f"Tools in project: {tools}\n\n"
+                    "Offline replay only. Verify actual tool assignments, offsets, starting positions "
+                    "at each tool change, spindle index and tracking, and pullout clearance before use. "
+                    "ASSUME comments do not move the machine.\n\nExport this G33 program?",
+                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+                return
+            if self.review is not review or self.result is None or self.result.job != self.job:
+                return
         prefix = f"Saved {project.name} · " if project else ""
         try:
             raw = self.review.listing.text.encode("utf8")
@@ -1356,7 +1500,49 @@ class Window(QMainWindow):
         if w.discard or w.job != self.job:
             self.statusBar().showMessage("Discarded pending plan")
             return
+        if w.over_speed:
+            ops = list(self.job.operations)
+            lines = []
+            for index, maximum, axis in w.over_speed:
+                op = ops[index]
+                field = "finish" if op.finish else "rough"
+                setting = getattr(op, field)
+                lines.append(f"{index + 1}. {op.name} · {setting.rpm} RPM exceeds pullout velocity. "
+                             f"Maximum {maximum} RPM ({axis} limit).")
+                if maximum < 1:
+                    QMessageBox.warning(self, "Thread pullout", "No whole RPM fits this pullout. Review the runout and machine limits.")
+                    return
+                ops[index] = replace(op, **{field: replace(setting, rpm=maximum)})
+            self.statusBar().showMessage("Generation stopped. Review thread pullout RPM.")
+            answer = QMessageBox.question(
+                self, "Thread pullout speed", "\n".join(lines) +
+                "\n\nUse the maximum listed RPM for each affected toolpath and regenerate? "
+                "This checks programmed velocity only. Verify spindle tracking separately.",
+                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
+            if answer == QMessageBox.Yes and self.job == w.job:
+                self.revise(replace(self.job, operations=tuple(ops)))
+                self.plan()
+            return
+        if w.proposal:
+            proposed, original, alternative, reason = w.proposal
+            answer = QMessageBox.question(
+                self, "Review roughing order",
+                f"{w.zone_failure} · {original}\n{reason}\n\n"
+                f"Passed generation and offline replay · {alternative}\n"
+                "Apply this order to the current project? The selected zones and cutter stay unchanged.",
+                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
+            if self.job != w.job:
+                return
+            if answer == QMessageBox.Yes:
+                self.revise(proposed)
+            else:
+                w.error = reason
         if w.error:
+            if w.zone_failure and not w.proposal:
+                QMessageBox.warning(self, "Review roughing order",
+                    f"{w.zone_failure}\n{w.error}\n\nNo tested alternative passed. "
+                    "Review the order in Zones. Clear covering stock first and check "
+                    "the insert and holder against the opening.")
             if w.diagnostic:
                 self.inspection.rejected(self.job, w.diagnostic)
                 self.tabs.setCurrentWidget(self.inspection)
@@ -1364,11 +1550,18 @@ class Window(QMainWindow):
             return
         self.prefix = w.prefix
         self.result = w.result
+        self.path_checks(True)
         self.inspection.snapshots(w.result, self.active_operation, dict(w.review.stock_changes))
         self.ngc_action.setEnabled(not w.review.listing.review_only)
         self.export_action.setEnabled(True)
         self.review = w.review
+        self.ngc_action.setToolTip(
+            "Export a LinuxCNC G33 program after reviewing the setup."
+            if w.review.evidence.sync_segments and not w.review.listing.review_only
+            else "Save project and generated NGC together. Use Edit for manual changes."
+        )
         self.code.setPlainText(self.review.listing.text)
+        self.show_code.setChecked(True)
         self.editor.update_draft(self.review.listing.text)
         self.update_catalog()
         self.move_starts = tuple(s.first for s in w.result.strokes)
@@ -1425,25 +1618,28 @@ class Window(QMainWindow):
         status = (
             "Simulation only · Thread, tap or custom block not posted"
             if self.review.listing.review_only
-            else "Verify setup before running"
+            else "G33 · verify synchronization and setup · export with Save NGC As"
+            if self.review.evidence.sync_segments else "Verify setup before running"
         )
         self.statusBar().showMessage(
             f"{len(self.times)} moves{extra}{reuse}    ·    {status}    ·    {review}"
         )
 
-    def set_focus_mode(self, on, *, automatic=False):
+    def navigator_moved(self, position, index):
+        width = self.centralWidget().sizes()[0]
+        compact = width <= self.navigator.minimumWidth()
+        self.focus.setChecked(compact)
+        self.tree.setVisible(not compact)
+        if not compact:
+            self.navigator_width = width
+
+    def set_focus_mode(self, on):
         split = self.centralWidget()
-        self.auto_focus = automatic
-        self.focus.setChecked(on)
-        if on:
-            width = split.sizes()[0]
-            if not self.navigator.isHidden() and width >= self.tree.minimumWidth():
-                self.navigator_width = width
-            self.navigator.hide()
-        else:
-            self.navigator.show()
-            # Visibility alone cannot recover a splitter pane collapsed to zero.
-            split.moveSplitter(self.navigator_width, 1)
+        minimum = self.navigator.minimumWidth()
+        if on and split.sizes()[0] > minimum:
+            self.navigator_width = split.sizes()[0]
+        # Keep the pane in the splitter so its handle stays draggable.
+        split.moveSplitter(minimum if on else self.navigator_width, 1)
 
     def manual_focus(self, on):
         self.set_focus_mode(on)
@@ -1451,8 +1647,6 @@ class Window(QMainWindow):
     def stop_clock(self):
         self.timer.stop()
         self.play.setText("Play")
-        if self.auto_focus:
-            self.set_focus_mode(False)
 
     def step_line(self, direction):
         if not self.times:
@@ -1492,8 +1686,7 @@ class Window(QMainWindow):
             self.slider.setValue(0)
         if not self.times:
             return
-        if not self.navigator.isHidden():
-            self.set_focus_mode(True, automatic=True)
+        self.set_focus_mode(True)
         self.last = monotonic()
         self.timer.start()
         self.play.setText("Pause")
@@ -1668,7 +1861,11 @@ def main(argv=None):
         w.attach_snapshot(snapshot)
     if machine_path:
         defaults.attach(w, machine_path)
-    w.show()
+    fullscreen = QAction("Toggle full screen", w)
+    fullscreen.setShortcut("Ctrl+F11")
+    fullscreen.triggered.connect(lambda: w.showMaximized() if w.isFullScreen() else w.showFullScreen())
+    w.addAction(fullscreen)
+    w.showMaximized()
     return app.exec()
 
 

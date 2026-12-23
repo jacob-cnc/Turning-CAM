@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QSignalBlocker, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QPen
 from PySide6.QtWidgets import (
     QGraphicsItem,
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import kernel as k
-from ..domain import Division, Profile, Role, uid
+from ..domain import Division, Point, Profile, Role, Vertex, uid
 from ..geometry import incoming, resolve, stock_face
 from .check import Check
 from .corners import BreakError, owners
@@ -67,6 +67,7 @@ class ProfilePreview(QWidget):
         self.stock = stock_face(job.stock)
         self.units = job.units
         self.pending = None
+        self.anchors = {}
         self.base = None
         self.region = None
         self.view = Drawing()
@@ -213,12 +214,19 @@ class ProfilePreview(QWidget):
     def toggle(self, on):
         self.pending = None
         self.divide.setText("Cancel division" if on else "Pick division")
+        self.anchors = self.division_anchors() if on else {}
         self.view.origin = None
         if not self.timer.isActive() and self.rows:
             self.paint_section()
 
+    def populated_divisions(self):
+        t = self.divisions
+        return [i for i in range(t.rowCount())
+                if any(t.item(i, j) and t.item(i, j).text().strip() for j in range(3))]
+
     def refresh(self):
         self.timer.stop()
+        self.division_rows = self.populated_divisions()
         self.base = self.region = None
         self.error = ""
         self.issue = Issue("")
@@ -237,6 +245,10 @@ class ProfilePreview(QWidget):
         except (ValueError, RuntimeError, OverflowError) as exc:
             if self.base:
                 self.issue = explain(self.base, exc)
+                if self.issue.divisions:
+                    self.issue = replace(self.issue, divisions=tuple(
+                        self.division_rows[i] for i in self.issue.divisions
+                    ))
             elif isinstance(exc, BreakError):
                 self.issue = Issue(str(exc), (exc.row,))
             else:
@@ -288,12 +300,68 @@ class ProfilePreview(QWidget):
             if self.divide.isEnabled()
             else "Enter two points with unique vertex IDs."
         )
+        self.anchors = self.division_anchors() if self.divide.isChecked() else {}
         self.paint_section()
+
+    def division_anchors(self):
+        """Virtual projections. Split a real edge only when the division validates."""
+        if not self.region:
+            return {}
+        anchors = {}
+        existing = {v.point.zx for v in self.base.vertices}
+        for i, edge in self.curves.items():
+            end = self.base.vertices[i]
+            if edge.center is not None or end.corner or end.id not in self.ids_by_row.values():
+                continue
+            a, b = edge.a, edge.b
+            stock_line = end.role == Role.BOUNDARY and abs(a.imag - b.imag) <= k.EPS
+            wall = abs(a.real - b.real) <= k.EPS
+            if not (stock_line or wall):
+                continue
+            for source in self.rows.values():
+                v = source.point.zx
+                pos = complex(v.real, a.imag) if stock_line else complex(a.real, v.imag)
+                if not 0 < ((pos-a)/(b-a)).real < 1 or abs(v-pos) < k.EPS:
+                    continue
+                if any(abs(pos-other) < k.EPS for other in existing):
+                    continue
+                if k.location(self.region.section, (v+pos)/2) != "inside":
+                    continue
+                existing.add(pos)
+                anchors[-1-len(anchors)] = (end.id, Vertex(Point(pos.real, pos.imag), end.role))
+        return anchors
+
+    def insert_anchor(self, end, vertex):
+        from .edit import remember_point
+        g = self.grid
+        i = next(i for i, key in self.ids_by_row.items() if key == end)
+        if not i:
+            i = g.vertex_count()
+        u = self.units
+        cells = (vertex.id, f"{u.display(2*vertex.point.r):.15g}",
+                 f"{u.display(vertex.point.z):.15g}", vertex.role.value, "", "", "", "")
+        with QSignalBlocker(g):
+            g.insertRow(i)
+            for col, value in enumerate(cells):
+                item = QTableWidgetItem(value)
+                if col == 7:
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                g.setItem(i, col, item)
+            remember_point(g, i, 1, vertex.point)
 
     def paint_section(self):
         view = self.view
         view.scene().clear()
         view.points = {i: v.point.zx for i, v in self.rows.items()}
+        if self.divide.isChecked():
+            for key, (_, v) in self.anchors.items():
+                view.points[key] = v.point.zx
+                color = QColor("#ffc36a" if key == self.pending else "#67d7ff")
+                marker = view.scene().addRect(-4, -4, 8, 8, QPen(color, 2), QBrush(QColor("#122936")))
+                marker.setPos(xy(v.point.zx))
+                marker.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
+                marker.setZValue(5)
+                marker.setToolTip(f"Division anchor · X{self.units.display(2*v.point.r):.7g} Z{self.units.display(v.point.z):.7g}")
         view.highlight = self.pending if self.divide.isChecked() else self.grid.currentRow()
         view.labels = {}
         view.names = {}
@@ -319,13 +387,13 @@ class ProfilePreview(QWidget):
             pts = {self.ids_by_row[i]: v.point.zx for i, v in self.rows.items()}
             if self.base:
                 pts = {v.id: v.point.zx for v in self.base.vertices}
-            for i in range(self.divisions.rowCount()):
+            for index, i in enumerate(self.division_rows):
                 cells = [self.divisions.item(i, col) for col in (1, 2)]
                 if None in cells:
                     continue
                 d = Division(*(cell.text().strip() for cell in cells), id="draft")
                 if self.base:
-                    d = self.base.divisions[i]
+                    d = self.base.divisions[index]
                 if d.start in pts and d.end in pts and abs(pts[d.start] - pts[d.end]) > k.EPS:
                     selected = self.pages.currentIndex() == 1 and i == self.divisions.currentRow()
                     view.draw(
@@ -373,13 +441,13 @@ class ProfilePreview(QWidget):
         self.view.origin = view.points.get(self.pending)
         if self.divide.isChecked():
             text = (
-                "Pick the first vertex."
+                "Pick a vertex or a blue square on the boundary."
                 if self.pending is None
-                else f"From {self.rows[self.pending].id}. Pick the other vertex."
+                else "Pick the other endpoint. Blue squares are projected anchors."
             )
         elif self.grid.open_wire and not self.error:
             text = f"Open wire   ·   {len(self.rows)} vertices. Enter the next point or choose Close Wire."
-            if self.divisions.rowCount():
+            if self.division_rows:
                 text += " Red divisions are provisional."
         elif self.region:
             text = f"{len(self.rows)} vertices   ·   Zones {len(self.region.zones)}"
@@ -391,7 +459,7 @@ class ProfilePreview(QWidget):
             text += "\nClick a point to select its row. X diameter ↓    Z →"
         else:
             text = "Section unresolved. " + self.error
-            if self.divisions.rowCount():
+            if self.division_rows:
                 text += "  Red divisions are provisional."
         self.message.setText(text)
 
@@ -399,7 +467,7 @@ class ProfilePreview(QWidget):
         self.editor.history.run(self.select_point, row)
 
     def select_point(self, row):
-        if row not in self.rows or self.timer.isActive():
+        if self.timer.isActive() or (row not in self.rows and row not in self.anchors):
             return
         if not self.divide.isChecked():
             self.pages.setCurrentIndex(0)
@@ -415,13 +483,22 @@ class ProfilePreview(QWidget):
             self.pending = None
             self.paint_section()
             return
-        d = Division(self.ids_by_row[self.pending], self.ids_by_row[row], uid())
-        if self.rows[self.pending].point == self.rows[row].point:
+        if self.pending < 0 and row < 0:
+            self.message.setText("Choose a profile vertex for one endpoint.")
+            return
+        endpoints = dict(self.rows)
+        anchor = self.anchors.get(min(self.pending, row))
+        if anchor:
+            endpoints[min(self.pending, row)] = anchor[1]
+        d = Division(endpoints[self.pending].id, endpoints[row].id, uid())
+        if endpoints[self.pending].point == endpoints[row].point:
             self.message.setText("Both points coincide. Choose another vertex.")
             return
         changes = {}
         if self.region:
             for r in (self.pending, row):
+                if r < 0:
+                    continue
                 entry = self.editor.get_break(r)
                 key = self.ids_by_row[r]
                 if (
@@ -456,6 +533,10 @@ class ProfilePreview(QWidget):
                     else:
                         keys.pop(key, None)
                 proposed = replace(self.base, divisions=self.base.divisions + remap((d,), keys))
+                if anchor:
+                    end, added = anchor
+                    i = next(i for i, v in enumerate(vs) if v.id == end)
+                    proposed = replace(proposed, vertices=vs[:i] + (added,) + vs[i:])
                 resolve(proposed)
             except (ValueError, RuntimeError) as exc:
                 self.message.setText(
@@ -465,9 +546,12 @@ class ProfilePreview(QWidget):
         self.divide.setChecked(False)
         for r, entry in changes.items():
             self.editor.set_break(r, entry)
+        if anchor:
+            self.insert_anchor(*anchor)
         t = self.divisions
-        i = t.rowCount()
-        t.insertRow(i)
+        i = next((row for row in range(t.rowCount()) if row not in self.division_rows), t.rowCount())
+        if i == t.rowCount():
+            t.insertRow(i)
         for col, value in enumerate((d.id, d.start, d.end)):
             t.setItem(i, col, QTableWidgetItem(value))
         self.pages.setCurrentIndex(1)

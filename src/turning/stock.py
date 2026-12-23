@@ -113,7 +113,7 @@ class Command:
     def feed_motion(self):
         return (
             self.allowed is not None
-            or self.label in ("feed return", "chip break", "diagonal retract")
+            or self.label in ("feed return", "local entry", "chip break", "diagonal retract", "X preload")
             or self.path.center is not None
         )
 

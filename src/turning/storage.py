@@ -13,7 +13,7 @@ from pathlib import Path
 from types import UnionType
 from typing import get_args, get_origin, get_type_hints
 
-from .domain import Block, GrooveFinish, Job, Motion, Operation, Tool, Vertex, issues
+from .domain import Block, GrooveFinish, Job, Motion, Operation, Thread, Tool, Vertex, issues
 
 
 @cache
@@ -40,6 +40,7 @@ def _convert(t, v, where, reading):
             # Preserve earlier alpha jobs without opting them into new motion.
             if t is Tool and type(v) is dict:
                 v = {
+                    "shoulder_to_tip": 0,
                     "first_cut_min": None,
                     "first_cut_max": None,
                     "cutting_arcs": 15,
@@ -49,6 +50,8 @@ def _convert(t, v, where, reading):
                     "tap_left": False,
                     **v,
                 }
+            if t is Thread and type(v) is dict:
+                v = {"shoulder_z": None, "shoulder_clearance": 0.254, **v}
             if t is Vertex and type(v) is dict:
                 v = {"corner": None, **v}
             if t is Block and type(v) is dict:
@@ -66,6 +69,8 @@ def _convert(t, v, where, reading):
                 v = {"air_only": False, "chip_pause": False, **v}
             if t is Operation and type(v) is dict:
                 v = {
+                    "rough_zone_order": [],
+                    "front_to_back": False,
                     "rough_peck": 0,
                     "trim_cleanup": False,
                     "tap_reserve": 0,
@@ -81,6 +86,15 @@ def _convert(t, v, where, reading):
             k: _convert(tp, v[k] if reading else getattr(v, k), where + "." + k, reading)
             for k, tp in spec.items()
         }
+        if not reading and t is Tool and not v.shoulder_to_tip:
+            values.pop("shoulder_to_tip")
+        if not reading and t is Thread and v.shoulder_z is None and v.shoulder_clearance == .254:
+            values.pop("shoulder_z")
+            values.pop("shoulder_clearance")
+        if not reading and t is Operation and not v.rough_zone_order:
+            values.pop("rough_zone_order")
+        if not reading and t is Operation and not v.front_to_back:
+            values.pop("front_to_back")
         if not reading and t is Tool and v.first_cut_min is None and v.first_cut_max is None:
             values.pop("first_cut_min")
             values.pop("first_cut_max")

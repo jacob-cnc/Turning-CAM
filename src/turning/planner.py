@@ -73,6 +73,93 @@ def crossings(c, r):
             yield p.real
 
 
+def ordered_intervals(cuts, op):
+    """Keep shallow parent cuts before their children and finish forward pockets first."""
+    if op.internal or not op.front_to_back:
+        return cuts
+    # At greater depth the allowed interval shrinks or splits. Its entry
+    # cannot move forward of the parent. Stable ties retain depth order.
+    return sorted(cuts, key=lambda cut: -round(cut[0], 8))
+
+
+def recess_intervals(obstacle, r, rear, front, level):
+    from .recess import free_intervals
+
+    if front > rear + k.EPS:
+        for j, (a, b) in enumerate(free_intervals(obstacle, r, rear, front), 1):
+            if a < front - k.EPS and a - b > k.EPS:
+                yield a, b, r, f"level-{level}/stroke-{j}"
+
+
+def recess_passes(obstacle, cuts, safe, cushion, stroke):
+    from .recess import escape_stations
+
+    for a, b, r, key in cuts:
+        checkpoint()
+        entry = [(complex(a, safe), "position"), (complex(a, r), "cut"),
+                 (complex(b, r), "cut")]
+        try:
+            stroke(key, [*entry, (complex(b, safe), "cut")], True)
+        except Rejected as exc:
+            if exc.diagnostic.movement not in ("cut", "return"):
+                raise
+            for station in escape_stations(obstacle, b, a, r, safe, cushion):
+                try:
+                    stroke(key, [*entry, (complex(station, r), "feed return"),
+                                 (complex(station, safe), "feed return")], True)
+                    break
+                except Rejected:
+                    continue
+            else:
+                raise exc
+
+
+def pocket_depths(span, op, tool, path, top, sign):
+    depths = straight_z_levels(span, op, tool)
+    # A DOC grid may pass just inside the compensated journal. In that case
+    # the approach stops on the nose chamfer and only cleanup reaches the land.
+    lands, floors = set(), set()
+    for i, c in enumerate(path):
+        if (c.center is not None or abs(c.a.imag - c.b.imag) > k.EPS
+                or c.a.real <= c.b.real + k.EPS):
+            continue
+        depth = top - sign * c.a.imag
+        if not k.EPS < depth < span - k.EPS:
+            continue
+        if i and sign * path[i - 1].tangent(.5).imag < -k.EPS:
+            floors.add(depth)
+        if (op.front_to_back and sign == 1 and i + 1 < len(path)
+                and path[i + 1].tangent(.5).imag < -k.EPS):
+            lands.add(depth)
+    if op.count:
+        # Preserve the requested count and leave the last level for cleanup.
+        for d in sorted(lands):
+            n = round(d * op.count / span)
+            if not 0 < n < op.count:
+                continue
+            lo = depths[n-2] if n > 1 else 0
+            hi = depths[n] if n < len(depths) else span
+            if not lo + k.EPS < d < hi - k.EPS:
+                continue
+            if tool.kind == Kind.BUTTON and max(d-lo, hi-d) > 2*tool.nose + k.EPS:
+                continue
+            depths = (*depths[:n-1], d, *depths[n:])
+        return depths
+    if not lands:
+        return sorted((*depths, *(d for d in floors if all(abs(d-x) > k.EPS for x in depths))))
+    # Restart the DOC grid at each required diameter to avoid thin duplicate
+    # passes. Free intervals and the swept cutter still determine actual reach.
+    result = []
+    start = 0
+    for target in sorted(lands | floors | {span}):
+        if target - start <= k.EPS:
+            continue
+        result.extend(start + d for d in schedule(target - start, op, tool))
+        result[-1] = target
+        start = target
+    return result
+
+
 def profile_floor(path):
     """Innermost compensated wall after the radial face and its entry blend."""
     wall = path[1:]
@@ -263,9 +350,17 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
     try:
         for n in range(5):
             if attempt(leave + n * spacing):
+                def advance(outer, target, depth=0):
+                    checkpoint()
+                    if attempt(target):
+                        return
+                    if depth >= 6 or outer-target < 100*k.EPS:
+                        raise Rejected("Cleanup cannot reach stock within DOC. Review cutter and zones.")
+                    mid = (outer + target)/2
+                    advance(outer, mid, depth+1)
+                    advance(mid, target, depth+1)
                 for i in reversed(range(n)):
-                    if not attempt(leave + i * spacing):
-                        raise Rejected("Intermediate cleanup left excess stock")
+                    advance(leave+(i+1)*spacing, leave+i*spacing)
                 return
         raise Rejected("Cleanup exceeds four corrective levels")
     except Exception:
@@ -273,6 +368,43 @@ def cleanup(builder, op, kept, leave, spacing, trace_at):
         builder.barrier, builder.pose = barrier, pose
         del builder.strokes[index:]
         raise
+
+
+def zone_passes(builder, op, region, grid=()):
+    """Open one zone at a time. The normal last stage blends the shared edges."""
+    if not op.rough_zone_order:
+        return
+    from .recess import plan as recess_plan
+    order = op.rough_zone_order
+    # Use the actual swept insert against all material still reserved for
+    # later stages. A cleared zone remains available for the next approach.
+    for i, key in enumerate(order[:-1], 1):
+        checkpoint()
+        number = tuple(region.zones).index(key) + 1
+        subset = order[:i]
+        area = region.select(subset)
+        part = replace(op, zones=subset, face=False, early_face=False,
+                       finish=None, finish_edges=None, cleanup=op.cleanup and op.strategy == Strategy.CONTOUR,
+                       trim_cleanup=False, rough_zone_order=())
+        start = len(builder.strokes)
+        if not k.faces(k.common(builder.state.shape, region.zones[key])):
+            continue
+        try:
+            recess_plan(builder, part, region, area, partial=True, grid=grid)
+        except Rejected as exc:
+            reason = f"Zone {number} cannot be roughed in position {i}. {exc}"
+            exc.describe(reason=reason)
+            exc.args = (reason,)
+            raise
+        for n in range(start, len(builder.strokes)):
+            stroke = builder.strokes[n]
+            tail = stroke.key.removeprefix(op.id + "/")
+            builder.strokes[n] = replace(stroke, key=f"{op.id}/zone-{number}/{tail}")
+        if len(builder.strokes) == start:
+            remaining = k.common(builder.state.shape, region.zones[key])
+            if k.faces(k.common(remaining, k.subtract(area, k.offset(
+                    k.subtract(builder.blank, area), op.leave_dia / 2)))):
+                raise Rejected(f"No accessible rough cut in Zone {number}. Review the order or cutter.")
 
 
 class Builder:
@@ -504,6 +636,13 @@ class Builder:
 
             def rough():
                 floor = profile_floor(path)
+                grid = ()
+                if op.rough_zone_order and op.doc and op.strategy == Strategy.Z:
+                    # Share compensated land and pocket levels across divisions.
+                    top = R + t.nose
+                    grid = tuple(top - d for d in pocket_depths(
+                        top - floor, op, t, path, top, 1))
+                zone_passes(self, op, region, grid)
                 # Rebase once after facing and any early finish. An earlier
                 # operation may have reduced the OD or left only a short band.
                 remaining = self.rough_remaining(op, mask, t, center_exclusion)
@@ -557,15 +696,30 @@ class Builder:
                             lambda x: stage(settings, x)[1],
                         )
                     return
+                # A falling wall after the face blend may expose disconnected
+                # cuts behind a land. Use the complete mount for access.
+                obstacle = None
+                if any(e.tangent(.5).imag < -k.EPS for e in path[1:]):
+                    from .engagement import forbidden
+                    obstacle = forbidden(k.subtract(self.state.shape, mask), m)
+                deferred = []
                 previous = rim + t.nose
-                for i, d in enumerate(straight_z_levels(span, op, t)):
+                depths = (straight_z_levels(span, op, t) if obstacle is None else
+                          pocket_depths(span, op, t, path, previous, 1))
+                for i, d in enumerate(depths):
                     r = rim + t.nose - d
                     hits = [z for c in path for z in crossings(c, r)] or (
                         [end.real] if r > R else []
                     )
                     if not hits:
                         raise Rejected("No terminus for depth")
-                    z = max(hits) if r > floor + k.EPS else min(hits)
+                    z = max(hits) if r > floor + k.EPS or obstacle is not None else min(hits)
+                    if obstacle is not None:
+                        # A tangent land is traversable up to the next obstacle.
+                        from .recess import free_intervals
+                        spans = free_intervals(obstacle, r, rear, zsafe)
+                        if spans and abs(spans[0][0]-zsafe) <= k.EPS:
+                            z = max(rear+extra, spans[0][1])
                     base = [
                         (complex(zsafe, r), "position"),
                         (complex(zsafe - cl.axial + cl.approach, r), "approach"),
@@ -574,7 +728,15 @@ class Builder:
                     stroke(
                         f"rough-{i + 1}", [*base, (complex(z, rsafe), "withdraw")], True, previous
                     )
+                    if obstacle is not None:
+                        cuts = recess_intervals(obstacle, r, rear, z, i + 1)
+                        if op.front_to_back:
+                            deferred.extend(cuts)
+                        else:
+                            recess_passes(obstacle, cuts, rsafe, cl.cushion, stroke)
                     previous = r
+                if deferred:
+                    recess_passes(obstacle, ordered_intervals(deferred, op), rsafe, cl.cushion, stroke)
                 if op.cleanup:
                     cleanup(
                         self,
@@ -723,6 +885,13 @@ def _plan(job, progress, previous, retain):
 def _operation(b, op, profiles):
     from . import cycles, manual
 
+    if op.rough_zone_order:
+        if not op.rough or op.family != Family.PROFILE:
+            raise Rejected("Custom zone order requires profile roughing")
+        region = resolve(profiles[op.profile])
+        selected = tuple(region.zones if op.zones is None else op.zones)
+        if len(op.rough_zone_order) != len(selected) or set(op.rough_zone_order) != set(selected):
+            raise Rejected("Zones changed. Review the roughing order in Zones.")
     if op.family == Family.BLOCK:
         manual.block(b, op)
         return

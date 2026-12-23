@@ -169,6 +169,236 @@ def _link(records, previous, part):
         return None
 
 
+# Legacy X preload exceeds the measured .0156 inch diameter backlash.
+# The planner works in radial millimetres, even for inch programs.
+X_FEED_RADIUS = 0.020 * 25.4 / 2
+
+
+def _preload(part, internal):
+    """Replace the final X positioning rapid before cutting, after bore linking."""
+    index = None
+    for i, record in enumerate(part):
+        cmd = record.command
+        if cmd.feed_motion:
+            break
+        if cmd.path.a.imag != cmd.path.b.imag:
+            index = i
+
+    # A link can eliminate the rapid completely. Back away and reload even
+    # when already at entry X. Keep any subsequent axial approach intact.
+    i = index if index is not None else 0
+    record = part[i]
+    tool = record.command.tool
+    start = record.command.path.a
+    target = record.command.path.b if index is not None else start
+    radius = target.imag + (-X_FEED_RADIUS if internal else X_FEED_RADIUS)
+    if internal:
+        radius = max(radius, -tool.control.imag)  # Clamp programmed X at zero.
+        if radius >= target.imag:
+            return part
+    ready = complex(target.real, radius)
+    moves = []
+    if abs(start - ready) > k.EPS:
+        moves.append(Command(k.Curve(start, ready), tool, None, "position"))
+    else:
+        ready = start
+    if abs(ready - target) <= k.EPS:
+        return part
+    moves.append(Command(k.Curve(ready, target), tool, None, "X preload"))
+    checked = StockState(record.before).apply(moves).history
+    resume = i + 1 if index is not None else i
+    return part[:i] + checked + part[resume:]
+
+
+def _local_start(part, clearance):
+    """Drop a proven empty axial lead-in by feeding in locally at the OD."""
+    from .longitudinal import limits
+    for i, rec in enumerate(part):
+        if _air(rec):
+            continue
+        cmd = rec.command
+        path = cmd.path
+        if (not i or cmd.label != "cut" or path.center is not None
+                or path.a.imag != path.b.imag or path.a.real <= path.b.real
+                or not k.faces(rec.removed)):
+            break
+        try:
+            front = limits(rec.removed, 1)[1]
+            z = front + cmd.tool.insert.support(-1) + clearance.approach
+            if not path.b.real + k.EPS < z < path.a.real - clearance.approach:
+                break
+            home = part[0].command.path.a
+            above = complex(z, home.imag)
+            start = complex(z, path.a.imag)
+            # Check both the omitted feed and the new descent as air.
+            stock = StockState(rec.before)
+            stock.apply([Command(k.Curve(path.a, start), cmd.tool, None)])
+            legs = [Command(k.Curve(home, above), cmd.tool, None, "position"),
+                    Command(k.Curve(above, start), cmd.tool, None, "local entry")]
+            checked = stock.apply(legs).history
+            cut = replace(cmd, path=k.Curve(start, path.b))
+            actual = stock.apply([cut]).history[0]
+            if k.faces(k.subtract(actual.after, rec.after)) or k.faces(k.subtract(rec.after, actual.after)):
+                break
+            return checked + (replace(rec, command=cut),) + part[i+1:]
+        except (k.GeometryError, RuntimeError):
+            break
+    return part
+
+
+def _radial_air(part, radius, cushion):
+    """Keep full OD clearance for links, feed only near the stock."""
+    if cushion <= k.EPS:
+        return part
+    out = []
+    for rec in part:
+        cmd = rec.command
+        a, b = cmd.path.a, cmd.path.b
+        if (cmd.label not in ("entry", "local entry", "withdraw") or
+                not cmd.feed_motion or cmd.path.center or a.real != b.real):
+            out.append(rec)
+            continue
+        split = complex(a.real, radius + cmd.tool.insert.support(-1j) + cushion)
+        if not min(a.imag,b.imag)+k.EPS < split.imag < max(a.imag,b.imag)-k.EPS:
+            out.append(rec)
+            continue
+        try:
+            if a.imag > b.imag:
+                air = Command(k.Curve(a, split), cmd.tool, None, "approach")
+                out.extend(StockState(rec.before).apply([air]).history)
+                out.append(replace(rec, command=replace(cmd, path=k.Curve(split, b))))
+            else:
+                air = Command(k.Curve(split, b), cmd.tool, None, "withdraw")
+                checked = StockState(rec.after).apply([air]).history
+                out.append(replace(rec, command=replace(cmd, path=k.Curve(a, split))))
+                out.extend(checked)
+        except (k.GeometryError, RuntimeError):
+            out.append(rec)
+    return tuple(out)
+
+
+def _family(key, op):
+    local = key.removeprefix(op.id + "/")
+    if local.startswith("zone-"):
+        local = local.partition("/")[2]
+    return local.partition("-")[0]
+
+
+def _local_link(records, prior, part, cushion):
+    """Shorten an OD return using the full mount and stock after withdrawal."""
+    from .engagement import forbidden
+    from .planner import crossings
+    if cushion <= k.EPS or len(part) < 2:
+        return
+    bridge = part[0].command
+    if bridge.label not in ("link", "return") or bridge.feed_motion or not _air(part[0]):
+        return
+    tool = bridge.tool
+    a, b = bridge.path.a, bridge.path.b
+    if a.imag != b.imag:
+        return
+    start = len(records)
+    while start > prior.first + 1:
+        cmd = records[start-1].command
+        c = cmd.path
+        if (cmd.label != "withdraw" or cmd.tool != tool or c.center is not None
+                or c.a.real != a.real or c.b.imag <= c.a.imag):
+            break
+        start -= 1
+    if start == len(records):
+        return
+    stop = 1
+    while stop < len(part)-1:
+        cmd = part[stop].command
+        c = cmd.path
+        if (cmd.label not in ("approach", "entry", "local entry", "position") or cmd.tool != tool
+                or c.center is not None or c.a.real != b.real or c.b.imag >= c.a.imag):
+            break
+        stop += 1
+    if stop == 1:
+        return
+    exit_rec, entry_rec = records[start], part[stop-1]
+    end = exit_rec.command.path.a
+    begin = entry_rec.command.path.b
+    stock = part[0].before
+    try:
+        # The configuration obstacle already accounts for the insert radius,
+        # orientation and holder. Check extrema and both clipping stations.
+        obstacle = tuple(k.boundary(forbidden(stock, tool)))
+        def required(z0, minimum):
+            lo, hi = sorted((z0, b.real))
+            ceiling = max(minimum, begin.imag)
+            for edge in obstacle:
+                for point in k.curve_extrema(edge):
+                    if lo-k.EPS <= point.real <= hi+k.EPS:
+                        ceiling = max(ceiling, point.imag + cushion)
+                rotated = edge.quarter_turn()
+                for z in (lo, hi):
+                    for x in crossings(rotated, z):
+                        ceiling = max(ceiling, -x + cushion)
+            return ceiling
+
+        ceiling = required(a.real, end.imag)
+        if ceiling >= a.imag-k.EPS:
+            return
+        left, right = complex(a.real, ceiling), complex(b.real, ceiling)
+        # Prove both omitted radial portions are empty. Preserve cutting
+        # grants only on the original feed legs, never on the rapid.
+        state = StockState(stock)
+        state.apply([Command(k.Curve(left, a), tool, None), bridge, Command(k.Curve(b, right), tool, None)])
+        link = state.apply([replace(bridge, path=k.Curve(left, right))]).history
+        def shorten(rec, src, dst, before, after):
+            if abs(src-dst) <= k.EPS:
+                if before is not after:
+                    raise k.GeometryError("Cannot omit a productive leg")
+                return ()
+            move = replace(rec.command, path=k.Curve(src, dst))
+            result = StockState(before).apply([move])
+            if result.shape is not after and (k.faces(k.subtract(result.shape, after))
+                                              or k.faces(k.subtract(after, result.shape))):
+                raise k.GeometryError("Changed stock at link")
+            return (replace(result.history[0], after=after),)
+        outbound = shorten(exit_rec, end, left, exit_rec.before, stock)
+        inbound = shorten(entry_rec, right, begin, stock, entry_rec.after)
+        straight = start, outbound, link + inbound + part[stop:]
+        if b.real - a.real <= cushion + k.EPS or not exit_rec.command.feed_motion:
+            return straight
+        # Retain the productive portion of the radial withdrawal. The actual
+        # stock comparison below, not this estimate, determines acceptance.
+        try:
+            from .longitudinal import limits
+            lift = end.imag
+            if k.faces(exit_rec.removed):
+                lift = max(lift, limits(exit_rec.removed, 1)[2] + 10*k.EPS)
+            corner = complex(a.real, lift)
+            off = corner + complex(cushion, cushion)
+            radius = required(off.real, off.imag)
+            if radius > ceiling + k.EPS:
+                return straight
+            near = complex(off.real, radius)
+            far = complex(b.real, radius)
+            # A diagonal must leave the stock entirely in air. Validate the
+            # shortened cutting legs and each new transfer with the full mount.
+            departure = shorten(exit_rec, end, corner, exit_rec.before, stock)
+            legs = [Command(k.Curve(corner, off), tool, None, "diagonal retract")]
+            if abs(near-off) > k.EPS:
+                legs.append(Command(k.Curve(off, near), tool, None, "withdraw"))
+            else:
+                near = off
+            departure += state.apply(legs).history
+            transfer = state.apply([replace(bridge, path=k.Curve(near, far))]).history
+            arrival = shorten(entry_rec, far, begin, stock, entry_rec.after)
+            def distance(moves):
+                return sum(v.command.path.length for v in moves)
+            if distance(departure + transfer + arrival) + k.EPS < distance(outbound + link + inbound):
+                return start, departure, transfer + arrival + part[stop:]
+        except (k.GeometryError, RuntimeError):
+            pass
+        return straight
+    except (k.GeometryError, RuntimeError):
+        return
+
+
 def refine(builder, op, first):
     strokes = builder.strokes[first:]
     if not strokes:
@@ -183,11 +413,18 @@ def refine(builder, op, first):
             part = _relieve(part, -1 if op.internal else 1, builder.clearance.cushion)
         if key == "cleanup" and op.trim_cleanup and op.strategy == Strategy.Z:
             part = _trim_cleanup(part, builder.clearance.cushion)
-        family = key.partition("-")[0]
+        if key.partition("/")[0] == "cleanup" or key.startswith(("finish-", "face-finish")):
+            part = _preload(part, op.internal)
+        family = _family(s.key, op)
+        if (op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
+                and not op.rough_peck and family in ("rough", "level")):
+            part = _local_start(part, builder.clearance)
+            part = _radial_air(part, builder.job.stock.diameter/2, builder.clearance.cushion)
         if (
             changed
-            and family in ("x", "level")
-            and changed[-1].key.startswith(f"{op.id}/{family}-")
+            and (family in ("x", "level") or (family == "rough" and op.rough_zone_order))
+            and (_family(changed[-1].key, op) == family or
+                 (op.rough_zone_order and family == "rough" and _family(changed[-1].key, op) == "level"))
             and changed[-1].settings == s.settings
         ):
             candidate = _link(records, changed[-1], part)
@@ -196,6 +433,27 @@ def refine(builder, op, first):
                 del records[-count:]
                 changed[-1] = replace(changed[-1], stop=len(records))
                 part = link + part[count:]
+        if (changed and op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
+                and not op.rough_peck and family in ("rough", "level")):
+            short = _local_link(records, changed[-1], part, builder.clearance.cushion)
+            if short:
+                start, outbound, part = short
+                records[start:] = outbound
+                changed[-1] = replace(changed[-1], stop=len(records))
+        if (changed and op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
+                and not op.rough_peck and key == "cleanup" and part
+                and changed[-1].settings == s.settings
+                and _family(changed[-1].key, op) in ("rough", "level")
+                and records[-1].command.label == "return" and part[0].command.label == "position"):
+            # Keep the final axial return in the last roughing stroke. Only
+            # shorten its radius and the matching air approach to cleanup.
+            short = _local_link(records[:-1], changed[-1], (records[-1],) + part,
+                                builder.clearance.cushion)
+            if short:
+                start, outbound, joined = short
+                records[start:] = outbound + joined[:1]
+                part = joined[1:]
+                changed[-1] = replace(changed[-1], stop=len(records))
         changed.append(replace(s, first=len(records), stop=len(records) + len(part)))
         records.extend(part)
     builder.state = replace(builder.state, history=tuple(records))

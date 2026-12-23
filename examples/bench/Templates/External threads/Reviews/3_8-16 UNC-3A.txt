@@ -1,0 +1,108 @@
+3/8-16 UNC-3A   /   in   /   Offline review
+Turning CAM 0.1.0a1   Source SHA-256   08428ca215b36920684c23eb6d502dc07b3cb77f7f43f0208a290b2d95b3e2e3
+Project SHA-256   a3262588e1c59c8501a8185f110a2a88b57737c40d2c0b8790efa1495d3d0177
+Blank Ø0.4375   Z 0.00984251968504 to -1.37795275591   Solid blank   in
+Check full holders, jaws and fixtures separately. See each tool’s modeled section below.
+
+Project work positions
+offline (in)
+Change   unset
+Park   unset
+LinuxCNC 2.9.10 · INI 0a64ae403420 · machine units inch
+Configured mm/s   X radial 45.72   Z 19.05   Path 12.7
+Spindle rpm   Forward 3000   Reverse 3000
+Requested peaks at programmed rpm · advisory only
+Spindle forward 1300 rpm   limit 3000   move 1   od/face-rough-1 · position · S1300
+Feed X radial 3.302 mm/s   limit 45.72   move 3   od/face-rough-1 · cut · S1300
+Feed path 3.302 mm/s   limit 12.7   move 3   od/face-rough-1 · cut · S1300
+Feed Z 3.302 mm/s   limit 19.05   move 4   od/face-rough-1 · withdraw · S1300
+Sync Z 5.55625 mm/s   limit 19.05   move 89   thread/start-1/pass-1 · thread · S210
+Sync path 9.4540023 mm/s   limit 12.7   move 150   thread/start-1/pass-16 · pullout · S210
+Sync X radial 7.6489376 mm/s   limit 45.72   move 150   thread/start-1/pass-16 · pullout · S210
+Nominal feed and sync only. Rapids, acceleration, joint limits, overrides and physical tracking unchecked. Spindle direction assumes right-hand forward and left-hand reverse for synchronized cuts.
+
+First tool T9 · confirm at work XØ0.5375 Z0.0598425197 in
+Change T9 → T24 · 3/8-16 UNC-3A · default · unspecified · independent entry assumption
+Manual change. Verify actual offsets and re-establish the incoming tool position. The physical swap is unmodeled.
+Draft SHA-256   7537fb298828aea1d17df65572d12d67f776b7c61b820ab8048ecf76c9075e8b
+Offline replay   Moves 155 · Assumed starts 2
+Synchronization intent only   Thread segments 34 · Tap cycles 0
+Full-path formatting bound 4.234e-11 mm
+Stock boundary checks 41   Z / radius bound 5.305e-11 mm   X diameter bound 1.061e-10 mm
+Largest recorded OCCT tolerance 1e-07 mm
+Thread strokes replayed against nominal stock. Spindle phase and tracking unqualified.
+Native interpreter replay outstanding · target and operator setup unqualified
+
+Program tools in first-use order (in)
+T9   VNMG 160404 OD finish    turn    Q2    Model · insert only
+    Nose R0.015748   IC 0.375   Included 35°   Mount 52°
+    Usable edges   Primary 0.2362205   Secondary 0.1574803
+T24   Model OD 60 deg 16 TPI    turn    Q6    Model · insert only
+    Nose R0.0085625   IC 0.375   Included 60°   Mount 60°
+    Usable edges   Primary 0.0787402   Secondary 0.0787402
+
+Estimated motion time   00:02:01
+    Programmed feed, RPM and synchronized lead. Rapids use the INI path limit of 12.7 mm/s with INI axis limits in mm/s (radial X 45.72, Z 19.05). Includes rough peck pauses. Excludes acceleration, spindle delays, manual tool changes, waits and custom blocks.
+
+Toolpath order · excludes manual-change travel and park
+1. VNMG OD turn   ·   profile   ·   T9   ·   12 strokes
+    Toolpath motion   52.45 s
+    Face roughing   Z0.00984251969 to Z0.0031496063 in   Cuts 1   Levels 1
+2. 3/8-16 UNC-3A   ·   thread   ·   T24   ·   17 strokes
+    Toolpath motion   68.85 s
+
+VNMG OD turn · Diametric DOC 0.039370079 in · 0.019685039 in radial step
+VNMG OD turn · Roughing order · Front to back
+3/8-16 UNC-3A   inch   synchronization unqualified
+OD · Right hand · 16 TPI · Lead 0.0625 in/rev
+Entry Z0.1875 · Usable Z-0.039775794 to Z-0.34211397 · Pullout ends at Z-0.40551181
+Usable start Z-0.0397757939 · Crest Ø0.3703 · Pitch Ø0.33275 · Root Ø0.295748412 in
+Operator dimensions · Crest / root flats 0.009570497 / 0.009887123 in
+Single start · Cutting passes 16 · Spring passes 1 per start
+Total strokes 17 · First radial depth 0.0093189485 in · Final 0.037275794 in
+Draft assumes M3 forward toward -Z. Verify spindle direction and tool mounting.
+T24 axial width at pitch Ø 0.03125 · Target 0.03125 · Difference +8.74191e-18 in
+Same width at pitch Ø at final depth · Planar only
+Check tool form and fit. Root depth drives motion. Pitch diameter alone does not change the cut.
+Pitch 0.0625 in   60°   Diameter taper 0 per unit toward -Z
+34 synchronized segments · Maximum axial-equivalent phase error in draft 1.0994e-11 mm
+Maximum radial thread depth error in draft 6.021e-12 mm
+od/face-rough-1    T9    1300 RPM    0.006 in/rev
+od/rough-1    T9    1300 RPM    0.006 in/rev
+od/rough-2    T9    1300 RPM    0.006 in/rev
+od/rough-3    T9    1300 RPM    0.006 in/rev
+od/rough-4    T9    1300 RPM    0.006 in/rev
+od/rough-5    T9    1300 RPM    0.006 in/rev
+od/rough-6    T9    1300 RPM    0.006 in/rev
+od/level-3/stroke-1    T9    1300 RPM    0.006 in/rev
+od/level-4/stroke-1    T9    1300 RPM    0.006 in/rev
+od/level-5/stroke-1    T9    1300 RPM    0.006 in/rev
+od/cleanup    T9    1300 RPM    0.006 in/rev
+od/finish-1    T9    1300 RPM    0.004 in/rev
+thread/start-1/pass-1    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-2    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-3    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-4    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-5    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-6    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-7    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-8    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-9    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-10    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-11    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-12    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-13    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-14    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-15    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-16    T24    210 RPM    0.0625 in/rev
+thread/start-1/pass-17    T24    210 RPM    0.0625 in/rev
+VNMG OD turn · Section 1 · Shoulder Z -0.57874016 · Nose R0.015748 in   Section bounds · XØ 0.375 to 0.40649606   Z -0.57874016 to -0.56299213 in
+    Shoulder XØ 0.375 Z -0.57874016 · Stock consistent with finish tool nose R0.015748 in. Check the required corner.
+Stock contact length along selected finish edges · OD8→OD9 (0.015748 in), OD9→OD10 (0.015748 in)
+VNMG OD turn · Section 2 · Shoulder Z -0.5 · Nose R0.015748 in   Section bounds · XØ 0.29074841 to 0.32224448   Z -0.5 to -0.48425197 in
+    Shoulder XØ 0.29074841 Z -0.5 · Stock consistent with finish tool nose R0.015748 in. Check the required corner.
+Stock contact length along selected finish edges · OD6→OD7 (0.015748 in), OD7→OD8 (0.015748 in)
+VNMG OD turn · Section 3 · 0.00000534 in²   Section bounds · XØ 0.29074841 to 0.2999734   Z -0.38841281 to -0.37727727 in
+    Stock contact length along selected finish edges · OD5→OD6 (0.00652305 in), OD6→OD7 (0.00652305 in)
+od remaining section at toolpath end   0.00011177833 in²
+Initial poses, machine limits and offsets require separate qualification.

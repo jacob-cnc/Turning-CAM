@@ -107,7 +107,7 @@ def wall_path(shape, zfront, rear, extra, side, limit, pilot=None, *, mouth=None
                         and abs(abs(e.a - e.center) - extra) < k.EPS
                     ):
                         return tuple(out)
-                    if e.tangent(0.5).real > k.EPS or side * e.tangent(0.5).imag < -k.EPS:
+                    if e.tangent(0.5).real > k.EPS:
                         break
                     if side * e.b.imag > limit + k.EPS:
                         # Clip the true arc at the first station outside material.
@@ -567,9 +567,21 @@ def plan(builder, op, p):
                     # The flared entrance may already be finished. End at the
                     # farthest remaining material, never past the contour limit.
                     finish_y = max(finish_y, t.nose - limits(remaining, -side)[2])
+                deferred = []
+                obstacle = None
+                if any(side*c.tangent(.5).imag < -k.EPS for c in walls):
+                    from .planner import ordered_intervals, pocket_depths, recess_intervals, recess_passes
+                    from .engagement import forbidden
+                    hard = k.subtract(builder.state.shape, allowed)
+                    if op.internal:
+                        hard = k.union((hard, k.mirrored(builder.state.shape)))
+                    obstacle = forbidden(hard, m)
+                    finish_y = min(finish_y, *(side*v.imag for c in walls for v in k.curve_extrema(c)))
                 span = max(0, current_rim + t.nose - finish_y)
                 previous = current_rim + t.nose
-                for i, d in enumerate(straight_z_levels(span, op, t)):
+                depths = (straight_z_levels(span, op, t) if obstacle is None else
+                          pocket_depths(span, op, t, walls, previous, side))
+                for i, d in enumerate(depths):
                     y = current_rim + t.nose - d
                     hits = [
                         x
@@ -589,6 +601,12 @@ def plan(builder, op, p):
                             ):
                                 break
                             z = edge.b.real
+                    if obstacle is not None:
+                        from .recess import free_intervals
+                        spans = free_intervals(obstacle, side*y, rear, zsafe)
+                        if not spans or abs(spans[0][0]-zsafe) > k.EPS:
+                            raise Rejected("Blocked longitudinal approach")
+                        z = max(rear+extra, spans[0][1])
                     stroke(
                         f"z-{i + 1}",
                         [
@@ -601,7 +619,18 @@ def plan(builder, op, p):
                         True,
                         previous,
                     )
+                    if obstacle is not None:
+                        def pocket(key, moves, optional):
+                            stroke(key, [(pos(zsafe, ysafe), "position"), *moves,
+                                         (pos(zsafe, ysafe), "return")], optional)
+                        cuts = recess_intervals(obstacle, side*y, rear, z, i + 1)
+                        if op.front_to_back and not op.internal:
+                            deferred.extend(cuts)
+                        else:
+                            recess_passes(obstacle, cuts, side*ysafe, cl.cushion, pocket)
                     previous = y
+                if deferred:
+                    recess_passes(obstacle, ordered_intervals(deferred, op), side*ysafe, cl.cushion, pocket)
             elif op.strategy == Strategy.X:
                 # Rotate +90 degrees to reuse exact line/arc station queries.
                 rotated = [c.quarter_turn() for c in stations]
@@ -658,6 +687,8 @@ def plan(builder, op, p):
                 label = "face-finish" if index == 1 else f"face-finish-{index}"
                 face_pass(wall_front + builder.tools[op.finish.tool].nose + left, label)
     if op.rough:
+        from .planner import zone_passes
+        zone_passes(builder, op, region)
         rough()
     if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
         for index, left in finish_levels(op):

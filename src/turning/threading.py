@@ -5,7 +5,7 @@ from dataclasses import replace
 from math import ceil, hypot, isclose, isfinite, radians, sqrt, tan
 
 from . import kernel as k
-from .domain import FormType, Kind
+from .domain import Family, FormType, Kind, Role
 from .geometry import resolve
 from .stock import Command, Record, Rejected, StockState, Sync
 from .thread_form import included, label, widths
@@ -166,13 +166,69 @@ def summary(t, internal, spring, u):
     )
 
 
-def plan(b, op, p):
+def shoulder_path(job, op, tool):
+    """Resolve the commanded left shoulder and the physical tip independently."""
     t = op.thread
-    contour(t, op.internal)
+    if not tool.shoulder_to_tip:
+        if t.shoulder_z is not None:
+            raise Rejected("Set the tool's Z shoulder-to-tip distance or clear Shoulder Z")
+        return t, ()
+    if op.internal or t.taper or tool.kind != Kind.TURN or tool.q != 6:
+        raise Rejected("Shoulder touch-off requires a straight OD thread and Q6 tip")
+    if not isfinite(t.shoulder_clearance) or t.shoulder_clearance <= 0:
+        raise Rejected("Enter positive shoulder clearance")
+    # The threading permission profile may only be a rectangle. Use the
+    # actual OD contour from preceding operations, never that rectangle's bounds.
+    profiles = {op.profile}
+    for prior in job.operations:
+        if prior.id == op.id:
+            break
+        if prior.family == Family.PROFILE and not prior.internal:
+            profiles.add(prior.profile)
+    candidates = set()
+    walls = []
+    for profile in job.profiles:
+        if profile.id not in profiles:
+            continue
+        vs = profile.vertices
+        for i, v in enumerate(vs):
+            wall = vs[(i + 1) % len(vs)]
+            a, b, c = vs[i - 1].point, v.point, wall.point
+            if (wall.role == Role.CONTOUR and b.z < t.z_end - k.EPS
+                    and abs(c.z - b.z) <= k.EPS and c.r > b.r + k.EPS):
+                walls.append(b.z)
+            if (v.role == wall.role == Role.CONTOUR and not v.center and not wall.center
+                    and a.z <= t.z_end + k.EPS and a.z > b.z + k.EPS
+                    and abs(a.r - b.r) <= k.EPS and b.r <= t.diameter/2 - t.depth + k.EPS
+                    and abs(c.z - b.z) <= k.EPS and c.r > b.r + k.EPS):
+                candidates.add((a.z, b.z))
+    if not candidates:
+        raise Rejected("No flat relief ending at a square OD shoulder behind the usable thread")
+    front, shoulder = max(candidates)
+    if not walls or abs(max(walls) - shoulder) > k.EPS:
+        raise Rejected("An intervening shoulder blocks the selected thread relief")
+    if t.shoulder_z is not None and abs(t.shoulder_z - shoulder) > 0.0001:
+        raise Rejected("Shoulder Z differs from the first OD relief. Check the profile.")
+    programmed = shoulder + t.shoulder_clearance
+    tip = programmed + tool.shoulder_to_tip
+    if tip >= front - k.EPS:
+        raise Rejected("Thread tip cannot reach the relief. Offset plus clearance must be less than relief width.")
+    u = job.units
+    notes = (
+        f"Left shoulder Z{u.display(shoulder):.8g} · Clearance {u.display(t.shoulder_clearance):.8g} {u.value}",
+        f"T{tool.number} X tip · Z left shoulder · Offset {u.display(tool.shoulder_to_tip):.8g} {u.value}",
+        f"Pullout end · programmed Z{u.display(programmed):.8g} · tip Z{u.display(tip):.8g}",
+    )
+    return replace(t, runout=t.z_end - tip), notes
+
+
+def plan(b, op, p):
     settings = op.finish or op.rough
     if op.finish and op.rough:
         raise Rejected("Threading uses one pass schedule and tool")
     tool = b.tools[settings.tool]
+    t, _ = shoulder_path(b.job, op, tool)
+    contour(t, op.internal)
     if tool.kind != (Kind.BORE if op.internal else Kind.TURN) or not isclose(
         t.angle, tool.included
     ):

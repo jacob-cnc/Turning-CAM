@@ -64,6 +64,7 @@ def redact(job):
             name=f"Operation {i}",
             profile=names[o.profile],
             block=_block(o.block, job.units),
+            rough_zone_order=tuple(map(zone, o.rough_zone_order)),
             zones=tuple(map(zone, o.zones)) if o.zones else None,
             finish_edges=tuple(names[x] for x in o.finish_edges) if o.finish_edges else None,
         )

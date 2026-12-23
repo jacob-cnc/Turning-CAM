@@ -62,17 +62,8 @@ def samples():
 
 
 def tool(w):
-    choices = samples()
-    label, ok = QInputDialog.getItem(
-        w, "Add tool", "Choose a starting example. Verify every dimension.", list(choices), 0, False
-    )
-    if not ok:
-        return
-    used = {t.number for t in w.job.tools}
-    number = next(i for i in range(1, len(used) + 2) if i not in used)
-    t = replace(choices[label], number=number)
-    job = replace(w.job, tools=(*w.job.tools, t))
-    commit_editor(w, job, "tools", len(job.tools) - 1, "Add tool · Review example values")
+    from .library_tools import add
+    add(w, samples)
 
 
 def profile(w):
@@ -171,6 +162,7 @@ class Start(QDialog):
             c if rough else None,
             c if finish else None,
             family=f,
+            doc=0.635 if f == Family.PROFILE else 1.27,
             internal=internal
             and f in (Family.PROFILE, Family.GROOVE, Family.RELIEF, Family.THREAD),
             face=(f == Family.PROFILE and self.face.currentIndex() == 1)

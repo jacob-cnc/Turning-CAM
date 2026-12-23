@@ -46,7 +46,20 @@ SIM_NOTE = "(SIMULATION - UNPOSTED THREAD, TAP OR CUSTOM BLOCK)"
 
 
 def _simulation(result):
-    return bool(result.events) or any(r.command.sync for r in result.stock.history)
+    if result.events:
+        return True
+    if not any(r.command.sync for r in result.stock.history):
+        return False
+    from .domain import Family
+    from .rates import peaks
+    # A single index reference per pass cannot set independent start phases.
+    if any(o.family == Family.TAP or (o.thread and (
+            o.internal or o.thread.starts != 1 or o.thread.left or o.thread.taper))
+           for o in result.job.operations):
+        return True
+    if any(d.exceeds and d.mode in ("Spindle", "Sync") for d in peaks(result)):
+        return True
+    return not any(o.family == Family.THREAD for o in result.job.operations)
 
 
 def _source_lines(text):
@@ -55,7 +68,7 @@ def _source_lines(text):
     if len(lines) < 5:
         raise ValueError("Incomplete program")
     if lines[0] in REVIEW_HEADERS.values():
-        if lines[1] != SIM_NOTE or any(not s.startswith((";", "(")) for s in lines):
+        if lines[1] != SIM_NOTE or any(s and not s.startswith((";", "(")) for s in lines):
             raise ValueError("Unexpected executable block in simulation")
         return [s.removeprefix("; SIM ") for s in lines]
     if lines[0] not in PROGRAM_HEADERS.values() or lines[1] != START_NOTE:
@@ -64,6 +77,11 @@ def _source_lines(text):
 
 
 def draft(result: Result):
+    from .rates import pullout_limits
+
+    for index, maximum, axis in pullout_limits(result):
+        raise ValueError(f"Toolpath {index + 1} exceeds pullout velocity. "
+                         f"Maximum {maximum} RPM ({axis} limit).")
     job = result.job
     units = job.units
     tools = {t.number: t for t in job.tools}
@@ -80,6 +98,7 @@ def draft(result: Result):
         "G18 G7 G90 G91.1 G40 G80 G97 G95 G61 " + ("G20" if units == Units.IN else "G21"),
     ]
     previous = None
+    simulation = _simulation(result)
     mapping = []
     active_feed = None
 
@@ -98,7 +117,7 @@ def draft(result: Result):
         recovery = notes(i)
         if i in event_starts or stroke.transfer or stroke.settings.tool != previous:
             active_feed = None
-        lines.append(heading)
+        lines.extend(["", heading, ""])
         setting = stroke.settings
         t = tools[setting.tool]
         if t.number != previous:
@@ -107,6 +126,8 @@ def draft(result: Result):
                 [
                     "M5",
                     f"(TC_TOOL T{t.number} Q{t.q} R{fmt(t.nose)} SIG{signature(t)})",
+                    *([f"(X TIP Z LEFT SHOULDER - TIP OFFSET +{fmt(t.shoulder_to_tip)})"]
+                      if t.shoulder_to_tip else []),
                     f"T{t.number} M6",
                     "G43",
                     f"(ASSUME {coords(c.path.a + c.tool.control)})",
@@ -178,9 +199,16 @@ def draft(result: Result):
             if cmd.sync:
                 active_feed = None
                 sync = cmd.sync
-                lines.append(
-                    f"(SYNC X{fmt(2 * path.b.imag)} Z{fmt(path.b.real)} K{fmt(sync.distance(path))} P{decimal_word(sync.phase, 9)} H{int(sync.left)})"
-                )
+                words = f"{coords(path.b)} K{fmt(sync.distance(path))}"
+                if simulation:
+                    lines.append(f"(SYNC {words} P{decimal_word(sync.phase, 9)} H{int(sync.left)})")
+                else:
+                    if cmd.label not in ("thread", "pullout") or sync.left or sync.tap_reserve:
+                        raise ValueError("Unsupported G33 motion")
+                    # K is true travel per turn, including radial pullout.
+                    # Phase is review metadata only. The index establishes the
+                    # same physical reference for every single-start pass.
+                    lines.append(f"G33 {words} (Phase ref {decimal_word(sync.phase, 9)})")
             else:
                 if word != "G0" and fmt(setting.feed) != active_feed:
                     active_feed = fmt(setting.feed)
@@ -193,10 +221,10 @@ def draft(result: Result):
                 lines.append(f"G4 P{decimal_word(cmd.dwell)} (Chip break)")
     notes(len(result.strokes))
     lines.extend(["M5", "M2"])
-    if _simulation(result):
+    if simulation:
         # Never post positioning moves around missing synchronized or custom motion.
         lines[:2] = [REVIEW_HEADERS[units], SIM_NOTE]
-        lines = [s if s.startswith(("(", ";")) else "; SIM " + s for s in lines]
+        lines = [s if not s or s.startswith(("(", ";")) else "; SIM " + s for s in lines]
     output = Listing("\n".join(lines) + "\n", tuple(mapping))
     verify(result, output)
     return output
@@ -270,7 +298,7 @@ def decode(text):
     p = tool = speed = active_feed = None
     for n, line in enumerate(lines[3:-2], 4):
         checkpoint()
-        if re.fullmatch(r"\(Toolpath [0-9]+ - [a-zA-Z0-9 -]+\)", line):
+        if not line or re.fullmatch(r"\(Toolpath [0-9]+ - [a-zA-Z0-9 -]+\)", line):
             continue
         if line.startswith(("G0 ", "G1 ", "G2 ", "G3 ")):
             line = re.sub(r" \([a-zA-Z ]+\)$", "", line)
@@ -324,7 +352,7 @@ def decode(text):
             if line.startswith("; BLOCK "):
                 active_feed = None
             continue
-        if line.startswith("(TC_TOOL ") and line.endswith(")"):
+        if line.startswith(("(TC_TOOL ", "(X TIP Z LEFT SHOULDER ")) and line.endswith(")"):
             continue
         if line in ("M5", "G43"):
             if line == "M5":
@@ -337,6 +365,13 @@ def decode(text):
         if line.startswith("S") and line.endswith((" M3", " M4")):
             speed = _integer(line[1:-3])
             continue
+        if line.startswith("G33 "):
+            match = re.fullmatch(r"G33 (X[^ ]+ Z[^ ]+ K[^ ]+) \(Phase ref ([0-9.]+)\)", line)
+            if not match or lines[0] in REVIEW_HEADERS.values():
+                raise ValueError("Invalid G33 segment")
+            line = f"(SYNC {match[1]} P{match[2]} H0)"
+        elif line.startswith("(SYNC ") and lines[0] not in REVIEW_HEADERS.values():
+            raise ValueError("Missing executable synchronized motion")
         initial = line.startswith("(ASSUME ") and line.endswith(")")
         annotation = line.startswith(("(ASSUME ", "(SYNC "))
         if annotation:
@@ -441,6 +476,8 @@ def verify_transitions(result, listing):
                 for s in (
                     "M5",
                     f"(TC_TOOL T{number} Q{t.q} R{decimal_word(radius)} SIG{signature(t)})",
+                    *([f"(X TIP Z LEFT SHOULDER - TIP OFFSET +{decimal_word(result.job.units.display(t.shoulder_to_tip))})"]
+                      if t.shoulder_to_tip else []),
                     f"T{number} M6",
                     "G43",
                 )
@@ -465,7 +502,7 @@ def verify_transitions(result, listing):
         if line.startswith("(ASSUME ") and line.endswith(")"):
             observed.append((index, "ASSUME"))
         elif line in ("M5", "G43") or line.startswith(
-            ("(Toolpath ", "(TC_TOOL ", "T", "S", "; BLOCK ", "; | ")
+            ("(Toolpath ", "(TC_TOOL ", "(X TIP Z LEFT SHOULDER ", "T", "S", "; BLOCK ", "; | ")
         ):
             observed.append((index, line))
     if observed != expected:
@@ -513,6 +550,11 @@ def verify(result, listing):
             elif isinstance(f, TapWords):
                 raise ValueError("Unexpected tap annotation")
             elif cmd.sync:
+                if not listing.review_only:
+                    if not lines[n-1].startswith("G33 "):
+                        raise ValueError("Expected G33")
+                    if cmd.label == "pullout" and not lines[n-2].startswith("G33 "):
+                        raise ValueError("Interrupted synchronized pullout")
                 if (
                     not isinstance(f, tuple)
                     or max(

@@ -1,6 +1,6 @@
 """Readable review notes derived from planned operations, without free-form code."""
 
-from .domain import Family, Strategy
+from .domain import Family
 from .planner import operation_ranges
 
 
@@ -14,8 +14,22 @@ def headings(result):
             family = f"{side} {op.family.value}"
         elif op.family == Family.PART:
             family = "Part off"
+        if op.rough_zone_order:
+            from .geometry import resolve
+            profile = next(p for p in result.job.profiles if p.id == op.profile)
+            last_zone = tuple(resolve(profile).zones).index(op.rough_zone_order[-1]) + 1
         for s in result.strokes[first:stop]:
             stage = stage_name(s, op)
+            if op.family == Family.PROFILE and op.rough and not s.transfer:
+                component = s.key.removeprefix(op.id + "/").split("/")[0]
+                if component.startswith("zone-"):
+                    stage = f"Zone {component[5:]} - {stage}"
+                elif component.startswith(("rough-", "exit-", "z-", "level-", "x-", "contour-")):
+                    if op.rough_zone_order:
+                        stage = f"Zone {last_zone} and remaining stock - {stage}"
+                    elif op.strategy.value == "Z" and not op.internal:
+                        order = "Front to back" if op.front_to_back else "By depth"
+                        stage = f"{order} - {stage}"
             yield f"(Toolpath {number} - {family}" + (f" - {stage}" if stage else "") + ")"
 
 
@@ -30,10 +44,8 @@ def stage_name(stroke, op):
     key = parts[-1]
     if stroke.cycle:
         return "Peck drill"
-    if parts[0] == "cleanup" and op.count and op.strategy == Strategy.Z:
-        return f"Rough pass {op.count} - Rough cleanup"
-    if key == "cleanup":
-        return "Rough cleanup"
+    if "cleanup" in parts:
+        return "Cleanup pass"
     if key == "face-finish":
         return "Finish face"
     label, _, count = key.rpartition("-")
@@ -45,6 +57,8 @@ def stage_name(stroke, op):
             return f"Start {start} pass {count}"
     if label == "finish" and op.family == Family.PROFILE and int(count) > op.finish_passes:
         return f"Spring pass {int(count) - op.finish_passes}"
+    if label == "stroke" and len(parts) > 1 and parts[-2].startswith("level-"):
+        return f"Recess roughing {parts[-2][6:]} stroke {count}"
     if label in ("z", "x"):
         return f"Rough pass {count} along {label.upper()}"
     name = {
@@ -67,9 +81,12 @@ def motion_note(cmd):
         "park": "Park tool",
         "approach": "Approach",
         "withdraw": "Retract",
+        "X preload": "Feed to entry X",
         "diagonal retract": "Diagonal retract at feed",
         "link": "Link to next pass",
         "return": "Retract",
+        "local entry": "Feed to entry X",
+        "entry": "Feed in",
         "feed return": "Retract at feed",
         "chip break": "Break chip",
         "infeed": "Thread infeed",

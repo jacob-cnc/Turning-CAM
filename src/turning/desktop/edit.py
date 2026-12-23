@@ -49,7 +49,7 @@ from ..kernel import GeometryError
 from ..storage import dumps
 from ..tooling import mount
 from .check import Check, CheckLabel
-from .coverage import Coverage
+from .coverage import Coverage, ZoneOrder
 from .scene import edge_captions
 
 
@@ -91,7 +91,7 @@ class Form(QFormLayout):
                 if not raw and (
                     value is None
                     or key
-                    in ("part_stop", "pilot_bottom", "chuck_z", "first_cut_min", "first_cut_max")
+                    in ("shoulder_z", "part_stop", "pilot_bottom", "chuck_z", "first_cut_min", "first_cut_max")
                 ):
                     return None
                 return self.u.mm(float(raw)) if numeric else mode(raw)
@@ -498,6 +498,7 @@ class Editor(QDialog):
                     {
                         "number": "T number",
                         "q": "Q orientation",
+                        "shoulder_to_tip": "Z shoulder to tip · OD thread",
                         "primary": "Primary usable length",
                         "secondary": "Secondary usable length",
                         "ic": "Inscribed circle Ø",
@@ -515,6 +516,10 @@ class Editor(QDialog):
                     mode,
                 )
 
+            f.controls["shoulder_to_tip"].setToolTip(
+                "Q6 OD thread tool only. Positive distance from left shoulder to X tip. "
+                "Zero keeps the original Q reference. Use the displayed project units."
+            )
             for key in ("first_cut_min", "first_cut_max"):
                 f.controls[key].setPlaceholderText("Optional")
                 f.controls[key].setToolTip(
@@ -548,6 +553,8 @@ class Editor(QDialog):
 
             def build():
                 t = replace(tool, **f.values())
+                if t.kind != Kind.TURN:
+                    t = replace(t, shoulder_to_tip=0)
                 if t.kind != Kind.FACE_BLADE:
                     t = replace(t, first_cut_min=None, first_cut_max=None)
                 if t.kind not in (Kind.BUTTON, Kind.ID_BUTTON):
@@ -989,7 +996,7 @@ class Editor(QDialog):
                     p,
                     name=name.text(),
                     vertices=tuple(draft_vertex(row) for row in range(grid.vertex_count())),
-                    divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv()),
+                    divisions=tuple(Division(a, b, d or uid()) for d, a, b in getdiv() if d or a or b),
                 )
 
             from PySide6.QtWidgets import QSplitter
@@ -1130,8 +1137,40 @@ class Editor(QDialog):
             self.by_count.setChecked(o.count is not None)
             f.controls["counted"] = self.by_count
             f.readers["counted"] = self.by_count.isChecked
-            f.add("doc", self.by_depth, o.doc or 1.27)
+            # Operation.doc stores physical spacing in mm. Convert only at
+            # the editor boundary so saved jobs and pass counts stay intact.
+            def doc_factor():
+                return 1 if f.readers["strategy"]() == Strategy.X else 2
+
+            f.add("doc", self.by_depth, (o.doc * doc_factor()) if o.doc else 1.27)
+            doc_field = f.controls["doc"]
+            original_text = doc_field.text()
+            original_factor = doc_factor()
+
+            def read_doc():
+                if o.doc and doc_field.text().strip() == original_text and doc_factor() == original_factor:
+                    return o.doc
+                return u.mm(float(doc_field.text())) / doc_factor()
+
+            f.readers["doc"] = read_doc
+            last_factor = original_factor
+
+            def convert_doc():
+                nonlocal last_factor
+                factor = doc_factor()
+                if factor != last_factor:
+                    try:
+                        value = float(doc_field.text()) * factor / last_factor
+                    except ValueError:
+                        pass
+                    else:
+                        doc_field.setText(f"{value:.15g}")
+                    last_factor = factor
+
+            f.controls["strategy"].currentIndexChanged.connect(convert_doc)
             f.add("count", self.by_count, o.count or 1, int)
+            f.add("front_to_back", "Roughing order", o.front_to_back,
+                  [("Front to back", True), ("By depth across profile", False)])
             self.peck_enabled = Check("Peck length")
             self.peck_enabled.setChecked(bool(o.rough_peck))
             f.add("rough_peck", self.peck_enabled, o.rough_peck or 6.35)
@@ -1186,6 +1225,7 @@ class Editor(QDialog):
                 "count",
                 "leave_dia",
                 "rough_peck",
+                "front_to_back",
                 "cleanup",
                 "trim_cleanup",
             ):
@@ -1216,10 +1256,24 @@ class Editor(QDialog):
             z, extent = scope_forms(region, u, o)
             page("Zones", z)
             self.coverage = Coverage(region, z, extent)
+            self.zone_order = ZoneOrder(region, z, o)
+            z.addRow(self.zone_order)
+
+            def highlight_zone(*_):
+                order = self.zone_order
+                row = order.list.currentRow()
+                view = self.coverage.maps[0]
+                view.current_zone = (order.active[row] if order.enabled.isChecked()
+                                     and 0 <= row < len(order.active) else None)
+                view.viewport().update()
+
+            self.zone_order.list.currentRowChanged.connect(highlight_zone)
+            self.zone_order.enabled.toggled.connect(highlight_zone)
+            highlight_zone()
             page("Finish extent", extent)
             spec = o.thread or Thread(FormType.METRIC, 20, 19, 1.5, 0.9, 0, -20, 6, 3)
             from ..thread_form import included
-            from ..threading import summary
+            from ..threading import shoulder_path, summary
             from .thread_size import ThreadSize
 
             th = self.thread_form = Form(u)
@@ -1249,6 +1303,8 @@ class Editor(QDialog):
                         "taper": "Diameter change per length toward −Z",
                         "depth": "Radial depth",
                         "runout": "Pullout length",
+                        "shoulder_z": "Shoulder Z · optional check",
+                        "shoulder_clearance": "Shoulder clearance",
                     }.get(key, key.replace("_", " ").capitalize()),
                     getattr(spec, key),
                     mode,
@@ -1307,12 +1363,29 @@ class Editor(QDialog):
                     )
                     th.controls["taper"].setText(str(taper))
 
+            th.controls["shoulder_z"].setPlaceholderText("Auto from OD relief")
+            th.controls["shoulder_z"].setToolTip("Optional cross-check against the first square relief shoulder")
+            th.controls["shoulder_clearance"].setToolTip("Distance toward Z+ from the part shoulder to the tool shoulder")
             def update_summary():
                 try:
-                    lines = summary(
-                        Thread(**th.values()), f.readers["internal"](), f.readers["spring"](), u
-                    )
-                    self.thread_note.setText("\n".join(lines))
+                    number = stages[single_stage()].readers["tool"]() if job.tools else None
+                    tool = next((t for t in job.tools if t.number == number), None)
+                    use_shoulder = bool(tool and tool.shoulder_to_tip)
+                    th.controls["runout"].setEnabled(not use_shoulder)
+                    th.setRowVisible(th.controls["runout"], not use_shoulder)
+                    th.setRowVisible(th.controls["shoulder_z"], use_shoulder or bool(th.controls["shoulder_z"].text()))
+                    th.setRowVisible(th.controls["shoulder_clearance"], use_shoulder)
+                    th.controls["shoulder_clearance"].setEnabled(use_shoulder)
+                    thread, notes = Thread(**th.values()), ()
+                    internal = f.readers["internal"]()
+                    if tool:
+                        thread, notes = shoulder_path(job, replace(o, thread=thread, internal=internal), tool)
+                    if use_shoulder:
+                        notes += (f"Calculated pullout {u.display(thread.runout):.8g} {u.value}",)
+                    elif not internal:
+                        notes = ("For left shoulder touch-off, set Z shoulder to tip on the Q6 tool.",)
+                    lines = summary(thread, internal, f.readers["spring"](), u)
+                    self.thread_note.setText("\n".join((*notes, *lines)))
                 except (ValueError, ArithmeticError) as exc:
                     self.thread_note.setText(str(exc))
 
@@ -1324,7 +1397,6 @@ class Editor(QDialog):
                     w.currentIndexChanged.connect(update_summary)
                 else:
                     w.textChanged.connect(update_summary)
-            update_summary()
             page("Thread", th)
             from PySide6.QtWidgets import QPlainTextEdit
 
@@ -1586,9 +1658,14 @@ class Editor(QDialog):
                 counted = f.readers["counted"]()
                 radial = surface and f.readers["strategy"]() == Strategy.X
                 stages[0].setRowVisible(self.radial_note, radial and stages[0].readers["active"]())
-                self.by_depth.setText("Axial DOC" if radial else "DOC")
+                self.by_depth.setText("Axial DOC" if radial else "Diametric DOC")
+                doc_field.setToolTip(
+                    "Z spacing between X plunges." if radial else
+                    "Enter diameter change per pass. The physical radial or contour step is half this value."
+                )
                 move_setting("spring", stages[single_stage()] if thread else stages[1])
                 rough_on = stages[0].readers["active"]()
+                self.zone_order.setVisible(surface and rough_on)
                 finish_on = stages[1].readers["active"]()
                 f.controls["doc"].setEnabled(rough_on and not counted)
                 f.controls["count"].setEnabled(rough_on and counted)
@@ -1605,6 +1682,8 @@ class Editor(QDialog):
                     "early_face": surface and f.readers["face"](),
                     "strategy": surface,
                     "rough_peck": surface,
+                    "front_to_back": surface and rough_on and not f.readers["internal"]()
+                    and f.readers["strategy"]() == Strategy.Z,
                     "trim_cleanup": surface
                     and rough_on
                     and f.readers["cleanup"]()
@@ -1662,6 +1741,10 @@ class Editor(QDialog):
                 for i, family in enumerate((Family.QUICK, Family.BLOCK, Family.THREAD), 1):
                     tabs.setTabVisible(tabs.count() - i, f.readers["family"]() == family)
 
+            update_summary()
+            for stage in stages:
+                stage.controls["tool"].currentIndexChanged.connect(update_summary)
+                stage.controls["active"].toggled.connect(update_summary)
             stages[1].controls["tool"].currentIndexChanged.connect(show_tap)
             f.controls["tap_reserve"].textChanged.connect(show_tap)
             for stage in stages:
@@ -1781,6 +1864,10 @@ class Editor(QDialog):
                 if d["thread"]:
                     from ..threading import contour
 
+                    setting = d["finish"] or d["rough"]
+                    if setting:
+                        tool = next(t for t in job.tools if t.number == setting.tool)
+                        d["thread"], _ = shoulder_path(job, replace(o, thread=d["thread"], internal=d["internal"]), tool)
                     contour(d["thread"], d["internal"])
                 d["block"] = None
                 d["moves"] = ()
@@ -1853,6 +1940,10 @@ class Editor(QDialog):
                     raise ValueError("Selected finish edges require permission in Zones")
                 sel = z.values()
                 d["zones"] = None if sel.pop("all") else tuple(k for k, v in sel.items() if v)
+                d["rough_zone_order"] = (
+                    self.zone_order.value() if d["family"] == Family.PROFILE and d["rough"]
+                    else ()
+                )
                 return replace(job, operations=splice(job.operations, index, replace(o, **d)))
 
         self.build = build

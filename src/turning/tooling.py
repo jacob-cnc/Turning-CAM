@@ -204,4 +204,6 @@ def mount(t: Tool) -> Mount:
             )
         else:
             out.append(Edge("nose" if i == 0 else "body", e))
-    return Mount(body, tuple(out), q_shift(t.q, r), holder)
+    # The stock kernel works at the nose center. Only the programmed
+    # datum moves to the left shoulder. Q6 keeps X on the OD tip.
+    return Mount(body, tuple(out), q_shift(t.q, r) - t.shoulder_to_tip, holder)

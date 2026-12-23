@@ -144,6 +144,8 @@ def write_snapshot(path, tools):
 def tool_fields(kind):
     """Applicable inputs shared by editing and comparison."""
     keys = {"name", "number", "kind", "q"}
+    if kind == Kind.TURN:
+        keys.add("shoulder_to_tip")
     if kind == Kind.TAP:
         return keys | {"width", "length", "tap_pitch", "tap_pilot", "tap_lead", "tap_left"}
     if kind != Kind.DRILL:

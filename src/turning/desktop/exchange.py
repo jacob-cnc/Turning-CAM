@@ -164,6 +164,7 @@ class Exchange(QDialog):
         keys = [f.name for f in fields(Tool) if f.name != "number" and f.name in visible]
         labels = {
             "nose": "Nose radius",
+            "shoulder_to_tip": "Z shoulder to tip",
             "mount": "Mount angle",
             "included": "Included angle",
             "primary": "Primary length",

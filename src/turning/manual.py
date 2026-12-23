@@ -204,6 +204,7 @@ def append_job(job, other):
             id=prefix + o.id,
             profile=prefix + o.profile,
             finish_edges=tuple(prefix + k for k in o.finish_edges) if o.finish_edges else None,
+            rough_zone_order=tuple(map(zone, o.rough_zone_order)),
             zones=tuple(zone(k) for k in o.zones) if o.zones else None,
         )
         for o in other.operations

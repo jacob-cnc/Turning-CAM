@@ -130,7 +130,19 @@ or type a word and press Enter to find the next match.</p>
 front Z and the optional pilot. Undo restores the previous job. Add a tool from the example list
 and confirm the actual dimensions.</p>
 
-<p>On Rough choose DOC for fixed radial or axial increments with a smaller last cut, or # of roughing passes to distribute the depth. Finish allowance is a diameter value. For example 0.010 inch leaves 0.005 inch normal to the surface. Rough cleanup uses the roughing tool. Spring passes on Finish use the finishing tool.</p>
+<p>On Rough, Diametric DOC sets the change in diameter for OD and ID turning. Enter 0.040 in for a 0.020 in radial step. Contour steps use half the entry normal to the profile. X plunges use Axial DOC for Z spacing. Choose # of roughing passes to distribute the depth by count. Finish allowance is a diameter value. For example 0.010 inch leaves 0.005 inch normal to the surface. Rough cleanup uses the roughing tool. Spring passes on Finish use the finishing tool.</p>
+<p><b>Pick division.</b> Blue squares project existing vertices onto straight stock
+boundaries at the same Z or onto vertical walls at the same X diameter. Pick a square
+and a vertex in either order. A valid division inserts the anchor into the profile.
+Undo removes the new vertex and its division together. Zoom in to separate close points.</p>
+<p><b>Zones → Custom roughing order.</b> Select two or more zones, then move each entry
+up or down. The list shows the zone number and axial range. Enabled facing runs first.
+The cutter may use previously opened zones for access. The last stage clears remaining
+material across shared boundaries. Cleanup and finish retain the selected scope. If a
+zone is blocked, move the zone above it earlier or review the cutter and divisions.</p>
+<p>OD Z roughing defaults to Front to back on new operations. Continuous passes stay
+intact. The forward journal is roughed before separate cuts in the relief. By depth
+across profile keeps the original order for existing projects.</p>
 <p>With Z roughing and cleanup, <b>Shorten empty cleanup exit</b> can stop a final empty axial feed after a short runout. It requires a checked diagonal retract and a clear route back. Cutting moves, chip pauses and finish passes stay intact. Leave it off to trace the full length.</p>
 <p>Hover over the playback position or time slider to see the toolpath, pass, feed or rapid, and nominal move duration.</p>
 <p><b>Templates.</b> Search by name, tool or toolpath. Try “bushing groove” to see the ID
@@ -230,8 +242,8 @@ approach and minimum cushion.</p>
 
 <h3>Cutting</h3>
 
-<p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .050
-in physical DOC repeats until the remainder. Count mode spaces passes equally. Face roughing
+<p>Enable either or both stages. .010 in diameter leave protects .005 in on each surface. .100
+in diametric DOC gives a .050 in radial step and repeats until the remainder. Count mode spaces passes equally. Face roughing
 comes first. Early face finish separates the finish strokes. Otherwise the finish follows the
 face directly onto the land.</p>
 
@@ -254,12 +266,12 @@ missing edge or unproven exit stops generation.</p>
 
 <h3>Review</h3>
 
-<p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag with the left or middle button to pan at any zoom. Roll to zoom. The blue dash-dot line is spindle center (X0). Purple dashes mark Z0. Grid hides only minor lines. F fits the job. F11 hides the tree. The gold silhouette is the insert.
+<p>Use Ctrl+S to save, Ctrl+Shift+S to choose another file. F5 generates an offline review. Drag with the left or middle button to pan at any zoom. Roll to zoom. The blue dash-dot line is spindle center (X0). Purple dashes mark Z0. Grid hides only minor lines. F fits the job. F11 shrinks or restores the tree. The gold silhouette is the insert.
 Playback follows programmed feed and RPM or synchronized lead. The slider represents nominal
 motion time. Est. shows elapsed and total motion time in hours, minutes and seconds.
-Playback speed changes viewing speed only. The cyan outline follows the simulated stock. Cutting edge traces each pass in dashed blue. Pink dashes show rapid travel. Play hides the project column
-until pause or completion. F11 controls focus manually. Turn on G-code beside Play to follow
-the highlighted line. Prev line and Next line pause at motion endpoints, skipping setup
+Playback speed changes viewing speed only. The green profile stays visible while the stock shading follows the cut. Selected finish edges appear in gold. Cutting edge traces each pass in dashed blue. Pink dashes show rapid travel. Play shrinks the project column. It stays narrow when playback pauses or ends.
+Drag the left divider or press F11 to restore it. Generate opens G-code with the
+current line highlighted. Use G-code beside Play to hide or show it. Prev line and Next line pause at motion endpoints, skipping setup
 and comment lines. Several movements can share a G83 block and step together. Rapids use the imported INI path speed or 1500 mm/min (about 59 in/min) if missing.
 Configured axis speeds also limit the estimate. Hover over the clock to check the rates.
 If programmed motion exceeds an imported speed limit, hover over Setup for the affected
@@ -284,7 +296,7 @@ does not measure minimum wall thickness or predict separation at parting.</p>
 <p>Generate, then choose Save NGC to save the project JSON and same-name .ngc. In Projects, use CAM Files for JSON and G Code for NGC.
 Choose Save NGC As from the Save NGC arrow to export a separate generated copy.
 Project Save and Save as also include the current generated draft. With no current generation,
-only JSON is saved and any existing NGC may be out of date. M2 ends the program. Verify the assumed start position, tool offsets and spindle setup before running. Jobs containing threading, tapping or custom blocks are simulation only and leave existing NGC files unchanged.
+only JSON is saved and any existing NGC may be out of date. M2 ends the program. Verify the assumed start position, tool offsets and spindle setup before running. For eligible external threads, use Save NGC to explicitly export G33. Project saves leave threading companions unchanged. Unsupported thread types, taps and custom blocks remain simulation only.
 Use Save as in Edit for your own changes.</p>
 <p>After generating, open the arrow beside Save setup and choose Check saved setup or full review.
 Select the exported .txt file. The check compares the current generated text, including any loaded
@@ -351,11 +363,11 @@ judgment.</p>
 
 <h2>OD and ID recesses · millimeters</h2>
 
-<p>T3 uses a .4 mm radius button and .6 mm physical DOC. The first cut connects both pockets. At
+<p>T3 uses a .4 mm radius button and 1.2 mm diametric DOC (0.6 mm radial). The first cut connects both pockets. At
 the next level the planner retracts to clear the land from Z−9 to −14 before entering the second
 pocket. The ID version starts with a Ø10 pilot and a modeled 3 mm bar. Change the bar to 8 mm to
 see the access failure. Choose Z for longitudinal levels or X to plunge radially at successive Z
-stations. In X the opening plunge can engage the full insert width. A .6 mm physical DOC then
+stations. In X the opening plunge can engage the full insert width. A .6 mm axial DOC then
 advances the station .6 mm toward the rear wall until the last smaller step. Equal count
 includes both wall stations. Try 31 passes for these examples. Air cuts may be omitted. Each X
 cut returns at feed before moving to the next station. Compare the remaining material with
@@ -449,6 +461,13 @@ Check tool access separately. Choose All remaining sections to return to the ful
 <p>From Z−5 to Z−10, T7 roughs a 5 mm window with a 2 mm blade. T8 uses a 1.6 mm blade for two
 finish layers and a spring pass. The ID example starts in a Ø12 pilot. Disable lateral cutting
 on T8 to see the traverse check.</p>
+
+<h2>External threading · LinuxCNC G33</h2>
+<p>Single-start straight right-hand OD threads use consecutive G33 drive and withdrawal moves.
+Use Save NGC As for an explicit export. Project saves leave companion programs unchanged.
+K is travel per revolution along each move. Phase references are for replay only.
+Verify encoder index, spindle feedback, available acceleration and actual tooling separately.
+Tapered, left-hand, internal and multiple-start threads stay in simulation.</p>
 
 <h2>Twin start · inches</h2>
 
@@ -575,6 +594,18 @@ both axial flat widths. The dashed line shows pitch diameter. A calculator resul
 geometry. Check fit, root shape, actual tool and gauge data separately.</p>
 
 <h2>Thread setup</h2>
+<p>With machine velocity limits loaded, Generate checks each synchronized pullout.
+When a move exceeds the limits, review the maximum whole RPM for each affected toolpath.
+Yes revises those thread speeds and regenerates. Cancel leaves the job unchanged without
+a new program. The calculated ceiling covers velocity and spindle speed. Verify acceleration,
+spindle tracking, tool setup and clearance separately.</p>
+<p>For an OD threading insert touched on its left shoulder in Z and tip in X, select Q6
+and enter the measured positive Z shoulder-to-tip distance on the tool. Zero retains
+standard Q coordinates. In Thread, shoulder clearance defaults to 0.010 in (0.254 mm).
+CAM finds the first flat relief below the root ending in a square shoulder behind the
+usable end. Enter Shoulder Z to cross-check the detected wall. Pullout begins at usable
+end. Its programmed endpoint is shoulder Z plus clearance. The tip is farther toward
+Z+ by the tool offset. Check both positions and the actual holder before export.</p>
 
 <p>Choose one Thread tool and RPM. Pitch means the spacing between adjacent crests. Enter pitch
 directly or use Enter TPI. Lead equals pitch times the number of starts. Every start uses the

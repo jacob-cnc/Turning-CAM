@@ -1,0 +1,349 @@
+{
+  "change_position": null,
+  "changes": [],
+  "chuck_z": null,
+  "clearance": {
+    "approach": 0.635,
+    "axial": 1.27,
+    "cushion": 0.254,
+    "radial": 1.27,
+    "trial_exit": false
+  },
+  "limits": {
+    "forward_rpm": 3000.0,
+    "linear_units": "inch",
+    "path_mm_s": 12.7,
+    "reverse_rpm": 3000.0,
+    "source_sha256": "0a64ae4034209f1e2bfe1906ea46009f0b5af1f0f4434525eaf9b252fb67428f",
+    "version": "2.9.10",
+    "x_mm_s": 45.72,
+    "z_mm_s": 19.049999999999997
+  },
+  "name": "#6-32 UNC-3A",
+  "operations": [
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 0.5,
+      "early_face": false,
+      "face": true,
+      "family": "profile",
+      "finish": {
+        "feed": 0.1016,
+        "rpm": 1300,
+        "tool": 9
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "front_to_back": true,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "od",
+      "internal": false,
+      "leave_dia": 0.16,
+      "moves": [],
+      "name": "VNMG OD turn",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "OD",
+      "rough": {
+        "feed": 0.1524,
+        "rpm": 1300,
+        "tool": 9
+      },
+      "spring": 0,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": null,
+      "zones": null
+    },
+    {
+      "allow_corrections": false,
+      "block": null,
+      "chip_break": 0.0,
+      "cleanup": true,
+      "count": null,
+      "cycle83": false,
+      "doc": 1.27,
+      "early_face": false,
+      "face": false,
+      "family": "thread",
+      "finish": {
+        "feed": 0.79375,
+        "rpm": 210,
+        "tool": 21
+      },
+      "finish_edges": null,
+      "finish_passes": 1,
+      "groove_finish": "repeat pattern",
+      "grooving": "progressive",
+      "id": "thread",
+      "internal": false,
+      "leave_dia": 0.254,
+      "moves": [],
+      "name": "#6-32 UNC-3A",
+      "overlap": 0.0,
+      "part_stop": null,
+      "peck": 0.0,
+      "plunges": 0,
+      "profile": "Thread",
+      "rough": null,
+      "spring": 1,
+      "step": 0.0,
+      "step_percent": 0.0,
+      "strategy": "Z",
+      "tap_reserve": 0.0,
+      "thread": {
+        "angle": 60.0,
+        "depth": 0.468005082126949,
+        "diameter": 3.429,
+        "entry": 2.9127550821269486,
+        "equal_depth": false,
+        "form": "inch",
+        "left": false,
+        "passes": 16,
+        "pitch": 0.79375,
+        "pitch_diameter": 2.96291,
+        "runout": 1.131505082126949,
+        "starts": 1,
+        "taper": 0.0,
+        "z_end": -10.16849491787305,
+        "z_start": -0.5315050821269491
+      },
+      "zones": null
+    }
+  ],
+  "park": null,
+  "profiles": [
+    {
+      "divisions": [],
+      "id": "OD",
+      "name": "OD",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD0",
+          "point": {
+            "r": 2.3812499999999996,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD1",
+          "point": {
+            "r": 0.0,
+            "z": 0.6
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD2",
+          "point": {
+            "r": 0.0,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD3",
+          "point": {
+            "r": 1.1829949178730508,
+            "z": 0.0
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD4",
+          "point": {
+            "r": 1.7145,
+            "z": -0.5315050821269491
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD5",
+          "point": {
+            "r": 1.7145,
+            "z": -10.16849491787305
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD6",
+          "point": {
+            "r": 1.1829949178730508,
+            "z": -10.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD7",
+          "point": {
+            "r": 1.1829949178730508,
+            "z": -12.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD8",
+          "point": {
+            "r": 1.7526000000000002,
+            "z": -12.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD9",
+          "point": {
+            "r": 1.7526000000000002,
+            "z": -14.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "OD10",
+          "point": {
+            "r": 2.3812499999999996,
+            "z": -14.7
+          },
+          "role": "contour"
+        }
+      ]
+    },
+    {
+      "divisions": [],
+      "id": "Thread",
+      "name": "Thread",
+      "vertices": [
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread0",
+          "point": {
+            "r": 1.7145,
+            "z": 0.0
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread1",
+          "point": {
+            "r": 1.7145,
+            "z": -12.7
+          },
+          "role": "contour"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread2",
+          "point": {
+            "r": 1.1829949178730508,
+            "z": -12.7
+          },
+          "role": "boundary"
+        },
+        {
+          "center": null,
+          "clockwise": false,
+          "id": "Thread3",
+          "point": {
+            "r": 1.1829949178730508,
+            "z": 0.0
+          },
+          "role": "boundary"
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "stock": {
+    "diameter": 4.762499999999999,
+    "front": 0.25,
+    "pilot_bottom": null,
+    "pilot_diameter": 0.0,
+    "rear": -35.0
+  },
+  "target": "offline",
+  "tools": [
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 9.525,
+      "included": 35.0,
+      "kind": "turn",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 52.0,
+      "name": "VNMG 160404 OD finish",
+      "nose": 0.4,
+      "number": 9,
+      "primary": 6.0,
+      "projection": 0.0,
+      "q": 2,
+      "secondary": 4.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    },
+    {
+      "bar_diameter": 0.0,
+      "cutting_arcs": 15,
+      "ic": 9.525,
+      "included": 60.0,
+      "kind": "turn",
+      "lateral": false,
+      "length": 0.0,
+      "mount": 60.0,
+      "name": "Model OD 60 deg 32 TPI",
+      "nose": 0.10874375,
+      "number": 21,
+      "primary": 2.0,
+      "projection": 0.0,
+      "q": 6,
+      "secondary": 2.0,
+      "tap_lead": 0.0,
+      "tap_left": false,
+      "tap_pilot": 0.0,
+      "tap_pitch": 0.0,
+      "tip_angle": 118.0,
+      "width": 0.0
+    }
+  ],
+  "units": "in"
+}

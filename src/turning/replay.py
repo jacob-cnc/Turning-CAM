@@ -267,6 +267,8 @@ def replay(result, listing, *, progress=None):
                 raise k.GeometryError("Unexpected thread schedule")
             requested = op.finish or op.rough
             tool = tools[requested.tool]
+            from .threading import shoulder_path
+            t, _ = shoulder_path(result.job, op, tool)
             mounted = mount(tool)
             if (
                 stroke.settings.tool != requested.tool

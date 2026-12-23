@@ -1,8 +1,8 @@
 """Profile-space picking for operation scope. Only authored IDs leave the view."""
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QSignalBlocker, Qt, QRectF, QPointF
 from PySide6.QtGui import QBrush, QColor, QPainterPathStroker
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget, QListWidget, QCheckBox
 
 from ..domain import Family, Role
 from ..geometry import incoming
@@ -18,6 +18,7 @@ class ScopeMap(Preview):
         self.setMaximumHeight(270)
         self.read_only = read_only
         self.edge_mode = edge_mode
+        self.current_zone = None
         self.zones = {}
         self.edges = {}
         self.setMouseTracking(True)
@@ -37,6 +38,50 @@ class ScopeMap(Preview):
         margin = max(rect.width(), rect.height()) * 0.055
         self.bounds = rect.adjusted(-margin, -margin, margin, margin)
         self.scene().setSceneRect(rect.adjusted(-margin * 5, -margin * 5, margin * 5, margin * 5))
+
+    def drawForeground(self, painter, rect):
+        super().drawForeground(painter, rect)
+        if self.edge_mode:
+            return
+        painter.save()
+        painter.resetTransform()
+        font = painter.font()
+        font.setBold(True)
+        font.setPixelSize(12)
+        painter.setFont(font)
+        used = []
+        for n, (key, item) in enumerate(self.zones.items(), 1):
+            shape = self.viewportTransform().map(item.path())
+            bounds = shape.boundingRect().intersected(QRectF(self.viewport().rect()))
+            if bounds.isEmpty():
+                continue
+            badge = QRectF(0, 0, max(18, 9 * len(str(n)) + 6), 18)
+            best = None
+            score = -1
+            for x in (5, 3, 7, 1, 9):
+                for y in (5, 3, 7, 1, 9):
+                    point = bounds.topLeft() + QPointF(bounds.width()*x/10, bounds.height()*y/10)
+                    if not shape.contains(point):
+                        continue
+                    badge.moveCenter(point)
+                    rank = 2 * int(not any(badge.intersects(b) for b in used)) + int(shape.contains(badge))
+                    if rank > score:
+                        best, score = point, rank
+                    if score == 3:
+                        break
+                if score == 3:
+                    break
+            if best is None:
+                continue
+            badge.moveCenter(best)
+            used.append(QRectF(badge))
+            active = key == self.current_zone
+            painter.setPen(QColor("#ffc562" if active else "#a6f1e2"))
+            painter.setBrush(QColor("#ffc562" if active else "#0c1925"))
+            painter.drawRoundedRect(badge, 5, 5)
+            painter.setPen(QColor("#0c1925" if active else "#ffffff"))
+            painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, str(n))
+        painter.restore()
 
     def mark(self, zones, edges, conflicts):
         for key, item in self.zones.items():
@@ -103,6 +148,80 @@ def comparison(old, op, units, view, fit):
     fit.setText("Fit both")
     fit.clicked.connect(before.fit)
     return pair, before
+
+
+class ZoneOrder(QWidget):
+    """Separate the order of roughing from finish scope and zone permission."""
+    def __init__(self, region, form, op):
+        super().__init__()
+        self.form = form
+        self.keys = tuple(region.zones)
+        self.order = [key for key in op.rough_zone_order if key in self.keys]
+        self.order.extend(key for key in self.keys if key not in self.order)
+        self.labels = {}
+        from ..longitudinal import extrema
+        for n, (key, shape) in enumerate(region.zones.items(), 1):
+            points = tuple(extrema(shape))
+            z = [form.u.display(v.real) for v in points]
+            x = [form.u.display(2*v.imag) for v in points]
+            self.labels[key] = f"Zone {n}    Z{max(z):.6g} to Z{min(z):.6g}   XØ{min(x):.5g}–{max(x):.5g} {form.u.value}"
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        self.enabled = QCheckBox("Custom roughing order")
+        self.enabled.setChecked(bool(op.rough_zone_order))
+        box.addWidget(self.enabled)
+        row = QHBoxLayout()
+        self.list = QListWidget()
+        self.list.setMaximumHeight(130)
+        row.addWidget(self.list)
+        arrows = QVBoxLayout()
+        for label, step in (("Move up", -1), ("Move down", 1)):
+            b = QPushButton(label)
+            b.setAutoDefault(False)
+            b.clicked.connect(lambda checked=False, delta=step: self.move_zone(delta))
+            arrows.addWidget(b)
+        row.addLayout(arrows)
+        self.arrows = arrows
+        box.addLayout(row)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        box.addWidget(self.note)
+        for w in (*form.controls.values(), self.enabled):
+            w.toggled.connect(self.refresh)
+        self.list.currentRowChanged.connect(self.buttons)
+        self.refresh()
+
+    def buttons(self, *_):
+        i = self.list.currentRow()
+        for n, ok in enumerate((i > 0, 0 <= i < self.list.count() - 1)):
+            self.arrows.itemAt(n).widget().setEnabled(self.enabled.isChecked() and ok)
+
+    def refresh(self, *_):
+        controls = self.form.controls
+        self.active = [k for k in self.order if controls["all"].isChecked() or controls[k].isChecked()]
+        self.list.clear()
+        for i, key in enumerate(self.active, 1):
+            self.list.addItem(f"{i}.   {self.labels[key]}")
+        self.list.setCurrentRow(0)
+        self.list.setEnabled(self.enabled.isChecked())
+        self.enabled.setEnabled(len(self.active) > 1)
+        self.note.setText("Select at least two zones or divide the profile first." if len(self.active) < 2 else
+                          "Facing runs first. Each zone opens in the listed order. Shared edges are cleared with remaining stock before finishing." if self.enabled.isChecked() else
+                          "Automatic order uses the settings on the Rough tab.")
+        self.buttons()
+
+    def move_zone(self, delta):
+        i = self.list.currentRow()
+        j = i + delta
+        if i < 0 or not 0 <= j < len(self.active):
+            return
+        a, b = self.order.index(self.active[i]), self.order.index(self.active[j])
+        self.order[a], self.order[b] = self.order[b], self.order[a]
+        self.refresh()
+        self.list.setCurrentRow(j)
+
+    def value(self):
+        return tuple(self.active) if self.enabled.isChecked() and len(self.active) > 1 else ()
 
 
 class Coverage:

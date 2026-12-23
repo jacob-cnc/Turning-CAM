@@ -48,7 +48,8 @@ def new_surface(before, after):
 class PassTrace:
     """One evolving boundary per feed sequence. Freeze it on the next rapid."""
 
-    def __init__(self, history):
+    def __init__(self, history, hidden=()):
+        self.hidden = hidden
         self.history = history
         self.completed = QPainterPath()
         self.start = self.cursor = 0
@@ -61,7 +62,7 @@ class PassTrace:
             self.start = self.cursor = 0
         while self.cursor <= index:
             rec = self.history[self.cursor]
-            if not rec.command.feed_motion:
+            if self.cursor in self.hidden or not rec.command.feed_motion:
                 if self.start < self.cursor:
                     self.completed.addPath(new_surface(self.history[self.start].before, rec.before))
                 self.start = self.cursor + 1

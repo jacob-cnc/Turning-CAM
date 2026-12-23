@@ -122,3 +122,40 @@ def describe_peaks(rows):
         "Nominal feed and sync only. Rapids, acceleration, joint limits, overrides and physical tracking unchecked. Spindle direction assumes right-hand forward and left-hand reverse for synchronized cuts."
     )
     return text
+
+
+def pullout_limits(result):
+    """Whole RPM ceilings from the actual synchronized segments in each thread."""
+    from math import floor
+    from .planner import operation_ranges
+
+    limits = result.job.limits
+    if not limits:
+        return
+    for index, (op, (first, last)) in enumerate(operation_ranges(result)):
+        if not op.thread:
+            continue
+        setting = op.finish or op.rough
+        spindle = limits.reverse_rpm if op.thread.left else limits.forward_rpm
+        bounds = [(spindle, "spindle")] if spindle is not None else []
+        over = False
+        for stroke in result.strokes[first:last]:
+            for rec in result.stock.history[stroke.first:stroke.stop]:
+                c = rec.command
+                if not c.sync or c.label not in ("thread", "pullout"):
+                    continue
+                delta = c.path.b - c.path.a
+                z = c.sync.lead / 60
+                x = z * abs(delta.imag / delta.real)
+                for axis, per_rpm, maximum in (
+                    ("X", x, limits.x_mm_s), ("Z", z, limits.z_mm_s),
+                    ("combined path", hypot(x, z), limits.path_mm_s),
+                ):
+                    if maximum is None or not per_rpm:
+                        continue
+                    bounds.append((maximum / per_rpm, axis))
+                    if c.label == "pullout" and setting.rpm * per_rpm > maximum + 1e-10:
+                        over = True
+        if over:
+            ceiling, axis = min(bounds)
+            yield index, floor(ceiling), axis

@@ -10,7 +10,7 @@ from .engagement import forbidden
 from .finish import finish_levels, restricted
 from .longitudinal import extrema, limits
 from .peck import rough_pecks
-from .planner import cleanup, contour_levels, crossings, schedule, straight_z_levels
+from .planner import ordered_intervals, cleanup, contour_levels, crossings, schedule, straight_z_levels
 from .stock import Command, Rejected
 from .tooling import mount
 
@@ -97,7 +97,7 @@ def radial_grid(eligible, op, t, rear, front, extra):
     return (start, *(start - d for d in offsets[:-1]), end), op.doc or span / len(offsets)
 
 
-def plan(builder, op, region, zone):
+def plan(builder, op, region, zone, *, partial=False, grid=()):
     p = region.profile
     owners = region.contour_owners()
     selected = region.zones if op.zones is None else op.zones
@@ -173,7 +173,21 @@ def plan(builder, op, region, zone):
             eligible = builder.rough_remaining(op, allowed, t, exclusion)
             if eligible is None:
                 return
+            # Earlier zones are available for approach and withdrawal, but
+            # leftover material there must not set the next zone's depth grid.
+            if partial and len(selected) > 1 and op.strategy == Strategy.Z:
+                eligible = k.common(eligible, region.zones[selected[-1]])
+                if not k.faces(eligible):
+                    return
             outer = limits(eligible, sign)[2]
+            if grid:
+                # Include stock left above an interior divider in the DOC
+                # budget when opening the pocket below it.
+                target = region.zones[selected[-1]]
+                lo, hi, _ = limits(target, sign)
+                band = k.common(k.common(material, allowed), k.box(lo, 0, hi, rim))
+                if k.faces(band):
+                    outer = max(outer, limits(band, sign)[2])
             floor = min(sign * v.imag for v in extrema(eligible))
             span = outer - floor
             if op.strategy == Strategy.CONTOUR:
@@ -181,7 +195,7 @@ def plan(builder, op, region, zone):
 
                 def follow(gap, key):
                     stage(settings, leave + gap)[1](
-                        key, True, intermediate=gap > k.EPS, outer=envelope
+                        key, True, intermediate=partial or gap > k.EPS, outer=envelope
                     )
 
                 contour_levels(builder, op, kept, leave, t, span, follow)
@@ -238,38 +252,73 @@ def plan(builder, op, region, zone):
                         "No accessible X plunge reaches stock. Check insert, bar and pilot."
                     )
             else:
-                for i, d in enumerate(straight_z_levels(span, op, t), 1):
-                    r = sign * (outer + t.nose - d)
-                    intervals = free_intervals(obstacle, r, rear, front)
-                    if not intervals:
-                        raise Rejected(f"No anchor interval at recess level {i}")
-                    for j, (a, b) in enumerate(intervals, 1):
-                        key = f"level-{i}/stroke-{j}"
-                        approach = complex(a, rsafe)
-                        start = complex(a, r)
-                        cut = [(approach, "position"), (start, "entry"), (complex(b, r), "cut")]
-                        try:
-                            stroke(key, [*cut, (complex(b, rsafe), "withdraw")])
-                        except Rejected as first:
-                            if first.diagnostic.movement not in ("withdraw", "return"):
-                                raise
-                            # The first transaction made no changes. Re-evaluate
-                            # the whole stroke, backing out with no cutting grant.
-                            for z in escape_stations(obstacle, b, a, r, rsafe, cl.cushion):
-                                try:
-                                    stroke(
-                                        key,
-                                        [
-                                            *cut,
-                                            (complex(z, r), "feed return"),
-                                            (complex(z, rsafe), "feed return"),
-                                        ],
-                                    )
-                                    break
-                                except Rejected:
+                depths = straight_z_levels(span, op, t)
+                if grid:
+                    # Clip the common grid to this stage. Keep the local floor
+                    # and subdivide any gap larger than the allowed radial DOC.
+                    top = outer + t.nose
+                    if min(v.imag for v in extrema(target)) <= k.EPS and grid[-1] < top-span:
+                        # Use the compensated nose blend level at the face.
+                        span = top - grid[-1]
+                    stops = [top - r for r in grid if k.EPS < top - r < span - k.EPS]
+                    # A sloping division can block the deepest level across
+                    # most of the zone. Also clear to its shallow end.
+                    for edge in k.boundary(target):
+                        if edge.center or abs(edge.a.real-edge.b.real) <= k.EPS:
+                            continue
+                        if abs(edge.a.imag-edge.b.imag) <= k.EPS:
+                            continue
+                        if k.location(region.section, edge.point(.5)) != "inside":
+                            continue
+                        depth = outer - max(edge.a.imag, edge.b.imag) - leave
+                        if k.EPS < depth < span-k.EPS and all(abs(d-depth)>k.EPS for d in stops):
+                            stops.append(depth)
+                    stops.sort()
+                    depths = []
+                    last = 0
+                    for stop in stops + [span]:
+                        depths.extend(last + d for d in schedule(stop-last, op, t))
+                        last = stop
+
+                def candidates():
+                    for i, d in enumerate(depths, 1):
+                        r = sign * (outer + t.nose - d)
+                        intervals = free_intervals(obstacle, r, rear, front)
+                        if not intervals:
+                            raise Rejected(f"No anchor interval at recess level {i}")
+                        for j, (a, b) in enumerate(intervals, 1):
+                            if partial and len(selected) > 1:
+                                lo, hi, _ = limits(region.zones[selected[-1]], sign)
+                                if b >= hi - k.EPS or a <= lo + k.EPS:
                                     continue
-                            else:
-                                raise
+                            yield a, b, r, f"level-{i}/stroke-{j}"
+
+                for a, b, r, key in ordered_intervals(candidates(), op):
+                    approach = complex(a, rsafe)
+                    start = complex(a, r)
+                    cut = [(approach, "position"), (start, "entry"), (complex(b, r), "cut")]
+                    try:
+                        stroke(key, [*cut, (complex(b, rsafe), "withdraw")])
+                    except Rejected as first:
+                        if first.diagnostic.movement not in ("withdraw", "return"):
+                            raise
+                        # The first transaction made no changes. Re-evaluate
+                        # the whole stroke, backing out with no cutting grant.
+                        for z in escape_stations(obstacle, b, a, r, rsafe, cl.cushion):
+                            try:
+                                stroke(
+                                    key,
+                                    [
+                                        *cut,
+                                        (complex(z, r), "feed return"),
+                                        (complex(z, rsafe), "feed return"),
+                                    ],
+                                )
+                                break
+                            except Rejected:
+                                continue
+                        else:
+                            raise
                 spacing = op.doc or span / op.count
             if op.cleanup:
                 cleanup(
@@ -285,7 +334,13 @@ def plan(builder, op, region, zone):
 
     leave = op.leave_dia / 2
     if op.rough:
+        from .planner import zone_passes
+        if not partial:
+            zone_passes(builder, op, region)
+            material = builder.state.shape
         stage(op.rough, leave)[0]()
+    if partial:
+        return
     if op.finish:
         for index, left in finish_levels(op):
             stage(op.finish, left)[1](f"finish-{index}", False)

@@ -250,10 +250,27 @@ def _setup(r, evidence, demands, stock_changes):
             p = next(p for p in j.profiles if p.id == op.profile)
             rows.append(f"{op.name} · T{tool.number} · nominal tapping only")
             rows.extend(description(resolve(p).select(op.zones), tool, op.tap_reserve, u))
+        if op.family == Family.PROFILE and op.rough and op.doc:
+            if op.strategy.value == "X":
+                rows.append(f"{op.name} · Axial DOC {u.display(op.doc):.8g} {u.value}")
+            else:
+                direction = "normal" if op.strategy.value == "contour" else "radial"
+                rows.append(f"{op.name} · Diametric DOC {u.display(2 * op.doc):.8g} {u.value} · "
+                            f"{u.display(op.doc):.8g} {u.value} {direction} step")
+        if op.rough_zone_order:
+            from .geometry import resolve
+            region = resolve(next(item for item in j.profiles if item.id == op.profile))
+            sequence = " → ".join(str(tuple(region.zones).index(key) + 1) for key in op.rough_zone_order)
+            rows.append(f"{op.name} · Rough zones · {sequence}")
+        elif op.family == Family.PROFILE and op.rough and not op.internal and op.strategy.value == "Z":
+            order = "Front to back" if op.front_to_back else "By depth across profile"
+            rows.append(f"{op.name} · Roughing order · {order}")
         if op.thread:
-            t = op.thread
             from .thread_form import section_note
-            from .threading import summary
+            from .threading import shoulder_path, summary
+            tool = next(item for item in j.tools if item.number == (op.finish or op.rough).tool)
+            t, notes = shoulder_path(j, op, tool)
+            rows.extend(notes)
 
             rows.append(f"{op.name}   {t.form.value}   synchronization unqualified")
             rows.extend(summary(t, op.internal, op.spring, u))
@@ -261,7 +278,6 @@ def _setup(r, evidence, demands, stock_changes):
             rows.append(
                 f"Draft assumes {direction} toward -Z. Verify spindle direction and tool mounting."
             )
-            tool = next(item for item in j.tools if item.number == (op.finish or op.rough).tool)
             rows.append(section_note(t, op.internal, tool, u))
             rows.append(
                 "Check tool form and fit. Root depth drives motion. Pitch diameter alone does not change the cut."

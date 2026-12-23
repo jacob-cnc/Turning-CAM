@@ -147,6 +147,7 @@ class Tool:
     cutting_arcs: int = 15  # button quadrants, CCW from +Z toward +X
     first_cut_min: float | None = None
     first_cut_max: float | None = None
+    shoulder_to_tip: float = 0
 
 
 class Family(StrEnum):
@@ -204,6 +205,8 @@ class Thread:
     angle: float = 60
     equal_depth: bool = False
     left: bool = False
+    shoulder_z: float | None = None
+    shoulder_clearance: float = 0.254
 
 
 class Strategy(StrEnum):
@@ -292,6 +295,8 @@ class Operation:
     id: str = field(default_factory=uid)
     rough_peck: float = 0
     trim_cleanup: bool = False
+    front_to_back: bool = True
+    rough_zone_order: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -399,6 +404,9 @@ def issues(job: Job) -> tuple[Finding, ...]:
         require(t.number > 0 and t.number not in catalog, "TOOL", ref, "Duplicate or invalid T")
         catalog.add(t.number)
         require(0 <= t.q <= 9 and t.nose >= 0, "MOUNT", ref, "Invalid Q or nose radius")
+        require(not t.shoulder_to_tip or (
+            t.shoulder_to_tip > 0 and t.kind == Kind.TURN and t.q == 6
+        ), "MOUNT", ref, "Left shoulder touch-off requires an OD insert, Q6 and a positive Z distance")
         if t.kind in (Kind.TURN, Kind.BORE):
             require(
                 0 < t.included < 180
