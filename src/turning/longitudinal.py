@@ -279,8 +279,8 @@ def link_bore_passes(builder, first):
     strokes[first:] = rebuilt
 
 
-def plan(builder, op, p):
-    from .planner import cleanup, contour_levels, crossings, schedule, straight_z_levels
+def plan(builder, op, p, *, rising=False):
+    from .planner import cleanup, contour_levels, crossings, feature_stations, schedule, straight_z_levels
 
     side = -1 if op.internal else 1
     region = resolve(p)
@@ -579,7 +579,8 @@ def plan(builder, op, p):
                     finish_y = min(finish_y, *(side*v.imag for c in walls for v in k.curve_extrema(c)))
                 span = max(0, current_rim + t.nose - finish_y)
                 previous = current_rim + t.nose
-                depths = (straight_z_levels(span, op, t) if obstacle is None else
+                fixed = feature_stations(stations, previous, side * 1j)
+                depths = (straight_z_levels(span, op, t, fixed=fixed) if obstacle is None else
                           pocket_depths(span, op, t, walls, previous, side))
                 for i, d in enumerate(depths):
                     y = current_rim + t.nose - d
@@ -635,7 +636,8 @@ def plan(builder, op, p):
                 # Rotate +90 degrees to reuse exact line/arc station queries.
                 rotated = [c.quarter_turn() for c in stations]
                 z0 = current_front
-                for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t)):
+                fixed = feature_stations(stations, z0 + t.nose, 1)
+                for i, d in enumerate(schedule(max(0, z0 - rear - leave), op, t, fixed=fixed)):
                     z = z0 + t.nose - d
                     hits = [-side * x for c in rotated for x in crossings(c, z)]
                     y = max(hits, default=target)
@@ -688,7 +690,15 @@ def plan(builder, op, p):
                 face_pass(wall_front + builder.tools[op.finish.tool].nose + left, label)
     if op.rough:
         from .planner import zone_passes
-        zone_passes(builder, op, region)
+        grid = ()
+        if rising and op.doc:
+            # Use the same balanced last pair on both sides of a taper.
+            tool = builder.tools[op.rough.tool]
+            top = rim + tool.nose
+            span = rim - min(v.point.r for v in p.vertices if v.role == Role.CONTOUR) - leave
+            if span > k.EPS:
+                grid = tuple(top-d for d in straight_z_levels(span, op, tool))
+        zone_passes(builder, op, region, grid, rising=rising)
         rough()
     if op.finish and not (early and op.finish_edges and face_keys.issuperset(op.finish_edges)):
         for index, left in finish_levels(op):

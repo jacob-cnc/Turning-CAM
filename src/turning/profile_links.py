@@ -399,6 +399,33 @@ def _local_link(records, prior, part, cushion):
         return
 
 
+def _od_return(part):
+    """Put an axial OD pass on the same return plane as adjacent zone strokes."""
+    if len(part) < 4:
+        return part
+    cut, lift, back, reset = part[-4:]
+    a = lift.command.path.a
+    b = reset.command.path.b
+    if (cut.command.label != "cut" or lift.command.label != "cut"
+            or lift.command.path.b.real != a.real or back.command.label != "withdraw"
+            or reset.command.label != "return" or b.imag <= a.imag + k.EPS):
+        return part
+    corner = complex(a.real, b.imag)
+    try:
+        tail = StockState(lift.before).apply([
+            replace(lift.command, path=k.Curve(a, corner), label="withdraw"),
+            replace(reset.command, path=k.Curve(corner, b)),
+        ])
+        if k.faces(k.subtract(tail.shape, reset.after)) or k.faces(k.subtract(reset.after, tail.shape)):
+            return part
+        return part[:-3] + (
+            replace(tail.history[0], after=reset.after),
+            replace(tail.history[1], before=reset.after, after=reset.after),
+        )
+    except (k.GeometryError, RuntimeError):
+        return part
+
+
 def refine(builder, op, first):
     strokes = builder.strokes[first:]
     if not strokes:
@@ -406,9 +433,13 @@ def refine(builder, op, first):
     history = builder.state.history
     records = list(history[: strokes[0].first])
     changed = []
+    local = not op.internal and op.strategy == Strategy.Z
+    axial = ("rough", "level", "z")
     for s in strokes:
         part = history[s.first : s.stop]
         key = s.key.removeprefix(op.id + "/")
+        if local and key.startswith("z-"):
+            part = _od_return(part)
         if not key.startswith("face-") and "/span-" not in key:
             part = _relieve(part, -1 if op.internal else 1, builder.clearance.cushion)
         if key == "cleanup" and op.trim_cleanup and op.strategy == Strategy.Z:
@@ -416,15 +447,14 @@ def refine(builder, op, first):
         if key.partition("/")[0] == "cleanup" or key.startswith(("finish-", "face-finish")):
             part = _preload(part, op.internal)
         family = _family(s.key, op)
-        if (op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
-                and not op.rough_peck and family in ("rough", "level")):
+        if local and family in axial:
             part = _local_start(part, builder.clearance)
             part = _radial_air(part, builder.job.stock.diameter/2, builder.clearance.cushion)
         if (
             changed
-            and (family in ("x", "level") or (family == "rough" and op.rough_zone_order))
+            and (family in ("x", "level") or (local and family in axial))
             and (_family(changed[-1].key, op) == family or
-                 (op.rough_zone_order and family == "rough" and _family(changed[-1].key, op) == "level"))
+                 (local and family in axial and _family(changed[-1].key, op) in axial))
             and changed[-1].settings == s.settings
         ):
             candidate = _link(records, changed[-1], part)
@@ -433,17 +463,15 @@ def refine(builder, op, first):
                 del records[-count:]
                 changed[-1] = replace(changed[-1], stop=len(records))
                 part = link + part[count:]
-        if (changed and op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
-                and not op.rough_peck and family in ("rough", "level")):
+        if changed and local and family in axial:
             short = _local_link(records, changed[-1], part, builder.clearance.cushion)
             if short:
                 start, outbound, part = short
                 records[start:] = outbound
                 changed[-1] = replace(changed[-1], stop=len(records))
-        if (changed and op.rough_zone_order and not op.internal and op.strategy == Strategy.Z
-                and not op.rough_peck and key == "cleanup" and part
+        if (changed and local and key == "cleanup" and part
                 and changed[-1].settings == s.settings
-                and _family(changed[-1].key, op) in ("rough", "level")
+                and _family(changed[-1].key, op) in axial
                 and records[-1].command.label == "return" and part[0].command.label == "position"):
             # Keep the final axial return in the last roughing stroke. Only
             # shorten its radius and the matching air approach to cleanup.
@@ -458,3 +486,108 @@ def refine(builder, op, first):
         records.extend(part)
     builder.state = replace(builder.state, history=tuple(records))
     builder.strokes[first:] = changed
+    if op.rough and op.strategy == Strategy.Z:
+        _corner_exits(builder, op, first)
+
+
+def _corner_exits(builder, op, first):
+    """Try axial feed exits within the original withdrawal permission.
+
+    Replay through cleanup, or require identical stock at the end of
+    roughing when no cleanup stroke exists. Never rely on finishing.
+    """
+    side = -1 if op.internal else 1
+    families = ("level", "z", "rough")
+    gap = builder.clearance.cushion
+    strokes = builder.strokes[first:]
+    # A restricted cleanup can consist of several cleanup/span-N strokes.
+    stop = max((i for i, s in enumerate(strokes)
+                if _family(s.key, op) in families
+                or s.key.removeprefix(op.id + "/").partition("/")[0] == "cleanup"), default=-1)
+    if stop < 0 or gap <= k.EPS:
+        return
+    history = builder.state.history
+    commands = [v.command for v in history]
+    edits = {}
+    for s in strokes[:stop+1]:
+        if _family(s.key, op) not in families:
+            continue
+        for i in range(s.first + 1, s.stop):
+            cmd = commands[i]
+            prev = commands[i-1]
+            if (cmd.label not in ("withdraw", "cut") or cmd.allowed is None or cmd.dwell
+                    or cmd.path.center or cmd.path.a.real != cmd.path.b.real
+                    or side * (cmd.path.b.imag - cmd.path.a.imag) <= k.EPS or prev.label != "cut"
+                    or prev.path.center or prev.path.a.imag != prev.path.b.imag
+                    or prev.path.a.real <= prev.path.b.real):
+                continue
+            a = cmd.path.a
+            j = i + 1
+            while (j < s.stop and commands[j].label in ("withdraw", "diagonal retract")
+                   and (commands[j].label == "diagonal retract"
+                        or commands[j].path.a.real == commands[j].path.b.real)):
+                j += 1
+            if j >= strokes[stop].stop:
+                continue
+            link = commands[j]
+            # A shoulder exit can now precede a transfer to the next zone.
+            # Keep its original radial clearance for the entire rearward link.
+            rearward = (link.label == "link" and j == s.stop
+                        and link.path.b.real < a.real + gap - k.EPS)
+            if (link.label not in ("link", "return", "withdraw") or link.feed_motion or link.tool != cmd.tool
+                    or link.path.a.imag != link.path.b.imag
+                    or (not rearward and link.path.b.real <= a.real + gap)
+                    or side * (link.path.a.imag - a.imag) < gap - k.EPS):
+                continue
+            off = a + complex(gap, side * gap)
+            near = complex(off.real, link.path.a.imag)
+            far = link.path.b
+            entry = commands[j+1] if j+1 < strokes[stop].stop else None
+            # Verify an air corridor one cushion below the proposed rapid,
+            # including any extension beyond the start of the previous cut.
+            if (entry is not None and not op.internal and not rearward
+                    and far.imag > off.imag + k.EPS
+                    and entry.label in ("entry", "local entry", "position", "approach")
+                    and entry.path.a == far and entry.path.b.real == far.real
+                    and entry.path.b.imag < off.imag - k.EPS and entry.tool == cmd.tool):
+                try:
+                    corridor = k.Curve(off - gap*1j, complex(far.real, a.imag))
+                    StockState(history[i].before).apply([Command(corridor, cmd.tool, None)])
+                except (k.GeometryError, RuntimeError):
+                    pass
+                else:
+                    near = off
+                    far = complex(far.real, off.imag)
+                    edits[j+1] = [replace(entry, path=k.Curve(far, entry.path.b))]
+            moves = [Command(k.Curve(a, off), cmd.tool, cmd.allowed, "diagonal retract")]
+            if abs(off-near) > k.EPS:
+                moves.append(Command(k.Curve(off, near), cmd.tool, None, "withdraw"))
+            else:
+                near = off
+            edits[i] = moves
+            for n in range(i+1, j):
+                edits[n] = []
+            edits[j] = [replace(link, path=k.Curve(near, far))]
+            break
+    if not edits:
+        return
+    start = strokes[0].first
+    end = strokes[stop].stop
+    state = StockState(history[start].before)
+    changed = []
+    try:
+        for s in strokes[:stop+1]:
+            moves = [m for i in range(s.first, s.stop) for m in edits.get(i, [commands[i]])]
+            begin = start + len(state.history)
+            state = state.apply(moves)
+            changed.append(replace(s, first=begin, stop=start + len(state.history)))
+        target = history[end-1].after
+        if k.faces(k.subtract(state.shape, target)) or k.faces(k.subtract(target, state.shape)):
+            return
+    except (k.GeometryError, RuntimeError):
+        return
+    delta = len(state.history) - (end-start)
+    builder.strokes[first:] = changed + [
+        replace(s, first=s.first+delta, stop=s.stop+delta) for s in strokes[stop+1:]
+    ]
+    builder.state = replace(builder.state, history=history[:start] + state.history + history[end:])

@@ -63,3 +63,27 @@ Linux offline checkpoint, December 22 · [PR #4](https://github.com/jacob-cnc/Tu
 - All 14 external thread projects loaded. Copy the External threads directory from examples/bench/Templates into the bench Templates folder for menu discovery. The M8 four-zone job passed generation and offline replay with 34 synchronized segments.
 - Focused pytest run on test_playback.py, test_roughing.py and test_recess.py passed 68 checks and failed seven. Four assertions expected older cleanup text, two expected depth-first pocket ordering and one expected a reverse taper to be rejected. A separate reverse taper replay returned zero stock area difference. Review these differences before qualification. Native batching and full platform qualification remain unverified.
 - Preserve this checkpoint before further tuning. No active editing claim after merge.
+
+## December 22–23 roughing handoff
+
+[PR #5](https://github.com/jacob-cnc/Turning-CAM/pull/5) consolidates the six local checkpoints below. Their editing claims are retired with this handoff. Code through edcfbc0 matches offline build 3c066897. See [toolpath decisions](TOOLPATH_DECISIONS.md) at d2bb9a0 for current expectations and the deferred chamfer proposal. The older next steps and pass counts below are historical. The final local DOC rerun passed all 25 tests. GitHub Actions was pending at handoff. No hardware qualification. Next step is review of CI results and operator feedback.
+
+### linux/automatic-od-zones
+
+Linux offline desktop · local branch based on main 7fa3ddc. Code 9d6125d, installed build 25f9b097. Temporary OD roughing regions, local journal spacing, headings and editor help. Manual ordering and restricted permissions retain priority. Six focused regression cases passed across two pytest runs, including M4, M8 and M12 offline replay, two recesses, rollback and a manual override. M8 matched the saved benchmark except for heading text. No hardware operation or full suite run. Next step is operator review of the local build.
+
+### linux/roughing-doc-balance — Linux offline desktop
+Local code 8b134e7, offline build a62ed941. Internal half-DOC tail balancing in planner, automatic, recess and longitudinal modules with tests/test_preferred_doc.py.
+Focused pytest run interrupted after 31 passes. Manual priority, small-step and three peck cases passed separately. Installed M4/M8/M12 generation and replay passed, four launcher checks passed. M4 and M8 unchanged, M12 redistributed two pairs. No full suite or hardware test. Next step is operator review of offline M12.
+
+### linux/feature-links — Linux offline desktop
+Local code 6386add, offline build 54e0858b. Automatic rising OD boundaries, shared grid and local links in automatic, planner, longitudinal, recess, profile_links and operator_notes. Taper regression and bore link rejection test. 38 focused cases passed across runs including the corrected fallback comparison (original failed also on baseline due to independent preload). M8 automatic and manual replay unchanged, taper replay and playback checked, four launcher paths verified. No hardware or full suite run. Next step is offline review of the three-stage arbor.
+
+### linux/shoulder-ownership — Linux offline desktop
+Local code 5f98e8b, build ec387a69. Automatic shoulder ownership in recess.py, checked rearward links in profile_links.py and regression in test_automatic_zones.py. Offline replay passed on M8 and taper arbor (identical listings) and stepped shaft (10/7/3). Three targeted tests passed including per-stage permissions and deliberate overrun rejection. Four launchers verified. No hardware or full suite run. Next step is operator review of playback.
+
+### linux/rough-envelope — Linux offline desktop
+Local code a82e60f. Installed build 9ca6f9de. Planner, recess and profile links share roughing permissions across selected zones, with regression coverage in test_automatic_zones. Six targeted cases passed across runs, including shoulder overlap, excluded region, finish allowance and finished geometry rejection, manual priority, taper and fallback checks. Offline generation and replay passed on automatic and manual M8, taper arbor and stepped shaft. One fewer longitudinal pass each. Four launcher checks passed. No full suite or machine testing. Next step is operator review of the shaft recording and M8 exits.
+
+### linux/longitudinal-exits — Linux offline desktop
+Local code edcfbc0, offline build 3c066897. Shared longitudinal diagonal evaluation in profile_links, regression in test_automatic_zones. Automatic M8 and manual priority cases passed. Reproduced a baseline Z peck timing failure, unified link handling and reran all eight rough peck cases successfully. Installed offline replay passed on M8 (11 diagonal exits and 34 sync segments), taper arbor and stepped shaft (both listings unchanged). Four launcher checks passed. No full suite or hardware run. Next step is operator review of the M8 playback.

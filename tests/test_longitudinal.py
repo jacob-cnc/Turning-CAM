@@ -140,5 +140,9 @@ def test_link_candidate_failure_keeps_original_path(monkeypatch):
     monkeypatch.setattr(StockState, "apply", reject)
     result = generate(job)
     assert tried == {"diagonal retract", "link"}
-    monkeypatch.setattr(profile_links, "refine", lambda *_: None)
+    # Compare against the unlinked path with the same cleanup/finish preload.
+    # Disabling refine altogether also removes backlash compensation.
+    monkeypatch.setattr(StockState, "apply", original)
+    monkeypatch.setattr(profile_links, "_link", lambda *_: None)
+    monkeypatch.setattr(profile_links, "_relieve", lambda part, *_: part)
     assert draft(result) == draft(generate(job))
